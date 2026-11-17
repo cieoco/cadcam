@@ -164,6 +164,8 @@
     "test/spatial-plane-findings.mjs",
     "test/joint-axial-layout.mjs",
     "test/assembly-parallel-pin.mjs",
+    "test/assembly-transform.mjs",
+    "test/assembly-transform-ui.mjs",
     "test/assembly-hole-display.mjs",
     "test/four-wheel-chassis.mjs",
     "test/four-wheel-gripper-car.mjs",

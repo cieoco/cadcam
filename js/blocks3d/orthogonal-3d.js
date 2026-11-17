@@ -94,7 +94,7 @@ export function modelMinZ(model) {
 
 export function orthogonalModuleIds(modules) {
   return (Array.isArray(modules) ? modules : [])
-    .filter(m => m && ((!m.mount&&m.placementPlane) || (m.mount && (m.mount.face || (m.mount.orient && m.mount.orient.type === 'orthogonal')))))
+    .filter(m => m && ((!m.mount&&(m.placementPlane||m.placementPose)) || (m.mount && (m.mount.face || (m.mount.orient && m.mount.orient.type === 'orthogonal')))))
     .map(m => m.id);
 }
 

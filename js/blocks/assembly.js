@@ -455,7 +455,7 @@ export function orthogonalFrame(comps, modules, moduleId, points, params, opts =
   const modList = Array.isArray(modules) ? modules : [];
   const list = Array.isArray(comps) ? comps : [];
   const mod = modList.find(m => m.id === moduleId);
-  if(mod&&!mod.mount&&mod.placementPlane)return placementFrame(mod.placementPlane);
+  if(mod&&!mod.mount&&(mod.placementPlane||mod.placementPose))return placementFrame(mod.placementPlane || 'xy',mod.placementPose);
   const face = mod && mod.mount && mod.mount.face;
   if (face) {
     const host = modList.find(m => m.id === mod.mount.to.module);
@@ -686,7 +686,7 @@ export function planeOf(comps, modules, compOrModuleId) {
     seen.add(id);
     const mod = modList.find(m => m.id === id);
     if (!mod) return null;
-    if (!mod.mount) return mod.placementPlane?mod.id:null;
+    if (!mod.mount) return mod.placementPlane||mod.placementPose?mod.id:null;
     if (mod.mount.orient || mod.mount.face) return mod.id;
     id = mod.mount.to && mod.mount.to.module;
   }
