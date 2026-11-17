@@ -26,14 +26,16 @@ const event=(x,y)=>({clientX:x,clientY:y,pointerId:1,button:0,stopped:0,prevente
 const viewer=makeViewer(),values={move:12.25,turn:31.25},changes=[],ends=[];
 const overlay=createAssemblyTransformOverlay(viewer,{read:key=>values[key],change:(key,value)=>{values[key]=value;changes.push([key,value]);},end:cancel=>ends.push(cancel)});
 overlay.set({origin:{x:0,y:0,z:0},fields:[{key:'move',label:'移動 X',axis:{x:1,y:0,z:0}},{key:'turn',label:'旋轉 Z',axis:{x:0,y:0,z:1},rotation:true}]});
-const svg=viewer.container.children[1],[arrow,ring]=svg.children;
-const down=event(230,180),up=event(230,180);arrow.onpointerdown(down);arrow.onpointerup(up);assert.equal(values.move,12.25);assert.equal(changes.length,0,'click does not round decimals');assert.ok(down.stopped&&up.stopped);assert.equal(arrow.capture,1);
+const svg=viewer.container.children[1],arrow=svg.children.find(e=>e.getAttribute('aria-label')==='移動 X'),ring=svg.children.find(e=>e.getAttribute('aria-label')==='旋轉 Z');assert.equal(svg.children.at(-1),arrow,'translation hit target stays above rotation bands');
+const down=event(230,180),up=event(230,180);arrow.onpointerdown(down);arrow.onpointerup(up);assert.equal(values.move,12.25);assert.equal(changes.length,0,'click does not round decimals');assert.equal(ends.length,0,'selection click never rebuilds preview or restores another focused field');assert.ok(down.stopped&&up.stopped);assert.equal(arrow.capture,1);assert.equal(arrow.getAttribute('data-selected'),'true');assert.equal(ring.getAttribute('data-selected'),'false');assert.equal(arrow.children[1].getAttribute('stroke-opacity'),'1');
+ring.onclick(event(0,0));assert.equal(ring.getAttribute('data-selected'),'true');assert.equal(arrow.getAttribute('data-selected'),'false');assert.equal(values.turn,31.25,'highlighting an angle never changes it');
 arrow.onpointerdown(event(230,180));arrow.onpointermove(event(266,180));arrow.onpointercancel(event(266,180));assert.equal(values.move,12.25,'cancel restores original decimal displacement');
 arrow.onpointerdown(event(230,180));const move=event(266,180);arrow.onpointermove(move);assert.equal(values.move,16);assert.ok(move.stopped&&move.prevented,'camera does not receive handle drag');arrow.onpointerup(event(266,180));
 arrow.onpointerdown(event(230,180));arrow.onpointermove(event(280,180));assert.equal(values.move,21);const cancel=event(280,180);arrow.onpointercancel(cancel);assert.equal(values.move,16);assert.ok(cancel.stopped);assert.equal(ends.at(-1),true);
 ring.onpointerdown(event(140,180));ring.onpointermove(event(200,120));ring.onpointercancel(event(200,120));assert.equal(values.turn,31.25,'cancel restores original decimal angle');
 ring.onpointerdown(event(140,180));ring.onpointermove(event(200,120));assert.equal(values.turn,121,'ring projects angle and rounds final degrees');ring.onpointerup(event(200,120));
 ring.onpointerdown(event(140,180));ring.onpointermove(event(200,120));assert.equal(values.turn,211);ring.onpointercancel(event(200,120));assert.equal(values.turn,121,'cancel restores exact starting angle');
+overlay.set({origin:{x:1,y:2,z:3},fields:[{key:'turn',label:'旋轉 Z',axis:{x:0,y:0,z:1},rotation:true}]});assert.equal(svg.children[0].getAttribute('data-selected'),'true','preview rebuild keeps selected axis');
 overlay.dispose();assert.equal(viewer.unsubscribed,1);assert.equal(viewer.container.children.length,1);
 
 // Drive the real isolated candidate transaction with deterministic debounce callbacks.
@@ -46,7 +48,7 @@ let undo=[],saves=0,closes=0;const messages=[];
 function open(){let shown=null;const v=makeViewer(),panel=new Element('div');body.append(panel);const h={viewer:()=>v,displayName:id=>id,model:()=>null,pushUndo:()=>undo.push(snapshot()),rebuild:()=>{},draw:()=>{},push3D:()=>{},syncUI:()=>{},say:message=>messages.push(message),close:()=>closes++,deps:{pause:()=>{},connectionPose:()=>({theta:0,motorAngles:{'1':0,'2':0}}),faceWizardState:(active,model)=>{shown=active?model:null;},scheduleAutosave:()=>saves++}};const session=openAssemblyTransform(h,S.modules[1]);assert.ok(session);session.attach(panel);return {session,panel,v,get shown(){return shown;},input:label=>all(panel).find(e=>e.tagName==='input'&&e.attributes['aria-label']===label),yes:by(panel,'button','確認調整'),no:by(panel,'button','取消調整')};}
 const input=(e,value)=>{document.activeElement=e;e.value=String(value);e.oninput();document.activeElement=null;};
 try{
- load();const before=snapshot(),a=open();input(a.input('移動 X mm'),12.375);await flush();assert.equal(a.yes.disabled,false);assert.deepEqual(snapshot(),before,'decimal preview never writes source');
+ load();const before=snapshot(),a=open();a.input('旋轉 Z 度').onfocus();const focused=all(a.v.container).find(e=>e.attributes?.['aria-label']==='旋轉 Z');assert.equal(focused.getAttribute('data-selected'),'true');assert.deepEqual(snapshot(),before,'numeric focus selects only its matching handle');input(a.input('移動 X mm'),12.375);await flush();assert.equal(a.yes.disabled,false);assert.deepEqual(snapshot(),before,'decimal preview never writes source');
  input(a.input('移動 X mm'),14.125);input(a.input('移動 X mm'),'');await flush();assert.equal(a.yes.disabled,true,'cleared input cancels pending valid debounce');await a.yes.onclick();assert.equal(undo.length,0);
  input(a.input('移動 Y mm'),7.25);await flush();assert.equal(a.yes.disabled,true,'another valid field cannot bypass an empty field');
  input(a.input('移動 X mm'),'not-a-number');await flush();assert.equal(a.yes.disabled,true);
