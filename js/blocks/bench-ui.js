@@ -299,6 +299,7 @@ export function createBench(deps) {
   function applyHighlight() {
     if(isCand())return;
     const v = viewer();
+    v?.setHoleSelection?.(isBench() ? st.selected : null);
     if (v && v.setHighlight) v.setHighlight(isBench() ? [...rigidGroups.keys()] : []);
     v?.setCollisionLocations?.(isBench()?materialPose.snapshot().report?.findings || []:[]);
   }

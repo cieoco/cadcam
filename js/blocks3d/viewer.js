@@ -480,7 +480,13 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
     obj.traverse(o => { if (o.isMesh && o.material && !Array.isArray(o.material)) o.material = redMaterialFor(o.material); });
   }
   // highlight：{ keys:Set<完整 pickKey>, prefixes:[前綴字串] }（prefix 例：'M2/' 整個直角子模組）
-  let highlight = null;
+  let highlight = null, holeSelection = null;
+  function setHoleSelection(id) {
+    id = id || null;
+    if (id === holeSelection) return;
+    holeSelection = id;
+    if (holeDisplay === 'selected') { lifetime.retire(); if (lastModel) update(lastModel); }
+  }
   function isHighlightKey(key) {
     if (!highlight) return false;
     if (highlight.keys.has(key)) return true;
@@ -495,7 +501,6 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
       sig, keys: new Set(list.filter(k => !k.endsWith('/*'))),
       prefixes: list.filter(k => k.endsWith('/*')).map(k => k.slice(0, -1))
     } : null;
-    if(holeDisplay==='selected')lifetime.retire();
     if (lastModel) update(lastModel);
   }
 
@@ -703,7 +708,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
       const a=ring[i],b=ring[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)hit=!hit;
     }return hit;};
     for(const part of parts) {
-      const g=part.geometry,full=holeDisplay==='all'||holeDisplay==='selected'&&isHighlightKey(part.pickKey),display=partHoleDisplay(lastModel,part,full);
+      const g=part.geometry,full=holeDisplay==='all'||holeDisplay==='selected'&&holeSelection!==null&&part.moduleId===holeSelection,display=partHoleDisplay(lastModel,part,full);
       if(part.wheelAppearance){
         // Visual purchased-wheel mesh; the shared fabrication catalog retains only the TT bore.
         const radius=part.wheelAppearance.radius,appearance=wheelAppearance(radius),group=new THREE.Group();
@@ -1690,7 +1695,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
     renderNow,
     get holeDisplay(){return holeDisplay;},setHoleDisplay(value){if(!['compact','selected','all'].includes(value)||value===holeDisplay)return;holeDisplay=value;try{localStorage.setItem('blocks.3d.holes',value);}catch{}lifetime.retire();if(lastModel)update(lastModel);},
     cacheStats:()=>({...lifetime.stats(),geometryBuilds,geometryReuses,geometryDisposals}),
-    update, resize, dispose, start, stop, showAll, fitTo, setViewPreset, setExplode, getExtents, set onRebuilt(fn) { onRebuilt = fn; }, get viewUp() { return viewUp; }, viewFill, releaseFit() { fitHeld = false; }, setMarkers, setPreviewGhost, setHighlight, setCollisionLocations, project, projectPoints, subscribeProjection, tiltView, pickSurface, highlightSurface, setSurfacePickFocus:key=>surfacePickFocus.set(key),
+    update, resize, dispose, start, stop, showAll, fitTo, setViewPreset, setExplode, getExtents, set onRebuilt(fn) { onRebuilt = fn; }, get viewUp() { return viewUp; }, viewFill, releaseFit() { fitHeld = false; }, setMarkers, setPreviewGhost, setHighlight, setHoleSelection, setCollisionLocations, project, projectPoints, subscribeProjection, tiltView, pickSurface, highlightSurface, setSurfacePickFocus:key=>surfacePickFocus.set(key),
     set onPick(fn) { onPick=fn; },
     setPickEnabled(on) { pickEnabled = !!on; tap=null; },
     get canvas() { return renderer.domElement; },
