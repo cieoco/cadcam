@@ -5,7 +5,7 @@ import {assemblyTransformFields,transformValues,transformValue,changeTransformVa
 import {createFaceCandidateTransaction,faceSourceRevision,faceCandidateModel} from './face-candidate.js';
 import {confirmMountingChange} from './mounting-review-ui.js';
 import {placementFrame} from './placement-plane.js';
-import {candidateHostFace,candidateCoverageText} from './face-candidate-view.js';
+import {candidateHostFace} from './face-candidate-view.js';
 import {createAssemblyTransformOverlay} from '../blocks3d/assembly-transform-overlay.js';
 import {applyMatrix4} from '../blocks3d/orthogonal-3d.js';
 
@@ -19,12 +19,12 @@ export function openAssemblyTransform(h,mod){
  h.deps.pause?.();
  const readSource=()=>({...assemblyWork(S.comps,S.modules,S.topo),topo:S.topo,params:S.topo.params,fabrication:S.fabrication,exportSettings:Settings.exportSettings(),stockMm:Number(S.fabrication?.cnc?.stockThicknessMm)||3,joint:S.fabrication?.joint});
  const readPose=()=>h.deps.connectionPose?.()||{theta:S.theta,motorAngles:motorAnglesNow()};
- const source=readSource(),revision=faceSourceRevision(source);let original=transformValues(mod),values=structuredClone(original),candidate=null,serial=0,timer=null,disposed=false,dirty=false;
- const root=node('section'),title=node('strong',`${h.displayName(mod.id)} · 移動／旋轉`),hint=node('p',mod.mount?'箭頭調整組立偏差；圓弧調角。固定方式保持並重新核對。':'拖箭頭移動、拖圓弧旋轉；設計圖尺寸不變。'),details=node('details'),summary=node('summary','精確數值'),status=node('p'),actions=node('div'),yes=node('button','確認調整'),no=node('button','取消調整');
- root.setAttribute('aria-label','零件移動與旋轉');root.style.cssText='padding:10px;border:1px solid #bdd3df;border-radius:12px;margin:8px 0;background:#f7fbfc';hint.style.cssText=status.style.cssText='font-size:13px;margin:6px 0';actions.style.cssText='display:none;gap:8px';yes.style.cssText=no.style.cssText='min-height:44px;flex:1';yes.disabled=true;actions.append(yes,no);details.append(summary);root.append(title,hint,details,status,actions);
+ let source=readSource(),revision=faceSourceRevision(source),original=transformValues(mod),values=structuredClone(original),candidate=null,serial=0,timer=null,disposed=false,dirty=false,finishing=null,commitRevision=-1,previewSequence=0;
+ const root=node('section'),title=node('strong',`${h.displayName(mod.id)} · 移動／旋轉`),hint=node('p','放開即保存 · 數值按 Enter 或離開欄位套用'),details=node('details'),summary=node('summary','精確數值'),status=node('p');
+ root.setAttribute('aria-label','零件移動與旋轉');root.style.cssText='padding:10px;border:1px solid #bdd3df;border-radius:12px;margin:8px 0;background:#f7fbfc';hint.style.cssText=status.style.cssText='font-size:13px;margin:6px 0';details.append(summary);root.append(title,hint,details,status);
  if(mod.mount&&!fields.some(f=>f.rotation))hint.textContent=mod.mount.face.selection.pin?.locked?'插銷已鎖固，只可調整間距；轉向前請先解除鎖固。':'原組立關係已限制轉向；箭頭調整允許的偏差，榫槽同步核對。';
  const inputs=new Map(),labels=new Map(),invalid=new Set(),grid=node('div');grid.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:6px';details.append(grid);
- for(const field of fields){const label=node('label',`${field.label} ${field.rotation?'°':'mm'} `),input=node('input');input.type='number';input.step='any';input.value=String(transformValue(values,field.key));if(field.min!==undefined)input.min=String(field.min);input.setAttribute('aria-label',`${field.label} ${field.rotation?'度':'mm'}`);input.style.cssText='width:100%;box-sizing:border-box;min-height:44px;margin-bottom:6px';label.append(input);if(field.axis)label.style.order=String(xyz.indexOf(field.axis)*2+(field.rotation?1:0));grid.append(label);inputs.set(field.key,input);labels.set(field.key,label);input.onfocus=()=>overlay.select(field.key);input.oninput=()=>{if(input.value===''||!Number.isFinite(input.valueAsNumber)){clearTimeout(timer);invalid.add(field.key);yes.disabled=true;status.textContent='請輸入有效數值。';serial++;candidate=null;return;}invalid.delete(field.key);change(field.key,input.valueAsNumber);};}
+ for(const field of fields){const label=node('label',`${field.label} ${field.rotation?'°':'mm'} `),input=node('input');input.type='number';input.step='any';input.value=String(transformValue(values,field.key));if(field.min!==undefined)input.min=String(field.min);input.setAttribute('aria-label',`${field.label} ${field.rotation?'度':'mm'}`);input.style.cssText='width:100%;box-sizing:border-box;min-height:44px;margin-bottom:6px';label.append(input);if(field.axis)label.style.order=String(xyz.indexOf(field.axis)*2+(field.rotation?1:0));grid.append(label);inputs.set(field.key,input);labels.set(field.key,label);input.onfocus=()=>overlay.select(field.key);input.oninput=()=>{if(input.value===''||!Number.isFinite(input.valueAsNumber)){clearTimeout(timer);invalid.add(field.key);status.textContent='請輸入有效數值。';serial++;candidate=null;return;}invalid.delete(field.key);change(field.key,input.valueAsNumber);};input.onchange=()=>finish();input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();return finish();}if(e.key==='Escape'){e.preventDefault();e.stopPropagation();rollback('已取消調整。');}};}
  let scene=null;
  const initial=buildAssemblyTransform(source,{childId:mod.id,values});
  try{if(initial.ok)scene={...initial,...faceCandidateModel(initial,readPose())};}catch{}
@@ -35,10 +35,15 @@ export function openAssemblyTransform(h,mod){
  const frame=!mod.mount?placementFrame(mod.placementPlane || 'xy',mod.placementPose):null;
  const pivot=mod.placementPose?.pivot || (center&&frame?Object.fromEntries(['d','n','m'].map((a,i)=>[xyz[i],xyz.reduce((sum,k)=>sum+(center[k]-frame.origin[k])*frame[a][k],0)])):null);
  if(!mod.mount&&pivot){const base=placementFrame(mod.placementPlane || 'xy'),a=localVector(frame,pivot),b=localVector(base,pivot);values.pivot={...pivot};if(!mod.placementPose?.pivot)for(const k of xyz){const n=frame.origin[k]+a[k]-b[k];values.translation[k]=Math.abs(n)<1e-10?0:n;}original=structuredClone(values);for(const [key,input]of inputs)input.value=String(transformValue(values,key));}
- const transaction=createFaceCandidateTransaction({readSource,readPose,build:buildAssemblyTransform,review:(a,b)=>confirmMountingChange(a,b,{notify:h.say}),commit:(work,validation,checked)=>{
-  const next=mergeAssemblyWork(S.comps,S.modules,S.topo,structuredClone(work));h.pushUndo();S.comps=next.comps;S.modules=next.modules;S.topo=next.topo;h.rebuild({save:false});h.deps.adoptConnectionPose?.(checked.points);dispose();h.draw();h.deps.scheduleAutosave?.();h.syncUI(true);h.say(validation.status==='fail'?'已保存調整；仍有干涉，請查看檢查摘要。':validation.coverage?.notSupported?.length?'已保存調整；部分材料或五金仍待核對。':'已保存調整；已有固定與榫槽已依新位置重新核對。');
+ const makeTransaction=()=>createFaceCandidateTransaction({readSource,readPose,build:buildAssemblyTransform,review:(a,b)=>commitRevision===serial&&confirmMountingChange(a,b,{notify:h.say}),commit:(work,validation,checked)=>{
+  const next=mergeAssemblyWork(S.comps,S.modules,S.topo,structuredClone(work)),focused=[...inputs.values()].includes(document.activeElement)?document.activeElement:null;
+  h.pushUndo();S.comps=next.comps;S.modules=next.modules;S.topo=next.topo;h.rebuild({save:false});h.deps.adoptConnectionPose?.(checked.points);
+  mod=S.modules.find(m=>m.id===mod.id);source=readSource();revision=faceSourceRevision(source);original=transformValues(mod);values=structuredClone(original);scene=checked;candidate=null;dirty=false;invalid.clear();serial++;transaction=makeTransaction();updateInputs(true);
+  h.deps.faceWizardState?.(false);h.draw();h.deps.scheduleAutosave?.();h.syncUI(true);focused?.focus?.();handles();
+  status.textContent=validation.coverage?.notSupported?.length?'已自動保存；部分材料或五金仍待核對。':'已自動保存，可按復原還原。';h.say(status.textContent,{toast:false});
  }});
- const overlay=createAssemblyTransformOverlay(h.viewer(),{read:key=>transformValue(values,key),begin:()=>h.deps.pause?.(),change:(key,value)=>change(key,value,true),end:()=>preview(),onSelect:key=>{for(const [id,label]of labels){label.style.background=id===key?'#e0f2fb':'';label.style.boxShadow=id===key?'inset 3px 0 #238bd2':'';label.style.borderRadius='6px';}const field=fields.find(f=>f.key===key);summary.textContent=field?`精確數值 · ${field.label}`:'精確數值';}});
+ let transaction=makeTransaction();
+ const overlay=createAssemblyTransformOverlay(h.viewer(),{read:key=>transformValue(values,key),begin:()=>h.deps.pause?.(),change:(key,value)=>change(key,value,true),end:cancel=>cancel?rollback('已取消調整。'):finish(),onSelect:key=>{for(const [id,label]of labels){label.style.background=id===key?'#e0f2fb':'';label.style.boxShadow=id===key?'inset 3px 0 #238bd2':'';label.style.borderRadius='6px';}const field=fields.find(f=>f.key===key);summary.textContent=field?`精確數值 · ${field.label}`:'精確數值';}});
  function handles(){
   if(!center)return;
   const active=candidate?.model?candidate:scene,part=(active?.model?.materialParts || parts).find(p=>p.moduleId===mod.id&&p.partId===(mod.mount?.face?.childPart==='frame'?`${mod.id}-frame`:mod.mount?.face?.childPart || parts[0]?.partId));
@@ -58,18 +63,32 @@ export function openAssemblyTransform(h,mod){
  function change(key,value,fromHandle=false){
   if(disposed)return;
   values=changeTransformValue(values,key,value);if(fromHandle)invalid.delete(key);
-  dirty=JSON.stringify(values)!==JSON.stringify(original);actions.style.display=dirty?'flex':'none';yes.disabled=true;candidate=null;serial++;updateInputs(fromHandle);status.textContent=dirty?'正在核對位置、榫槽與干涉…':'';clearTimeout(timer);timer=setTimeout(preview,120);
+  dirty=JSON.stringify(values)!==JSON.stringify(original);candidate=null;serial++;updateInputs(fromHandle);status.textContent=dirty?'正在核對位置、榫槽與干涉…':'';clearTimeout(timer);timer=setTimeout(preview,120);
  }
  async function preview(){
-  clearTimeout(timer);if(disposed||invalid.size)return;if(!dirty){h.deps.faceWizardState?.(false);h.push3D();status.textContent='';handles();return;}
-  const at=++serial;yes.disabled=true;const result=await transaction.preview({childId:mod.id,values});if(disposed||at!==serial)return;candidate=result;
-  if(result.model){h.deps.faceWizardState?.(true,{...result.model,collisionFindings:result.validation?.material?.findings || []});}
+  clearTimeout(timer);if(disposed||invalid.size)return null;if(!dirty){h.deps.faceWizardState?.(false);h.push3D();status.textContent='';handles();return null;}
+  const at=serial,request=++previewSequence,result=await transaction.preview({childId:mod.id,values});if(disposed||at!==serial||request!==previewSequence)return null;candidate=result;
+  if(result.model)h.deps.faceWizardState?.(true,{...result.model,collisionFindings:result.validation?.material?.findings || []});
   else{h.deps.faceWizardState?.(false);h.push3D();}
-  yes.disabled=invalid.size>0||!result.saveable;status.textContent=result.saveable?(result.validation.status==='fail'?'有干涉；請查看標記，確認後才保存。':result.validation.coverage?.notSupported?.length?candidateCoverageText(result).summary:mod.mount?.face?.selection.fastener?'榫槽與留料已重新核對，可確認調整。':'位置已核對，可確認調整。'):(result.reason || result.validation?.checks?.find(c=>c.status==='fail')?.reason || '此位置無法通過固定／榫接核對，請調整。');handles();
+  status.textContent=result.saveable&&result.validation.status!=='fail'?'預覽中；完成操作即保存。':failureReason(result);handles();return result;
  }
- yes.onclick=async()=>{if(invalid.size)return;yes.disabled=true;const result=await transaction.confirm({candidateId:candidate?.candidateId,selectionRevision:candidate?.selectionRevision});if(!result.ok&&!disposed){status.textContent=result.reason;yes.disabled=!candidate?.saveable;}};
- no.onclick=()=>{dispose();h.push3D();h.syncUI(true);};
+ function failureReason(result){return result?.reason || result?.validation?.checks?.find(c=>c.status==='fail')?.reason || (result?.validation?.status==='fail'?'此位置有干涉，不能自動保存。':'此位置無法通過固定／榫接核對。');}
+ function rollback(reason){
+  if(disposed)return;clearTimeout(timer);serial++;transaction.cancel();candidate=null;invalid.clear();dirty=false;
+  if(revision!==faceSourceRevision(readSource())){dispose();h.push3D();h.syncUI(true);h.say(reason);return;}
+  values=structuredClone(original);transaction=makeTransaction();updateInputs(true);h.deps.faceWizardState?.(false);h.push3D();handles();status.textContent=reason;h.say(reason,{toast:false});
+ }
+ function finish(){
+  clearTimeout(timer);if(disposed)return Promise.resolve();if(invalid.size){rollback('數值無效，已還原原位置。');return Promise.resolve();}if(!dirty){transaction.cancel();transaction=makeTransaction();previewSequence++;candidate=null;h.deps.faceWizardState?.(false);h.push3D();handles();status.textContent='';return Promise.resolve();}
+  const at=serial;if(finishing?.revision===at)return finishing.promise;
+  const promise=(async()=>{
+   const result=await preview();if(disposed||at!==serial)return;
+   if(!result?.saveable||result.validation?.status==='fail'){rollback(`${failureReason(result)} 已還原原位置。`);return;}
+   commitRevision=at;const saved=await transaction.confirm({candidateId:result.candidateId,selectionRevision:result.selectionRevision});
+   if(!saved.ok&&!disposed&&at===serial)rollback(`${saved.reason} 已還原原位置。`);
+  })();finishing={revision:at,promise};return promise;
+ }
  function dispose(){if(disposed)return;disposed=true;serial++;clearTimeout(timer);transaction.cancel();overlay.dispose();root.remove();h.deps.faceWizardState?.(false);h.close();}
  handles();
- return {id:mod.id,get dirty(){return dirty;},current:()=>!disposed&&revision===faceSourceRevision(readSource()),attach(parent){if(root.parentElement!==parent)parent.prepend(root);},dispose};
+ return {id:mod.id,finish,get dirty(){return dirty;},current:()=>!disposed&&revision===faceSourceRevision(readSource()),attach(parent){if(root.parentElement!==parent)parent.prepend(root);},dispose};
 }

@@ -63,7 +63,7 @@ export function createBench(deps) {
   } = deps;
   const saveComposite = deps.saveComposite || (() => null);
   const exportComposite = deps.exportComposite || (() => null);   // 組合積木匯出 JSON
-  let faceSession=null, transformSession=null, transformLoading=false;
+  let faceSession=null, transformSession=null, transformLoading=false,selectionSerial=0,modeSerial=0;
   const isCand = () => !!faceSession || !!deps.inCandidate?.();
   let wiz = null;   // M4：接合精靈（mate-wizard-ui.js）；非進階模式時由它畫清單、面板與 3D 承接面標記
   const wizardOn = () => !!wiz && !wiz.advanced();   // B7：存成組合積木（由 app.js 接到模組編輯器的模組庫）
@@ -620,6 +620,7 @@ export function createBench(deps) {
 
   // ---------------------------------------------------------------- 模式
   async function setMode(mode) {
+    const request=++modeSerial;if(transformSession?.dirty)await transformSession.finish();if(request!==modeSerial)return;
     transformSession?.dispose();
     faceSession?.cancel();faceSession=null;
     if (mode !== 'design' && mode !== 'bench') return;
@@ -674,7 +675,8 @@ export function createBench(deps) {
   // ---------------------------------------------------------------- 選取
   function select(moduleId) {
     if (!isBench()) return false;
-    const next = moduleId && modOf(moduleId) ? moduleId : null;
+    const next = moduleId && modOf(moduleId) ? moduleId : null,request=++selectionSerial;
+    if(next!==st.selected&&transformSession?.dirty){const session=transformSession;session.finish().then(()=>{if(request===selectionSerial&&isBench()&&transformSession===session)select(next);});return !!next;}
     if(next!==st.selected&&transformSession){const dirty=transformSession.dirty;transformSession.dispose();if(dirty)push3D?.();}
     if (st.preview && next !== st.preview.moduleId) cancelPreview();
     if (wiz.previewOf() && next !== wiz.previewOf()) wiz.cancel();
@@ -1351,6 +1353,7 @@ export function createBench(deps) {
   async function openDefaultFaceWizard(mod,reselect=false,startAtPlacement=false,kind) {
     if(!reselect&&!kind){syncUI(true);return;}
     if(modOf(mod.id)!==mod||st.selected!==mod.id)return;
+    if(transformSession?.dirty){await transformSession.finish();mod=modOf(mod.id);if(!mod||st.selected!==mod.id)return;}
     transformSession?.dispose();
     if(st.preview)cancelPreview({silent:true});faceSession?.cancel();
     try{const {openBenchConnection}=await import('./bench-connection-session.js');
