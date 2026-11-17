@@ -397,7 +397,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
   let geometryBuilds=0,geometryReuses=0,geometryDisposals=0;
 
   const holeR = 3.4;   // 板上孔徑（視覺用）
-  const reservedHoleMat=new THREE.LineBasicMaterial({color:'#8dbcc4',transparent:true,opacity:.45,depthWrite:false});
+  const reservedHoleMat=new THREE.LineBasicMaterial({color:'#8dbcc4',transparent:true,opacity:.28,depthWrite:false});
   const pinMat = new THREE.MeshStandardMaterial({ color: 0x9aa4b2, metalness: 0.6, roughness: 0.35 });
   const bracketMat = new THREE.MeshStandardMaterial({ color: 0xd9dee5, metalness: 0.35, roughness: 0.4 });   // F1：金屬角碼
   const slotMat = new THREE.MeshStandardMaterial({ color: 0x14171b, metalness: 0.3, roughness: 0.7 });

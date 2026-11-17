@@ -19,3 +19,22 @@ const omit=structuredClone(model);omit.holeDisplaySource.omitted={[parts[0].part
 const full=structuredClone(model),p=full.materialParts.find(p=>p.partId===parts[0].partId);p.geometry.holes.push(...reserve[0]);assert.ok(partHoleDisplay(full,p).holes.length<10);assert.equal(partHoleDisplay(full,p,true).holes.length,p.geometry.holes.length);
 assert.equal(JSON.stringify(work),original,'display and candidates never alter source or drill every grid hole');
 console.log('reserved grid holes: visible/pickable, selected-only machining, paired pin, v1 reopen, strength exclusions, compact/full and immutable source');
+import {readFileSync} from 'node:fs';
+import {prepareMotorParts} from '../js/blocks/project-envelope.js';
+// Compact detail must not depend on an arbitrary count threshold.
+for(const [columns,rows] of [[4,4],[12,8]]){
+ const q=makeStandardBlank({kind:'plate',columns,rows,n:10+columns});q.comp.standardBlank.drill='all';for(const k of ['p1','p2','p3'])q.comp[k].type='fixed';
+ const s={comps:[q.comp],modules:[],params:q.params},m=faceCandidateModel({work:s}).model,p=m.materialParts.find(p=>p.partId===q.comp.id),before=JSON.stringify(m);
+ assert.ok(partHoleDisplay(m,p).holes.length<p.geometry.holes.length,`same compact rule below/above 64 holes: ${columns}x${rows}`);
+ assert.equal(partHoleDisplay(m,p,true).holes.length,p.geometry.holes.length,'all processed holes stay clear in full detail');assert.equal(JSON.stringify(m),before,'display never edits material or drilling');
+}
+const native=JSON.parse(readFileSync(new URL('./fixtures/geared-lift-gripper-fixed.json',import.meta.url)));await prepareMotorParts(native);const car=normalizeSnapshot(native),carScene=faceCandidateModel({work:car}).model,carBefore=JSON.stringify(carScene),unmapped=structuredClone(carScene);
+unmapped.holeDisplaySource.modules=unmapped.holeDisplaySource.modules.map(({designInstance,...m})=>m);
+for(const part of carScene.materialParts.filter(p=>car.comps.find(c=>c.id===p.partId)?.standardBlank)){
+ const other=unmapped.materialParts.find(p=>p.partId===part.partId);
+ assert.deepEqual(partHoleDisplay(carScene,part),partHoleDisplay(unmapped,other),'copy bookkeeping cannot affect visible holes');
+ assert.equal(partHoleDisplay(carScene,part,true).holes.length,part.geometry.holes.length,'full detail shows all actually machined holes');
+}
+const deck=carScene.materialParts.find(p=>p.partId==='Blank137_141');assert.ok(partHoleDisplay(carScene,deck).holes.length<30,'shared upper deck is compact too');
+const claw=carScene.materialParts.find(p=>p.partId==='Blank1_143'),clawDetail=partHoleDisplay(carScene,claw,true);assert.ok(clawDetail.reserved.length>50);assert.ok(clawDetail.reserved.every(h=>!clawDetail.holes.some(p=>p.id===h.id)),'reserved guides never masquerade as drilled bores');
+assert.equal(JSON.stringify(carScene),carBefore);console.log('small/dense plates and native shared chassis: uniform compact/all, explicit machining and immutable display passed');
