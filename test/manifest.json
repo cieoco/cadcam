@@ -340,6 +340,7 @@
     "test/unit-starts.mjs",
     "test/unit-start-examples.mjs",
     "test/gear-member-mount.mjs",
+    "test/gripper-arms-lesson.mjs",
     "test/gear-hole-placement.mjs",
     "test/disk-plate.mjs",
     "test/disk-turntable.mjs",

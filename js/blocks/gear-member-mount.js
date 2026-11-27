@@ -58,7 +58,7 @@ export function planGearMemberMount(source,request,{positions={},motion={}}={}) 
   if(!(length>=4&&length<=pitch-4)&&Math.abs(length-radius)>.001)return fail('所選兩孔太近或超出齒輪腹板可用範圍，請換一組孔。');
   if(!(radius>0)||!Number.isFinite(radius)||!Number.isFinite(pitch))return fail('齒輪孔距或節圓無效。');
   const mismatch=Math.abs(length-radius)>.001;
-  if(mismatch&&!request.matchRadius)return {ok:false,reason:`夾指孔距 ${Number(length.toFixed(2))} mm，齒輪輸出孔距 ${radius} mm；請確認是否調整齒輪孔距。`,mismatch:true,length,radius};
+  if(mismatch&&!request.matchRadius)return {ok:false,reason:`夾指孔距 ${Number(length.toFixed(2))} mm，齒輪輸出孔距 ${Number(radius.toFixed(2))} mm；請確認是否調整齒輪孔距。`,mismatch:true,length,radius};
   const changing=mismatch||request.flipPin===true;
   const external=source.comps.filter(c=>c.id!==gear.id&&!member.ids.has(c.id));
   // 齒輪輸出孔被別的零件占用：共用輸出孔（shared-point），或別的零件用這些欄位指到齒輪（欄位表與關係種類在 ref-fields.js／relations.js）。
