@@ -25,9 +25,9 @@ const key = card => card.image.replace(/^.*\/|\.\w+$/g, '');
 
 /** 每張卡怎麼走到畫面：prepare 之後呼叫 shot('stage') 取畫布，或 shot(元素) 取某個元素。 */
 const SCENES = {
-  'blank-bar': async (p, shot) => {   // 空白畫布 → 真的用「連桿」畫一根桿
+  'blank-bar': async (p, shot) => {   // 空白畫布 → 「桿件 → 點兩孔放置」真的放一根標準桿
     await load(p, 'empty-challenge');
-    await p.click('[data-command="bar"]'); await sleep(200);
+    await p.click('[data-command="bar"]'); await sleep(200); await p.click('[data-blank-two-hole]'); await sleep(200);
     const r = await stageRect(p);
     await p.mouse.click(r.x + r.w * 0.34, r.y + r.h * 0.5); await sleep(200);
     await p.mouse.click(r.x + r.w * 0.66, r.y + r.h * 0.5); await sleep(500);

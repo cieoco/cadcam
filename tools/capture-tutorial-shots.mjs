@@ -75,8 +75,15 @@ class Shot {
   async mode(name) { await this.p.click(name === 'bench' ? '#modeBtnBench' : '#modeBtnDesign'); await this.settle(500); }
   /** 在數值欄輸入並離開欄位 */
   async fill(selector, v) { const el = this.p.locator(selector).filter({ visible: true }).first(); await this.reach(el); await el.fill(String(v)); await el.press('Enter'); await el.blur().catch(() => {}); await this.settle(300); }
-  /** 畫兩點桿（手機：新增 → 連桿，依序點頭尾） */
-  async drawBar(a, b) { await this.tab('build'); await this.cmd('bar'); await this.tap(...a); await this.tap(...b); }
+  /** 桿件面板的「點兩孔放置」（2026-11-27 起取代自由畫桿） */
+  async twoHole() { await this.cmd('bar'); const b = this.p.locator('[data-blank-two-hole]').filter({ visible: true }).first(); await this.reach(b); await b.click(); await this.settle(300); }
+  /** 放桿件（手機：新增 → 桿件 → 點兩孔放置，依序點頭尾） */
+  async drawBar(a, b) { await this.tab('build'); await this.twoHole(); await this.tap(...a); await this.tap(...b); }
+  /** 第一單元：空白處放 TT 馬達，再用「點兩孔放置」從馬達軸心往右拉出輸出桿 */
+  async motorThenBar(at = [87, 300], to = [304, 300]) {
+    await this.tab('build'); await this.section('other', true); await this.cmd('motor'); await this.p.locator('#powerMenu .pm-opt').first().click(); await this.settle(300);
+    await this.tap(...at); await this.tab('build'); await this.twoHole(); await this.tap(...at); await this.tap(...to);
+  }
   /** 完成／收合調整面板 */
   async done() { await this.text('完成／收合'); }
   /** 新增 → 馬達 → TT／N20 → 在預覽圖點第 n 個孔 → 確認安裝 */
@@ -206,36 +213,37 @@ add(`${MEDIA}/first-link-add.png`, 'teaching.html', async s => {
 });
 
 add(`${MEDIA}/first-link-size.png`, 'teaching.html', async s => {
-  await s.open(); await s.drawBar([87, 300], [304, 300]);
+  await s.open(); await s.motorThenBar();
   await s.fill('#memberDimensionInput', 80); await s.fit();
-  await s.mark(s.p.getByText('孔距 A–B', { exact: true }).locator('visible=true').first(), '#memberDimensionInput', 'button:has-text("完成／收合")');
+  await s.mark(s.p.getByText('長向孔距 A–B', { exact: true }).locator('visible=true').first(), '#memberDimensionInput', 'button:has-text("完成／收合")');
 });
 add(`${MEDIA}/first-link-play.png`, 'teaching.html', async s => {
-  await s.open(); await s.drawBar([87, 300], [304, 300]); await s.fill('#memberDimensionInput', 80); await s.done();
-  await s.installMotor(); await s.fit(); await s.playTo(28); await s.tab('view');
+  await s.open(); await s.motorThenBar(); await s.fill('#memberDimensionInput', 80); await s.done();
+  await s.playTo(28); await s.fit(); await s.tab('view');
   await s.mark('#playBtn');
 });
 add(`${MEDIA}/first-link-save.png`, 'teaching.html', async s => {
-  await s.open(); await s.drawBar([87, 300], [304, 300]); await s.fill('#memberDimensionInput', 80); await s.done();
-  await s.installMotor(); await s.fit(); await s.playTo(28); await s.tab('project');
+  await s.open(); await s.motorThenBar(); await s.fill('#memberDimensionInput', 80); await s.done();
+  await s.playTo(28); await s.fit(); await s.tab('project');
   await s.mark('.mobile-tab[data-tab="project"]', '.mobile-panel [data-command="save"]', '.mobile-panel [data-command="open"]');
 });
 
 add(`${MEDIA}/member-tools-current.png`, 'teaching.html', async s => {
-  // 同一張圖給第一單元速查、第五課（折線桿）、第七課（三角板）共用：新增面板展開「其他零件」
+  // 第一單元速查：新增面板的「基本結構」（插銷、桿件、板材、L型件、彎桿／多臂件）
   await s.open('wiper-missing-coupler'); await s.tab('build'); await s.p.locator('.part-palette > summary, .mobile-panel summary').first().click().catch(() => {});
-  await s.section('other', true);
 });
 
 // 第二單元（teaching-fourbar.html）：缺桿雨刷
 async function openWiper(s) { await s.open('wiper-missing-coupler'); await s.tab('build'); await s.fit(); await s.quiet(); }
-add(`${MEDIA}/wiper-add-current.png`, 'teaching-fourbar.html', async s => { await openWiper(s); });
+add(`${MEDIA}/wiper-add-current.png`, 'teaching-fourbar.html', async s => {
+  await openWiper(s); await s.cmd('bar'); await s.mark('.mobile-tab[data-tab="build"]', '[data-blank-two-hole]');
+});
 add(`${MEDIA}/wiper-connect-current.png`, 'teaching-fourbar.html', async s => {
-  await openWiper(s); await s.cmd('bar'); await s.tapNode('C'); await s.tapNode('D');
+  await openWiper(s); await s.twoHole(); await s.tapNode('C'); await s.tapNode('D');
 });
 add(`${MEDIA}/wiper-length-current.png`, 'teaching-fourbar.html', async s => {
-  await openWiper(s); await s.cmd('bar'); await s.tapNode('C'); await s.tapNode('D'); await s.done();
-  await s.tab('edit'); await s.pickBar('A', 'C'); await s.p.locator('#lenPlusBtn').click({ timeout: 5000 }); await s.settle(400);
+  await openWiper(s); await s.twoHole(); await s.tapNode('C'); await s.tapNode('D'); await s.done();
+  await s.tab('edit'); await s.selectLink('Link1'); await s.p.locator('#lenPlusBtn').click({ timeout: 5000 }); await s.settle(400);
 });
 
 // 第四單元（teaching-gears.html）：齒輪對
@@ -304,9 +312,9 @@ add(`${MEDIA}/rack-slot.webp`, 'teaching-rack.html', async s => {
 
 // 第三單元（teaching-slider.html）：滑塊曲柄推送器
 add(`${MEDIA}/slider-add-current.png`, 'teaching-slider.html', async s => {
-  await s.open('slider-crank-practice'); await s.tab('build'); await s.fit();
+  await s.open('slider-crank-practice'); await s.tab('build'); await s.fit(); await s.cmd('bar'); await s.mark('[data-blank-two-hole]');
 });
-async function sliderConnect(s) { await s.open('slider-crank-practice'); await s.fit(); await s.tab('build'); await s.quiet(); await s.cmd('bar'); }
+async function sliderConnect(s) { await s.open('slider-crank-practice'); await s.fit(); await s.tab('build'); await s.quiet(); await s.twoHole(); }
 add(`${MEDIA}/slider-connect.webp`, 'teaching-slider.html', async s => {
   await sliderConnect(s); await s.mark(await s.node('A'), await s.node('P3'));
 });
