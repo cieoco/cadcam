@@ -14,12 +14,12 @@ const hydraulic=()=>{const y=structuredClone(hydraulicSnapshot);y.topo={params:y
 // 1. 逐件輸出基準：2026-11-10依使用者指定標準積木小圓角更新三例，未受影響兩例保留892ba48原值。
 // 下列端到端核對仍逐件保留孔數、數量、板內範圍與不重疊；圓角界線另見standard-blanks。
 const golden={'six-bar-lift':'290c776c09058430c670faae80f870cdf60ee7353830493f8710492ea0577f6e','parallel-gripper':'3a31baf300e8a7a8e42d59e6449c481a50402044f39256a77e43bf01ef029dd1',
-  'tipping-bucket':'97cfab9c80e5fa5ae16d15727a3e5d6e4961ba122ec8d37fc0c446a93559a522','iq-linq-lift':'811d13860941d2045bfba2721968069950c69a2c9d81a2ac12fe479ce4ba536e'};
+  'tipping-bucket':'97cfab9c80e5fa5ae16d15727a3e5d6e4961ba122ec8d37fc0c446a93559a522'};
 for(const [id,h] of Object.entries(golden))assert.equal(hash(prepareScopedExport(sourceOf(id),{scope:'assembly'},'dxf').files),h,id+' per-part DXF unchanged');
 assert.equal(hash(prepareScopedExport(hydraulic(),{scope:'design'},'dxf').files),'8a4446736a79fd33413a145f51c9f3680cc52cd4233994a7ab7c3bfd02701326','syringe per-part DXF unchanged');
 
 // 2. 端到端：多個內建範例＋液壓座板（數量 2），雷射與 CNC 都收錄每一件、孔數不變、互不重疊且在板材內。
-const cases=[...['six-bar-lift','parallel-gripper','tipping-bucket','iq-linq-lift','jansen-leg','assembly-lift-gripper','hydraulic-h03-practice','gear-gripper','iq-wheel-grabber','tab-nut-m3'].map(id=>[id,sourceOf(id),'assembly']),['hydraulic-fixture',hydraulic(),'design']];
+const cases=[...['six-bar-lift','parallel-gripper','tipping-bucket','assembly-lift-gripper','hydraulic-h03-practice','gear-gripper','iq-wheel-grabber','tab-nut-m3'].map(id=>[id,sourceOf(id),'assembly']),['hydraulic-fixture',hydraulic(),'design']];
 const stats={};
 for(const [id,source,scope] of cases) {
   const prepared=prepareScopedExport(source,{scope},'dxf');
@@ -51,7 +51,7 @@ assert.ok(sixCnc.savedMm>200&&sixCnc.fallback.length===0,'six-bar CNC paths all 
 assert.ok(stats['parallel-gripper.cnc'].fallback.some(f=>/Gear/.test(f.name)),'gear tooth gaps narrower than D fall back');
 assert.equal(stats['hydraulic-h03-practice.laser'].thicknesses.length,2,'mixed thickness on separate sheets');
 assert.ok(stats['hydraulic-fixture.laser'].parts.includes('HFrame (2/2)'),'syringe quantity copies');
-const small=buildNestedDxf(prepareScopedExport(sourceOf('jansen-leg'),{scope:'assembly'},'dxf').files,{method:'laser',sheetW:200,sheetH:120});
+const small=buildNestedDxf(prepareScopedExport(sourceOf('six-bar-lift'),{scope:'assembly'},'dxf').files,{method:'laser',sheetW:200,sheetH:120});
 assert.ok(small.sheets>1&&(small.text.match(/\nSHEET\n/g)||[]).length===small.sheets,'overflow continues in the same file');
 
 // 3. 對話框（假 DOM）：輸出方式、板材尺寸、所選零件停用合併、下載單一合併檔。

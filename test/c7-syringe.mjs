@@ -1,6 +1,7 @@
 // Pack C7 of docs/SDD-CONNECTION-INTEGRITY.md: syringe end queries on the relations index, I9 (a syringe end is resolvable and lies inside
 // its carrier, no lattice-hole requirement) and syringe release/reconnect through the shared commit gate.
 //   node test/c7-syringe.mjs
+import {adjustmentSnapshot} from './fixtures/adjustment-repair.mjs';
 import {readFileSync} from 'node:fs';
 import {check,report} from './_harness.mjs';
 import {S} from '../js/blocks/state.js';
@@ -78,7 +79,7 @@ const hasInternalId=t=>/H\d+[A-Z][A-Za-z]*|I\d\b/.test(t);
   const f=i9(far);check('end beyond the bar hole distance: I9 contradiction',f.length===1&&f[0].severity==='contradiction'&&f[0].ref.end==='b',JSON.stringify(f));
   const side=clone(w);syr(side).b={componentId:rod.id,u:len/2,v:7};
   check('end off the bar centreline (not a hole): I9 contradiction',i9(side).length===1);
-  const plate=ex('adjustment-repair'),sp=syr(plate),tri=comp(plate,sp.a.componentId);
+  const plate=work(norm(adjustmentSnapshot)),sp=syr(plate),tri=comp(plate,sp.a.componentId);
   check('plate example precondition: syringe clamp sits on a plate',tri?.type==='triangle'&&i9(plate).length===0);
   const t=clone(plate);syr(t).a={...sp.a,u:5000,v:5000};
   check('end far outside a plate outline: I9 contradiction',i9(t).some(x=>x.severity==='contradiction'&&x.ref.end==='a'));

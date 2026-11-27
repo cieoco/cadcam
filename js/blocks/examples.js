@@ -1,8 +1,6 @@
-import {adjustmentSnapshot} from './adjustment-example.js';
 import {authorExampleActuatorPlates} from './example-actuator-plates.js';
 import {blockifyBars} from './standard-blank.js';
 import { MAD_BOX_EXAMPLE } from './iq-mad-box-example.js';
-import { LINQ_LIFT_EXAMPLE } from './iq-linq-example.js';
 import {standardizeExampleFrame} from './example-frame-stock.js';
 import { IQ_PASSIVE_TOOL_EXAMPLES } from './iq-passive-tools-examples.js';
 import { IQ_WHEEL_GRABBER_EXAMPLE } from './iq-wheel-grabber-example.js';
@@ -72,7 +70,6 @@ const EXAMPLE_LESSONS = {
   'six-bar-lift': SIX_BAR_LIFT_EXAMPLE.lesson,
   ...Object.fromEntries(IQ_MECHANISM_EXAMPLES.map(example => [example.id, example.lesson])),
   [MAD_BOX_EXAMPLE.id]:MAD_BOX_EXAMPLE.lesson,
-  [LINQ_LIFT_EXAMPLE.id]:LINQ_LIFT_EXAMPLE.lesson,
   [IQ_WHEEL_GRABBER_EXAMPLE.id]:IQ_WHEEL_GRABBER_EXAMPLE.lesson,
   ...Object.fromEntries(IQ_PASSIVE_TOOL_EXAMPLES.map(example => [example.id, example.lesson])),
   ...Object.fromEntries(IQ_CLAWBOT_EXAMPLES.map(example => [example.id, example.lesson])),
@@ -246,16 +243,6 @@ const EXAMPLE_LESSONS = {
     predict: '20 齒帶 40 齒：從動輪轉一圈時，馬達鏈輪會轉幾圈？兩輪轉向相同嗎？',
     measure: '播放並數兩輪各轉幾圈；再把從動輪改成 30 齒，比較速比與搖桿擺動。',
     explain: '用齒數比說明速度與力矩的取捨，並說明鏈條為何兩輪同向、為何鏈節要取偶數。'
-  },
-  'jansen-leg': {
-    group: 'mobility',
-    level: '實戰',
-    use: '步行底盤範例，適合探索非輪式移動與足端軌跡。',
-    learn: '多連桿可以把單一馬達轉成複雜步態。',
-    try: ['改曲柄長度 m', '觀察足端 P5 軌跡', '嘗試左右複製成雙腿底盤'],
-    predict: '先猜：足端 P5 一整圈後會回到原點嗎？路徑大致像什麼形狀？',
-    measure: '播放一整圈並觀察 P5 軌跡；改曲柄長度後比較步幅與抬腳高度。',
-    explain: '指出哪些連桿共同形成一步，並用足端軌跡解釋它如何交替前進與抬起。'
   },
   'competition-fourbar-lift': {
     group: 'lift-motion',
@@ -740,58 +727,6 @@ const ALL_BLOCK_EXAMPLES = [
     }
   },
   {
-    id: 'jansen-leg',
-    title: '步行腿：Jansen',
-    note: 'Theo Jansen 腿的教具比例；右側 TT 馬達帶動紅色曲柄，藍色連桿讓足端 P5 走出閉合步態軌跡。',
-    snapshot: {
-      kind: 'blocks',
-      v: 1,
-      counter: 14,
-      tracePoint: 'P5',
-      comps: [
-        { type: 'anchor', id: 'Anchor1', p1: pt('F', 'fixed', 0, 0) },
-        { type: 'anchor', id: 'Anchor2', p1: pt('O', 'motor', 38, 7.8, { physicalMotor: '1' }) },
-        exactBar('LinkM', pt('O', 'motor', 38, 7.8, { physicalMotor: '1' }), pt('P0', 'floating', 53, 7.8), 15, {
-          lenParam: 'm',
-          color: '#e74c3c',
-          isInput: true,
-          physicalMotor: '1'
-        }),
-        exactBar('LinkJ', pt('P0', 'floating', 53, 7.8), pt('P1', 'floating', 13.986, 39.072, { solveSign: -1 }), 50, { lenParam: 'j', color: '#168bd1' }),
-        exactBar('LinkK', pt('P0', 'floating', 53, 7.8), pt('P2', 'floating', 11.048, -37.715), 61.9, { lenParam: 'k', color: '#168bd1' }),
-        exactBar('LinkB', pt('F', 'fixed', 0, 0), pt('P1', 'floating', 13.986, 39.072, { solveSign: -1 }), 41.5, { lenParam: 'b', color: '#168bd1' }),
-        exactBar('LinkC', pt('F', 'fixed', 0, 0), pt('P2', 'floating', 11.048, -37.715), 39.3, { lenParam: 'c', color: '#168bd1' }),
-        exactBar('LinkE', pt('P1', 'floating', 13.986, 39.072, { solveSign: -1 }), pt('P3', 'floating', -36.794, 15.943, { solveSign: -1 }), 55.8, { lenParam: 'e', color: '#168bd1' }),
-        exactBar('LinkD', pt('F', 'fixed', 0, 0), pt('P3', 'floating', -36.794, 15.943, { solveSign: -1 }), 40.1, { lenParam: 'd', color: '#168bd1' }),
-        triangle('TriUpper', pt('F', 'fixed', 0, 0), pt('P1', 'floating', 13.986, 39.072), pt('P3', 'floating', -36.794, 15.943), {
-          color: '#168bd1',
-          gParam: 'b',
-          r1Param: 'd',
-          r2Param: 'e',
-          sign: -1,
-          visualOnly: true,
-          snapLength: false,
-          zlift: 1
-        }),
-        exactBar('LinkF', pt('P3', 'floating', -36.794, 15.943, { solveSign: -1 }), pt('P4', 'floating', -21.232, -20.253, { solveSign: -1 }), 39.4, { lenParam: 'f', color: '#168bd1' }),
-        exactBar('LinkG', pt('P2', 'floating', 11.048, -37.715), pt('P4', 'floating', -21.232, -20.253, { solveSign: -1 }), 36.7, { lenParam: 'g', color: '#168bd1' }),
-        exactBar('LinkH', pt('P4', 'floating', -21.232, -20.253, { solveSign: -1 }), pt('P5', 'floating', -5.16, -83.957, { solveSign: -1 }), 65.7, { lenParam: 'h', color: '#168bd1' }),
-        exactBar('LinkI', pt('P2', 'floating', 11.048, -37.715), pt('P5', 'floating', -5.16, -83.957, { solveSign: -1 }), 49, { lenParam: 'i', color: '#168bd1' }),
-        triangle('TriLower', pt('P2', 'floating', 11.048, -37.715), pt('P4', 'floating', -21.232, -20.253), pt('P5', 'floating', -5.16, -83.957), {
-          color: '#168bd1',
-          gParam: 'g',
-          r1Param: 'i',
-          r2Param: 'h',
-          sign: -1,
-          visualOnly: true,
-          snapLength: false,
-          zlift: 1
-        })
-      ],
-      params: { a: 38, l: 7.8, m: 15, j: 50, k: 61.9, b: 41.5, c: 39.3, e: 55.8, d: 40.1, f: 39.4, g: 36.7, h: 65.7, i: 49 }
-    }
-  },
-  {
     id: 'competition-fourbar-lift',
     title: '競賽四連桿升降臂',
     note: '常見於托盤、夾爪或掛鉤升降。雙馬達：M1 驅動平行四連桿升降，M2 騎在前端立桿上控制工具架角度（手腕軸）。用下方 M1 / M2 切換要控制哪顆，另一顆會停在原角度。',
@@ -995,7 +930,6 @@ ALL_BLOCK_EXAMPLES.push(...COMMON_MANIPULATOR_EXAMPLES);
 ALL_BLOCK_EXAMPLES.push(SIX_BAR_LIFT_EXAMPLE);
 ALL_BLOCK_EXAMPLES.push(...IQ_MECHANISM_EXAMPLES);
 ALL_BLOCK_EXAMPLES.push(...IQ_CLAWBOT_EXAMPLES,MAD_BOX_EXAMPLE,...IQ_PASSIVE_TOOL_EXAMPLES,IQ_WHEEL_GRABBER_EXAMPLE);
-ALL_BLOCK_EXAMPLES.push(LINQ_LIFT_EXAMPLE);
 // Blockify on-lattice plain bars (standard-blank.js); practices below copy the result.
 ALL_BLOCK_EXAMPLES.forEach(e=>e.id=='competition-fourbar-lift'||blockifyBars(e.snapshot));
 
@@ -1026,7 +960,7 @@ for(const id of [
   'gear-gripper','cam-follower','pulley-belt','competition-fourbar-lift','competition-roller-intake',
   'single-servo-claw','single-axis-wrist','six-bar-lift','continuous-roller-intake',
   'crank-catapult-study','clawbot-geared-lift','iq-mad-box','guided-scissor-lift',
-  'hydraulic-h01-practice','hydraulic-h01','iq-linq-lift'
+  'hydraulic-h01-practice','hydraulic-h01'
 ])
   standardizeExampleFrame(ALL_BLOCK_EXAMPLES.find(e=>e.id===id).snapshot);
 
@@ -1042,10 +976,6 @@ for(const id of ['wiper-single','wiper-missing-coupler','fourbar-crank-rocker','
  example.adjustmentNote=(example.adjustmentNote||'')+' 標準座板與三列輸出板可沿原面板改孔數／尺寸；專用孔為待實量試作，軸長、五金與承載未核對。';
 }
 
-ALL_BLOCK_EXAMPLES.unshift({id:'adjustment-repair',title:'調整－待修理',
-  note:'本地協作範例：針筒安裝、換孔與桿長調整。保留原接法，逐步重現問題；非加工完成品。',snapshot:adjustmentSnapshot});
-EXAMPLE_LESSONS['adjustment-repair']={group:'challenge',level:'調整',use:'使用同一作品核對安裝與修改流程。',
-  try:['一次修改一項：固定方式、推桿接孔或桿長。','檢查提示、取消與復原；要保留調整結果請下載存檔。']};
 EXAMPLE_LESSONS['four-wheel-chassis']={group:'challenge',level:'組立',use:'使用共用側板與底板組成四輪雙層底盤。',learn:'四顆獨立TT馬達、共用設計同步更新，以及面對面／貼齊／置中定位。',try:['切換M1～M4，分別觀察輪子轉動。','改一項板材尺寸，檢查兩份共用設計與接合位置。','檢視兩側上下四處榫槽＋M3各3組；幾何已核對，軸配合、試切與承載仍須實物驗證。']};
 
 export const BLOCK_EXAMPLES = ALL_BLOCK_EXAMPLES;

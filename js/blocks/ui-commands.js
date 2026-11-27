@@ -1,6 +1,4 @@
 // 電腦與手機共用的指令清單（純資料）；run＝'window.blocks.函式' 或 '#元素id'；modes＝只在該模式出現。
-import { PLUGINS } from '../plugins/registry.js';
-const box = PLUGINS.find(p => p.id === 'box-maker');
 export const COMMAND_GROUPS = [
   { id: 'add', label: '新增' }, { id: 'edit', label: '調整' }, { id: 'view', label: '視圖' },
   { id: 'project', label: '專案' }, { id: 'help', label: '說明' }
@@ -9,9 +7,7 @@ export const COMMAND_GROUPS = [
 export const ADD_SECTIONS = [
   { id: 'common', label: '基本結構', hint: '孔數決定大小，再點畫布放置', primary: true },
   { id: 'other', label: '專用機件', hint: '動力、圓盤、滑軌與傳動' },
-  { id: 'free', label: '特殊孔位／外形', hint: '沿用自由繪圖' },
-  { id: 'modules', label: '加入模組', hint: '從完整機構開始' },
-  { id: 'plugin', label: '外掛', hint: '擴充功能' }
+  { id: 'modules', label: '加入模組', hint: '從完整機構開始' }
 ];
 const B = 'window.blocks.';
 // [id, 名稱, 圖示, 說明, 函式, ...參數]
@@ -19,14 +15,12 @@ const add = (section, rows) => rows.map(([id, label, icon, tip, run, ...args]) =
 export const COMMANDS = [
   ...add('common',[['pin','插銷','⊙','點兩個孔連接；可轉、鎖固或拔除','startPin']]),
   ...add('common',[['bar','桿件','🔵','單排孔數','openStandardBlank','bar'],['plate','板材','🟩','長×寬孔數','openStandardBlank','plate'],['lshape','L型件','Ⅼ','兩臂孔數與臂寬；同平面','openStandardBlank','l'],['arms','彎桿／多臂件','Y','2-3臂','openStandardBlank','arms']]),
-  ...add('free', [['drawBar', '自由畫桿', '🔵', '點兩點畫桿', 'pickLinkTool', 'bar'], ['drawPlate', '自訂板件', '🟢', '前三點主孔，再加外形', 'startDrawPolygon'], ['triangle', '三角板', '🔺', '三孔，填滿', 'pickLinkTool', 'triangle'], ['polyline', '折線桿', '📈', '多孔，不填滿', 'pickLinkTool', 'polyline']]),
   ...add('other', [['wheel', 'TT 輪子', '🛞', '獨立輪子 65×15 mm，新增後可調尺寸', 'openWheel'], ['disk', '圓盤', '⚪', '中心孔與工作孔', 'startDrawDisk'], ['motor', '馬達', '🔴', 'TT／N20', 'openMotorChoice']]),
   ...add('other', [['anchor', '固定支點', '📌', '新增獨立固定點；也可點現有孔固定', 'addAnchor'],
     ['rail', '滑軌', '🟩', '畫軌道讓滑塊走', 'startDrawRail'],
     ['servo', '舵機', '🟦', 'MG995', 'pickMotorType', 'mg995'],
     ['linear', '線性致動器', '🟢', '沿滑軌推拉', 'pickMotorType', 'linear'], ['syringe', '液壓針筒', '💧', '10cc 管夾固定', 'addFixedSyringe']]),
   ...add('other', [['gearPair', '齒輪對', '⚙️', '成對嚙合', 'addGearPair'], ['rackPinion', '齒輪齒條', '▥', '直線滑台', 'addRackPinion'], ['chain', '鏈輪＋鏈條', '⛓️', '#25 鏈條', 'startChainDrive']]),
-  ...add('plugin', [['boxMaker', box.name, box.icon, box.hint, 'openBoxMaker']]),
   { id: 'undo', group: 'edit', label: '復原', icon: '↩', tip: '復原上一步', run: 'window.blocks.undo' },
   { id: 'deleteSelected', group: 'edit', label: '刪除選取', icon: '🗑', danger: true, tip: '刪除選取零件', run: 'window.blocks.deleteSelectedPart', modes: ['design'] },
   { id: 'releaseMesh', group: 'edit', label: '分開咬合', icon: '⚙️', tip: '讓選取的齒輪與嚙合的齒輪分開，齒輪留在原位', run: 'window.blocks.releaseGearMesh', modes: ['design'] },
@@ -46,7 +40,7 @@ export const COMMANDS = [
   { id: 'clearAll', group: 'project', label: '清空全部', icon: '🗑', danger: true, tip: '清空目前全部零件', run: 'window.blocks.confirmClearAll' },
   { id: 'guide', group: 'help', label: '設計引導', icon: '🧭', run: 'window.blocks.openGuide', modes: ['design'] },
   { id: 'help', group: 'help', label: '操作說明', icon: '❓', run: 'window.blocks.openHelp' },
-  { id: 'startGallery', group: 'help', label: '功能範例', icon: '🧩', tip: '開始畫面：從空白、雨刷、齒輪、針筒、組立、卡榫盒子挑一個開始', run: 'window.blocks.openStartGallery' },
+  { id: 'startGallery', group: 'help', label: '功能範例', icon: '🧩', tip: '開始畫面：從空白、雨刷、齒輪、針筒、組立挑一個開始', run: 'window.blocks.openStartGallery' },
   { id: 'teaching', group: 'help', label: '教學單元', icon: '🎓', tip: '另開分頁', run: 'window.blocks.openTeaching' },
   { id: 'version', group: 'help', label: '版本', icon: '🏷', tip: '查看版本與更新紀錄', run: '#versionBtn' },
   { id: 'feedback', group: 'help', label: '建議與回饋', icon: '💬', tip: '到 GitHub 提出建議或回報問題（另開分頁）', href: 'https://github.com/cieoco/cadcam/issues/new' }

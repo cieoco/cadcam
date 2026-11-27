@@ -7,8 +7,7 @@ export const CATALOG_GROUPS = [
   { id: 'transmission', label: '傳動與變速' },
   { id: 'lift', label: '升降與伸縮' },
   { id: 'handling', label: '夾取與搬運' },
-  { id: 'motion', label: '往復與特殊運動' },
-  { id: 'walking', label: '行走機構' }
+  { id: 'motion', label: '往復與特殊運動' }
 ];
 const variant = (id, title, capability = '可試動', source = '') => ({ id, title, capability, source });
 const family = (id, group, title, note, variants) => ({ id, group, title, note, variants });
@@ -27,7 +26,6 @@ export const CATALOG_FAMILIES = [
     variant('six-bar-lift', '六連桿保持方向升降', '可試動', ""), variant('lift-bucket', '平行升降托斗')]),
   family('rack', 'lift', '直線推送與升降 · 齒條', '比較水平推送與垂直滑台。', [
     variant('rack-pinion', '旋轉轉為直線推送'), variant('competition-rack-lift', '齒條升降滑台')]),
-  family('linq', 'lift', "齒輪四連桿升降", '單側幾何試作；托架方向會變，尺寸與軸接頭待核對。', [variant('iq-linq-lift', '齒輪四連桿升降', '可試動', "")]),
   family('syringe-lift', 'lift', '推動單臂升降 · 針筒', '先看完成版，再親手安裝針筒。', [
     variant('hydraulic-h01', '固定針筒抬升單臂 · H01'), variant('hydraulic-h01-practice', '安裝單臂針筒 · H01', '待完成練習'),
     variant('hydraulic-h02', '管夾固定針筒抬臂 · H02'), variant('hydraulic-h02-practice', '安裝抬臂針筒 · H02', '待完成練習')]),
@@ -69,9 +67,7 @@ export const CATALOG_FAMILIES = [
   family('cam', 'motion', '週期性上下推動 · 凸輪', '看凸輪輪廓與從動件行程。', [variant('cam-follower', '凸輪推動從動件')]),
   family('straight', 'motion', '產生近似直線 · 切比雪夫連桿', '近似直線不等於滑軌直線約束。', [variant('chebyshev-linkage', '連桿產生近似直線軌跡')]),
   family('pantograph', 'motion', '放大描點運動 · 縮放儀', '手動移動接點觀察二倍軌跡。', [variant('pantograph', '手動二倍放大描點', '手動調姿')]),
-  family('jansen', 'walking', '追蹤足端步行軌跡 · Jansen', '單腿幾何試動；輪地接觸與整機行走未模擬。', [variant('jansen-leg', '連桿帶動步行腿')]),
   family('tools', 'tools', '工具與製作練習', '從空白開始，或核對板件接合試片。', [
-    variant('adjustment-repair', '調整－待修理', '待完成練習'),
     variant('empty-challenge', '從空白畫第一根桿', '待完成練習'), variant('tab-nut-m3', '3 mm／M3 榫槽接合試片', '固定組立')])
 ];
 

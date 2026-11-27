@@ -6,12 +6,11 @@ import { COMMANDS } from './ui-commands.js';
 export const START_SEEN_KEY = 'blocks.startGallerySeen';
 // example＝走一般的範例載入流程（有「替換／保留」確認）；command＝執行指令清單裡的同一顆按鈕。
 export const START_CARDS = [
-  { n: 1, example: 'empty-challenge', blank: true, title: '從空白畫第一根桿', text: '點「連桿」，在畫布上點兩下，就有第一根桿。', image: 'media/start/blank-bar.webp' },
+  { n: 1, example: 'empty-challenge', blank: true, title: '從空白放第一根桿', text: '選桿件的孔數，再點畫布放下第一根桿。', image: 'media/start/blank-bar.webp' },
   { n: 2, example: 'wiper-single', title: '四連桿（雨刷）', text: '曲柄帶動浮桿，雨刷臂來回擺動；改孔距看掃過範圍。', image: 'media/start/wiper.webp' },
   { n: 3, example: 'gear-pair', title: '傳動：齒輪', text: '兩個齒輪咬合，齒數不同轉速就不同；拉滑桿試試。', image: 'media/start/gear-pair.webp' },
   { n: 4, example: 'hydraulic-h01', title: '液壓針筒', text: '推動針筒行程，看單臂被推起來。', image: 'media/start/hydraulic.webp' },
-  { n: 5, example: 'assembly-lift-gripper', title: '組立：升降夾爪', text: '升降與夾爪兩個模組，接合後各自驅動。', image: 'media/start/assembly.webp' },
-  { n: 6, command: 'boxMaker', title: '卡榫盒子（外掛）', text: '輸入內部尺寸，自動產生卡榫板件，可下載 SVG／DXF。', image: 'media/start/box-maker.webp' }
+  { n: 5, example: 'assembly-lift-gripper', title: '組立：升降夾爪', text: '升降與夾爪兩個模組，接合後各自驅動。', image: 'media/start/assembly.webp' }
 ];
 
 /** 只在：沒看過、不是範例連結、沒有已存作品時自動顯示。 */

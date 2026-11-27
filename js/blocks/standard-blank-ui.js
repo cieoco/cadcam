@@ -20,10 +20,10 @@ export function openStandardBlank(kind,{start,update,confirm,cancel}){
  row(panel,fields,'columns',kind==='l'?'橫臂孔數':'長向孔數',kind==='bar'?8:6);
  if(kind!=='bar')row(panel,fields,'rows',kind==='l'?'直臂孔數':'寬向孔數',4);
  if(kind==='l')row(panel,fields,'armRows','臂寬孔列數',1,1);
- const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='特殊毫米尺寸／自由繪圖';details.append(summary);panel.append(details);
+ if(kind==='bar'){const two=document.createElement('button');two.type='button';two.className='tool-btn';two.dataset.blankTwoHole='';two.textContent='點兩孔放置';two.title='依序點兩個孔（或從孔拉到空白處），孔數依距離決定；放好後用插銷連接';two.onclick=()=>{cancel();if(sheetMode())setSheet('collapsed');window.blocks.startDrawStandardBar();};panel.append(two);}
+ const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='特殊毫米尺寸';details.append(summary);panel.append(details);
  for(const[key,text,value]of[['originX','位置 X mm',0],['originY','位置 Y mm',0],['lengthMm','長向孔距 mm',kind==='bar'?56:40],...(kind!=='bar'?[['heightMm','直向孔距 mm',24]]:[]),...(kind==='l'?[['armWidthMm','臂寬 mm',13]]:[])])row(details,exact,key,text,value);
  const note=document.createElement('p');note.textContent='孔距8 mm・板厚3 mm・密集格孔自動簡化顯示，放大可看細孔。';details.append(note);
- const free=document.createElement('button');free.type='button';free.className='tool-btn';free.textContent='自訂孔位／外形：沿用自由繪圖';free.onclick=()=>{cancel();window.blocks.startDrawPolygon();};details.append(free);
  const status=document.createElement('p');status.setAttribute('role','status');panel.append(status);
  const actions=document.createElement('footer');panel.append(actions);
  const button=(text,click)=>{const b=document.createElement('button');b.type='button';b.className='tool-btn';b.textContent=text;b.onclick=click;actions.append(b);return b;};

@@ -30,6 +30,7 @@
 - [SDD-RAPID-MECHANISM-VALIDATION.md](SDD-RAPID-MECHANISM-VALIDATION.md) — 在原有流程做減法；現行[可拆裝積木工程準則與分包驗收](SDD-RAPID-MECHANISM-VALIDATION.md#reversible-assembly)：零件獨立、組裝不綁順序、解除與接回、保存／模擬／製作分開檢查；另含全操作族盤點與既有直接／數值規則。
 - [SDD-CONNECTION-INTEGRITY.md](SDD-CONNECTION-INTEGRITY.md) — 接合關係的統一查詢與一致性檢查：可拆裝準則 P3／P4 的實作規格與 C0–C7 分包（針筒最後）
 - [SDD-GRID-BLOCKS.md](SDD-GRID-BLOCKS.md) — 數位積木 8 mm 孔格（草案）：條／板／機架／角件對格、M3 孔、立體格與 3D 列印角件，離格須確認並標示
+- [SDD-TWO-HOLE-BAR.md](SDD-TWO-HOLE-BAR.md) — 點兩孔放標準桿：取代自由畫桿，距離須為 8 mm 倍數、滑塊沿軌道微調、插銷由學生自己接
 - [SDD-BENT-ARMS.md](SDD-BENT-ARMS.md) — 彎桿／多臂件：中心孔伸出 2～3 支單排孔臂、夾角可選（常用角度＋整數），鐘形曲柄夾爪範例
 - [SDD-OPERATION-PIPELINE.md](SDD-OPERATION-PIPELINE.md) — 操作一致性：零件 × 動作對照表、共用動作流程、選取解讀與拖曳意圖（O0–O5）
 - [SDD-MOTOR-PART.md](SDD-MOTOR-PART.md) — 馬達是獨立零件（O5 規格；會改存檔形狀，待使用者確認後才施工）
@@ -89,7 +90,7 @@
 - [mobile-six-face-wizard.md](mobile-six-face-wizard.md) — 手機六面體組立精靈（2026.10.07.8）
 - [TEACHING-CHANGELOG.md](TEACHING-CHANGELOG.md) — 教學與操作更新紀錄
 - [範例與紀錄通用名稱](TEACHING-CHANGELOG.md#generic-mechanism-names) — 顯示名稱、相容識別碼及驗收。
-- [齒輪四連桿升降原圖孔位比例重建](TEACHING-CHANGELOG.md#iq-linq-lift) — 參考10:11:4:5孔距比例、實體托盤改製界限與定向驗收。
+- [齒輪四連桿升降原圖孔位比例重建](TEACHING-CHANGELOG.md#iq-linq-lift) — 參考10:11:4:5孔距比例、實體托盤改製界限與定向驗收（2026-11-27 範例因離格刪除，紀錄保留）。
 
 ## 驗收與工作紀錄
 

@@ -41,9 +41,9 @@ const descendants = node => node.children.flatMap(child => [child, ...descendant
 const entries = () => descendants(ids.get('exampleList'));
 const catalogIds = CATALOG_FAMILIES.flatMap(family => family.variants.map(item => item.id));
 const snapshots = JSON.stringify(BLOCK_EXAMPLES);
-// 64 個公開範例：56 個啟動資料，加上 8 個按需載入範例；載入前單變體家族仍提供入口。
-check('64 個公開範例各有唯一主要位置，沒有遺失或多餘 ID', catalogIds.length === 64 && new Set(catalogIds).size === 64 && BLOCK_EXAMPLES.every(example => example.catalog==='blocks'||catalogIds.includes(example.id)));
-check('五個用途依確認順序排列，工具練習另列', CATALOG_GROUPS.map(group => group.label).join('、') === '傳動與變速、升降與伸縮、夾取與搬運、往復與特殊運動、行走機構' && CATALOG_FAMILIES.every(family => CATALOG_GROUPS.some(group => group.id === family.group) || family.group === 'tools'));
+// 61 個公開範例：53 個啟動資料，加上 8 個按需載入範例；載入前單變體家族仍提供入口（2026-11-27 刪除離格的 Jansen、調整－待修理、齒輪四連桿升降）。
+check('61 個公開範例各有唯一主要位置，沒有遺失或多餘 ID', catalogIds.length === 61 && new Set(catalogIds).size === 61 && BLOCK_EXAMPLES.every(example => example.catalog==='blocks'||catalogIds.includes(example.id)));
+check('四個用途依確認順序排列，工具練習另列', CATALOG_GROUPS.map(group => group.label).join('、') === '傳動與變速、升降與伸縮、夾取與搬運、往復與特殊運動' && CATALOG_FAMILIES.every(family => CATALOG_GROUPS.some(group => group.id === family.group) || family.group === 'tools'));
 check('所有可用範例各一個入口，沒有推薦捷徑', entries().filter(node => node.dataset.exampleId).length === BLOCK_EXAMPLES.length && entries().filter(node => node.dataset.exampleRef).length === 0);
 check('能力標示保留手動、固定、局部與待完成界限', getCatalogVariant('iq-wheel-grabber').capability === '手動調姿' && getCatalogVariant('iq-passive-combined').capability === '固定組立' && getCatalogVariant('crank-catapult-study').capability === '局部示意' && getCatalogVariant('slider-crank-practice').capability === '待完成練習');
 check('通用夾爪保留原理說明', !getCatalogVariant('gear-gripper').source && CATALOG_FAMILIES.find(family => family.id === 'clawbot').variants.some(item => item.id === 'gear-gripper'));
@@ -51,8 +51,6 @@ const brandText=/(?:\bvex\b|\biq\b|linq|clawbot|m\.a\.d\.\s*box|fling)/i;
 const visibleExamples=BLOCK_EXAMPLES.map(e=>[e.title,e.note,e.adjustmentNote,e.lesson,e.snapshot.projectName,e.snapshot.modules?.map(m=>m.name),e.snapshot.comps.map(c=>c.name)]);
 const visibleCatalog=CATALOG_FAMILIES.map(f=>[f.title,f.note,f.variants.map(v=>[v.title,v.source])]);
 check('範例與目錄只顯示機構通用名稱，保留內部識別碼',!brandText.test(JSON.stringify([visibleExamples,visibleCatalog])));
-const lift=BLOCK_EXAMPLES.find(e=>e.id==='iq-linq-lift').snapshot;
-check('可見接點與零件名稱沿既有name，不改穩定ID',!brandText.test(pointDisplayName(lift.comps,'LinqAxis'))&&!brandText.test(partDisplayName(lift.comps,'LinqMotorGear'))&&pointDisplayName(lift.comps,'A')==='A'&&lift.comps.some(c=>c.p1?.id==='LinqAxis'));
 check('目錄不進入首次載入', !startupSize().paths.includes('js/blocks/example-catalog.js'));
 await controller.populate();
 check('重建目錄不重複入口、不改原作品資料', entries().filter(node => node.dataset.exampleId).length === BLOCK_EXAMPLES.length && JSON.stringify(BLOCK_EXAMPLES) === snapshots);

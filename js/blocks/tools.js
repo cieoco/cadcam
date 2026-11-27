@@ -63,6 +63,12 @@ export function startDrawLink() {
   if (S.drawingLink && S.drawKind === 'link') { exitDrawLink(); draw(); return; } // 再點同一工具＝取消
   beginDraw('link');
 }
+// 標準桿件：沿用畫桿的點兩孔／拖放與吸附，完成時建立 8 mm 孔格標準桿；孔仍各自獨立，由學生用插銷連接（docs/SDD-TWO-HOLE-BAR.md）。
+export function startDrawStandardBar() {
+  if (S.drawingLink && S.drawKind === 'standardBar') { exitDrawLink(); draw(); return; }
+  beginDraw('standardBar');
+}
+const snapsToHoles = kind => kind === 'link' || kind === 'standardBar';
 // 滑軌：沿用連桿那套拖出線段的互動，只是放開後建的是 slider（軌道+滑塊）而非 bar。
 export function startDrawRail() {
   if (S.drawingLink && S.drawKind === 'rail') { exitDrawLink(); draw(); return; }
@@ -82,7 +88,7 @@ function beginDraw(kind) {
   S.drawStart = null;
   S.drawStartNodeId = null;
   S.drawPreview = null;
-  const noun = kind === 'disk' ? '圓盤：先選中心 A，再選工作孔 B' : kind === 'rail' ? '滑軌' : '連桿';
+  const noun = kind === 'disk' ? '圓盤：先選中心 A，再選工作孔 B' : kind === 'rail' ? '滑軌' : kind === 'standardBar' ? '桿件' : '連桿';
   setBanner(promptText(
     kind==='disk' ? '圓盤：點中心 A，再點工作孔 B；也可拖放' : `${noun}：點起點，拖到終點放開；也可點兩下`,
     kind === 'disk' ? '圓盤：先點中心 A，再點工作孔 B；外徑完成後可調' : kind === 'rail' ? '按住起點拖出滑軌，放開建立' : '依序點起點、終點；也可按住起點拖到終點'
@@ -129,7 +135,7 @@ function linkLenLabel(len, nodeId = null) {
 export function drawDrawPreview() {
   if (!S.drawingLink || !S.drawActive || !S.drawStart || !S.drawPreview) return;
   const isRail = S.drawKind === 'rail';
-  const res = resolveDrawEnd(S.drawStart, S.drawPreview, S.drawStartNodeId, S.drawKind === 'link');
+  const res = resolveDrawEnd(S.drawStart, S.drawPreview, S.drawStartNodeId, snapsToHoles(S.drawKind));
   const accent = isRail ? '#16a085' : '#3498db';
   const path = document.createElementNS(SVG_NS, 'path');
   path.setAttribute('d', S.drawKind==='disk' ? 'M '+diskOutline({diameterMm:Math.max(60,2*(res.len+10))},S.drawStart).map(p=>`${TX(p.x)},${TY(p.y)}`).join(' L ')+' Z' : barHullPath(S.drawStart, res.pos));
@@ -664,7 +670,7 @@ export function startLinkAt(cur) {
   S.drawStartNodeId = nodeId;
   S.drawPreview = { x: S.drawStart.x + LINK_DEFAULT_LEN, y: S.drawStart.y };
   S.drawActive = true;
-  const noun = S.drawKind === 'disk' ? '圓盤工作孔 B' : S.drawKind === 'rail' ? '滑軌' : '連桿';
+  const noun = S.drawKind === 'disk' ? '圓盤工作孔 B' : S.drawKind === 'rail' ? '滑軌' : S.drawKind === 'standardBar' ? '桿件' : '連桿';
   setBanner(promptText(`${noun}：拖到終點放開，或再點一下完成`, S.drawKind === 'rail' ? `${noun}：拖到終點放開` : `${noun}：再點一下完成，或拖到終點放開`));
   draw();
 }
@@ -684,8 +690,9 @@ export function finishDrawLink(e) {
     setBanner('請在離起點較遠的位置選擇終點');
     return;
   }
-  const res = resolveDrawEnd(S.drawStart, cur, S.drawStartNodeId, S.drawKind === 'link');
+  const res = resolveDrawEnd(S.drawStart, cur, S.drawStartNodeId, snapsToHoles(S.drawKind));
   if (S.drawKind === 'rail') { finishDrawRail(res); return; }
+  if (S.drawKind === 'standardBar') return finishDrawStandardBar(res);
   if(S.drawKind==='disk'&&(res.len<8||res.len>990)){notify('圓盤工作孔距請設在 8–990 mm。');return;}
   const startMotor=motorOutputNode(S.drawStartNodeId),endMotor=motorOutputNode(res.nodeId);
   const conn = connectionModule(S.comps, [startMotor,endMotor]);
@@ -715,6 +722,62 @@ export function finishDrawLink(e) {
   rebuild(); draw();
   selectLink('Link' + n);
   if (connectedBoth) setBanner('已連接兩個接點，可播放觀察。');
+  return connectNewMotorOutput(comp.id);
+}
+// 點兩孔放標準桿件：長度須為 8 mm 倍數；兩端只對齊，普通孔由插銷連接，獨立馬達輸出沿用專用接軸。
+// 滑塊工作孔可沿軌道移動：找軌道上與另一端相距 len 的位置（取最接近目前滑塊者），只改姿態不改尺寸。
+function slideCarriageTo(nodeId, other, len) {
+  const slider = nodeId && S.comps.find(c => c.type === 'slider' && c.p3?.id === nodeId);
+  if (!slider) return null;
+  const P = displayPointCoords(), A = P[slider.p1.id] || slider.p1, B = P[slider.p2.id] || slider.p2, C = P[nodeId] || slider.p3;
+  const dx = B.x - A.x, dy = B.y - A.y, a = dx * dx + dy * dy, fx = A.x - other.x, fy = A.y - other.y;
+  const b = 2 * (fx * dx + fy * dy), c = fx * fx + fy * fy - len * len, disc = b * b - 4 * a * c;
+  if (!(a > 0) || disc < 0) return null;
+  const hits = [-1, 1].map(k => (-b + k * Math.sqrt(disc)) / (2 * a)).filter(t => t >= -1e-9 && t <= 1 + 1e-9).map(t => ({ x: A.x + t * dx, y: A.y + t * dy }));
+  return hits.sort((p, q) => Math.hypot(p.x - C.x, p.y - C.y) - Math.hypot(q.x - C.x, q.y - C.y))[0] || null;
+}
+function finishDrawStandardBar(res) {
+  let len = res.len, holes = len / LEGO_STEP, slid = null;
+  if (Math.abs(holes - Math.round(holes)) > 1e-6 && S.drawStartNodeId && res.nodeId) {
+    const target = Math.max(1, Math.round(holes)) * LEGO_STEP;
+    const end = slideCarriageTo(res.nodeId, S.drawStart, target), start = !end && slideCarriageTo(S.drawStartNodeId, res.pos, target);
+    if (end) slid = { id: res.nodeId, at: end };
+    else if (start) slid = { id: S.drawStartNodeId, at: start };
+    if (slid) { len = target; holes = target / LEGO_STEP; }
+  }
+  if (Math.abs(holes - Math.round(holes)) > 1e-6) {
+    const mm = Number(len.toFixed(2));
+    notify(S.drawStartNodeId && res.nodeId
+      ? `兩孔相距 ${mm} mm，不是 8 mm 的倍數，不能放標準桿件。`
+      : `桿長 ${mm} mm 不是 8 mm 的倍數；請先點孔，再拉到空白處。`);
+    return;
+  }
+  const startMotor = motorOutputNode(S.drawStartNodeId), endMotor = motorOutputNode(res.nodeId);
+  const conn = connectionModule(S.comps, [startMotor, endMotor]);
+  if (!conn.ok) { rejectCrossModule(exitDrawLink); return; }
+  const candidate = makeStandardBlank({ kind: 'bar', lengthMm: Math.round(holes) * LEGO_STEP, n: S.counter + 1, origin: { x: S.drawStart.x, y: S.drawStart.y } });
+  if (!candidate.ok) { notify(candidate.message); return; }
+  const comp = candidate.comp;
+  // 局部孔沿 p1→p2 排列，終點決定方向。
+  comp.p2.x = res.pos.x; comp.p2.y = res.pos.y;
+  if (conn.moduleId) comp.moduleId = conn.moduleId;
+  pushUndo();
+  if (slid) {   // 滑塊沿軌道移到剛好的位置，桿件兩端仍對齊孔
+    Model.updatePointCoordsById(S.comps, slid.id, slid.at.x, slid.at.y);
+    if (slid.id === res.nodeId) { comp.p2.x = slid.at.x; comp.p2.y = slid.at.y; }
+    else { comp.p1.x = slid.at.x; comp.p1.y = slid.at.y; S.drawStart = { ...slid.at }; }
+  }
+  S.counter++;
+  S.comps.push(comp);
+  Object.assign(S.topo.params, candidate.params);
+  if (startMotor) S.comps = Model.mergePoints(S.comps, comp.p1.id, startMotor);
+  if (endMotor && endMotor !== startMotor) S.comps = Model.mergePoints(S.comps, comp.p2.id, endMotor);
+  if (startMotor) Model.updatePointCoordsById(S.comps, startMotor, S.drawStart.x, S.drawStart.y);
+  if (endMotor) Model.updatePointCoordsById(S.comps, endMotor, res.pos.x, res.pos.y);
+  exitDrawLink();
+  rebuild(); draw();
+  selectLink(comp.id);
+  setBanner(promptText('已放上標準桿件；用插銷點兩端的孔連接', '已放上標準桿件；用插銷點兩端的孔連接'));
   return connectNewMotorOutput(comp.id);
 }
 // 滑軌：軌道兩端釘地（fixed），中點放一個滑塊點（floating），沿軌道滑動。

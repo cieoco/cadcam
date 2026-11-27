@@ -70,7 +70,7 @@ check('save -> open: data deep-equal except the documented point copies',!fails.
 check(`save -> open: solve identical at 12 angles per motor (${sweeps} sweeps)`,!fails.solve.length,fails.solve.join('; '));
 check('share encode -> decode -> open equals file save -> open',!fails.share.length,fails.share.join('; '));
 check(`works without motors (${withoutMotors}): no flag, JSON identical to today's writer, open unchanged`,!fails.noMotorBytes.length&&withoutMotors>0,fails.noMotorBytes.join('; '));
-check('the only fields that differ after save -> open are exactly these 8 redundant point copies',copyList.join()==='tipping-bucket/LeftSide.p1,gear-gripper/LeftJaw.p1,jansen-leg/Anchor2.p1,assembly-lift-gripper/LeftJaw.p1,assembly-lift-gripper-practice/LeftJaw.p1,clawbot-lift-gripper/LeftJaw.p1,clawbot-lift-gripper-practice/LeftJaw.p1,unit7-start/LeftSide.p1',copyList.join());
+check('the only fields that differ after save -> open are exactly these 7 redundant point copies',copyList.join()==='tipping-bucket/LeftSide.p1,gear-gripper/LeftJaw.p1,assembly-lift-gripper/LeftJaw.p1,assembly-lift-gripper-practice/LeftJaw.p1,clawbot-lift-gripper/LeftJaw.p1,clawbot-lift-gripper-practice/LeftJaw.p1,unit7-start/LeftSide.p1',copyList.join());
 console.log(`  differing fields after save -> open (physicalMotor copies on non-owner points): ${copyList.length}: ${copyList.join(', ')}`);
 
 // today's shape still opens: every blocks fixture file, plain and as envelope, through the same open path
