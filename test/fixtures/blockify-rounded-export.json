@@ -75,6 +75,10 @@
     "export": "78b5ae42e48c78d7",
     "mass": "63bd8e69825a0001"
   },
+  "single-servo-claw": {
+    "export": "d1af74feeca88cc9",
+    "mass": "5089b5e2ff1cb6dd"
+  },
   "six-bar-lift": {
     "export": "61d4a211e1ff0baf",
     "mass": "551f1106a4af0271"

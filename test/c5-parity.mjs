@@ -32,6 +32,10 @@ const SLIDER='attachedGroup used p1,p2,p3 only: a slider with anchored rail hole
 //    part that only names the driven sprocket in another field now also counts as "attached" (stricter, never looser).
 const GEARISH='nudgeDrivenSprocket hand list had eight fields; attachmentsOf sees every field that names the sprocket (e.g. mesh)';
 const INTENDED={'_chain/gearish':{to:[false,'從動鏈輪已連接其他零件，無法單獨修改中心距；請先調整連接。'],reason:GEARISH},'slider-crank/motorGroup':{to:'9b06395fcb04d658',reason:SLIDER},'quick-return/motorGroup':{to:'f76039bfcd205e7a',reason:SLIDER},'slider-crank-practice/motorGroup':{to:'652401492bd0494d',reason:SLIDER}};
+// 3) 模組逐一積木化（2026-11-28，docs/TEACHING-CHANGELOG.md）：逐例核對的一般桿改成標準桿。DXF 鑽孔位置與孔徑逐件比對不變；
+//    差異只來自標準外形（圓角矩形）、補上的淡化格孔，以及標準桿可承載馬達／列入座板規劃。
+const MODULE_BLOCKS='module blocks: reviewed plain bar converted to a standard bar; drilled holes identical, outline/lattice/host candidates differ';
+for(const [w,q] of Object.entries({'single-servo-claw':{"machined": "2218986a3cddd992", "undrilled": "12cd7fa2d7b02224", "machinedNoCtx": "2218986a3cddd992", "platePlan": "47d39f0a415e09b6", "motorChoices": "615dcfff923dd2f2", "export-svg": "393e2f6445508469", "export-dxf": "61d66f1102dfd66e"}}))for(const [k,to] of Object.entries(q))INTENDED[w+'/'+k]={to,reason:MODULE_BLOCKS};
 const FILE=new URL('./fixtures/c5-parity.json',import.meta.url);
 const sha=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0,16);
 const clone=v=>structuredClone(v);

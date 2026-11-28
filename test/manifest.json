@@ -237,6 +237,7 @@
     "test/member-stock-integration.mjs",
     "test/member-stock.mjs",
     "test/member-sweep.mjs",
+    "test/module-blocks.mjs",
     "test/module-bolts.mjs",
     "test/module-drag.mjs",
     "test/module-editor.mjs",

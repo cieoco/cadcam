@@ -1,5 +1,5 @@
 import {authorExampleActuatorPlates} from './example-actuator-plates.js';
-import {blockifyBars} from './standard-blank.js';
+import {blockifyBars,standardizePlainBar} from './standard-blank.js';
 import { MAD_BOX_EXAMPLE } from './iq-mad-box-example.js';
 import {standardizeExampleFrame} from './example-frame-stock.js';
 import { IQ_PASSIVE_TOOL_EXAMPLES } from './iq-passive-tools-examples.js';
@@ -977,6 +977,17 @@ for(const id of ['wiper-single','wiper-missing-coupler','fourbar-crank-rocker','
 }
 
 EXAMPLE_LESSONS['four-wheel-chassis']={group:'challenge',level:'組立',use:'使用共用側板與底板組成四輪雙層底盤。',learn:'四顆獨立TT馬達、共用設計同步更新，以及面對面／貼齊／置中定位。',try:['切換M1～M4，分別觀察輪子轉動。','改一項板材尺寸，檢查兩份共用設計與接合位置。','檢視兩側上下四處榫槽＋M3各3組；幾何已核對，軸配合、試切與承載仍須實物驗證。']};
+
+// 模組逐一積木化（2026-11-28）：自動積木化因角色（機架桿等）略過、但已逐例核對可轉的一般桿。
+// 只改成標準桿與格孔，接點、孔距、固定方式不變；每例的驗收見 test/module-blocks.mjs。
+const STANDARDIZE_BARS={
+ 'single-servo-claw':['FixedFinger']
+};
+for(const [id,ids] of Object.entries(STANDARDIZE_BARS)){
+ const example=ALL_BLOCK_EXAMPLES.find(e=>e.id===id);
+ for(const cid of ids){const c=example.snapshot.comps.find(c=>c.id===cid);if(c?.standardBlank?.kind==='bar')continue;   // 範例物件被重複載入時已轉過
+  if(!standardizePlainBar(c,example.snapshot.params))throw Error(`${id}: ${cid} 無法轉成標準桿`);}
+}
 
 export const BLOCK_EXAMPLES = ALL_BLOCK_EXAMPLES;
 
