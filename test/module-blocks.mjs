@@ -13,6 +13,11 @@ import {FABRICATION_DEFAULTS} from '../js/blocks/fabrication-profile.js';
 const holes=t=>{const L=t.split(/\r?\n/).map(x=>x.trim()),o=[];for(let i=0;i<L.length;i++)if(L[i]==='CIRCLE'){const c={};for(let j=i+1;j<i+40&&L[j]!=='0';j+=2)c[L[j]]=L[j+1];o.push([+(+c['10']).toFixed(2),+(+c['20']).toFixed(2),+(+c['40']).toFixed(2)]);}return o.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]);};
 // 轉換前（main 6891120）各件 DXF 鑽孔，零件局部座標、半徑
 const DRILLED={
+ // 雙側平行夾爪：舊自動底板 frame.dxf 的 8 孔整片搬到標準底板 PGBase；舊機架桿兩件（各 0／48 兩孔）併入底板不再單獨加工
+ // 另加底板兩個參考角孔（-72,-48）（32,-48）：底板即機架，與其他標準機架板相同以這兩孔固定到底座
+ 'parallel-gripper':[['PGLeftFollower.dxf',[[0,0,1.6],[24,0,1.6]]],['PGRightFollower.dxf',[[0,0,1.6],[24,0,1.6]]],['PGLeftJaw.dxf',[[0,0,1.6],[48,0,1.6]]],['PGRightJaw.dxf',[[0,0,1.6],[48,0,1.6]]],
+  ['PGBase.dxf',[[-72,-48,1.6],[-67.35,-5,1.6],[-67.35,5,1.6],[-32,48,1.6],[-17.85,-5,1.6],[-17.85,5,1.6],[0,-48,1.6],[32,-48,1.6],[32,0,1.6],[32,48,1.6]]],
+  ['PGGearLeft.dxf',[[-16.97,16.97,1.6],[-4.95,-4.95,1.1],[-4.95,4.95,1.1],[0,0,3],[4.95,-4.95,1.1],[4.95,4.95,1.1]]],['PGGearRight.dxf',[[0,0,1.6],[16.97,16.97,1.6]]]],
  'single-servo-claw':[['FixedFinger.dxf',[[0,0,1.6],[80,0,1.6]]],['MovingFinger.dxf',[[-7,0,1.1],[0,-7,1.1],[0,0,3],[0,7,1.1],[7,0,1.1]]],['ClawFrame.dxf',[[-40,-16,1.6],[-35.35,-5,1.6],[-35.35,5,1.6],[14.15,-5,1.6],[14.15,5,1.6],[40,0,1.6],[48,-16,1.6]]]]
 };
 let pass=0;const ok=(c,m)=>{assert.ok(c,m);pass++;console.log('PASS',m);};
@@ -21,10 +26,12 @@ const GENERAL=new Set(['motor','gear','rack','slider','syringe','anchor','chain'
 // [模組 id, 範例 id, 轉換前非標準零件與其原本接點座標]
 // 機架加工也要不變：轉換前後各件 DXF 鑽孔一致（含自動產生的 frame.dxf），避免標準桿被當成機架本體而少開底板孔。
 const CONVERTED=[
- ['single-servo-claw','single-servo-claw',{FixedFinger:{ClawMount:[40,0],FixedTip:[40,80]}}]
+ ['single-servo-claw','single-servo-claw',{FixedFinger:{ClawMount:[40,0],FixedTip:[40,80]}}],
+ // 兩支機架桿＋自動底板 → 一片標準底板 PGBase；軸心、從動軸、安裝點位置不變
+ ['parallel-gripper','parallel-gripper',{PGBase:{PGLeftAxis:[-32,0],PGRightAxis:[32,0],PGLeftFixed:[-32,48],PGRightFixed:[32,48],PGMount:[0,-48]}},{PGLeftTop:{'-30':[-38.21,71.18],'30':[-55.18,54.21]},PGRightTop:{'-30':[38.21,71.18],'30':[55.18,54.21]}}]
 ];
 const nonBlock=comps=>comps.filter(c=>!c.standardBlank&&!GENERAL.has(c.type)).map(c=>c.id);
-for(const [moduleId,exampleId,before] of CONVERTED){
+for(const [moduleId,exampleId,before,poses={}] of CONVERTED){
   const example=getExample(exampleId),s=normalizeSnapshot(example.snapshot);
   ok(!nonBlock(s.comps).length,`${exampleId}：範例只用標準與廣義積木（${nonBlock(s.comps).join(',')||'無例外'}）`);
   const P=pointCoords(s.comps);
@@ -34,9 +41,11 @@ for(const [moduleId,exampleId,before] of CONVERTED){
   const topo=compileTopology(s.comps,{params:{...s.params}},new Set());
   const inputs=s.comps.filter(c=>c.isInput||(c.type==='gear'&&c.motorType)),angles=inputs.length?[...new Set(inputs.flatMap(c=>[c.servoStart??0,c.servoEnd??90]))]:[0];
   ok(angles.every(a=>solveTopology(topo,{...s.params,theta:a}).isValid),`${exampleId}：動力範圍 ${angles.join('／')}° 可解`);
+  for(const [pid,at] of Object.entries(poses))for(const [a,[x,y]] of Object.entries(at)){const q=solveTopology(topo,{...s.params,theta:+a}).points[pid];assert.ok(Math.hypot(q.x-x,q.y-y)<0.01,`${exampleId}:${pid}@${a}° (${q.x.toFixed(2)},${q.y.toFixed(2)})`);}
+  if(Object.keys(poses).length)ok(true,`${exampleId}：轉換前後同角度的輸出位置相同`);
   const work={...s,topo:s,fabrication:s.fabrication||structuredClone(FABRICATION_DEFAULTS),exportSettings:FABRICATION_DEFAULTS.export};
   const drilled=prepareScopedExport(work,{scope:'assembly'},'dxf').files.map(f=>[f.name,holes(f.text)]);
-  assert.deepEqual(drilled,DRILLED[exampleId],`${exampleId}：各件 DXF 鑽孔不變`);ok(true,`${exampleId}：各件 DXF 鑽孔（含機架底板）與轉換前相同`);
+  assert.deepEqual(drilled,DRILLED[exampleId],`${exampleId}：各件 DXF 鑽孔不變`);ok(true,`${exampleId}：各件 DXF 鑽孔（含機架底板）與轉換前相同，或為註明的機架固定孔`);
   const t=builtinTemplate(moduleId),mc=(t.comps||t.snapshot?.comps||[]);
   ok(mc.length&&!nonBlock(mc).length,`模組「${BUILTIN_MODULES.find(m=>m.id===moduleId).name}」插入後只用標準與廣義積木`);
 }

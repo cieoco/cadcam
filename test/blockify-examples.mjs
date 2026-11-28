@@ -2,6 +2,7 @@
 // 舊值凍結自 main 5976b64（test/fixtures/blockify-examples-before.json；在舊樹以 --write 產生）。
 // 逐例比對：多個輸入角／針筒行程的求解點、加工檔、質量、每件已加工孔（零件局部座標）與外形面積（1 %）、
 // 所有舊零件／接點／孔 ID 仍在；可轉而未轉的零件必須在 LEFT 表列出原因。
+import {MODULE_REDESIGNS} from './fixtures/module-redesigns.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -72,8 +73,9 @@ const before=JSON.parse(readFileSync(FIXTURE,'utf8')).examples,summary={examples
 // The adjustment case and the bell-crank example were added after the frozen conversion baseline.
 // Their geometry/export coverage lives in used-holes and the syringe edit tests.
 // The user-built gripper is a new authored work, covered by block-built-example, not this historical conversion.
-const baselineExamples=BLOCK_EXAMPLES.filter(e=>!['bell-crank-gripper','block-gear-gripper','four-wheel-chassis','four-wheel-gripper-car'].includes(e.id));
-assert.deepEqual(baselineExamples.map(e=>e.id).sort(),Object.keys(before).sort(),'same baseline example catalog');
+// 2026-11-28 重新設計的模組範例（test/fixtures/module-redesigns.mjs）不再對照 11-09 的歷史轉換基準，改由 module-blocks 覆蓋。
+const baselineExamples=BLOCK_EXAMPLES.filter(e=>!['bell-crank-gripper','block-gear-gripper','four-wheel-chassis','four-wheel-gripper-car',...Object.keys(MODULE_REDESIGNS)].includes(e.id));
+assert.deepEqual(baselineExamples.map(e=>e.id).sort(),Object.keys(before).filter(id=>!MODULE_REDESIGNS[id]).sort(),'same baseline example catalog');
 for(const e of baselineExamples){
  const old=before[e.id],m=measure(e),converted=Object.keys(m.parts).filter(id=>m.parts[id].std&&old.parts[id]);
  for(const c of m.s.comps){const r=reason(e,c,m.s);if(!r||converted.includes(c.id))continue;assert.notEqual(r,'UNLISTED',`${e.id}:${c.id} could be a standard bar but has no listed reason`);(left[r]||=new Set).add(`${e.id}:${c.id}`);}

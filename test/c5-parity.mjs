@@ -35,6 +35,9 @@ const INTENDED={'_chain/gearish':{to:[false,'從動鏈輪已連接其他零件�
 // 3) 模組逐一積木化（2026-11-28，docs/TEACHING-CHANGELOG.md）：逐例核對的一般桿改成標準桿。DXF 鑽孔位置與孔徑逐件比對不變；
 //    差異只來自標準外形（圓角矩形）、補上的淡化格孔，以及標準桿可承載馬達／列入座板規劃。
 const MODULE_BLOCKS='module blocks: reviewed plain bar converted to a standard bar; drilled holes identical, outline/lattice/host candidates differ';
+// 4) 重新設計（test/fixtures/module-redesigns.mjs）：整個作品結構改變，新值由 module-blocks 的逐件鑽孔、接點與動作核對後釘住。
+const REDESIGN='module redesign: see test/fixtures/module-redesigns.mjs; drilled holes, joints and motion checked in module-blocks';
+for(const [k,to] of Object.entries({"machined": "7233113a3db61080", "undrilled": "0ce0a3fc13630325", "machinedNoCtx": "7233113a3db61080", "platePlan": "51575cc6ac2d0d5f", "motorChoices": "eb10d4f294ae2185", "export-svg": "ee6829fd48fa9186", "export-dxf": "04862f33e8a3e157", "freeBodyVariants": "28c720579b5b33cd", "motorGroup": "3f61a0d404b8ce14", "rootGroup": "3c8d84900f74ee9a", "gearMember": "5d5f9ef1e4cb346c", "gearMount": "6c611fe816bee5b6", "gearMemberVariants": "99a971535fb1d192"}))INTENDED['parallel-gripper/'+k]={to,reason:REDESIGN};
 for(const [w,q] of Object.entries({'single-servo-claw':{"machined": "2218986a3cddd992", "undrilled": "12cd7fa2d7b02224", "machinedNoCtx": "2218986a3cddd992", "platePlan": "47d39f0a415e09b6", "motorChoices": "615dcfff923dd2f2", "export-svg": "393e2f6445508469", "export-dxf": "61d66f1102dfd66e"}}))for(const [k,to] of Object.entries(q))INTENDED[w+'/'+k]={to,reason:MODULE_BLOCKS};
 const FILE=new URL('./fixtures/c5-parity.json',import.meta.url);
 const sha=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0,16);

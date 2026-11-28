@@ -13,7 +13,8 @@ const hydraulic=()=>{const y=structuredClone(hydraulicSnapshot);y.topo={params:y
 
 // 1. 逐件輸出基準：2026-11-10依使用者指定標準積木小圓角更新三例，未受影響兩例保留892ba48原值。
 // 下列端到端核對仍逐件保留孔數、數量、板內範圍與不重疊；圓角界線另見standard-blanks。
-const golden={'six-bar-lift':'290c776c09058430c670faae80f870cdf60ee7353830493f8710492ea0577f6e','parallel-gripper':'3a31baf300e8a7a8e42d59e6449c481a50402044f39256a77e43bf01ef029dd1',
+const golden={'six-bar-lift':'290c776c09058430c670faae80f870cdf60ee7353830493f8710492ea0577f6e','parallel-gripper':'04862f33e8a3e157f06f9321491a86e7a53c8eb20ff634db202c6c9336915b2e',   // 2026-11-28 改標準底板（module-redesigns）
+ 
   'tipping-bucket':'97cfab9c80e5fa5ae16d15727a3e5d6e4961ba122ec8d37fc0c446a93559a522'};
 for(const [id,h] of Object.entries(golden))assert.equal(hash(prepareScopedExport(sourceOf(id),{scope:'assembly'},'dxf').files),h,id+' per-part DXF unchanged');
 assert.equal(hash(prepareScopedExport(hydraulic(),{scope:'design'},'dxf').files),'8a4446736a79fd33413a145f51c9f3680cc52cd4233994a7ab7c3bfd02701326','syringe per-part DXF unchanged');

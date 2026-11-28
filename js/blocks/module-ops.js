@@ -1086,7 +1086,7 @@ export function builtinTemplate(id) {
     template.outputs=[];template.fabrication=clone(example.snapshot.fabrication);
   } else if (id === 'parallel-gripper') {
     template.base = 'PGMount';
-    template.outputs = [];
+    template.outputs = []; template.fabrication = clone(example.snapshot.fabrication);
   } else if (id === 'single-servo-claw') {
     template.base = 'ClawMount';
     template.outputs = [];

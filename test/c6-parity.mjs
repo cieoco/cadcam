@@ -15,7 +15,8 @@ import {check,report} from './_harness.mjs';
 
 // INTENDED differences from d7c642f: none. (gear-member-mount now also treats any other field that names the gear's output hole as
 // "taken"; no built-in example or variant below depends on it. See test/c6-attachments.mjs for the strictness cases.)
-const INTENDED={};
+// 2026-11-28 重新設計的平行夾爪（test/fixtures/module-redesigns.mjs）：機架改成一片標準底板，齒輪與底板同屬一個剛體群。
+const INTENDED={'parallel-gripper/gearMount':{to:'7bfd7487482d6bdd',reason:'module redesign'},'parallel-gripper/rootGroup':{to:'3c8d84900f74ee9a',reason:'module redesign'}};
 const FILE=new URL('./fixtures/c6-parity.json',import.meta.url);
 const sha=v=>process.env.C6_RAW?v:createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0,16);
 const clone=v=>structuredClone(v);

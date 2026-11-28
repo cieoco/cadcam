@@ -39,7 +39,7 @@ const wrist=instantiateTemplate(builtinTemplate('single-axis-wrist'),{counter:0,
 const tokens=new Set([...wrist.comps.flatMap(c=>[c.id,c.p1?.id,c.p2?.id]),...Object.keys(wrist.params)]);
 const claw=instantiateTemplate(builtinTemplate('parallel-gripper'),{counter:wrist.counter,usedMotorIds:['1'],existingTokens:tokens,place:{x:200,y:0}});
 assert.ok(claw.comps.every(c=>!tokens.has(c.id)));
-assert.equal(claw.comps.find(c=>c.type==='gear'&&c.p1.type==='motor').p1.physicalMotor,'2');
+{const g=claw.comps.find(c=>c.type==='gear'&&c.motorMount);assert.equal(g.p1.physicalMotor,'2');assert.equal(g.motorMount.motor,'2');assert.equal(g.motorMount.frameBody,claw.comps.find(c=>c.standardBlank?.kind==='plate').id);}   // 2026-11-28：MG995 裝在標準底板，馬達編號一起改
 const comps=[...wrist.comps,...claw.comps],modules=[wrist.module,claw.module],params={...wrist.params,...claw.params};
 const m=mountModule(comps,modules,claw.module.id,{module:wrist.module.id,output:'tool'},params,{activeMotor:'1',theta:0,motorAngles:{'1':0,'2':0}});
 assert.ok(m.ok);
