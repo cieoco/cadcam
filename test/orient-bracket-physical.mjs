@@ -1,3 +1,4 @@
+import './fixtures/legacy-fourbar-lift.mjs';   // 組立邏輯測試沿用積木化前的升降臂（見該檔）
 import {legacyFrameStock} from './fixtures/legacy-frame-stock.mjs';
 import assert from 'node:assert/strict';
 import {S,B,fresh,motor,solveAt,ex,ed} from './_bench-setup.mjs';

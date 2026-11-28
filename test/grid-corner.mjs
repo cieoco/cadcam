@@ -1,3 +1,4 @@
+import './fixtures/legacy-fourbar-lift.mjs';   // 組立邏輯測試沿用積木化前的升降臂（見該檔）
 // G5：直角組立落在同一個 8 mm 立體格（SDD-GRID-BLOCKS R4／R6）。13／3 與 18／4 兩種宿主棍都要成立。跑法：node test/grid-corner.mjs
 import { check, report } from './_harness.mjs';
 import { S, B, Asm, fresh, motor, near, solveAt } from './_bench-setup.mjs';

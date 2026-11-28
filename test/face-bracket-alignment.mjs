@@ -1,3 +1,4 @@
+import './fixtures/legacy-fourbar-lift.mjs';   // 組立邏輯測試沿用積木化前的升降臂（見該檔）
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {realMountExamples} from '../js/blocks/face-mate-examples.js';

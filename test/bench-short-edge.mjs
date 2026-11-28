@@ -1,3 +1,4 @@
+import './fixtures/legacy-fourbar-lift.mjs';   // 組立邏輯測試沿用積木化前的升降臂（見該檔）
 // 初次安裝的轉接座與孔位必須落在宿主短邊內，不能等使用者滑動後才修正。
 import { check, report } from './_harness.mjs';
 import { S, B, fresh, motor, near } from './_bench-setup.mjs';

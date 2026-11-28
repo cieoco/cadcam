@@ -1,3 +1,4 @@
+import './fixtures/legacy-fourbar-lift.mjs';   // 組立邏輯測試沿用積木化前的升降臂（見該檔）
 // M3（SDD-MATE-FACES §4）：選一個承接面 → 直接得到做得出來的接合。
 //   mateTargets ＝這個機構現在可以接到哪些承接面（含不能接的原因）
 //   mateConnect ＝接上去（板邊→角碼直角；有 2 個以上對鎖孔的輸出端→平貼對鎖）

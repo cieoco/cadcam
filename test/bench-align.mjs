@@ -1,3 +1,4 @@
+import './fixtures/legacy-fourbar-lift.mjs';   // 組立邏輯測試沿用積木化前的升降臂（見該檔）
 import { check, report } from './_harness.mjs';
 import { S, B, fresh, motor, near } from './_bench-setup.mjs';
 // R4：轉接座長 21（(n−1)·8＋2m_h），沿邊位置吸附到宿主孔格（孔自邊起點 8 的倍數）；最短邊改 24

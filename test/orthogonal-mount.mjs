@@ -1,3 +1,4 @@
+import './fixtures/legacy-fourbar-lift.mjs';   // 組立邏輯測試沿用積木化前的升降臂（見該檔）
 // O1–O2（SDD-ORTHOGONAL-MOUNT）：直角安裝的資料契約、求解與 3D 位姿、宿主視圖側影帶。
 // 試行：四連桿升降臂（拿掉手腕，MG995 −60～60°）＋齒輪夾爪，夾爪水平吊在工具架下緣（宿主邊）。
 import { check, report } from './_harness.mjs';

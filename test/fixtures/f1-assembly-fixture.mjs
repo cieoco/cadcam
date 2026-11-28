@@ -1,3 +1,4 @@
+import './legacy-fourbar-lift.mjs';   // 沿用積木化前的升降臂（見該檔）
 import {legacyFrameStock} from './legacy-frame-stock.mjs';
 import {builtinTemplate,instantiateTemplate} from '../../js/blocks/module-ops.js';
 import {realMountExamples} from '../../js/blocks/face-mate-examples.js';

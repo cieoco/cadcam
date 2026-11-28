@@ -1,3 +1,4 @@
+import './fixtures/legacy-fourbar-lift.mjs';   // 組立邏輯測試沿用積木化前的升降臂（見該檔）
 // M2（SDD-MATE-FACES §5.1）：設計分頁「接合面」工具要畫的東西——純幾何，給 2D 畫面與點擊命中用。
 //   bands ＝可標成承接面的位置（邊＝一條線段；對鎖＝一個點），marked 表示已標
 //   arrows＝四個安裝方向箭頭（0／90／180／270），active＝目前的安裝方向

@@ -1,3 +1,4 @@
+import './fixtures/legacy-fourbar-lift.mjs';   // 組立邏輯測試沿用積木化前的升降臂（見該檔）
 // D3：子模組「立在對方板面上」（orient.edge 'child'）——子模組底板的一條邊站在宿主板面上，貼齊宿主的邊，轉接座在板面內側。
 import { check, report } from './_harness.mjs';
 import { S, B, Asm, fresh, motor, near, solveAt, cnc, ex } from './_bench-setup.mjs';

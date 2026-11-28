@@ -1,3 +1,4 @@
+import './fixtures/legacy-fourbar-lift.mjs';   // 組立邏輯測試沿用積木化前的升降臂（見該檔）
 // G1：已安裝模組的「固定板」（<id>-frame，夾爪的機架板）要畫得出來，角碼短邊要貼在這塊板上。
 import { check, report } from './_harness.mjs';
 import { S, B, Asm, ed, fresh, motor, near, solveAt, cnc, ex } from './_bench-setup.mjs';

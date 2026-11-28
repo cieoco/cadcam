@@ -1,3 +1,4 @@
+import './fixtures/legacy-fourbar-lift.mjs';   // 組立邏輯測試沿用積木化前的升降臂（見該檔）
 import { check, report } from './_harness.mjs';
 import { S, fresh, motor, solveAt, ex, cnc } from './_bench-setup.mjs';
 import { createBench } from '../js/blocks/bench-ui.js';

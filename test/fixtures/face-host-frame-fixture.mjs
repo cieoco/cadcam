@@ -1,3 +1,4 @@
+import './legacy-fourbar-lift.mjs';   // 沿用積木化前的升降臂（見該檔）
 import {legacyFrameStock} from './legacy-frame-stock.mjs';
 import assert from 'node:assert/strict';
 import {f1AssemblyFixture,f1NestedFixture} from './f1-assembly-fixture.mjs';

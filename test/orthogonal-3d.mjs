@@ -1,3 +1,4 @@
+import './fixtures/legacy-fourbar-lift.mjs';   // 組立邏輯測試沿用積木化前的升降臂（見該檔）
 // O6：直角安裝子模組的 3D 矩陣與平面輸入切分（純函式，不碰 THREE）。
 import { check, report } from './_harness.mjs';
 

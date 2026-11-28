@@ -1,3 +1,4 @@
+import './fixtures/legacy-fourbar-lift.mjs';   // 組立邏輯測試沿用積木化前的升降臂（見該檔）
 import assert from 'node:assert/strict';
 import {f1NestedFixture} from './fixtures/f1-assembly-fixture.mjs';
 import {readConnectionDescriptor} from '../js/blocks/connection-descriptor.js';

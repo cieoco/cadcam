@@ -25,6 +25,10 @@ const DRILLED={
   ['IntakeFrameColumn.dxf',[[176,0,1.6],[336,0,1.6],[336,144,1.6]]],['IntakeArm.dxf',[[122.53,176.68,1.6],[168,144,1.6]]]],
  'single-servo-claw':[['FixedFinger.dxf',[[0,0,1.6],[80,0,1.6]]],['MovingFinger.dxf',[[-7,0,1.1],[0,-7,1.1],[0,0,3],[0,7,1.1],[7,0,1.1]]],['ClawFrame.dxf',[[-40,-16,1.6],[-35.35,-5,1.6],[-35.35,5,1.6],[14.15,-5,1.6],[14.15,5,1.6],[40,0,1.6],[48,-16,1.6]]]]
 };
+// 四連桿升降臂模組（積木化後新設計，無轉換前可比）：曲柄為標準輸出板（4 顆舵盤螺絲），座板鑽 MG995 耳孔、O2 與兩個參考角孔。
+const FOURBAR_LIFT_DRILLED=[['LiftCrank.dxf',[[-7,0,1.1],[0,-7,1.1],[0,0,3],[0,7,1.1],[7,0,1.1],[136,0,1.6]]],['LiftFollower.dxf',[[0,0,1.6],[136,0,1.6]]],['LiftUpright.dxf',[[0,0,1.6],[72,0,1.6]]],
+ ['ToolPlate.dxf',[[0,0,1.6],[96,0,1.6]]],['ToolBrace.dxf',[[0,0,1.6],[96,0,1.6]]],['ToolFront.dxf',[[0,0,1.6],[72,0,1.6]]],['ToolDiag.dxf',[[0,0,1.6],[120,0,1.6]]],
+ ['LiftBase.dxf',[[-136,-16,1.6],[-131.35,-5,1.6],[-131.35,5,1.6],[-96,72,1.6],[-81.85,-5,1.6],[-81.85,5,1.6],[-80,-16,1.6]]]];
 let pass=0;const ok=(c,m)=>{assert.ok(c,m);pass++;console.log('PASS',m);};
 // 範例啟動時不載入 arm-blank.js（會連帶載入編輯面板），直角彎桿由 module-block-recipes 自建；資料須與 ARMS.make 完全相同。
 {const {ARMS}=await import('../js/blocks/standard-blank.js');await import('../js/blocks/arm-blank.js');const {rightArms}=await import('../js/blocks/module-block-recipes.js');
@@ -61,4 +65,15 @@ for(const [moduleId,exampleId,before,poses={}] of CONVERTED){
   const t=builtinTemplate(moduleId),mc=(t.comps||t.snapshot?.comps||[]);
   ok(mc.length&&!nonBlock(mc).length,`模組「${BUILTIN_MODULES.find(m=>m.id===moduleId).name}」插入後只用標準與廣義積木`);
 }
+// 只改模組、不改來源範例：四連桿升降臂（來源範例是 48 mm 雙馬達教學版，不在此轉換）。
+// 臂長 140→136、工具架 80→96、斜撐 96×72 的對角 120（3-4-5），兩個地面固定點改成 8×14 孔 MG995 標準座板。
+{const t=builtinTemplate('fourbar-lift'),s=normalizeSnapshot({kind:'blocks',v:1,comps:t.comps,params:t.params,fabrication:t.fabrication});
+ ok(!nonBlock(s.comps).length&&s.comps.every(c=>!['bar','triangle'].includes(c.type)||c.standardBlank),'模組「四連桿升降臂」只用標準與廣義積木');
+ const L=Object.fromEntries(s.comps.filter(c=>c.lenParam).map(c=>[c.id,s.params[c.lenParam]]));
+ assert.deepEqual(L,{LiftCrank:136,LiftFollower:136,LiftUpright:72,ToolPlate:96,ToolBrace:96,ToolFront:72,ToolDiag:120});ok(true,'四連桿升降臂：各桿孔距都是 8 mm 倍數（斜撐 120）');
+ const topo=compileTopology(s.comps,{params:{...s.params}},new Set());
+ for(const a of [-60,-30,0,30,60]){const r=solveTopology(topo,{...s.params,thetaDeg:a,motorAngles:{'1':a}}),A=r.points.A,D=r.points.D;assert.ok(r.isValid&&Math.abs(D.y-A.y)<1e-6&&Math.abs(D.x-A.x-96)<1e-6,`升降臂 ${a}°：工具架保持水平`);}
+ ok(true,'四連桿升降臂：−60°～60° 可解，工具架保持水平');
+ const work={...s,topo:s,fabrication:s.fabrication,exportSettings:FABRICATION_DEFAULTS.export};
+ assert.deepEqual(prepareScopedExport(work,{scope:'assembly'},'dxf').files.map(f=>[f.name,holes(f.text)]),FOURBAR_LIFT_DRILLED);ok(true,'四連桿升降臂：各件鑽孔（含 MG995 座孔）固定');}
 console.log(`module-blocks: ${pass} passed`);

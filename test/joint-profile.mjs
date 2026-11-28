@@ -1,3 +1,4 @@
+import './fixtures/legacy-fourbar-lift.mjs';   // 組立邏輯測試沿用積木化前的升降臂（見該檔）
 // F1：金屬角碼成為軟體內建、作品級的預設直角接合件——規格存在加工設定（可改），孔位、五金、3D 都引用它。
 import { check, report } from './_harness.mjs';
 import { S, B, Asm, fresh, motor, near, solveAt, cnc, ex } from './_bench-setup.mjs';

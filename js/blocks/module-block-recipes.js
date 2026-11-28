@@ -1,6 +1,6 @@
 /** 模組逐一積木化（2026-11-28）：逐例核對過的內建範例改用標準積木重組。
  * 只在範例載入時作用；已存作品不遷移。每例的接點、動作與鑽孔驗收見 test/module-blocks.mjs。 */
-import {makeStandardBlank,convertStandardOutput} from './standard-blank.js';
+import {makeStandardBlank,convertStandardOutput,standardizePlainBar} from './standard-blank.js';
 import {FABRICATION_DEFAULTS} from './fabrication-profile.js';
 
 // 產生的標準件改用原零件 ID（BlankN → id），接點 ID 另行指定。
@@ -59,4 +59,28 @@ export function blockifyRollerIntake(s){
  // 連桿 64 mm 在格上，原本就由自動積木化轉成標準桿（blockifyBars），不再處理。
  s.fabrication=structuredClone(s.fabrication||FABRICATION_DEFAULTS);s.fabrication.mg995Mount.cableNotchWidthMm=6;s.fabrication.mg995Mount.cableNotchDepthMm=2;
  return s;
+}
+
+/** 四連桿升降臂模組（fourbar-lift，由 module-ops 放大後呼叫）：兩個地面固定點 → 8×14 孔標準座板
+ * （MG995 裝在背面、O2 為板上固定孔，取代自動機架）；曲柄 → 三列輸出板；其餘桿（含 120 mm 斜撐）→ 標準桿。 */
+export function blockifyFourbarLift(t){
+ const C=t.comps,at=id=>C.findIndex(c=>c.id===id),O1=C[at('LiftCrank')].p1,O2=C[at('LiftFollower')].p1;
+ const made=blank({kind:'plate',columns:8,rows:14,n:94,origin:{x:O1.x-40,y:O1.y-16}},'LiftBase'),pc=made.comp;
+ pc.name='標準舵機座板';pc.p1.type=pc.p2.type='fixed';Object.assign(pc,{frameSeparate:true,motorMountPoint:O1.id});
+ const h1=pc.holes.find(h=>Math.abs(h.u+pc.p1.x-O1.x)<1e-6&&Math.abs(h.v+pc.p1.y-O1.y)<1e-6);Object.assign(h1,{id:O1.id,type:'fixed'});
+ const h2=pc.holes.find(h=>Math.abs(h.u+pc.p1.x-O2.x)<1e-6&&Math.abs(h.v+pc.p1.y-O2.y)<1e-6);Object.assign(h2,{id:O2.id,type:'fixed'});
+ park(pc,h=>PARKED_MG995.some(([u,v])=>Math.abs(h.u+pc.p1.x-O1.x-u)<1e-6&&Math.abs(h.v+pc.p1.y-O1.y-v)<1e-6));
+ for(const id of ['Anchor1','Anchor2'])if(at(id)>=0)C.splice(at(id),1);
+ C.unshift(pc);Object.assign(t.params,made.params);
+ const crank=C[at('LiftCrank')];
+ crank.motorMount={motor:String(crank.physicalMotor||'1'),center:O1.id,frameBody:'LiftBase',outputBody:crank.id,orientation:'horizontal',reversed:true,face:'back',order:['motor','frameBody','outputBody']};
+ const out=convertStandardOutput(crank,t.params,C);if(!out.ok)throw Error('LiftCrank: '+out.message);
+ C[at('LiftCrank')]=out.comp;Object.assign(t.params,out.params);
+ park(out.comp,h=>Math.abs(h.u)===8&&h.v===0||h.u===0&&Math.abs(h.v)===8);
+ t.params.LIFT_TOOL_DIAG=Math.round(t.params.LIFT_TOOL_DIAG);   // 96×72 的對角 120，去掉浮點尾數
+ for(const id of ['LiftFollower','LiftUpright','ToolPlate','ToolBrace','ToolFront','ToolDiag']){const c=C[at(id)];if(!c.standardBlank&&!standardizePlainBar(c,t.params))throw Error(id+' 無法轉成標準桿');}
+ // 新座板佔一層：活動件前移 2 mm（與 example-actuator-plates 相同）。
+ for(const c of C)if(c!==pc&&['bar','triangle'].includes(c.type)&&['p1','p2','p3'].filter(k=>c[k]?.type==='fixed').length<2)c.zlift=(c.zlift||0)+2;
+ t.fabrication=structuredClone(FABRICATION_DEFAULTS);t.fabrication.mg995Mount.cableNotchWidthMm=6;t.fabrication.mg995Mount.cableNotchDepthMm=2;
+ return t;
 }

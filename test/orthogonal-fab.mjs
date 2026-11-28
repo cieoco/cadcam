@@ -1,3 +1,4 @@
+import './fixtures/legacy-fourbar-lift.mjs';   // 組立邏輯測試沿用積木化前的升降臂（見該檔）
 // O4a（SDD-ORTHOGONAL-MOUNT O-D4／O-D5）：直角安裝的製作——3D 列印 L 形轉接座的孔位切進兩邊木板、
 // 製作計畫分成兩個平面各自疊層、五金與組裝步驟。
 import { check, report } from './_harness.mjs';

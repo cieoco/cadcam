@@ -1,3 +1,4 @@
+import './fixtures/legacy-fourbar-lift.mjs';   // 組立邏輯測試沿用積木化前的升降臂（見該檔）
 // B1–B2（SDD-ASSEMBLY-BENCH §4、§5）：組立台的接口模型與連接調整（純函式）。
 // 接口：輸出端（同平面對鎖）＋每根桿的兩條邊（直角）。調整：換邊、掉頭、轉 90°、沿邊 5 mm、直角↔同平面。
 import { check, report } from './_harness.mjs';

@@ -1,3 +1,4 @@
+import './fixtures/legacy-fourbar-lift.mjs';   // 組立邏輯測試沿用積木化前的升降臂（見該檔）
 // B3（SDD-ASSEMBLY-BENCH §2、§3）：組立台 3D 接口標記（純函式）——拿著某個子模組時，哪些接口要亮、畫在哪裡。
 import { check, report } from './_harness.mjs';
 class FakeElement { constructor() { this.children = []; this.style = {}; this.dataset = {}; this.listeners = {}; this.attrs = {}; } get firstChild() { return null; } appendChild(c) { return c; } removeChild(c) { return c; } addEventListener() {} setAttribute(k, v) { this.attrs[k] = v; } getAttribute(k) { return this.attrs[k] ?? null; } }

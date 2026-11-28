@@ -1,3 +1,4 @@
+import './fixtures/legacy-fourbar-lift.mjs';   // 組立邏輯測試沿用積木化前的升降臂（見該檔）
 // G2：角碼每一翼的螺牙孔要畫得出來，而且對準木板上的轉接座孔；另外畫出鎖進去的螺絲。
 import { check, report } from './_harness.mjs';
 import { S, B, Asm, fresh, motor, near, solveAt, cnc, ex } from './_bench-setup.mjs';

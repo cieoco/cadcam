@@ -1,3 +1,4 @@
+import './fixtures/legacy-fourbar-lift.mjs';   // 組立邏輯測試沿用積木化前的升降臂（見該檔）
 // D2：已安裝模組的底板（<id>-frame）外框邊也能當直角接口；底板跟著宿主動，接在上面的模組也跟著動。
 import { check, report } from './_harness.mjs';
 import { S, B, Asm, ed, fresh, motor, near, solveAt, cnc, ex } from './_bench-setup.mjs';

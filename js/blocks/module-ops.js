@@ -10,6 +10,7 @@ import {readStoredProject,storedProject} from './project-envelope.js';
 import { normalizeSnapshot } from './schema.js?v=20261007_singleface';
 import { normalizeModules, sanitizeName } from './module-schema.js?v=20261007_singleface';
 import { BLOCK_EXAMPLES } from './examples.js';
+import { blockifyFourbarLift } from './module-block-recipes.js';
 import { adapterSpanMm, gridOffsetMm } from './orthogonal-joint.js';
 
 const clone = v => JSON.parse(JSON.stringify(v));
@@ -1005,7 +1006,11 @@ export const BUILTIN_MODULES = [
   { id:'block-gear-gripper',name:'積木夾爪',source:'block-gear-gripper' }
 ];
 
+// 測試夾具用：凍結的舊版模組範本（test/fixtures/legacy-*.mjs 寫入）；產品程式不寫入。
+export const BUILTIN_TEMPLATE_OVERRIDES = new Map();
+
 export function builtinTemplate(id) {
+  if (BUILTIN_TEMPLATE_OVERRIDES.has(id)) return clone(BUILTIN_TEMPLATE_OVERRIDES.get(id));
   const entry = BUILTIN_MODULES.find(m => m.id === id);
   if (!entry) return null;
   const example = BLOCK_EXAMPLES.find(e => e.id === entry.source);
@@ -1039,12 +1044,13 @@ export function builtinTemplate(id) {
       if (plate.p1) delete plate.p1.physicalMotor;
     }
     // 放大到能吊得動夾爪的比例（範例臂長 48 mm 太小，夾爪約 180 mm）：臂長 140、工具架 80，立桿維持 72。
-    const SCALE_PTS = { A: [44, 0], B: [44, 72], C: [124, 72], D: [124, 0] };
+    // 2026-11-28 積木化：臂長 140→136、工具架 80→96，斜撐 96×72 的對角正好 120 mm（3-4-5），全部落在 8 mm 格上。
+    const SCALE_PTS = { A: [40, 0], B: [40, 72], C: [136, 72], D: [136, 0] };
     comps.forEach(c => ['p1', 'p2', 'p3'].forEach(k => {
       const q = c[k];
       if (q && SCALE_PTS[q.id]) { q.x = SCALE_PTS[q.id][0]; q.y = SCALE_PTS[q.id][1]; }
     }));
-    Object.assign(params, { LIFT_ARM: 140, LIFT_ARM_2: 140, LIFT_TOOL_TOP: 80, LIFT_TOOL_BOTTOM: 80 });
+    Object.assign(params, { LIFT_ARM: 136, LIFT_ARM_2: 136, LIFT_TOOL_TOP: 96, LIFT_TOOL_BOTTOM: 96 });
     const pB = plate && plate.p1 ? { ...plate.p1, type: 'floating' } : null;
     const pD = brace && brace.p2 ? { ...brace.p2, type: 'floating' } : null;
     if (pB && pD) {
@@ -1058,6 +1064,7 @@ export function builtinTemplate(id) {
     }
     const crank = comps.find(c => c.isInput);
     if (crank) { crank.motorType = 'mg995'; crank.servoStart = -60; crank.servoEnd = 60; }
+    blockifyFourbarLift(template);
     template.base = 'O1';
     template.outputs = [{ id: 'tool', name: '工具架', at: 'D', body: { kind: 'bar', id: 'ToolBrace' }, orthogonal: { side: -1 } }];
     template.mates = { attach: { normalDeg: 180 }, receive: [

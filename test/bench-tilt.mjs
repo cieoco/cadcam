@@ -1,3 +1,4 @@
+import './fixtures/legacy-fourbar-lift.mjs';   // 組立邏輯測試沿用積木化前的升降臂（見該檔）
 import {legacyFrameStock} from './fixtures/legacy-frame-stock.mjs';
 // D4：任意角度（以 15° 為一格傾斜，±60°）＋跨平面干涉改成「底板／疊層」兩塊立體檢查（站立時不再誤報）。
 import { check, report } from './_harness.mjs';

@@ -1,3 +1,4 @@
+import './fixtures/legacy-fourbar-lift.mjs';   // 組立邏輯測試沿用積木化前的升降臂（見該檔）
 // O5（SDD-ORTHOGONAL-MOUNT §5）：隔圈分平面記錄；直角子模組以側影帶（含它在宿主法向的厚度範圍）檢查宿主平面的零件。
 import { check, report } from './_harness.mjs';
 

@@ -1,3 +1,4 @@
+import './fixtures/legacy-fourbar-lift.mjs';   // 組立邏輯測試沿用積木化前的升降臂（見該檔）
 // M6：干涉訊息裡的零件要用看得懂的名字（哪個機構的什麼），不出現 Mod2-frame、LiftPinion_1 這類內部名稱。
 import { check, report } from './_harness.mjs';
 import { S, fresh, motor } from './_bench-setup.mjs';
