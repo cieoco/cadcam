@@ -34,8 +34,10 @@ export const FABRICATION_DEFAULTS = Object.freeze({
     screwDiameterMm: 3.2,
     screwSpanMm: 49.5,
     screwSpacingMm: 10,
-    cableNotchWidthMm: 8,
-    cableNotchDepthMm: 4,
+    // 2026-11-28 使用者決定：預設 6×2（原 8×4 裝在 8 mm 標準板上會與相鄰格孔重疊、無法匯出）。
+    // 作品自帶的 fabrication 照舊；未附 fabrication 的舊作品會改用此預設。
+    cableNotchWidthMm: 6,
+    cableNotchDepthMm: 2,
   }),
   // 使用者現場：3.175 mm（1/8 吋）銑刀、3 mm 木板；匯出時據此檢查孔徑／開口／尖角。
   cnc: freezeRecord({

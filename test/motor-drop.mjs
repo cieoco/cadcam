@@ -37,7 +37,8 @@ assert.equal(planMotorDrop({...source,comps:[made.comp,{...structuredClone(made.
 assert.equal(planMotorDrop({...source,moduleId:'other'},req).matched,false);
 const occupied=structuredClone(source),grid=occupied.comps[0].holes.find(h=>h.u===72&&h.v===40);grid.type='fixed';assert.equal(planMotorDrop(occupied,req).ok,false,'occupied grid holes are not silently removed');
 // Installation must preserve shared fabrication dimensions, even when smaller slots could pass.
-{const servo=planMotorDrop({...source,fabrication:FABRICATION_DEFAULTS},{...req,type:'mg995'});assert.equal(servo.ok,true);assert.match(servo.mountIssue,/孔|槽/);assert.equal(FABRICATION_DEFAULTS.mg995Mount.cableNotchWidthMm,8);}
+// 2026-11-28 預設線槽改 6×2 後不再衝突；以作品自帶的舊 8×4 設定確認仍會回報、不偷縮尺寸。
+{const old=structuredClone(FABRICATION_DEFAULTS);Object.assign(old.mg995Mount,{cableNotchWidthMm:8,cableNotchDepthMm:4});const servo=planMotorDrop({...source,fabrication:old},{...req,type:'mg995'});assert.equal(servo.ok,true);assert.match(servo.mountIssue,/孔|槽/);assert.equal(FABRICATION_DEFAULTS.mg995Mount.cableNotchWidthMm,6);}
 assert.equal(planMotorDrop({...source,fabrication:FABRICATION_DEFAULTS},{...req,type:'n20'}).ok,false,'generic N20 cannot invent manufacturing holes');
 console.log('motor-drop: three models, create/move, free plate, real DXF holes, reopen/removal, narrow bars, overlap, scope and fabrication guards passed');
 const loose=planMotorInstallation(source,{...req,position:{x:160,y:0}}),state={comps:loose.comps,modules:[],topo:{params:loose.params},fabrication,theta:0,motorAngles:{},undoStack:['one-drag']};

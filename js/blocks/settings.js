@@ -33,8 +33,8 @@ const MG995_MOUNT_DEFAULTS = {
   screwDiameterMm: 3.2,
   screwSpanMm: 49.5,
   screwSpacingMm: 10,
-  cableNotchWidthMm: 8,
-  cableNotchDepthMm: 4
+  cableNotchWidthMm: 6,   // 2026-11-28：與 FABRICATION_DEFAULTS 同改 6×2
+  cableNotchDepthMm: 2
 };
 
 // ---- 綁定層注入（同 tools/input 慣例）----

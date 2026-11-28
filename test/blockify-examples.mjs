@@ -68,6 +68,9 @@ if(WRITE){
  writeFileSync(FIXTURE,JSON.stringify(out)+'\n');console.log('fixture written',Object.keys(out.examples).length);process.exit(0);
 }
 // 2026-11-10: approved rounded standard outlines change export and mass, not IDs/poses/holes.
+// 2026-11-28 MG995 線槽預設 8×4 → 6×2（使用者決定）：沿用預設加工設定的範例，作品雜湊與 MG995 座板輸出改為下列值；零件、接點、孔位不變。
+const DEFAULT_NOTCH={untouched:{'wiper-missing-coupler':'c3f3ff3112e6a4ed','fourbar-missing-coupler':'9901fbaf49a75b07','slider-crank-practice':'b92ee70acf898e1f','motor-plate-tt':'90713bc241408525','motor-plate-n20':'336669abf54c0298'},
+ export:{'assembly-lift-gripper':'d8fe8a40af1e2f23','assembly-lift-gripper-practice':'0cee67fb97679060','six-bar-lift':'2fa89cac6722f720','crank-catapult-study':'ed3e56defeb53fbf'}};
 const ROUND=new URL('./fixtures/blockify-rounded-export.json',import.meta.url),writeRound=process.argv.includes('--write-rounded'),rounded=writeRound?{}:JSON.parse(readFileSync(ROUND,'utf8'));
 const before=JSON.parse(readFileSync(FIXTURE,'utf8')).examples,summary={examples:0,parts:0},left={};
 // The adjustment case and the bell-crank example were added after the frozen conversion baseline.
@@ -79,11 +82,11 @@ assert.deepEqual(baselineExamples.map(e=>e.id).sort(),Object.keys(before).filter
 for(const e of baselineExamples){
  const old=before[e.id],m=measure(e),converted=Object.keys(m.parts).filter(id=>m.parts[id].std&&old.parts[id]);
  for(const c of m.s.comps){const r=reason(e,c,m.s);if(!r||converted.includes(c.id))continue;assert.notEqual(r,'UNLISTED',`${e.id}:${c.id} could be a standard bar but has no listed reason`);(left[r]||=new Set).add(`${e.id}:${c.id}`);}
- if(!converted.length){assert.equal(sha(e.snapshot),old.snapshot,e.id+' untouched');continue;}
+ if(!converted.length){assert.equal(sha(e.snapshot),DEFAULT_NOTCH.untouched[e.id]||old.snapshot,e.id+' untouched');continue;}
  summary.examples++;summary.parts+=converted.length;
  const now=oldView(m,old);
  for(const k of ['ids','poses','catalogError'])assert.equal(now[k],old[k],`${e.id} ${k} unchanged`);
- if(writeRound)rounded[e.id]={export:now.export,mass:now.mass};else for(const k of ['export','mass'])assert.equal(now[k],rounded[e.id][k],`${e.id} rounded ${k}`);
+ if(writeRound)rounded[e.id]={export:now.export,mass:now.mass};else for(const k of ['export','mass'])assert.equal(now[k],(k==='export'&&DEFAULT_NOTCH.export[e.id])||rounded[e.id][k],`${e.id} rounded ${k}`);
  for(const id of converted){
   const a=old.parts[id],b=m.parts[id];
   for(const [hid,u,v] of a.holes)assert.ok(b.holes.some(h=>h[0]===hid&&h[1]===u&&h[2]===v),`${e.id}:${id} keeps hole ${hid} at (${u},${v})`);

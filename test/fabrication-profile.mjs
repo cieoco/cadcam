@@ -22,7 +22,7 @@ assert.deepEqual(FABRICATION_DEFAULTS, {
   n20Mount: {bossDiameterMm:4.2,screwDiameterMm:1.8,screwSpacingMm:9},
   mg995Mount: {
     bodyLengthMm: 41.2, bodyWidthMm: 20.2, shaftOffsetMm: 10, screwDiameterMm: 3.2,
-    screwSpanMm: 49.5, screwSpacingMm: 10, cableNotchWidthMm: 8, cableNotchDepthMm: 4,
+    screwSpanMm: 49.5, screwSpacingMm: 10, cableNotchWidthMm: 6, cableNotchDepthMm: 2,   // 2026-11-28 預設 8×4 → 6×2
   },
   // L4（走通舉升＋夾取）：CNC 刀徑與板厚。使用者現場：3.175 mm 銑刀、3 mm 木板。
   cnc: { toolDiameterMm: 3.175, stockThicknessMm: 3 },
