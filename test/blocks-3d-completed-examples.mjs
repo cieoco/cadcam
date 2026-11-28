@@ -163,7 +163,8 @@ check('競賽 Intake 包含結構板機架、伺服曲柄、連桿與折線擺�
   ['IntakeCrank', 'IntakeCoupler', 'IntakeTarget'].every(id => intakeComps.some(c => c.id === id)) &&
   intake.plates.length === 3,
   `plates=${intake.plates.length}`);
-const intakeArm = intake.plates.find(p => p.ids.join(',') === 'INTAKE_PIVOT,ARM_LINK,INTAKE_TIP');
+// 2026-11-28 擺臂改成標準彎桿：中心孔（彎折點 ARM_LINK）在前，兩臂端點是樞軸與取物端。
+const intakeArm = intake.plates.find(p => p.ids.join(',') === 'ARM_LINK,INTAKE_PIVOT,INTAKE_TIP');
 check('Intake 擺臂以獨立 3D 結構板呈現',
   intakeArm && intakeArm.color === '#2f343b' && intakeArm.layer >= 0,
   `layer=${intakeArm ? intakeArm.layer : 'missing'}, color=${intakeArm ? intakeArm.color : 'missing'}`);

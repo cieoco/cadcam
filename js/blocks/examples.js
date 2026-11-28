@@ -1,5 +1,6 @@
 import {authorExampleActuatorPlates} from './example-actuator-plates.js';
 import {blockifyBars,standardizePlainBar} from './standard-blank.js';
+import {blockifyRollerIntake} from './module-block-recipes.js';
 import { MAD_BOX_EXAMPLE } from './iq-mad-box-example.js';
 import {standardizeExampleFrame} from './example-frame-stock.js';
 import { IQ_PASSIVE_TOOL_EXAMPLES } from './iq-passive-tools-examples.js';
@@ -258,8 +259,8 @@ const EXAMPLE_LESSONS = {
     group: 'manipulator',
     level: '實戰',
     use: '參考競賽機器人的收放式進料臂：伺服曲柄推拉連桿，使彎折臂繞固定軸掃過地面收料。',
-    learn: '機架直接用結構板（三點桿）組成：伺服與擺臂樞軸鎖在同一塊板上、穿板槽自動開在板身；曲柄—連桿—搖臂把伺服擺角轉成取物端的掃掠。',
-    try: ['改曲柄或連桿長度，觀察擺動範圍，以及連桿接近排成一直線時的狀態', '調整彎折臂桿段長度（彎角會自動保持）', '移動黃色物件位置，確認取物端的掃入範圍'],
+    learn: '機架用標準板材與 L 型件組成：伺服與擺臂樞軸鎖在同一塊座板上、穿板槽開在板身；曲柄—連桿—搖臂把伺服擺角轉成取物端的掃掠。',
+    try: ['改曲柄或連桿長度，觀察擺動範圍，以及連桿接近排成一直線時的狀態', '調整彎桿兩臂孔數（夾角保持 90°）', '移動黃色物件位置，確認取物端的掃入範圍'],
     predict: '先猜：取物端會掃過黃色物件所在的位置嗎？',
     measure: '播放伺服擺動，觀察取物端軌跡；移動黃色物件並比較是否落在掃掠範圍內。',
     explain: '說明曲柄、連桿和擺臂如何把馬達擺動傳到取物端。動畫不會計算物件碰撞或抓取。'
@@ -789,13 +790,14 @@ const ALL_BLOCK_EXAMPLES = [
     id: 'competition-roller-intake',
     title: '競賽擺臂進料機構',
     adjustmentNote: '選取連桿可改孔距，選馬達可改起終角；每次改一項再試播。要保留目前作品，請用「新增 → 加入模組 → 擺臂進料」。取物端軌跡不代表物件已被收進。',
-    note: '機架全部用結構板組成：伺服板承載 MG995（穿板槽直接開在板上）與擺臂樞軸，折線立柱板連到地面。曲柄經連桿推拉黑色彎折臂，取物端沿地面掃過，把黃色物件耙入機架。',
+    note: '機架用標準積木組成：22×8 孔舵機座板承載 MG995（穿板槽開在板上）與擺臂樞軸，L 型件做右立柱與底座。三列輸出板經連桿推拉黑色彎桿，取物端沿地面掃過，把黃色物件耙入機架。',
     snapshot: {
       kind: 'blocks',
       v: 1,
       counter: 9,
       tracePoint: 'INTAKE_TIP',
       comps: [
+        // 2026-11-28：以下為原始接點；載入時由 blockifyRollerIntake（module-block-recipes.js）換成標準座板、L 型件、輸出板與彎桿，接點不變。
         // 伺服板＝靜態結構板（樞軸與板尾兩個固定點）：擺臂樞軸、MG995、右側立柱都掛在它上面。
         // 馬達軸心是板頂點 → MG995 穿板槽/耳孔自動切進這塊板（2D/3D/DXF 同一份幾何）。
         triangle('IntakeServoPlate',
@@ -988,6 +990,8 @@ for(const [id,ids] of Object.entries(STANDARDIZE_BARS)){
  for(const cid of ids){const c=example.snapshot.comps.find(c=>c.id===cid);if(c?.standardBlank?.kind==='bar')continue;   // 範例物件被重複載入時已轉過
   if(!standardizePlainBar(c,example.snapshot.params))throw Error(`${id}: ${cid} 無法轉成標準桿`);}
 }
+
+blockifyRollerIntake(ALL_BLOCK_EXAMPLES.find(e=>e.id==='competition-roller-intake').snapshot);
 
 export const BLOCK_EXAMPLES = ALL_BLOCK_EXAMPLES;
 

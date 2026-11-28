@@ -1082,6 +1082,7 @@ export function builtinTemplate(id) {
     template.comps = comps.filter(c => c.type !== 'workpiece');
     template.base = 'FRAME_BL';
     template.outputs = [{ id: 'tip', name: '取物端', at: 'INTAKE_TIP', body: { kind: 'triangle', id: 'IntakeArm' } }];
+    template.fabrication = clone(example.snapshot.fabrication);   // MG995 線槽 6×2：標準座板上 8×4 會碰到相鄰格孔
   } else if(id==='block-gear-gripper'){
     template.outputs=[];template.fabrication=clone(example.snapshot.fabrication);
   } else if (id === 'parallel-gripper') {

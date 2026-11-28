@@ -18,9 +18,18 @@ const DRILLED={
  'parallel-gripper':[['PGLeftFollower.dxf',[[0,0,1.6],[24,0,1.6]]],['PGRightFollower.dxf',[[0,0,1.6],[24,0,1.6]]],['PGLeftJaw.dxf',[[0,0,1.6],[48,0,1.6]]],['PGRightJaw.dxf',[[0,0,1.6],[48,0,1.6]]],
   ['PGBase.dxf',[[-72,-48,1.6],[-67.35,-5,1.6],[-67.35,5,1.6],[-32,48,1.6],[-17.85,-5,1.6],[-17.85,5,1.6],[0,-48,1.6],[32,-48,1.6],[32,0,1.6],[32,48,1.6]]],
   ['PGGearLeft.dxf',[[-16.97,16.97,1.6],[-4.95,-4.95,1.1],[-4.95,4.95,1.1],[0,0,3],[4.95,-4.95,1.1],[4.95,4.95,1.1]]],['PGGearRight.dxf',[[0,0,1.6],[16.97,16.97,1.6]]]],
+ // 擺臂進料：座板（含 MG995 座孔）、立柱、連桿鑽孔與轉換前相同；曲柄改成標準三列輸出板，舵盤螺絲由 1 孔改為標準 4 孔；
+ // 彎桿只鑽用到的孔，取物端（未接東西）不再預鑽。
+ 'competition-roller-intake':[['IntakeCrank.dxf',[[-7,0,1.1],[0,-7,1.1],[0,0,3],[0,7,1.1],[7,0,1.1],[72,0,1.6]]],['IntakeCoupler.dxf',[[0,0,1.6],[64,0,1.6]]],
+  ['IntakeServoPlate.dxf',[[168,144,1.6],[185.85,179,1.6],[185.85,189,1.6],[235.35,179,1.6],[235.35,189,1.6],[336,144,1.6]]],
+  ['IntakeFrameColumn.dxf',[[176,0,1.6],[336,0,1.6],[336,144,1.6]]],['IntakeArm.dxf',[[122.53,176.68,1.6],[168,144,1.6]]]],
  'single-servo-claw':[['FixedFinger.dxf',[[0,0,1.6],[80,0,1.6]]],['MovingFinger.dxf',[[-7,0,1.1],[0,-7,1.1],[0,0,3],[0,7,1.1],[7,0,1.1]]],['ClawFrame.dxf',[[-40,-16,1.6],[-35.35,-5,1.6],[-35.35,5,1.6],[14.15,-5,1.6],[14.15,5,1.6],[40,0,1.6],[48,-16,1.6]]]]
 };
 let pass=0;const ok=(c,m)=>{assert.ok(c,m);pass++;console.log('PASS',m);};
+// 範例啟動時不載入 arm-blank.js（會連帶載入編輯面板），直角彎桿由 module-block-recipes 自建；資料須與 ARMS.make 完全相同。
+{const {ARMS}=await import('../js/blocks/standard-blank.js');await import('../js/blocks/arm-blank.js');const {rightArms}=await import('../js/blocks/module-block-recipes.js');
+ for(const angleDeg of [90,270]){const o={kind:'arms',arms:[{holes:7,angleDeg:0},{holes:10,angleDeg}],n:93,origin:{x:0,y:0}};assert.equal(JSON.stringify(rightArms(o)),JSON.stringify(ARMS.make(o)));}   // 存檔形式比對（-0 與 0 相同）
+ ok(true,'範例自建直角彎桿與 arm-blank 建立結果相同（90°／270°）');}
 await loadUnitStarts();
 const GENERAL=new Set(['motor','gear','rack','slider','syringe','anchor','chain','pulley','belt','cam','workpiece']);
 // [模組 id, 範例 id, 轉換前非標準零件與其原本接點座標]
@@ -29,6 +38,9 @@ const CONVERTED=[
  ['single-servo-claw','single-servo-claw',{FixedFinger:{ClawMount:[40,0],FixedTip:[40,80]}}],
  // 兩支機架桿＋自動底板 → 一片標準底板 PGBase；軸心、從動軸、安裝點位置不變
  ['parallel-gripper','parallel-gripper',{PGBase:{PGLeftAxis:[-32,0],PGRightAxis:[32,0],PGLeftFixed:[-32,48],PGRightFixed:[32,48],PGMount:[0,-48]}},{PGLeftTop:{'-30':[-38.21,71.18],'30':[-55.18,54.21]},PGRightTop:{'-30':[38.21,71.18],'30':[55.18,54.21]}}]
+,
+ // 伺服三點板／折線立柱／曲柄／折線擺臂 → 標準座板、L 型件、輸出板、彎桿；所有接點與 0～90° 取物端軌跡不變
+ ['swing-intake','competition-roller-intake',{IntakeServoPlate:{INTAKE_PIVOT:[168,144],INTAKE_MOTOR:[200,184],PLATE_END:[336,144]},IntakeFrameColumn:{FRAME_BR:[336,0],FRAME_BL:[176,0]},IntakeArm:{INTAKE_TIP:[75.83623712665124,111.72244103056828]}},{INTAKE_TIP:{'0':[75.84,111.72],'30':[115.87,61.42],'60':[192.57,49.49],'90':[265.05,154.87]}}]
 ];
 const nonBlock=comps=>comps.filter(c=>!c.standardBlank&&!GENERAL.has(c.type)).map(c=>c.id);
 for(const [moduleId,exampleId,before,poses={}] of CONVERTED){
