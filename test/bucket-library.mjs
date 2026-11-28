@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
 import {getExample} from '../js/blocks/examples.js';
-import {builtinTemplate,normalizeTemplate,instantiateComposite} from '../js/blocks/module-ops.js';
+import {builtinTemplate,normalizeTemplate,instantiateComposite,loadModuleTemplates} from '../js/blocks/module-ops.js';
 import {compileAssembly,solveAssembly} from '../js/blocks/assembly.js';
 import {normalizeSnapshot} from '../js/blocks/schema.js';
+// 2026-11-28 兩個料斗模組改成標準積木（按需載入）：載入前不提供範本，零件數與範例不同（四板改標準板材、去掉地面點）。
+for(const id of ['tipping-bucket','lift-bucket'])assert.equal(builtinTemplate(id),null,id+' 按需載入前不提供範本');
+await loadModuleTemplates();
+const BLOCK_COUNTS={'tipping-bucket':6,'lift-bucket':10};
 for(const id of ['tipping-bucket','lift-bucket']){
  const original=JSON.stringify(getExample(id).snapshot),t=builtinTemplate(id);
  assert.equal(t.kind,'blocks-composite');assert.ok(normalizeTemplate(t).ok);
- assert.equal(t.comps.length,getExample(id).snapshot.comps.length);
+ assert.equal(t.comps.length,BLOCK_COUNTS[id]);assert.ok(t.comps.every(c=>c.standardBlank||c.type==='anchor'),id+' 只用標準積木與地面點');
  assert.equal(t.modules.length,getExample(id).snapshot.modules.length);
  const a=instantiateComposite(t,{counter:100,usedMotorIds:['1'],existingTokens:new Set(['Lift','Floor','LL1']),place:{x:400,y:50}});
  assert.ok(a.comps.every(c=>c.moduleId));

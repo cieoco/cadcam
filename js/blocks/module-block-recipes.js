@@ -5,8 +5,7 @@ import {FABRICATION_DEFAULTS} from './fabrication-profile.js';
 
 // 產生的標準件改用原零件 ID（BlankN → id），接點 ID 另行指定。
 const renamed=(made,id)=>JSON.parse(JSON.stringify(made).replaceAll(`Blank${made.n}`,id));
-// 兩臂彎桿（第 1 臂 0°、第 2 臂任意夾角）：資料形狀與 arm-blank.js 的 make() 相同（module-blocks 測試逐欄核對）。
-// arm-blank.js 載入時會再載入編輯面板，不放進啟動，所以這裡只建立範例需要的兩臂彎桿。
+// 兩臂彎桿，同 arm-blank.js make()（該檔會帶入編輯面板，不放進啟動；測試逐欄核對）。
 const unit=d=>{const r=d%360;return r===0?[1,0]:r===90?[0,1]:r===180?[-1,0]:r===270?[0,-1]:[Math.cos(d*Math.PI/180),Math.sin(d*Math.PI/180)];};
 export function twoArms({arms,n}){
  const id='Blank'+n,[a,b]=arms,[cx,cy]=unit(b.angleDeg),end={x:8*b.holes*cx,y:8*b.holes*cy},s=end.y<0?-1:1,g=id+'.G',r1=id+'.H',r2=id+'.D',P=(k,x,y)=>({id:`${id}.${k}`,type:'floating',x,y});
@@ -20,10 +19,7 @@ const place=(p,id,type,x,y)=>Object.assign(p,{id,type,x,y});
 export const PARKED_MG995=[[-32,-8],[-24,-8],[-16,-8],[-8,-8],[0,-8],[8,-8],[16,-8],[-32,0],[-24,0],[-16,0],[-8,0],[0,0],[8,0],[-32,8],[-24,8],[-16,8],[-8,8],[0,8],[8,8],[16,8]];
 const park=(c,test)=>{const all=c.holes||[];c.standardBlank.mountHoles=all.filter(test);c.holes=all.filter(h=>!test(h));};
 
-/** 擺臂進料（competition-roller-intake）：
- * 伺服三點板 → 22×8 孔標準座板（MG995 穿板，樞軸與板尾是兩個參考角孔）；
- * 折線立柱 → 同平面 L 型件（右立柱 19 孔＋底座 21 孔）；曲柄 → 三列輸出板；
- * 連桿 → 標準桿；黑色折線臂 → 彎桿（7 孔＋10 孔、90°）。所有接點座標不變。 */
+/** 擺臂進料：座板、L 型立柱、輸出板、直角彎桿；接點不變（細節見 TEACHING-CHANGELOG 2026.11.28.4）。 */
 export function blockifyRollerIntake(s){
  const C=s.comps,at=id=>C.findIndex(c=>c.id===id);
  if(C.find(c=>c.id==='IntakeServoPlate')?.standardBlank)return s;   // 已轉過
@@ -62,8 +58,7 @@ export function blockifyRollerIntake(s){
  return s;
 }
 
-/** 四連桿升降臂模組（fourbar-lift，由 module-ops 放大後呼叫）：兩個地面固定點 → 8×14 孔標準座板
- * （MG995 裝在背面、O2 為板上固定孔，取代自動機架）；曲柄 → 三列輸出板；其餘桿（含 120 mm 斜撐）→ 標準桿。 */
+/** 四連桿升降臂模組：MG995 標準座板、輸出板、標準桿（見 TEACHING-CHANGELOG 2026.11.28.5）。 */
 export function blockifyFourbarLift(t){
  const C=t.comps,at=id=>C.findIndex(c=>c.id===id),O1=C[at('LiftCrank')].p1,O2=C[at('LiftFollower')].p1;
  const made=blank({kind:'plate',columns:8,rows:14,n:94,origin:{x:O1.x-40,y:O1.y-16}},'LiftBase'),pc=made.comp;
@@ -86,9 +81,7 @@ export function blockifyFourbarLift(t){
  return t;
 }
 
-/** 針筒升降臂模組（hydraulic-lift，module-ops 呼叫；H02 教學範例不變）：
- * 機架桿（固定環在端點，13 mm 桿容不下環孔）改成 3 列 20 孔標準機架板；連桿 32 補標準桿格孔；臂原是三點共線的折線板（176＋80＝256），改成 256 mm 標準桿，
- * 連桿接點 H2B 是桿上第 176 mm 的孔。所有接點座標不變。 */
+/** 針筒升降臂模組：標準機架板、256 mm 標準臂（連桿接 176 mm 孔）；臂端軌跡不變（2026.11.28.7）。 */
 export function blockifyHydraulicLift(t){
  const C=t.comps,at=id=>C.findIndex(c=>c.id===id),arm=C[at('H2Arm')];
  const bar={id:'H2Arm',type:'bar',color:arm.color,p1:arm.p1,p2:arm.p3,lenParam:arm.r1Param,fixedLen:true,snapLength:false,isInput:false,stock:{widthMm:13,thicknessMm:3,material:'unspecified'},
@@ -101,9 +94,7 @@ export function blockifyHydraulicLift(t){
  return t;
 }
 
-/** 針筒夾爪模組（hydraulic-gripper；H03 教學範例不變）：機架桿改成 5 列 22 孔標準機架板（固定環在 A 孔、上下各 12 mm）；上連桿 64 補標準桿格孔；
- * 兩片交叉夾爪（樞軸—連桿孔 56 mm 與外加尖端的折線板）改成彎桿：中心孔＝樞軸，第 1 臂 7 孔到連桿孔，
- * 第 2 臂 10 孔沿 3-4-5 方向到夾爪尖端（尖端由原本的 (−64, ∓40) 調到格上 (−64, ∓48)）。樞軸與連桿接點不變。 */
+/** 針筒夾爪模組：標準機架板、3-4-5 彎桿夾爪（尖端調到格上）；連桿接點不變（2026.11.28.7）。 */
 export function blockifyHydraulicGripper(t){
  const C=t.comps,at=id=>C.findIndex(c=>c.id===id),a345=Math.atan2(3,4)*180/Math.PI;
  [['H3JawA','H3TipA',-1,98],['H3JawB','H3TipB',1,99]].forEach(([id,tipId,side,n])=>{
@@ -119,8 +110,7 @@ export function blockifyHydraulicGripper(t){
  return t;
 }
 
-/** 針筒旋轉底盤模組（hydraulic-base；H07 教學範例不變）：兩片圓盤屬專用機件（中心孔＋工作孔），不轉；
- * 連桿 64 mm 由 10 mm 寬細條改成 13 mm 標準桿（板厚 2 mm 與前移層次照舊）。 */
+/** 針筒旋轉底盤模組：圓盤屬專用機件不轉；連桿改 13 mm 標準桿（2026.11.28.7）。 */
 export function blockifyHydraulicBase(t){
  const c=t.comps.find(c=>c.id==='H7Coupler');c.stock={...c.stock,widthMm:13};
  if(!standardizePlainBar(c,t.params))throw Error('H7Coupler 無法轉成標準桿');
@@ -128,7 +118,7 @@ export function blockifyHydraulicBase(t){
 }
 
 // 針筒機架板：沿「固定環 A → 樞軸 O」放一片 3 或 5 列標準板，A、O 是板上固定孔，兩個參考角孔固定。
-// rows 列、A 在第 pre 孔：留出固定環（筒身兩側各 12 mm）與 1 mm 留邊；格孔與固定環衝突者由 planActuatorPlateHoles 停用。
+// A 前留 pre mm 給固定環孔（筒身兩側 12 mm）。
 function syringeFramePlate(t,{frameId,syringeId,A,O,pre,rows,n}){
  const L=Math.hypot(O.x-A.x,O.y-A.y),u={x:(O.x-A.x)/L,y:(O.y-A.y)/L},v={x:-u.y,y:u.x},mid=8*((rows-1)/2),len=pre+L;
  const made=blank({kind:'plate',lengthMm:len,heightMm:8*(rows-1),n,origin:{x:0,y:0}},frameId),c=made.comp,old=t.comps.find(c=>c.id===frameId);

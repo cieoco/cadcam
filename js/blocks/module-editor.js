@@ -16,7 +16,7 @@ import {
   createModule, addOutput, inferOutput, outputBodies, mountModule, mountOrthogonal, unmountModule, dissolveModule, setMountFlip,
   moduleToTemplate, normalizeTemplate, instantiateTemplate, insertOffset, translateModule,
   compositeToTemplate, instantiateComposite, translateComposite, COMPOSITE_MAX_MODULES,
-  BUILTIN_MODULES, builtinTemplate, parseLibrary, serializeLibrary
+  BUILTIN_MODULES, builtinTemplate, loadModuleTemplates, parseLibrary, serializeLibrary
 } from './module-ops.js?v=20261007_singleface';
 
 // 操作失敗時的提示文字（module-ops 回傳的 reason code → 繁中訊息）。
@@ -267,7 +267,7 @@ export function createModuleEditor(deps) {
     transient(`已加入新設計「${r.module.name}」；原作品保留，可到組立加入與接合。`);
     return true;
   }
-  function insertBuiltin(id) { const t=builtinTemplate(id);return !t&&BUILTIN_MODULES.some(m=>m.id===id)?import('./examples.js').then(async m=>{await m.loadUnitStarts();return insertTemplate(builtinTemplate(id));}):insertTemplate(t); }
+  function insertBuiltin(id) { const t=builtinTemplate(id);return !t&&BUILTIN_MODULES.some(m=>m.id===id)?import('./examples.js').then(async m=>{await Promise.all([m.loadUnitStarts(),loadModuleTemplates()]);return insertTemplate(builtinTemplate(id));}):insertTemplate(t); }
   function insertLocal(index) { insertTemplate(parseLibrary(loadLibraryText())[index] || null); }
 
   // ---- 存成模組／改名 ----

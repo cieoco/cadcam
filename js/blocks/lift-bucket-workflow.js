@@ -8,7 +8,9 @@ function computeLiftBucket(snapshot, planLift) {
   const fail = message => ({ok:false,issues:[taskIssue('LIFT_BUCKET_INVALID',message)]});
   if(!Array.isArray(snapshot?.modules)||!Array.isArray(snapshot?.comps)||snapshot.comps.some(c=>!c)||snapshot.modules.some(m=>!m))return fail('需要完整升降托斗作品。');
   const root = snapshot.modules?.find(m=>m?.id==='RigidGroup'), lift = snapshot.modules?.find(m=>m?.id==='Lift');
-  if (!root || !lift || snapshot.modules.length!==5 || lessonMechanismComps(snapshot.comps).length!==12) return fail('請保留平行升降臂與四板托斗結構。');
+  // 2026-11-28 積木版托斗：四板為標準板材，升降臂同積木化的平行四連桿範例。
+  const blocks=snapshot.comps.find(c=>c?.id==='LeftSide')?.standardBlank?.kind==='plate';
+  if (!root || !lift || snapshot.modules.length!==5 || lessonMechanismComps(snapshot.comps).length!==(blocks?9:12)) return fail('請保留平行升降臂與四板托斗結構。');
   if (root.mount && (root.mount.orient || root.mount.to?.module!=='Lift' || root.mount.to.output!=='tool')) return fail('托斗須安裝在保持姿態工具架輸出。');
   const output=lift.outputs?.find(o=>o.id==='tool');
   if(output?.at!=='C'||output.body?.id!=='Link3'||output.body.kind!=='bar')return fail('工具架須保留 C 點與 CD 輸出桿。');
@@ -17,7 +19,7 @@ function computeLiftBucket(snapshot, planLift) {
   const unit={...snapshot,comps:snapshot.comps.filter(c=>c.moduleId==='Lift').map(c=>{const x=structuredClone(c);delete x.moduleId;return x;}),modules:[],params:{...snapshot.params}};
   delete unit.params.liftBucket;
   const plan=planLift(unit);if(!plan.ok)return plan;
-  const ids=['LeftSide','Floor-frame','RightSide-frame','Back-frame'];
+  const ids=blocks?['LeftSide','FloorPlate','RightSidePlate','BackPlate']:['LeftSide','Floor-frame','RightSide-frame','Back-frame'];
   let reference,anchor; const n=Math.max(1,Math.ceil((plan.range.hi-plan.range.lo)/5));
   for(let i=0;i<=n;i++) {
     const a=plan.range.lo+(plan.range.hi-plan.range.lo)*i/n;

@@ -101,4 +101,23 @@ for(const [moduleId,exampleId,before,poses={}] of CONVERTED){
  for(const id of ['parallel-gripper','competition-roller-intake','single-servo-claw']){const s=normalizeSnapshot(getExample(id).snapshot),plan=planActuatorPlateHoles(s);assert.ok(plan.ok&&JSON.stringify(plan.comps)===JSON.stringify(s.comps),id+' 停用格孔與規劃一致');}
  for(const id of ['fourbar-lift','swing-intake','parallel-gripper']){const t=builtinTemplate(id),s=normalizeSnapshot({kind:'blocks',v:1,comps:t.comps,params:t.params,fabrication:t.fabrication}),plan=planActuatorPlateHoles(s);assert.ok(plan.ok&&JSON.stringify(plan.comps)===JSON.stringify(s.comps),id+' 模組停用格孔與規劃一致');}
  ok(true,'已轉換範例與模組的停用格孔都與 planActuatorPlateHoles 相同');}
+// 兩個料斗整組模組（按需載入；教學範例不變）：只用標準積木與地面點，翻斗四板接縫與角碼經 validateTippingBucketAssembly，
+// 托斗經 planLiftBucket（裝上工具架時核對），整個動作範圍材料不干涉，停用格孔（馬達座、角碼）與規劃一致。
+{const MO=await import('../js/blocks/module-ops.js'),B=await import('../js/blocks/bucket-module-templates.js');
+ const {validateTippingBucketAssembly}=await import('../js/blocks/tipping-bucket-assembly-validation.js'),{planLiftBucket}=await import('../js/blocks/lift-bucket-workflow.js'),{planParallelLift}=await import('../js/blocks/parallel-lift-workflow.js');
+ const {faceCandidateModel}=await import('../js/blocks/face-candidate.js'),{checkMaterialInterference}=await import('../js/blocks/material-interference.js'),{planActuatorPlateHoles}=await import('../js/blocks/actuator-plate-holes.js');
+ assert.equal(MO.builtinTemplate('tipping-bucket'),null);await MO.loadModuleTemplates();
+ const tb=getExample('tipping-bucket').snapshot,conv=B.blockifyTippingBucket(MO.compositeToTemplate(tb.comps,tb.modules,tb.params,'Driver'));
+ const tip=normalizeSnapshot({kind:'blocks',v:1,comps:conv.comps,modules:conv.modules,params:conv.params,fabrication:structuredClone(FABRICATION_DEFAULTS)});
+ const lift=normalizeSnapshot(B.blockifyLiftBucket(conv,getExample('parallel-fourbar').snapshot));
+ for(const [name,s,ids] of [['單軸翻斗',tip,['Support','Drive','LeftSide','FloorPlate','RightSidePlate','BackPlate']],['平行升降托斗',lift,['ActuatorSeat7','Anchor1','Anchor2','Link1','Link2','Link3','LeftSide','FloorPlate','RightSidePlate','BackPlate']]]){
+  assert.deepEqual(s.comps.map(c=>c.id).sort(),ids.sort(),name+' 零件');ok(!nonBlock(s.comps).length,`模組「${name}」只用標準與廣義積木`);
+  const plan=planActuatorPlateHoles(s);assert.ok(plan.ok&&JSON.stringify(plan.comps)===JSON.stringify(s.comps),name+' 停用格孔與規劃一致');
+  const angles=name==='單軸翻斗'?[0,-20,-40,-60,-80,-100]:[-40,-20,0,20,40,60];
+  for(const a of angles){const m=checkMaterialInterference(faceCandidateModel({work:s},{theta:a,motorAngles:{'1':a}}).model);assert.equal(m.findings.length,0,`${name} ${a}° 材料干涉`);}
+  ok(true,`${name}：停用格孔與規劃一致，${angles[0]}～${angles.at(-1)}° 材料不干涉`);}
+ const v=validateTippingBucketAssembly({...tip,params:{...tip.params,bucketAssembly:1}});ok(v.ok,'單軸翻斗：四板接縫密合、角碼有效、−100～0° 動作（validateTippingBucketAssembly）');
+ const l=planLiftBucket(lift,planParallelLift);ok(l.ok,'平行升降托斗：保持姿態、跟隨工具架、材料避讓（planLiftBucket）');
+ assert.deepEqual(['LeftSide','FloorPlate','RightSidePlate','BackPlate'].map(id=>{const c=tip.comps.find(x=>x.id===id);return Math.round(tip.params[c.gParam]/8)+1+'×'+(Math.round(tip.params[c.r1Param]/8)+1);}),['11×6','16×12','11×6','7×6']);
+ ok(true,'料斗四板為 11×6、16×12、11×6、7×6 孔標準板材');}
 console.log(`module-blocks: ${pass} passed`);

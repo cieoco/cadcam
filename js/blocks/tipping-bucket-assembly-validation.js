@@ -6,7 +6,9 @@ import {taskIssue} from './task-operation-support.js';
 import {faceBracketPlan} from './face-bracket-extras.js';
 import {checkMaterialInterference} from './material-interference.js';
 import {validateSupports} from './support-validation.js';
-const ids=['LeftSide','RightSide-frame','Floor-frame','Back-frame'],eps=1e-5;
+import {holeWorld} from '../core/local-holes.js';
+// 2026-11-28 積木版翻斗：斗板＝<模組>Plate，支架＝標準座板（軸孔即 O）。
+const FRAME_IDS=['LeftSide','RightSide-frame','Floor-frame','Back-frame'],PLATE_IDS=['LeftSide','RightSidePlate','FloorPlate','BackPlate'],eps=1e-5;
 const fail=(code,message,targets=[],angle)=>({ok:false,issues:[{...taskIssue(code,message,targets),...(angle===undefined?{}:{angleDeg:angle})}]});
 const world=(m,p,z)=>[0,1,2].map(i=>m[i]*p.x+m[4+i]*p.y+m[8+i]*z+m[12+i]);
 const local=(m,p)=>[0,4,8].map(i=>[0,1,2].reduce((v,j)=>v+m[i+j]*(p[j]-m[12+j]),0));
@@ -14,19 +16,22 @@ const bound=ps=>[0,1,2].map(i=>[Math.min(...ps.map(p=>p[i])),Math.max(...ps.map(
 export function validateTippingBucketAssembly(snapshot){
   if(!snapshot||!Array.isArray(snapshot.comps)||snapshot.comps.some(c=>!c||typeof c!=='object')||!Array.isArray(snapshot.modules)||!snapshot.params||typeof snapshot.params!=='object')return fail('UNSUPPORTED_STRUCTURE','需要完整四板料斗組立。');
   const driver=snapshot.comps.find(c=>c.id==='Drive'),left=snapshot.comps.find(c=>c.id==='LeftSide'),support=snapshot.comps.find(c=>c.id==='Support');
+  const blocks=support?.standardBlank?.kind==='plate'&&left?.standardBlank?.kind==='plate',ids=blocks?PLATE_IDS:FRAME_IDS,panelPart=id=>blocks?id+'Plate':'frame';
+  const panelComp=c=>blocks?c.type==='triangle'&&c.standardBlank?.kind==='plate'&&c.id===c.moduleId+'Plate':c.type==='anchor';
   const supportReport=validateSupports(snapshot);
   if(!supportReport.ok)return {ok:false,issues:supportReport.issues.filter(i=>i.severity==='error'),support:supportReport};
   const modules=snapshot.modules;
   const root=modules.find(m=>m?.id===left?.moduleId);
   const independent=root?.id!=='Driver' && root?.base===left?.p1?.id && left?.p1?.type==='fixed' && left?.p2?.type==='fixed'
-    && snapshot.comps.filter(c=>c.moduleId===root?.id).length===1
+    && snapshot.comps.filter(c=>c.moduleId===root?.id).length===1 && !blocks
     && inspectRigidGroup(snapshot.comps,modules,root?.id,{id:'bucket-check',output:'side',members:['Floor','RightSide','Back']}).ok;
   if(root?.id!=='Driver'&&!independent)return fail('UNSUPPORTED_STRUCTURE','料斗基準板須保留有效剛性群組。');
-  if(modules.length!==(independent?5:4)||snapshot.comps.length!==9||!driver||!left||!support||driver.motorType!=='mg995'||driver.moduleId!=='Driver'||driver.motorCarrier||String(driver.physicalMotor)!=='1'||driver.motorMount?.frameBody!=='Support'||driver.motorMount?.outputBody!=='Drive'||left.type!=='triangle'||!driver.p1||!driver.p2||!support.p1||!support.p2||snapshot.comps.some(c=>c.moduleId!=='Driver'&&c.id!=='LeftSide'&&c.type!=='anchor'))return fail('UNSUPPORTED_STRUCTURE','此入口僅覆蓋單 MG995、單側支架與四板料斗。');
-  for(const [id,parent]of [['Floor',root.id],['RightSide','Floor'],['Back','Floor']]){const m=modules.find(m=>m?.id===id);if(m?.mount?.to?.module!==parent||!m.mount.face?.selection?.brackets?.enabled||m.mount.face.childPart!=='frame')return fail('UNSUPPORTED_CONNECTION','底板、側板與背板需要既定接合樹及有效角碼。',[id]);}
+  if(modules.length!==(independent?5:4)||snapshot.comps.length!==(blocks?6:9)||!driver||!left||!support||driver.motorType!=='mg995'||driver.moduleId!=='Driver'||driver.motorCarrier||String(driver.physicalMotor)!=='1'||driver.motorMount?.frameBody!=='Support'||driver.motorMount?.outputBody!=='Drive'||left.type!=='triangle'||!driver.p1||!driver.p2||!support.p1||!support.p2||snapshot.comps.some(c=>c.moduleId!=='Driver'&&c.id!=='LeftSide'&&!panelComp(c)))return fail('UNSUPPORTED_STRUCTURE','此入口僅覆蓋單 MG995、單側支架與四板料斗。');
+  for(const [id,parent]of [['Floor',root.id],['RightSide','Floor'],['Back','Floor']]){const m=modules.find(m=>m?.id===id);if(m?.mount?.to?.module!==parent||!m.mount.face?.selection?.brackets?.enabled||m.mount.face.childPart!==panelPart(id))return fail('UNSUPPORTED_CONNECTION','底板、側板與背板需要既定接合樹及有效角碼。',[id]);}
   for(const id of ['Floor','RightSide','Back']){let bracket;try{bracket=faceBracketPlan(snapshot.comps,modules,snapshot.params,modules.find(m=>m.id===id),{stockMm:snapshot.fabrication?.cnc?.stockThicknessMm,joint:snapshot.fabrication?.joint,exportSettings:snapshot.fabrication?.export});}catch(_){return fail('INVALID_FASTENER','無法核對角碼。',[id]);}if(!bracket?.ok)return fail('INVALID_FASTENER',bracket?.reason||'角碼孔位無效。',[id]);}
   const start=driver.servoStart,end=driver.servoEnd;
-  if(Math.hypot(driver.p1.x,driver.p1.y,support.p2.x,support.p2.y)>eps||driver.p1.id!=='O'||support.p2.id==='O'||support.p2.type!=='fixed')return fail('FIXED_AXIS_MOVED','單側固定支架軸孔須與 O 同座標、保留獨立固定點。',['Support','O']);
+  const seatAxis=blocks&&support.motorMountPoint===driver.p1.id&&support.p1.type==='fixed'&&support.p2.type==='fixed'?[...(support.holes||[]),...(support.standardBlank.mountHoles||[])].find(h=>h.id===driver.p1.id):null;
+  if(blocks?(!seatAxis||driver.p1.id!=='O'||Math.hypot(driver.p1.x,driver.p1.y)>eps||(q=>Math.hypot(q.x,q.y))(holeWorld(support,seatAxis))>eps):(Math.hypot(driver.p1.x,driver.p1.y,support.p2.x,support.p2.y)>eps||driver.p1.id!=='O'||support.p2.id==='O'||support.p2.type!=='fixed'))return fail('FIXED_AXIS_MOVED','單側固定支架軸孔須與 O 同座標、保留獨立固定點。',['Support','O']);
   if([start,end].some(v=>!Number.isInteger(v)||v<-120||v>0))return fail('ANGLE_OUT_OF_RANGE','立體料斗模型起／終角須為−120～0°整數；這是避開固定支架的教學分支。',['Drive']);
   const motorId='1',unit={comps:snapshot.comps.filter(c=>c.moduleId==='Driver').map(c=>{const v=structuredClone(c);delete v.moduleId;return v;}),params:snapshot.params};
   const motion=validateMotionRange(unit,{startDeg:start,endDeg:end,motorId,sampleChecks:[{code:'FIXED_AXIS_MOVED',message:'固定轉軸 O 移動。',componentId:'Drive',targets:['O'],test:q=>q.O&&Math.hypot(q.O.x,q.O.y)<.001},{code:'ANGLE_NOT_FOLLOWED',message:'驅動桿未跟隨模型角。',componentId:'LeftSide',targets:['O','P'],test:(q,a)=>q.O&&q.P&&Math.abs(((Math.atan2(q.P.y-q.O.y,q.P.x-q.O.x)*180/Math.PI-a+540)%360)-180)<=.1}]});

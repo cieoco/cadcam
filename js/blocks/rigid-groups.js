@@ -15,14 +15,22 @@ export function normalizeRigidGroups(raw) {
 }
 
 // 第一版只接納純固定孔的機架板；含活動件的模組不能整包宣稱剛性。
+// 2026-11-28 積木化斗板：一片兩角孔固定、無馬達的標準板材也是純結構板（childPart＝板材 id）。
+function plateMember(comps, id) {
+  const own = comps.filter(c => c?.moduleId === id), c = own[0];
+  return own.length === 1 && c.type === 'triangle' && c.standardBlank?.kind === 'plate' && c.p1?.type === 'fixed' && c.p2?.type === 'fixed'
+    && !c.physicalMotor && !['p1', 'p2', 'p3'].some(k => c[k]?.physicalMotor) && !(c.holes || []).some(h => h.physicalMotor) ? c : null;
+}
+const memberPart = (comps, id) => plateMember(comps, id)?.id || 'frame';
 function structuralFrame(comps, id) {
   const own = comps.filter(c => c?.moduleId === id);
   return own.length > 0 && own.every(c => c.type === 'anchor' && c.p1?.type === 'fixed'
-    && !c.physicalMotor && !c.p1.physicalMotor);
+    && !c.physicalMotor && !c.p1.physicalMotor) || !!plateMember(comps, id);
 }
-function follows(to, host, output, members) {
+const plateOutput = (comps, modules, to) => { const c = plateMember(comps, to.module); return !!c && !!modules.find(m => m?.id === to.module)?.outputs?.some(o => o.id === to.output && o.body?.id === c.id); };
+function follows(to, host, output, members, comps = [], modules = []) {
   return to && (to.module === host && to.output === output && !to.frame && !to.body
-    || members.has(to.module) && !!to.frame && !to.output && !to.body);
+    || members.has(to.module) && !to.body && (!!to.frame && !to.output || !!to.output && to.frame === undefined && plateOutput(comps, modules, to)));
 }
 
 export function inspectRigidGroup(comps, modules, hostId, group) {
@@ -38,8 +46,8 @@ export function inspectRigidGroup(comps, modules, hostId, group) {
     for (const id of pending) {
       const m = modules.find(x => x?.id === id);
       if (!m || !structuralFrame(comps, id)) return fail('成員含活動件或已刪除；請解散後重新成組');
-      if (!m.mount?.face || m.mount.face.childPart !== 'frame') return fail('成員已拆下或不是固定板面接合');
-      if (follows(m.mount.to, hostId, group.output, reached)) { reached.add(id); pending.delete(id); }
+      if (!m.mount?.face || m.mount.face.childPart !== memberPart(comps, id)) return fail('成員已拆下或不是固定板面接合');
+      if (follows(m.mount.to, hostId, group.output, reached, comps, modules)) { reached.add(id); pending.delete(id); }
     }
   }
   if (pending.size) return fail('內部接合已改變；請解散後重新成組');
@@ -53,8 +61,8 @@ export function rigidGroupCandidates(comps, modules) {
   for (const host of modules || []) for (const output of host.outputs || []) {
     const members = new Set();
     for (let round = 0; round < modules.length; round++) for (const m of modules) {
-      if (m.id !== host.id && m.mount?.face?.childPart === 'frame' && structuralFrame(comps, m.id)
-        && follows(m.mount.to, host.id, output.id, members)) members.add(m.id);
+      if (m.id !== host.id && m.mount?.face?.childPart === memberPart(comps, m.id) && structuralFrame(comps, m.id)
+        && follows(m.mount.to, host.id, output.id, members, comps, modules)) members.add(m.id);
     }
     const group = { id: `group-${output.id}`, name: output.name || '剛性群組', output: output.id, members: [...members] };
     const check = inspectRigidGroup(comps, modules, host.id, group);

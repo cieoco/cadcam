@@ -1000,14 +1000,27 @@ export const BUILTIN_MODULES = [
   { id: 'single-servo-claw', name: '單側活動夾爪', source: 'single-servo-claw', description: '一側固定、一側旋轉；可改爪長與角度，夾持力未驗證。' },
   { id: 'single-axis-wrist', name: '單軸手腕', source: 'single-axis-wrist', description: '調整末端朝向；可改臂長與角度，支承與扭力未驗證。' },
   { id: 'swing-intake', name: '擺臂進料', source: 'competition-roller-intake', description: '沿用進料臂範例；可改連桿與擺角，不含示範物件，收料接觸未驗證。' },
-  { id: 'tipping-bucket', name: '單軸翻斗', source: 'tipping-bucket', root: 'Driver', description: '加入整組翻斗，保留四板與內部接合；可調傾倒角，物料流動與承載未驗證。' },
-  { id: 'lift-bucket', name: '平行升降托斗', source: 'lift-bucket', root: 'Lift', description: '加入升降臂與托斗整組，保留內部接合；姿態保持但沿圓弧升降，承載未驗證。' },
+  { id: 'tipping-bucket', name: '單軸翻斗', source: 'tipping-bucket', root: 'Driver', blocks: true, description: '加入整組翻斗（標準積木），保留內部接合；可調傾倒角，物料流動與承載未驗證。' },
+  { id: 'lift-bucket', name: '平行升降托斗', source: 'lift-bucket', root: 'Lift', blocks: true, description: '加入升降臂與托斗整組（標準積木），保留內部接合；姿態保持但沿圓弧升降，承載未驗證。' },
   { id: 'parallel-gripper', name: '雙側平行夾爪', source: 'parallel-gripper', description: '等齒輪帶兩組四連桿保持夾指平行；沿圓弧平移，接觸與承載未驗證。' },
   { id:'block-gear-gripper',name:'積木夾爪',source:'block-gear-gripper' }
 ];
 
 // 測試夾具用：凍結的舊版模組範本（test/fixtures/legacy-*.mjs 寫入）；產品程式不寫入。
 export const BUILTIN_TEMPLATE_OVERRIDES = new Map();
+
+// 2026-11-28 料斗模組積木化：按需載入（載入前 builtinTemplate 回 null，insertBuiltin 會先載入）。
+const LAZY_TEMPLATE_BUILDERS = new Map();
+export async function loadModuleTemplates() {
+  if (LAZY_TEMPLATE_BUILDERS.size) return;
+  const m = await import('./bucket-module-templates.js');
+  const snap = id => BLOCK_EXAMPLES.find(e => e.id === id).snapshot;
+  const tipping = () => { const s = snap('tipping-bucket'); return m.blockifyTippingBucket(compositeToTemplate(s.comps, s.modules, s.params, 'Driver')); };
+  const lift = () => { const s = m.blockifyLiftBucket(tipping(), snap('parallel-fourbar')); return compositeToTemplate(s.comps, s.modules, s.params, 'Lift'); };
+  const cache = new Map();
+  for (const [id, build] of [['tipping-bucket', tipping], ['lift-bucket', lift]])
+    LAZY_TEMPLATE_BUILDERS.set(id, () => clone(cache.get(id) || cache.set(id, build()).get(id)));
+}
 
 export function builtinTemplate(id) {
   if (BUILTIN_TEMPLATE_OVERRIDES.has(id)) return clone(BUILTIN_TEMPLATE_OVERRIDES.get(id));
@@ -1017,6 +1030,7 @@ export function builtinTemplate(id) {
   if (!example) return null;
   if (entry.root) {
     const composite = compositeToTemplate(example.snapshot.comps, example.snapshot.modules, example.snapshot.params, entry.root);
+    if (composite && entry.blocks) { const build = LAZY_TEMPLATE_BUILDERS.get(id); return build ? { ...build(), name: entry.name } : null; }
     return composite ? { ...composite, name: entry.name } : null;
   }
   const comps = clone(example.snapshot.comps || []);
