@@ -31,9 +31,9 @@ const FOURBAR_LIFT_DRILLED=[['LiftCrank.dxf',[[-7,0,1.1],[0,-7,1.1],[0,0,3],[0,7
  ['LiftBase.dxf',[[-136,-16,1.6],[-131.35,-5,1.6],[-131.35,5,1.6],[-96,72,1.6],[-81.85,-5,1.6],[-81.85,5,1.6],[-80,-16,1.6]]]];
 let pass=0;const ok=(c,m)=>{assert.ok(c,m);pass++;console.log('PASS',m);};
 // 範例啟動時不載入 arm-blank.js（會連帶載入編輯面板），直角彎桿由 module-block-recipes 自建；資料須與 ARMS.make 完全相同。
-{const {ARMS}=await import('../js/blocks/standard-blank.js');await import('../js/blocks/arm-blank.js');const {rightArms}=await import('../js/blocks/module-block-recipes.js');
- for(const angleDeg of [90,270]){const o={kind:'arms',arms:[{holes:7,angleDeg:0},{holes:10,angleDeg}],n:93,origin:{x:0,y:0}};assert.equal(JSON.stringify(rightArms(o)),JSON.stringify(ARMS.make(o)));}   // 存檔形式比對（-0 與 0 相同）
- ok(true,'範例自建直角彎桿與 arm-blank 建立結果相同（90°／270°）');}
+{const {ARMS}=await import('../js/blocks/standard-blank.js');await import('../js/blocks/arm-blank.js');const {twoArms}=await import('../js/blocks/module-block-recipes.js');
+ for(const angleDeg of [90,270,180+Math.atan2(3,4)*180/Math.PI,180-Math.atan2(3,4)*180/Math.PI]){const o={kind:'arms',arms:[{holes:7,angleDeg:0},{holes:10,angleDeg}],n:93,origin:{x:0,y:0}};assert.equal(JSON.stringify(twoArms(o)),JSON.stringify(ARMS.make(o)));}   // 存檔形式比對（-0 與 0 相同）
+ ok(true,'範例自建兩臂彎桿與 arm-blank 建立結果相同（90°／270°／3-4-5 兩向）');}
 await loadUnitStarts();
 const GENERAL=new Set(['motor','gear','rack','slider','syringe','anchor','chain','pulley','belt','cam','workpiece']);
 // [模組 id, 範例 id, 轉換前非標準零件與其原本接點座標]
@@ -46,7 +46,8 @@ const CONVERTED=[
  // 伺服三點板／折線立柱／曲柄／折線擺臂 → 標準座板、L 型件、輸出板、彎桿；所有接點與 0～90° 取物端軌跡不變
  ['swing-intake','competition-roller-intake',{IntakeServoPlate:{INTAKE_PIVOT:[168,144],INTAKE_MOTOR:[200,184],PLATE_END:[336,144]},IntakeFrameColumn:{FRAME_BR:[336,0],FRAME_BL:[176,0]},IntakeArm:{INTAKE_TIP:[75.83623712665124,111.72244103056828]}},{INTAKE_TIP:{'0':[75.84,111.72],'30':[115.87,61.42],'60':[192.57,49.49],'90':[265.05,154.87]}}]
 ];
-const nonBlock=comps=>comps.filter(c=>!c.standardBlank&&!GENERAL.has(c.type)).map(c=>c.id);
+// 圓盤（中心孔＋工作孔）是「專用機件」的廣義積木。
+const nonBlock=comps=>comps.filter(c=>!c.standardBlank&&!GENERAL.has(c.type)&&c.shape!=='disk').map(c=>c.id);
 for(const [moduleId,exampleId,before,poses={}] of CONVERTED){
   const example=getExample(exampleId),s=normalizeSnapshot(example.snapshot);
   ok(!nonBlock(s.comps).length,`${exampleId}：範例只用標準與廣義積木（${nonBlock(s.comps).join(',')||'無例外'}）`);
@@ -76,4 +77,28 @@ for(const [moduleId,exampleId,before,poses={}] of CONVERTED){
  ok(true,'四連桿升降臂：−60°～60° 可解，工具架保持水平');
  const work={...s,topo:s,fabrication:s.fabrication,exportSettings:FABRICATION_DEFAULTS.export};
  assert.deepEqual(prepareScopedExport(work,{scope:'assembly'},'dxf').files.map(f=>[f.name,holes(f.text)]),FOURBAR_LIFT_DRILLED);ok(true,'四連桿升降臂：各件鑽孔（含 MG995 座孔）固定');}
+// 三個針筒模組（只改模組；H02／H03／H07 教學範例與其量測事實不變）。伸出量 0～20 mm 逐點核對動作，並固定各件鑽孔。
+{const {planSyringeStroke}=await import('../js/blocks/syringe-operations.js'),{planActuatorPlateHoles}=await import('../js/blocks/actuator-plate-holes.js');
+ const HYD={
+  // 臂端軌跡與積木化前相同（機架桿→3 列機架板、三點共線折線臂→256 mm 標準桿、連桿接點是桿上 176 mm 孔）
+  'hydraulic-lift':{syringe:'H2Syringe',track:{H2C:{0:[-92.77,93.11],10:[-99.69,108.06],20:[-104.73,120.92]},H2B:{0:[-21.28,129.01],20:[-29.5,148.13]}},
+   drilled:[['H2Arm.dxf',[[0,0,1.6],[176,0,1.6]]],['H2Coupler.dxf',[[0,0,1.6],[32,0,1.6]]],['H2Frame.dxf',[[0,0,1.6],[4.07,6.73,1.75],[16,8,1.6],[27.93,9.27,1.75],[152,0,1.6],[152,8,1.6]]]]},
+  // 夾爪尖端改到 3-4-5 格上：兩尖端距離 0 mm 伸出時 64.23、20 mm 時 98.30（原 72.10～102.50）；連桿接點 H3U 不變
+  'hydraulic-gripper':{syringe:'H3Syringe',track:{H3U:{0:[100.46,304.76],20:[113.3,310.04]},H3TipA:{0:[201.27,223.89],20:[191.12,206.85]},H3TipB:{0:[201.27,288.11],20:[191.12,305.15]}},
+   drilled:[['H3Upper.dxf',[[0,0,1.6],[64,0,1.6]]],['H3Lower.dxf',[[0,0,1.6],[64,0,1.6]]],['H3Frame.dxf',[[0,0,1.6],[16,4,1.75],[16,16,1.6],[16,28,1.75],[168,0,1.6],[168,16,1.6]]],['H3JawA.dxf',[[0,0,1.6],[56,0,1.6]]],['H3JawB.dxf',[[0,0,1.6],[56,0,1.6]]]]},
+  // 兩片圓盤是專用機件不變；連桿由 10 mm 細條改 13 mm 標準桿
+  'hydraulic-base':{syringe:'H7Syringe',track:{H7B:{0:[-10.1,12.41],10:[0,16],20:[9.91,12.56]}},
+   drilled:[['H7Frame.dxf',[[0,0,1.6],[143.56,11.93,1.75],[144.89,0,1.6],[146.21,-11.93,1.75]]],['H7Coupler.dxf',[[0,0,1.6],[64,0,1.6]]],['H7Turn.dxf',[[0,0,1.6],[16,0,1.6]]]]}};
+ for(const [id,h] of Object.entries(HYD)){const name=BUILTIN_MODULES.find(m=>m.id===id).name,t=builtinTemplate(id),s=normalizeSnapshot({kind:'blocks',v:1,comps:t.comps,params:t.params,fabrication:t.fabrication});
+  ok(!nonBlock(s.comps).length,`模組「${name}」只用標準與廣義積木`);
+  for(const e of [0,5,10,15,20])assert.ok(planSyringeStroke(s.comps,s.params,h.syringe,e).ok,`${name} 伸出 ${e} mm 可解`);
+  for(const [pid,at] of Object.entries(h.track))for(const [e,[x,y]] of Object.entries(at)){const q=planSyringeStroke(s.comps,s.params,h.syringe,+e).points[pid];assert.ok(Math.hypot(q.x-x,q.y-y)<(h.tol||0.01),`${name}:${pid}@${e}mm (${q.x.toFixed(2)},${q.y.toFixed(2)})`);}
+  ok(true,`${name}：伸出 0～20 mm 可解，接點軌跡固定`);
+  const plan=planActuatorPlateHoles(s);assert.ok(plan.ok&&JSON.stringify(plan.comps)===JSON.stringify(s.comps),`${name} 停用格孔與規劃一致`);
+  const work={...s,topo:s,fabrication:s.fabrication||structuredClone(FABRICATION_DEFAULTS),exportSettings:FABRICATION_DEFAULTS.export};
+  assert.deepEqual(prepareScopedExport(work,{scope:'assembly'},'dxf').files.map(f=>[f.name,holes(f.text)]),h.drilled);ok(true,`${name}：停用格孔與規劃一致，各件鑽孔（含固定環孔）固定`);}
+ // 已轉換的範例與模組：authored 停用格孔（馬達座、固定環旁）須與 planActuatorPlateHoles 相同。
+ for(const id of ['parallel-gripper','competition-roller-intake','single-servo-claw']){const s=normalizeSnapshot(getExample(id).snapshot),plan=planActuatorPlateHoles(s);assert.ok(plan.ok&&JSON.stringify(plan.comps)===JSON.stringify(s.comps),id+' 停用格孔與規劃一致');}
+ for(const id of ['fourbar-lift','swing-intake','parallel-gripper']){const t=builtinTemplate(id),s=normalizeSnapshot({kind:'blocks',v:1,comps:t.comps,params:t.params,fabrication:t.fabrication}),plan=planActuatorPlateHoles(s);assert.ok(plan.ok&&JSON.stringify(plan.comps)===JSON.stringify(s.comps),id+' 模組停用格孔與規劃一致');}
+ ok(true,'已轉換範例與模組的停用格孔都與 planActuatorPlateHoles 相同');}
 console.log(`module-blocks: ${pass} passed`);

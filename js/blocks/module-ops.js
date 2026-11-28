@@ -10,7 +10,7 @@ import {readStoredProject,storedProject} from './project-envelope.js';
 import { normalizeSnapshot } from './schema.js?v=20261007_singleface';
 import { normalizeModules, sanitizeName } from './module-schema.js?v=20261007_singleface';
 import { BLOCK_EXAMPLES } from './examples.js';
-import { blockifyFourbarLift } from './module-block-recipes.js';
+import { blockifyFourbarLift, blockifyHydraulicLift, blockifyHydraulicGripper, blockifyHydraulicBase } from './module-block-recipes.js';
 import { adapterSpanMm, gridOffsetMm } from './orthogonal-joint.js';
 
 const clone = v => JSON.parse(JSON.stringify(v));
@@ -1101,12 +1101,15 @@ export function builtinTemplate(id) {
   } else if (id === 'hydraulic-lift') {
     template.base = 'H2A';
     template.outputs = [{id:'tool',name:'臂端',at:'H2C',body:{kind:'triangle',id:'H2Arm'}}];
+    blockifyHydraulicLift(template);   // 2026-11-28 積木化（H02 教學範例不變）
   } else if (id === 'hydraulic-gripper') {
     template.base = 'H3O';
     template.outputs = [];
+    blockifyHydraulicGripper(template);   // 2026-11-28 積木化（H03 教學範例不變）
   } else if (id === 'hydraulic-base') {
     template.base = 'H7O';
     template.outputs = [{id:'turn',name:'轉盤',at:'H7O',body:{kind:'bar',id:'H7Turn'}}];
+    blockifyHydraulicBase(template);   // 2026-11-28 積木化（H07 教學範例不變）
   } else if (id === 'single-axis-wrist') {
     template.base = 'WristMount';
     template.outputs = [{ id: 'tool', name: '工具端', at: 'WristTip', body: { kind: 'bar', id: 'WristArm' } }];

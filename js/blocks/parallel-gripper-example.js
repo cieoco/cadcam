@@ -1,6 +1,7 @@
 /** Double parallelogram jaws, synchronized by equal external gears.
  * Project demonstration dimensions, not a vendor drawing or verified hardware design.
  */
+import {PARKED_MG995} from './module-block-recipes.js';
 import {makeStandardBlank} from './standard-blank.js';
 import {FABRICATION_DEFAULTS} from './fabrication-profile.js';
 const p=(id,x,y,type='floating',extra={})=>({id,type,x,y,...extra});
@@ -15,8 +16,10 @@ const bar=(id,p1,p2,lenParam,color)=>({type:'bar',id,p1,p2,lenParam,color,fixedL
 const base=(()=>{const b=makeStandardBlank({kind:'plate',columns:14,rows:13,origin:{x:-72,y:-48},n:0}),rename=v=>JSON.parse(JSON.stringify(v).replaceAll('Blank0','PGBase'));
  const comp=rename(b.comp);comp.name='底板';Object.assign(comp,{motorMountPoint:'PGLeftAxis',frameSeparate:true});comp.p1.type=comp.p2.type='fixed';   // 底板即機架：兩個參考角點固定，馬達座支撐才算接到地
  for(const q of [left,right,lf,rf,{id:'PGMount',x:0,y:-48}]){const h=comp.holes.find(h=>h.u===q.x+72&&h.v===q.y+48);h.id=q.id;h.type='fixed';}
+ // MG995 本體、耳孔與舵盤旁的格孔停用（與 planActuatorPlateHoles 相同，測試核對）。
+ const parked=h=>PARKED_MG995.some(([u,v])=>h.u-40===u&&h.v-48===v);comp.standardBlank.mountHoles=comp.holes.filter(parked);comp.holes=comp.holes.filter(h=>!parked(h));
  return {comp,params:rename(b.params)};})();
-// 與使用者的積木夾爪相同：MG995 穿線缺口 6×2 mm（預設 8×4 mm 會壓到座板螺絲孔）。
+// 與使用者的積木夾爪相同：MG995 穿線缺口 6×2 mm（2026-11-28 起也是全域預設；舊預設 8×4 mm 會壓到座板螺絲孔）。
 const fabrication=structuredClone(FABRICATION_DEFAULTS);Object.assign(fabrication.mg995Mount,{cableNotchWidthMm:6,cableNotchDepthMm:2});
 export const PARALLEL_GRIPPER_EXAMPLE={
  id:'parallel-gripper',title:'雙側平行四連桿夾爪',
