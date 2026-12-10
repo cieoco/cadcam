@@ -49,6 +49,18 @@ approx(context.references[0], -9, 7);
 assert.deepEqual(context.collisions.map(c => c.number), [2, 3], 'instance filtering occurs after shared grouping and numbering');
 context.collisions.forEach(c => approx(c.point, -9, 7));
 assert.deepEqual(args, before, 'overlay geometry does not write to assembly state');
+// A loose board can collide before it has any mounting neighbors. Both
+// participants offered by the collision list must carry the same callout.
+const loose = { id:'loose', mount:null, outputs:[] };
+const loosePart = material('loose', 'loose-panel', IDENTITY_4);
+const looseArgs = {...args, memberId:loose.id, modules:[...modules,loose],
+  model:{...model,materialParts:[...model.materialParts,loosePart]},
+  findings:[...findings,{partIds:['loose-panel','side-2-panel'],position:referenceWorld}]};
+const looseContext = buildDesignContext(looseArgs);
+assert.deepEqual(looseContext.neighbors, []);
+assert.equal(looseContext.collisions[0].number, 4);
+approx(looseContext.collisions[0].point, referenceWorld.x, referenceWorld.y);
+assert.equal(buildDesignContext({...looseArgs,findings:[]}),null);
 assert.equal(buildDesignContext({ ...args, memberId: 'source' }), null, 'unplaced source shows no invented neighbors');
 assert.equal(buildDesignContext({ ...args, model: { ...model, orthogonal: [] } }), null, 'missing 3D transform suppresses overlay');
 assert.equal(buildDesignContext({ ...args, model: { ...model, solveValidity: { valid: false } } }), null, 'invalid pose suppresses overlay');

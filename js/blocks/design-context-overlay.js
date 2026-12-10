@@ -97,14 +97,13 @@ export function buildDesignContext({ model, memberId, comps = [], modules = [], 
     }
     if (finiteXYZ(world)) references.push(projectIntoPlane(matrix, world));
   }
-  if (!neighbors.length) return null;
-
   const own = parts.filter(p => p.moduleId === memberId);
   const ownIds = new Set(own.map(p => p.partId)), ownKeys = new Set(own.map(p => p.pickKey).filter(Boolean));
   const collisions = groupMaterialFindings(findings).filter(f => finiteXYZ(f.position))
     .map((f, i) => ({ finding: f, number: f.label || i + 1 }))
     .filter(({ finding: f }) => f.partIds?.some(id => ownIds.has(id)) || f.pickKeys?.some(key => ownKeys.has(key)))
     .map(({ finding, number }) => ({ number, point: projectIntoPlane(matrix, finding.position) }));
+  if (!neighbors.length && !collisions.length) return null;
   return { neighbors, references, collisions };
 }
 
