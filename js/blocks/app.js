@@ -110,7 +110,7 @@ import { createMotorTools, gearDriver } from './motor-tools.js';
 import { createPlateEditor } from './plate-editor.js';
 import { createNodeEditor } from './node-editor.js';
 import { createModuleEditor } from './module-editor-runtime.js';
-import { prepareRootDesign,insertOffset } from './module-ops.js';
+import { prepareRootDesign,insertOffset } from './module-operations.js';
 import {loadDesignInstances,designInstances} from './design-instance-runtime.js';
 let instanceCheckpoint=null;
 let faceWizardActive=false,faceWizardModel=null;

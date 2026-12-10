@@ -8,6 +8,7 @@ import {editableNumber} from './numeric-input.js';
  * ./module-ops.js 的純函式，這裡只做選取判讀、面板狀態組裝與 DOM 呈現。
  */
 import { S } from './state.js';
+import { BUILTIN_MODULES } from './builtin-module-list.js';
 import { FABRICATION_DEFAULTS } from './fabrication-profile.js';
 import { pointKeysFor } from './part-types.js';
 import { selectionModule, compsInPlane } from './assembly.js';
@@ -16,8 +17,8 @@ import {
   createModule, addOutput, inferOutput, outputBodies, mountModule, mountOrthogonal, unmountModule, dissolveModule, setMountFlip,
   moduleToTemplate, normalizeTemplate, instantiateTemplate, insertOffset, translateModule,
   compositeToTemplate, instantiateComposite, translateComposite, COMPOSITE_MAX_MODULES,
-  BUILTIN_MODULES, builtinTemplate, loadModuleTemplates, parseLibrary, serializeLibrary
-} from './module-ops.js?v=20261007_singleface';
+  parseLibrary, serializeLibrary
+} from './module-operations.js';
 
 // 操作失敗時的提示文字（module-ops 回傳的 reason code → 繁中訊息）。
 const REASON_MESSAGES = {
@@ -267,7 +268,30 @@ export function createModuleEditor(deps) {
     transient(`已加入新設計「${r.module.name}」；原作品保留，可到組立加入與接合。`);
     return true;
   }
-  function insertBuiltin(id) { const t=builtinTemplate(id);return !t&&BUILTIN_MODULES.some(m=>m.id===id)?import('./examples.js').then(async m=>{await Promise.all([m.loadUnitStarts(),loadModuleTemplates()]);return insertTemplate(builtinTemplate(id));}):insertTemplate(t); }
+  let inserting = false;
+  async function insertBuiltin(id) {
+    const entry = BUILTIN_MODULES.find(m => m.id === id);
+    if (!entry || inserting) return false;
+    inserting = true;
+    const work = S.comps;
+    const previousUndo = S.undoStack?.at(-1);
+    try {
+      const templates = await import('./builtin-templates.js');
+      let template = templates.builtinTemplate(id);
+      if (!template) {
+        const examples = await import('./examples.js');
+        await Promise.all([examples.loadUnitStarts(), entry.blocks && templates.loadModuleTemplates()]);
+        template = templates.builtinTemplate(id);
+      }
+      if (work !== S.comps || previousUndo !== S.undoStack?.at(-1)) return false;
+      return insertTemplate(template);
+    } catch (error) {
+      transient('加入模組失敗：' + error.message);
+      return false;
+    } finally {
+      inserting = false;
+    }
+  }
   function insertLocal(index) { insertTemplate(parseLibrary(loadLibraryText())[index] || null); }
 
   // ---- 存成模組／改名 ----
@@ -411,7 +435,7 @@ export function createModuleEditor(deps) {
     div.addEventListener('keydown', event => {
       if (event.target !== div || !['Enter', ' '].includes(event.key)) return;
       event.preventDefault();
-      if (item.kind === 'builtin') insertBuiltin(item.id);
+      if (item.kind === 'builtin') return insertBuiltin(item.id);
       else insertLocal(item.index);
     });
     if (item.kind === 'local') {

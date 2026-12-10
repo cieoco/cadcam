@@ -1,5 +1,5 @@
 /** Shared designs retain ordinary materialized modules for the existing solver. */
-import {moduleToTemplate,instantiateTemplate} from './module-ops.js';
+import {moduleToTemplate,instantiateTemplate} from './module-operations.js';
 import {pointKeysFor,ownedParamKeys} from './part-types.js';
 import {transformComp,orthogonalHostEdge} from './assembly.js';
 const copy=v=>JSON.parse(JSON.stringify(v));

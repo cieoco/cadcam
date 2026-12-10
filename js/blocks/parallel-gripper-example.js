@@ -1,7 +1,7 @@
 /** Double parallelogram jaws, synchronized by equal external gears.
  * Project demonstration dimensions, not a vendor drawing or verified hardware design.
  */
-import {PARKED_MG995} from './module-block-recipes.js';
+import {PARKED_MG995} from './intake-recipe.js';
 import {makeStandardBlank} from './standard-blank.js';
 import {FABRICATION_DEFAULTS} from './fabrication-profile.js';
 const p=(id,x,y,type='floating',extra={})=>({id,type,x,y,...extra});

@@ -26,7 +26,7 @@ import { moduleFrameEdges } from './assembly.js?v=20261007_m5a';
 import * as Settings from './settings.js';
 import { FABRICATION_DEFAULTS } from './fabrication-profile.js';
 import { resolveSpacers, findInterference, interferenceTimeline, hitPartNames } from './interference.js';
-import { setMountFlip } from './module-ops.js?v=20261007_m5a';
+import { setMountFlip } from './module-operations.js';
 import { mateAdjust, mateDetach, detachAssembly } from './mate-connect.js?v=20261007_8_final';   // M5a：滑動不能擠到鄰居；拆下時帶著底下整串
 import { pointKeysFor } from './part-types.js';
 import { hitLabels, relabelText } from './part-labels.js';   // M6：干涉訊息用「哪個機構的什麼」，不露零件內部名稱

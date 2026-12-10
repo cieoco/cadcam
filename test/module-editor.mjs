@@ -50,10 +50,12 @@ reset();
   const lib = editor.library();
   check('模組庫：依登錄順序列出全部內建模組', lib.length === BUILTIN_MODULES.length && lib.every((x, i) => x.kind === 'builtin' && x.name === BUILTIN_MODULES[i].name));
   const u0 = log.undo;
-  editor.insertBuiltin('rack-lift');
+  const firstInsert = editor.insertBuiltin('rack-lift');
+  check('首次載入期間重複點擊只插入一次', await editor.insertBuiltin('rack-lift') === false);
+  await firstInsert;
   check('插入齒條升降：5 件、1 個模組、一次 undo、重建與重畫', S.comps.length === 5 && S.modules.length === 1 && log.undo === u0 + 1 && log.rebuild >= 1 && log.draw >= 1);
   check('插入的零件都標上模組 id、參數併入作品', S.comps.every(c => c.moduleId === S.modules[0].id) && Object.values(S.topo.params).includes(172.5));
-  editor.insertBuiltin('gear-gripper');
+  await editor.insertBuiltin('gear-gripper');
   check('插入齒輪夾爪：馬達自動改成 2 號', S.modules.length === 2 && motorsOf(S.comps.filter(c => c.moduleId === S.modules[1].id)).join(',') === '2');
   check('插入後選取新模組的第一個零件（方便接著安裝）', S.comps.some(c => c.moduleId === S.modules[1].id && [S.selectedLinkId, S.selectedTriangleId, S.selectedGearId, S.selectedSliderId].includes(c.id)));
   check('counter 前進', S.counter > 0);
@@ -171,7 +173,7 @@ const liftOut = S.modules[0].outputs[0];
   const keydown = block.listeners.keydown[0];
   keydown({ target: {}, key: 'Enter', preventDefault() {} });
   check('子按鈕按鍵不觸發加入', S.modules.length === count);
-  keydown({ target: block, key: 'Enter', preventDefault() {} });
+  await keydown({ target: block, key: 'Enter', preventDefault() {} });
   check('Enter 加入新模組並保留舊模組', S.modules.length === count + 1);
 }
 // 共用接點：面板要求選跟隨的零件，控制器也不會默認先出現的活動臂。
@@ -219,6 +221,6 @@ const liftOut = S.modules[0].outputs[0];
  check('四輪馬達與新增夾爪馬達編號不衝突',motorsOf(S.comps).join(',')==='1,2,3,4,5');
  const {normalizeSnapshot,toSnapshot}=await import('../js/blocks/schema.js');const reopened=normalizeSnapshot(JSON.parse(JSON.stringify(toSnapshot(S.comps,S.topo,S.counter,{modules:S.modules,fabrication:S.fabrication}))));check('底盤與夾爪可一起保存重開',reopened?.comps.length===13&&reopened.modules.length===5&&reopened.fabrication.mg995Mount.cableNotchWidthMm===6);
  S.fabrication.mg995Mount.cableNotchWidthMm=8;const conflicting=JSON.stringify([S.comps,S.modules,S.topo,S.fabrication]),u1=log.undo;
- check('已有舵機的加工規格不同時不暗改、不加入、不記復原',editor.insertBuiltin('block-gear-gripper')===false&&log.undo===u1&&JSON.stringify([S.comps,S.modules,S.topo,S.fabrication])===conflicting);
+ check('已有舵機的加工規格不同時不暗改、不加入、不記復原',await editor.insertBuiltin('block-gear-gripper')===false&&log.undo===u1&&JSON.stringify([S.comps,S.modules,S.topo,S.fabrication])===conflicting);
 }
 report('module-editor');

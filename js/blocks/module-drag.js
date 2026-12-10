@@ -9,7 +9,7 @@
  * 另一指按下時不攔截該事件，讓雙指縮放照常接手。整段手勢只記一筆 undo。
  */
 import { S } from './state.js';
-import { translateModule, mountTargets, nearestMountTarget, mountModule } from './module-ops.js';
+import { translateModule, mountTargets, nearestMountTarget, mountModule } from './module-operations.js';
 
 // mountModule 回傳的 reason → 簡短提示（拖曳放開時失敗用）。
 const REASON_HINTS = {

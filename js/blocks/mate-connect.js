@@ -9,7 +9,7 @@ import { effectiveMates } from './mates.js';
 import { canConnect, connect, benchAdjust, mountPortId, isDescendant, withOrient, normalizeDeg, moduleLabels } from './bench.js';
 import { moduleFrameEdges, orthogonalHostEdge, orthogonalHostBody } from './assembly.js';
 import { assemblyRoles, setAssemblyRoot } from './assembly-roles.js';
-import { unmountModule } from './module-ops.js';
+import { unmountModule } from './module-operations.js';
 import { ADAPTER_LENGTH_MM, adapterSpanMm } from './orthogonal-joint.js';
 import { pointCoords } from './model.js';
 

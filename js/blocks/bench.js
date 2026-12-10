@@ -6,7 +6,7 @@
  * 連接：connect 依接口種類走同平面或直角安裝；benchAdjust 換邊／掉頭／轉 90°／沿邊滑；
  * toggleAngle 在同平面與直角之間切換。
  */
-import { mountModule, mountOrthogonal, unmountModule } from './module-ops.js';
+import { mountModule, mountOrthogonal, unmountModule } from './module-operations.js';
 import { orthogonalHostBody, orthogonalHostEdge, worldFrameEdges, moduleFrameEdges, planeOf, defaultStandEdge, hostPlateThickness } from './assembly.js';
 import { JOINT_KINDS, jointKindOf, jointSpec, adapterSpanMm, gridOffsetMm } from './orthogonal-joint.js';
 import { pointCoords, frameConnectorNodes } from './model.js';

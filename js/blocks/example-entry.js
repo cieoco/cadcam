@@ -1,5 +1,5 @@
 /** 教材深連結只選範例，不承載課程或作品進度。先還原原作品，確認後才替換。 */
-import { BUILTIN_MODULES } from './module-ops.js';
+import { BUILTIN_MODULES } from './builtin-module-list.js';
 import { getExample, getExampleLesson, loadUnitStarts } from './examples.js?v=20261005_unit2';
 
 export function requestedExample(href) {
@@ -54,7 +54,11 @@ export function offerExample({ example, loadExample, insertModule, onDismiss = (
     const note = document.createElement('p');
     note.textContent = example.catalog==='blocks'?`新增「${module.name}」設計分頁，保留原尺寸與孔位，再到組立加入接合。`:`加入「${module.name}」：保留現有作品，沿用模組尺寸與接口；不帶入範例任務設定。${module.variantNote || module.description}`;
     const add = document.createElement('button'); add.type = 'button'; add.textContent = example.catalog==='blocks'?'＋ 加入為新設計':'＋ 加入目前作品';
-    add.onclick = () => { if (insertModule(module.id) !== false) dismiss(); };
+    add.onclick = async () => {
+      add.disabled = true;
+      try { if (await insertModule(module.id) !== false && dialog.open) dismiss(); }
+      finally { add.disabled = false; }
+    };
     dialog.append(note, add);
   }
   dialog.append(accept, cancel);

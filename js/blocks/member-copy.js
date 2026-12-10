@@ -2,7 +2,7 @@ import {blankGeometry,isOutputBlank,isStandardBar} from './standard-blank.js';
 import {localHoles,holeWorld} from '../core/local-holes.js';
 import {isDisk,diskOutline} from './disk-plate.js';
 import {fusionRoot, inspectBarFusionData} from '../core/bar-fusion.js';
-import {instantiateTemplate} from './module-ops.js';
+import {instantiateTemplate} from './module-operations.js';
 import {pointKeysFor, ownedParamKeys} from './part-types.js';
 import {createPlateGeometry, roundedHullOutline} from './plate-geometry.js';
 import {memberStock, memberHoleDiameter} from './member-stock.js';

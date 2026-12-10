@@ -4,7 +4,7 @@ import { buildMountSurfaces, findMountSurface } from './mount-surfaces.js';
 /** 可安裝剛性群組：以既有模組的 base / output / mount 表達，不另存姿態。 */
 import { inspectRigidGroup } from './rigid-groups.js';
 import { compileAssembly, solveAssembly, outputPose, planeOf } from './assembly.js';
-import { mountModule } from './module-ops.js';
+import { mountModule } from './module-operations.js';
 import { prepareTaskSnapshot, createTaskOperationSession, taskIssue } from './task-operation-support.js';
 import { prepareConnectionWork } from './connection-work.js';
 import { pointKeysFor } from './part-types.js';

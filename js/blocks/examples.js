@@ -1,6 +1,6 @@
 import {authorExampleActuatorPlates} from './example-actuator-plates.js';
 import {blockifyBars,standardizePlainBar} from './standard-blank.js';
-import {blockifyRollerIntake} from './module-block-recipes.js';
+import {blockifyRollerIntake} from './intake-recipe.js';
 import { MAD_BOX_EXAMPLE } from './iq-mad-box-example.js';
 import {standardizeExampleFrame} from './example-frame-stock.js';
 import { IQ_PASSIVE_TOOL_EXAMPLES } from './iq-passive-tools-examples.js';

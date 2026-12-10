@@ -63,8 +63,8 @@ for (const [source, module] of [['gear-gripper','gear-gripper'],['competition-fo
   let ok=false;
   const dialog=offerExample({example:getExample(source),document,loadExample:()=>assert.fail('Add must not replace work'),insertModule:id=>{added.push(id);return ok;}});
   const add=dialog.children.find(e=>e.textContent==='＋ 加入目前作品');
-  add.onclick();assert.equal(dialog.open,true,'Rejected insert keeps dialog');
-  ok=true;add.onclick();assert.deepEqual(added,[module,module]);assert.ok(dialog.removed);
+  await add.onclick();assert.equal(dialog.open,true,'Rejected insert keeps dialog');
+  ok=true;await add.onclick();assert.deepEqual(added,[module,module]);assert.ok(dialog.removed);
 }
 const unsupported=offerExample({example:getExample('wiper-single'),document:failedDocument,loadExample:()=>{},insertModule:()=>assert.fail()});
 assert.ok(!unsupported.children.some(e=>e.textContent==='＋ 加入目前作品'));
