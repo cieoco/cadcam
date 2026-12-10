@@ -588,6 +588,10 @@ if (integrated) {
      step=3;childConfirmed=true;
      if(!draft.faceRelations)draft.faceRelations=e.data.childConfirmed?[{kind:'mate',hostFaces:[draft.hostFace],childFaces:[draft.childFace],offsetMm:draft.gap}]:[];
      if(workflowPhase==='position'||!e.data.selection?.brackets&&!e.data.selection?.fastener)fastenerKind='none';
+     if(workflowPhase==='fixing'&&['tab-nut','bracket'].includes(e.data.initialFastener)){
+      fastenerKind=e.data.initialFastener;
+      if(fastenerKind==='tab-nut')tabNutSettings.contactMode='actual';
+     }
      if(!relationControls){
       const pair=document.createElement('div');pair.id='facePair';pair.style.cssText='display:flex;gap:8px;padding:8px';
       for(const [i,color]of [[1,'#258bd0'],[2,'#0a947c']]){const b=button(i===1?'▱ ①':'▱ ②',()=>{relationControls?.cancel();step=i;render();$('panelScroll').scrollTop=0;});b.dataset.faceStep=i;b.setAttribute('aria-label',i===1?'第一個面':'第二個面');b.style.cssText=`flex:1;min-height:44px;color:${color};border:2px solid ${color};background:white`;pair.append(b);}

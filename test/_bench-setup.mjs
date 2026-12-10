@@ -7,12 +7,18 @@ export const { S } = await import('../js/blocks/state.js');
 const { createModuleEditor } = await import('../js/blocks/module-editor.js');
 export const Asm = await import('../js/blocks/assembly.js');
 export const B = await import('../js/blocks/bench.js');
+// fresh() builds a synchronous fixture; preload the catalog before constructing it.
+const {builtinTemplate, loadModuleTemplates} = await import('../js/blocks/builtin-templates.js');
+await (await import('../js/blocks/examples.js')).loadUnitStarts();
+await loadModuleTemplates();
 const q = () => {};
 export const ed = createModuleEditor({ pushUndo: q, rebuild: q, draw: q, transient: q, downloadJson: q, viewCenter: () => ({ x: 0, y: 0 }), loadLibraryText: () => null, saveLibraryText: q, setViewPlane: q });
 export function fresh(...ids) {
   S.comps = []; S.modules = []; S.topo = { params: { theta: 0 }, tracePoint: '', tracePoints: [], referencePoint: '' }; S.counter = 0; S.theta = 0; S.activeMotor = '1'; S.motorAngles = {};
   S.selectedLinkId = S.selectedTriangleId = S.selectedSliderId = S.selectedGearId = S.selectedNodeId = null;
-  ids.forEach(id => ed.insertBuiltin(id));
+  for (const id of ids) {
+    if (!ed.insertTemplate(builtinTemplate(id))) throw new Error('無法建立測試模組：' + id);
+  }
   return S.modules.slice();
 }
 export const motor = { activeMotor: '1', theta: 0, motorAngles: {} };

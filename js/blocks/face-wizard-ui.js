@@ -1,5 +1,7 @@
 import { isFixedMountPart, installationPartStatus } from './part-types.js';
-import {createFaceCandidateTransaction} from './face-candidate.js';
+import {faceFastenerSelection} from './fastener-choice.js';
+import {TAB_NUT_DEFAULTS} from './tab-nut-geometry.js';
+import {buildFaceCandidate,createFaceCandidateTransaction} from './face-candidate.js';
 import {confirmMountingChange} from './mounting-review-ui.js';
 import { APP_VERSION } from '../version.js?v=20261008_bracketalign';
 import { LOAD_GRAPH_TOKEN } from '../module-url.js';
@@ -33,7 +35,46 @@ export function sameFacePlacement(a,b){
  return ['x','y','z'].every(k=>Number.isFinite(a.face.translation?.[k])&&Number.isFinite(b.face.translation?.[k])&&Math.abs(a.face.translation[k]-b.face.translation[k])<1e-6)&&a.face.rotation.every((row,i)=>row.every((v,j)=>Number.isFinite(b.face.rotation?.[i]?.[j])&&Math.abs(v-b.face.rotation[i][j])<1e-6));
 }
 
-export function openFaceWizard({ comps, modules, params, childId, exportSettings, stockMm, joint, fabrication, readSource, readPose, isCurrent, commit, say, wizard = false, initialMount = null, startAtPlacement = false, phase = 'combined', dock=null, onPreview=()=>{}, onClose=()=>{}, onStep=()=>{},pickViewer=null,sourceModel=null,assemblyKind=null }) {
+/** Check the saved endpoints with the same geometry builder used by the fixing preview. */
+export function renderFixingPrompt(source, member, done, choose) {
+  const panel = document.createElement('section');
+  const title = document.createElement('h3');
+  title.textContent = '位置已鎖定，要設定固定方式嗎？';
+  panel.append(title);
+  function addButton(label, action, reason) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = reason ? 'bench-btn is-disabled' : 'bench-btn';
+    button.textContent = label;
+    button.disabled = !!reason;
+    button.onclick = action;
+    panel.append(button);
+    if (reason) {
+      const note = document.createElement('p');
+      note.textContent = reason;
+      panel.append(note);
+    }
+  }
+  addButton('先只定位就好', done);
+  const {to, face} = member.mount;
+  for (const [kind, label] of [['tab-nut', '雙榫＋M3（3 mm 板試作）'], ['bracket', '金屬角碼']]) {
+    const selection = faceFastenerSelection(face.selection, kind, {
+      offsets: {}, childPart: face.childPart, tabNut: {...TAB_NUT_DEFAULTS, contactMode: 'actual'}
+    });
+    const candidate = buildFaceCandidate(source, {
+      childId: member.id, reselect: true, hostEndpoint: {...to, moduleId: to.module},
+      childEndpoint: {partId: face.childPart}, selection
+    });
+    let reason = candidate.reason;
+    if (candidate.ok && !sameFacePlacement(member.mount, candidate.work.modules.find(m => m.id === member.id)?.mount)) {
+      reason = '此固定方式會改變已確認的位置。';
+    }
+    addButton(label, () => choose(kind), reason);
+  }
+  return panel;
+}
+
+export function openFaceWizard({ comps, modules, params, childId, exportSettings, stockMm, joint, fabrication, readSource, readPose, isCurrent, commit, say, wizard = false, initialMount = null, startAtPlacement = false, phase = 'combined', initialFastener, dock=null, onPreview=()=>{}, onClose=()=>{}, onStep=()=>{},pickViewer=null,sourceModel=null,assemblyKind=null }) {
   let phaseCandidateAllowed=false;
   if(phase==='fixing'&&!initialMount?.face){say('請先確認這處接合的位置，再設定固定方式。');return;}
   const transaction=createFaceCandidateTransaction({readSource:readSource || (()=>({comps,modules,params,fabrication,exportSettings,stockMm,joint})),readPose:readPose || (()=>({theta:params.theta || 0})),review:confirmMountingChange,commit});
@@ -184,7 +225,7 @@ export function openFaceWizard({ comps, modules, params, childId, exportSettings
       const childAxes=placedModuleAxes({comps,modules,params},childId);
       const oriented=hosts.map(h=>({...h,placementPlane:placedModuleAxes({comps,modules,params},h.surface.moduleId),defaultFace:matchesSaved(h.surface)?saved.host.face:connectionSelection(modules.find(m=>m.id===h.surface.moduleId),'host')?.face || 'top'}));
       const direction=placedFaceSelection(oriented[0].placementPlane,childAxes);
-      frame.contentWindow.postMessage({ type: 'face-wizard-init', assemblyKind, phase, sourceRevision:transaction.snapshot().sourceRevision, joint, loadGraph: LOAD_GRAPH_TOKEN, startAtPlacement: startAtPlacement && !needsChoice, hosts:oriented, children:children.map(c=>({...c,placementPlane:childAxes})), childConfirmed:!!saved, configured: !!childSelection && !needsChoice, mode: wizard || needsChoice || matchMedia('(max-width: 760px)').matches ? 'wizard' : 'work', selection: initialMount?.face?.selection || (modules.some(m=>m.placementPlane)?direction:{ hostFace: connectionSelection(modules.find(m => m.id === hosts[0].surface.moduleId), 'host')?.face || 'top', childFace: childSelection?.face || 'bottom' }), host: hosts.findIndex(h => h.surface.moduleId === initialMount?.to?.module && (initialMount?.to?.frame ? h.surface.frameEdge === initialMount.to.frame.edge : h.surface.outputId === initialMount?.to?.output && h.surface.kind === 'output')) }, location.origin);
+      frame.contentWindow.postMessage({ type: 'face-wizard-init', assemblyKind, phase, initialFastener, sourceRevision:transaction.snapshot().sourceRevision, joint, loadGraph: LOAD_GRAPH_TOKEN, startAtPlacement: startAtPlacement && !needsChoice, hosts:oriented, children:children.map(c=>({...c,placementPlane:childAxes})), childConfirmed:!!saved, configured: !!childSelection && !needsChoice, mode: wizard || needsChoice || matchMedia('(max-width: 760px)').matches ? 'wizard' : 'work', selection: initialMount?.face?.selection || (modules.some(m=>m.placementPlane)?direction:{ hostFace: connectionSelection(modules.find(m => m.id === hosts[0].surface.moduleId), 'host')?.face || 'top', childFace: childSelection?.face || 'bottom' }), host: hosts.findIndex(h => h.surface.moduleId === initialMount?.to?.module && (initialMount?.to?.frame ? h.surface.frameEdge === initialMount.to.frame.edge : h.surface.outputId === initialMount?.to?.output && h.surface.kind === 'output')) }, location.origin);
     }
     if(!['face-wizard-preview','face-wizard-confirm'].includes(e.data?.type))return;
     if(!loadSession.allowConfirm(e.data.loadGraph)){rejectLoad();return;}

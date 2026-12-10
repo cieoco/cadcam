@@ -1371,6 +1371,7 @@ function rebuild({save=true}={}) {
   instanceCheckpoint=S.modules.some(m=>m.designInstance)?structuredClone({comps:S.comps,modules:S.modules,topo:S.topo,counter:S.counter}):null;
   S.topo.assemblyMembers=normalizeAssemblyMembers(S.topo.assemblyMembers,S.comps,S.modules) ?? designIds(S.comps,S.modules);
   const namedTabs=designTabs(S.comps,S.modules,focusOpts());
+  document.getElementById('assemblyViewHint').hidden=namedTabs.length<2;
   if(namedTabs.length===1){
     const only=namedTabs[0],name=only.id===ROOT_TAB?S.topo.rootDesignName:only.label;
     if(name)S.topo.projectName=normalizeProjectName(name);

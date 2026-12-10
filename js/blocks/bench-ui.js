@@ -64,7 +64,7 @@ export function createBench(deps) {
   } = deps;
   const saveComposite = deps.saveComposite || (() => null);
   const exportComposite = deps.exportComposite || (() => null);   // 組合積木匯出 JSON
-  let faceSession=null;
+  let faceSession=null, fixingPrompt=null;
   const isCand = () => !!faceSession || !!deps.inCandidate?.();
   let wiz = null;   // M4：接合精靈（mate-wizard-ui.js）；非進階模式時由它畫清單、面板與 3D 承接面標記
   const wizardOn = () => !!wiz && !wiz.advanced();   // B7：存成組合積木（由 app.js 接到模組編輯器的模組庫）
@@ -618,6 +618,7 @@ export function createBench(deps) {
 
   // ---------------------------------------------------------------- 模式
   async function setMode(mode) {
+    fixingPrompt=null;
     faceSession?.cancel();faceSession=null;
     if (mode !== 'design' && mode !== 'bench') return;
     if (S.mode === mode) return;
@@ -853,6 +854,10 @@ export function createBench(deps) {
   function syncUI(force = false) {
     if (!isBench()) return;
     if(faceSession)return;
+    if(fixingPrompt){
+      if(st.selected===fixingPrompt.member.id && modOf(st.selected)===fixingPrompt.member && fixingPrompt.panel.isConnected)return;
+      fixingPrompt=null;force=true;
+    }
     // 預覽中的模組若被復原／讀檔弄掉了，就丟掉預覽狀態
     if (st.preview) { const pm = modOf(st.preview.moduleId); if (!pm || !pm.mount) { st.preview = null; st.faceStep = null; viewer()?.highlightSurface?.(null); applyGhost(); } }
     if (st.selected && !modOf(st.selected)) { st.selected = null; st.faceStep = null; viewer()?.highlightSurface?.(null); }
@@ -1278,7 +1283,7 @@ export function createBench(deps) {
   }
 
   // Esc：取消預覽
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && isBench()) { if (st.preview) cancelPreview(); else wiz.cancel(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && isBench()) { if (fixingPrompt) dismissFixingPrompt(); else if(faceSession) faceSession.cancel(); else if (st.preview) cancelPreview(); else wiz.cancel(); } });
 
   // 手機底部面板的高度 → CSS 變數，讓 3D 畫面與控制列避開它
   const panel = panelEl();
@@ -1336,13 +1341,25 @@ export function createBench(deps) {
 
   // 精靈要用到的內部（接上／取消都走這裡，不另寫一套）
   // 預設精靈與進階面板共用同一條六面選面流程，確認前不改作品。
-  async function openDefaultFaceWizard(mod,reselect=false,startAtPlacement=false,kind) {
+  function dismissFixingPrompt(){
+    fixingPrompt=null;syncUI(true);
+  }
+  async function openDefaultFaceWizard(mod,reselect=false,startAtPlacement=false,kind,initialFastener) {
     if(!reselect&&!kind){syncUI(true);return;}
     if(modOf(mod.id)!==mod||st.selected!==mod.id)return;
     if(st.preview)cancelPreview({silent:true});faceSession?.cancel();
     try{const {openBenchConnection}=await import('./bench-connection-session.js');
-      faceSession=await openBenchConnection({displayName,deps,viewer,push3D,pushUndo,rebuild,draw,syncUI,say,panelEl,model:()=>st.materialModel,current:()=>modOf(mod.id)===mod&&st.selected===mod.id,
-        close:()=>{faceSession=null;deps.faceWizardState?.(false);panelSig='';draw();syncUI(true);}},mod,reselect,startAtPlacement,kind);
+      faceSession=await openBenchConnection({displayName,deps,viewer,push3D,pushUndo,rebuild,draw,syncUI,say,panelEl,model:()=>st.materialModel,current:()=>isBench()&&modOf(mod.id)===mod&&st.selected===mod.id,
+        showFixingPrompt:render=>{
+          const member=modOf(mod.id);
+          if(!isBench()||st.selected!==mod.id||!member?.mount?.face)return;
+          const panel=render(dismissFixingPrompt,choice=>{
+            if(modOf(mod.id)!==member||st.selected!==mod.id){dismissFixingPrompt();return;}
+            dismissFixingPrompt();openDefaultFaceWizard(member,true,true,'vertical',choice);
+          });
+          fixingPrompt={member,panel};panelEl().replaceChildren(panel);panelEl().scrollTop=0;
+        },
+        close:()=>{faceSession=null;deps.faceWizardState?.(false);panelSig='';draw();syncUI(true);}},mod,reselect,startAtPlacement,kind,initialFastener);
     }catch(error){console.error('接合工作階段無法開啟',error);say('接合設定載入失敗，請重試。');}
   }
   wiz = createMateWizard({
@@ -1375,7 +1392,7 @@ export function createBench(deps) {
   syncModeButtons();
   return {
     inCandidate:()=>isCand() || !!st.preview || !!wiz?.previewOf(),
-    workReplaced(){faceSession?.cancel();faceSession=null;rigidGroups.reset();wiz.resetTree();deps.setCandidate?.(null);st.msg='';st.preview=null;st.faceStep=null;st.snapId=null;panelSig='';listSig='';resetLive();clearTimeline();const msg=document.getElementById('benchMsg');if(msg)msg.textContent='';},
+    workReplaced(){fixingPrompt=null;faceSession?.cancel();faceSession=null;rigidGroups.reset();wiz.resetTree();deps.setCandidate?.(null);st.msg='';st.preview=null;st.faceStep=null;st.snapId=null;panelSig='';listSig='';resetLive();clearTimeline();const msg=document.getElementById('benchMsg');if(msg)msg.textContent='';},
     mateWizardDebug: () => wiz.debug(),
     autosaveSnapshot: () => st.preview ? JSON.parse(st.preview.preSnap) : null,
     setMode, select, pickPort, commit, cancel: () => cancelPreview(), adjust, syncUI, afterScene, debug,

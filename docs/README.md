@@ -28,6 +28,7 @@
 - [桿件／板材／同平面L型件](TEACHING-CHANGELOG.md#standard-structures) — 三類基本結構、真孔、凹角、數字／把手與保存驗收及限制；[新增前拖拉／精確參數](TEACHING-CHANGELOG.md#standard-structure-creation)。
 
 - [SDD-RAPID-MECHANISM-VALIDATION.md](SDD-RAPID-MECHANISM-VALIDATION.md) — 在原有流程做減法；現行[可拆裝積木工程準則與分包驗收](SDD-RAPID-MECHANISM-VALIDATION.md#reversible-assembly)：零件獨立、組裝不綁順序、解除與接回、保存／模擬／製作分開檢查；另含全操作族盤點與既有直接／數值規則。
+- [SDD-DESIGN-ASSEMBLY-FLOW.md](SDD-DESIGN-ASSEMBLY-FLOW.md) — 2D 設計與 3D 組立直覺轉換流程（P1 已本地驗收，P2–P4 待施工）：鑽入編輯與鄰居淡影、3D 現場落位、從組立面長出新板、定位後銜接固定。
 - [SDD-CONNECTION-INTEGRITY.md](SDD-CONNECTION-INTEGRITY.md) — 接合關係的統一查詢與一致性檢查：可拆裝準則 P3／P4 的實作規格與 C0–C7 分包（針筒最後）
 - [SDD-GRID-BLOCKS.md](SDD-GRID-BLOCKS.md) — 數位積木 8 mm 孔格（草案）：條／板／機架／角件對格、M3 孔、立體格與 3D 列印角件，離格須確認並標示
 - [SDD-TWO-HOLE-BAR.md](SDD-TWO-HOLE-BAR.md) — 點兩孔放標準桿：取代自由畫桿，距離須為 8 mm 倍數、滑塊沿軌道微調、插銷由學生自己接
