@@ -24,7 +24,7 @@ export function createDesignShelf({items,add,active,busy}) {
         if(!moved)return;ignoreUntil=performance.now()+500;if(cancel)return;
         const area=document.getElementById('view3d')?.getBoundingClientRect();
         const hit=document.elementFromPoint(e.clientX,e.clientY);
-        if(area&&e.clientX>=area.left&&e.clientX<=area.right&&e.clientY>=area.top&&e.clientY<=area.bottom&&!hit?.closest('#benchPanel,#assemblyDesignShelf'))add(row.id);
+        if(area&&e.clientX>=area.left&&e.clientX<=area.right&&e.clientY>=area.top&&e.clientY<=area.bottom&&!hit?.closest('#benchPanel,#benchList,#assemblyDesignShelf'))add(row.id,{clientX:e.clientX,clientY:e.clientY});
       };
       b.onpointerup=e=>finish(e,false);b.onpointercancel=e=>finish(e,true);b.ondragstart=e=>e.preventDefault();list.append(b);
     }

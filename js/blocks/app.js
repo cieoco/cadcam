@@ -110,7 +110,7 @@ import { createMotorTools, gearDriver } from './motor-tools.js';
 import { createPlateEditor } from './plate-editor.js';
 import { createNodeEditor } from './node-editor.js';
 import { createModuleEditor } from './module-editor-runtime.js';
-import { prepareRootDesign,insertOffset } from './module-operations.js';
+import { prepareRootDesign } from './module-operations.js';
 import {loadDesignInstances,designInstances} from './design-instance-runtime.js';
 let instanceCheckpoint=null;
 let faceWizardActive=false,faceWizardModel=null;
@@ -559,33 +559,37 @@ function ensureRootDesign(){
   if(S.designFocus===ROOT_TAB)S.designFocus=r.moduleId;
   clearSelectionAndEditors();rebuild();
 }
-async function addDesignOccurrence(id){
-  if(bench.inCandidate()){transient('請先確認或取消接合預覽');return;}
-  const sourceId=instanceSourceId(id),included=assemblyWork(S.comps,S.modules,S.topo).modules.some(m=>m.id===sourceId);
-  const placementRevision=snapshotStr(),{choosePlacementPlane}=await import('./placement-plane-ui.js');
-  if(snapshotStr()!==placementRevision)return;
-  const placementPlane=await choosePlacementPlane({name:S.modules.find(m=>m.id===sourceId)?.name || '設計',comps:S.comps.filter(c=>c.moduleId===sourceId)});
-  if(!placementPlane)return;
-  if(snapshotStr()!==placementRevision){transient('作品已變更，請重新加入');return;}
-  if(!included){
-    const revision=snapshotStr(),{prepareDesignPlacement}=await import('./design-placement.js');
-    if(snapshotStr()!==revision){transient('作品已變更，請重新加入');return;}
-    const ready=prepareDesignPlacement({comps:S.comps,modules:S.modules,topo:S.topo},sourceId);
-    if(!ready.ok){transient(ready.reason);return;}
-    pause();pushUndo();S.comps=ready.comps;S.modules=ready.modules.map(m=>m.id===sourceId?{...m,placementPlane}:m);
-    S.topo.assemblyMembers=[...new Set([...(S.topo.assemblyMembers || []),sourceId])];
-    rebuild();draw();bench.select(sourceId);fitView();return;
-  }
-  const revision=snapshotStr(),api=await loadDesignInstances();if(snapshotStr()!==revision){transient('作品已變更，請重新加入');return;}
-  const own=S.comps.filter(c=>c.moduleId===sourceId),mod=S.modules.find(m=>m.id===sourceId);
-  const base=own.flatMap(c=>pointKeysFor(c).map(k=>c[k])).find(p=>p?.id===mod.base) || own[0]?.p1 || {x:0,y:0};
-  const delta=insertOffset(S.comps,own,40,S.topo.params,{sideBySide:true});
-  const r=api.createDesignInstance({comps:S.comps,modules:S.modules,topo:S.topo,counter:S.counter},sourceId,{x:base.x+delta.dx,y:base.y+delta.dy});
-  if(!r.ok){transient(r.reason);return;}
-  pause();pushUndo();S.comps=r.comps;S.modules=r.modules.map(m=>m.id===r.moduleId?{...m,placementPlane}:m);S.topo=r.topo;S.counter=r.counter;
-  S.topo.assemblyMembers=[...new Set([...(S.topo.assemblyMembers || []),r.moduleId])];
-  bench.workReplaced();rebuild();draw();bench.select(r.moduleId);fitView();
-  transient('已加入一個用件；修改原設計會同步更新，接合位置各自保留');
+let placementSession=null,placementRequest=0;
+function cancelPlacement(reason){
+  placementRequest++;
+  if(placementSession && reason)transient(reason);
+  placementSession?.cancel();
+}
+async function addDesignOccurrence(id,point){
+  if(bench.inCandidate())return;
+  pause();
+  const request=++placementRequest,revision=snapshotStr();
+  const [{createLivePlacement}]=await Promise.all([import('./live-placement-ui.js'),loadDesignInstances(),set3D(true)]);
+  if(request!==placementRequest || S.mode!=='bench' || bench.inCandidate())return;
+  if(revision!==snapshotStr()){transient('作品已變更，請重新加入');return;}
+  const session=createLivePlacement({id,point,viewer:viewer3D,selected:bench.selectedMember(),
+    source:{comps:S.comps,modules:S.modules,topo:S.topo,counter:S.counter,fabrication:S.fabrication,
+      exportSettings:Settings.exportSettings(),stockMm:S.fabrication?.cnc?.stockThicknessMm,joint:S.fabrication?.joint},
+    pose:{theta:S.theta,motorAngles:motorAnglesNow(),_prevPoints:lastFullPts},
+    current:()=>placementSession===session && revision===snapshotStr(),notify:transient,
+    close(candidate,join,camera){
+      placementSession=null;
+      if(candidate){
+        const {comps,modules,topo,counter}=candidate.work;
+        pushUndo();Object.assign(S,{comps,modules,topo,counter});
+        rebuild();draw();bench.select(candidate.moduleId);
+        if(join)document.getElementById('benchParallelPin')?.focus();
+      }else{
+        draw();bench.syncUI(true,false);bench.restorePlacementView(camera);
+      }
+      designShelf.render();
+    }});
+  placementSession=session;session.open();designShelf.render();
 }
 let designShelf=null;
 async function ensureDesignShelf(){if(!designShelf){const {createDesignShelf}=await import('./design-shelf.js');designShelf=createDesignShelf({active:()=>!inDesign(),busy:()=>bench.inCandidate(),add:addDesignOccurrence,
@@ -1269,6 +1273,7 @@ const mateCandidate=createMateCandidate({
 });
 function setCandidate(c) { return mateCandidate.set(c); }
 function renderMateCandidate() {
+  if(placementSession)return true;
   if(faceWizardActive&&faceWizardModel){viewer3D?.update(faceWizardModel);return true;}
   const preview=mateCandidate.snapshot();if(!preview)return false;
   if(viewer3D&&preview.scene.model){viewer3D.update(preview.scene.model);viewer3D.setHighlight([]);viewer3D.setCollisionLocations(preview.result?.validation?.material?.findings || []);}
@@ -1288,7 +1293,8 @@ const bench = createBench({
     rebuild(); draw(); bench.select(r.moduleId);
     transient('已準備接合；原尺寸與動力設定保留，可按復原。接著選「接合預覽」。');
   },
-  deleteDesign, openDesignList, changeMembership:requestAssemblyMembership, pause, isPlaying:()=>playbackActive, setCandidate, inCandidate: () => faceWizardActive || !!mateCandidate.snapshot(), candidateSnapshot:()=>mateCandidate.snapshot(), takeCandidate:()=>mateCandidate.take(),
+  deleteDesign, openDesignList, changeMembership:requestAssemblyMembership, pause, isPlaying:()=>playbackActive, setCandidate, placementActive:()=>!!placementSession, placementDebug:()=>placementSession?.debug() || null, cancelPlacement,
+  inCandidate: () => !!placementSession || faceWizardActive || !!mateCandidate.snapshot(), candidateSnapshot:()=>mateCandidate.snapshot(), takeCandidate:()=>mateCandidate.take(),
   faceWizardState:(active,model=null)=>{faceWizardActive=active;faceWizardModel=model;if(active&&model)viewer3D?.update(model);},
   pushUndo, rebuild, draw, transient, setViewPlane: id => setViewPlane(id),
   saveComposite: id => moduleEditor.saveCompositeToLibrary(id),   // B7

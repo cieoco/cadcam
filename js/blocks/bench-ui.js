@@ -624,6 +624,7 @@ export function createBench(deps) {
     faceSession?.cancel();faceSession=null;
     if (mode !== 'design' && mode !== 'bench') return;
     if (S.mode === mode) return;
+    deps.cancelPlacement?.();
     st.faceStep = null;
     viewer()?.highlightSurface?.(null);
     if (mode === 'bench') {
@@ -676,6 +677,7 @@ export function createBench(deps) {
 
   // ---------------------------------------------------------------- 選取
   function select(moduleId) {
+    if(deps.placementActive?.())return false;
     if (!isBench()) return false;
     const next = moduleId && modOf(moduleId) ? moduleId : null;
     if (st.preview && next !== st.preview.moduleId) cancelPreview();
@@ -877,7 +879,7 @@ export function createBench(deps) {
   // ---------------------------------------------------------------- 畫面：清單與面板
   function syncUI(force = false, autoFit = true) {
     if (!isBench()) return;
-    if(faceSession)return;
+    if(faceSession || deps.placementActive?.())return;
     if(fixingPrompt){
       if(st.selected===fixingPrompt.member.id && modOf(st.selected)===fixingPrompt.member && fixingPrompt.panel.isConnected)return;
       fixingPrompt=null;force=true;
@@ -1307,7 +1309,7 @@ export function createBench(deps) {
   }
 
   // Esc：取消預覽
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && isBench()) { if (fixingPrompt) dismissFixingPrompt(); else if(faceSession) faceSession.cancel(); else if (st.preview) cancelPreview(); else wiz.cancel(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && isBench()) { if(deps.placementActive?.()) deps.cancelPlacement(); else if (fixingPrompt) dismissFixingPrompt(); else if(faceSession) faceSession.cancel(); else if (st.preview) cancelPreview(); else wiz.cancel(); } });
 
   // 手機底部面板的高度 → CSS 變數，讓 3D 畫面與控制列避開它
   const panel = panelEl();
@@ -1326,6 +1328,7 @@ export function createBench(deps) {
     return {
       mode: S.mode,
       selected: st.selected,
+      placement:deps.placementDebug?.(),
       cameraPose:viewer()?.getCameraPose?.(),
       visiblePartIds: st.visiblePartIds || [],
       markers: vis.length,
@@ -1418,7 +1421,9 @@ export function createBench(deps) {
   return {
     inCandidate:()=>isCand() || !!st.preview || !!wiz?.previewOf(),
     drawDesignContext(svg,project){designContext?.render(svg,S.designFocus,project);},
-    workReplaced(keepContext=false){if(!keepContext)clearDesignContext();fixingPrompt=null;faceSession?.cancel();faceSession=null;rigidGroups.reset();wiz.resetTree();deps.setCandidate?.(null);st.msg='';st.preview=null;st.faceStep=null;st.snapId=null;panelSig='';listSig='';resetLive();clearTimeline();const msg=document.getElementById('benchMsg');if(msg)msg.textContent='';},
+    selectedMember:()=>st.selected,
+    restorePlacementView(pose){wiz.holdView();viewer()?.setCameraPose(pose);},
+    workReplaced(keepContext=false){deps.cancelPlacement?.('作品已變更，請重新加入');if(!keepContext)clearDesignContext();fixingPrompt=null;faceSession?.cancel();faceSession=null;rigidGroups.reset();wiz.resetTree();deps.setCandidate?.(null);st.msg='';st.preview=null;st.faceStep=null;st.snapId=null;panelSig='';listSig='';resetLive();clearTimeline();const msg=document.getElementById('benchMsg');if(msg)msg.textContent='';},
     mateWizardDebug: () => wiz.debug(),
     autosaveSnapshot: () => st.preview ? JSON.parse(st.preview.preSnap) : null,
     setMode, select, pickPort, commit, cancel: () => cancelPreview(), adjust, syncUI, afterScene, debug,

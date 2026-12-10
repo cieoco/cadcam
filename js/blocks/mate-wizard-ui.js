@@ -403,7 +403,7 @@ export function createMateWizard(h) {
   }
   let keepReturnView = false;
   function fit(fromResize = false) {
-    if (fromResize && keepReturnView) return;
+    if (deps.placementActive?.() || (fromResize && keepReturnView)) return;
     keepReturnView = false;
     const v = h.viewer();
     if (adv || !v || !v.fitTo || !h.isBench()) return;
@@ -447,5 +447,5 @@ export function createMateWizard(h) {
     if (cs.length === 1) h.select(cs[0].id);
   }
 
-  return { resetTree() { collapsedBranches.clear(); treeSig = ''; }, advanced: () => adv, render, markers, pickKey, cancel, previewOf: () => pv ? pv.childId : null, ensureToggle, onEnter, debug, fit, syncLive };
+  return { holdView(){keepReturnView=true;}, resetTree() { collapsedBranches.clear(); treeSig = ''; }, advanced: () => adv, render, markers, pickKey, cancel, previewOf: () => pv ? pv.childId : null, ensureToggle, onEnter, debug, fit, syncLive };
 }

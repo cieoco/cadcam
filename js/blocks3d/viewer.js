@@ -506,6 +506,16 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
   // 組立台預覽：{ prefix, ids } —— prefix＝直角安裝子模組的 id（其 Group 內全部半透明）；
   // ids＝同平面子模組的零件／接點 id（pickKey 的 id 部分命中就半透明）。
   let previewGhost = null;
+  let placementMemberId = null;
+  let placementPartIds = new Set();
+  let placementTargetKey = null;
+  function isPlacementMember(key, partId) {
+    if (!placementMemberId) return false;
+    if (partId && placementPartIds.has(partId)) return true;
+    if (key.startsWith(placementMemberId + '/')) return true;
+    const memberKey = key.slice(key.lastIndexOf('/') + 1);
+    return memberKey === 'stick:' + placementMemberId || memberKey === 'plate:' + placementMemberId;
+  }
   function isPreviewGhostKey(rawKey, prefix=keyPrefix) {
     if (!previewGhost) return false;
     if (previewGhost.prefix && (prefix+rawKey).startsWith(previewGhost.prefix + '/')) return true;
@@ -531,7 +541,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
     // 每個零件外包一層 wrap：分離（explode）只動 wrap.position，姿態更新改的是 obj.matrix，兩者互不覆蓋。
     const wrap=new THREE.Group();wrap.add(obj);
     partObjects.push({obj,wrap,key,rawKey,prefix:keyPrefix});
-    if (isPreviewGhostKey(rawKey)) ghostify(obj, true);
+    if (isPlacementMember(key, obj.userData.partId) || isPreviewGhostKey(rawKey)) ghostify(obj, true);
     else if (ghosted.has(key)) ghostify(obj);
     else if (isHighlightKey(key)) redify(obj);
     sink.add(wrap);
@@ -541,7 +551,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
   function applyAppearance(){
     for(const {obj,key,rawKey,prefix} of partObjects){
       obj.traverse(o=>{if(o.isMesh)o.material=o.userData.baseMaterial;});
-      if(isPreviewGhostKey(rawKey,prefix))ghostify(obj,true);else if(ghosted.has(key))ghostify(obj);else if(isHighlightKey(key))redify(obj);
+      if(isPlacementMember(key,obj.userData.partId)||isPreviewGhostKey(rawKey,prefix))ghostify(obj,true);else if(ghosted.has(key))ghostify(obj);else if(isHighlightKey(key))redify(obj);
     }
   }
   function updateRetainedPose(model){
@@ -1331,27 +1341,38 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
   }
 
   // 組立選面：回傳命中的實際板面法向與板件座標，不以螢幕距離代替面命中。
-  function pickSurface(clientX, clientY) {
+  function pickSurface(clientX, clientY, placement = false) {
     const rect = renderer.domElement.getBoundingClientRect();
+    if (!rect.width || !rect.height || clientX < rect.left || clientX > rect.right ||
+        clientY < rect.top || clientY > rect.bottom) return null;
     pointer.set((clientX - rect.left) / rect.width * 2 - 1, -(clientY - rect.top) / rect.height * 2 + 1);
     dynamic.updateMatrixWorld(true);
+    camera.updateMatrixWorld(true);
     raycaster.setFromCamera(pointer, camera);
     for (const hit of raycaster.intersectObjects(dynamic.children, true)) {
       let owner = hit.object;
       while (owner && owner !== dynamic && owner.userData.pickKey === undefined) owner = owner.parent;
       if (!owner || owner.userData.pickKey === undefined || !hit.face) continue;
       const key = owner.userData.pickKey;
-      if(!surfacePickFocus.allows(key))continue;
+      if (placement ? isPlacementMember(key, owner.userData.partId) : !surfacePickFocus.allows(key)) continue;
       // 馬達、齒輪等實體也遮擋後面的板，不穿透選面。
-      if (!/(^|\/)(frame|modframe:|stick:|plate:)/.test(key)) return null;
+      if (!/(^|\/)(frame$|modframe:|stick:|plate:)/.test(key)) return null;
       const normal = hit.face.normal.clone();
       const point = owner.worldToLocal(hit.point.clone());
+      if (placement) {
+        const worldNormal = normal.applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld));
+        const [x, y, z] = worldNormal.toArray().map(Math.abs);
+        const plane = z >= x && z >= y ? 'xy' : y >= x ? 'xz' : 'yz';
+        return { key, partId: owner.userData.partId, world: { x: hit.point.x, y: hit.point.y, z: hit.point.z },
+          worldNormal: { x: worldNormal.x, y: worldNormal.y, z: worldNormal.z }, plane };
+      }
       return { key, point: { x: point.x, y: point.y, z: point.z },
         normal: { x: normal.x, y: normal.y, z: normal.z },
         world: { x: hit.point.x, y: hit.point.y, z: hit.point.z } };
     }
     return null;
   }
+  const pickPlacementSurface = (clientX, clientY) => pickSurface(clientX, clientY, true);
 
   // 點選與相機手勢分開：拖出後回原處、第二指與取消都不能觸發零件操作。
   const pointers=new Set();
@@ -1500,7 +1521,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
     let n = 0;
     const visit = o => {
       if (o.userData.pickKey === undefined) { o.children.forEach(visit); return; }
-      if (filter && !filter(o.userData.pickKey)) return;
+      if (filter && !filter(o.userData.pickKey, o.userData.partId)) return;
       tmp.setFromObject(o);
       if (!tmp.isEmpty()) { box.union(tmp); n++; }
     };
@@ -1558,6 +1579,80 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
     camera.lookAt(controls.target);
     controls.update();
     return true;
+  }
+
+  function placementPreviewBounds() {
+    if (!placementMemberId) return null;
+    const getBounds = filter => {
+      const part = partObjects.find(p => filter(p.key, p.obj.userData.partId));
+      const box = part && partsBox(filter);
+      const bounds = box && boxPx(box);
+      return bounds ? {key: part.key, partId: part.obj.userData.partId, ...bounds} : null;
+    };
+    return {member: getBounds(isPlacementMember),
+      target: placementTargetKey ? getBounds(key => key === placementTargetKey) : null};
+  }
+
+  function updatePlacementPreview(model, {memberId, targetKey, targetNormal, fit = true,
+    insetBottom = 0, insetLeft = 0, insetRight = 0, insetTop = 0} = {}) {
+    placementMemberId = memberId || null;
+    placementPartIds = new Set((model.materialParts || []).filter(p => p.moduleId === memberId).map(p => p.partId));
+    placementTargetKey = targetKey || null;
+    update(model);
+    if (!fit || interacting) return false;
+    const box = partsBox(targetKey ? (key, partId) => key === targetKey || isPlacementMember(key, partId) : null);
+    if (!box) return false;
+    resize();
+    const canvas = renderer.domElement;
+    const width = canvas.clientWidth, height = canvas.clientHeight;
+    const visibleWidth = width - insetLeft - insetRight, visibleHeight = height - insetTop - insetBottom;
+    if (visibleWidth <= 0 || visibleHeight <= 0) return false;
+
+    camera.updateMatrixWorld(true);
+    const back = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 2);
+    const normalOf = part => part && new THREE.Vector3(0, 0, 1)
+      .applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(part.obj.matrixWorld));
+    const memberNormal = normalOf(partObjects.find(p => isPlacementMember(p.key, p.obj.userData.partId)));
+    const hostNormal = targetNormal ? new THREE.Vector3(targetNormal.x, targetNormal.y, targetNormal.z).normalize()
+      : normalOf(partObjects.find(p => p.key === targetKey));
+    if (hostNormal && memberNormal && Math.abs(hostNormal.dot(memberNormal)) > 0.999) {
+      if (back.dot(hostNormal) < 0.36) back.addScaledVector(hostNormal, 1 - back.dot(hostNormal)).normalize();
+    } else {
+      if (hostNormal && back.dot(hostNormal) < 0.36) back.addScaledVector(hostNormal, .65 - back.dot(hostNormal)).normalize();
+      if (memberNormal && Math.abs(back.dot(memberNormal)) < 0.36) {
+        const tilt = memberNormal.clone().addScaledVector(hostNormal || memberNormal, hostNormal ? -memberNormal.dot(hostNormal) : 0).normalize();
+        back.addScaledVector(tilt, back.dot(tilt) < 0 ? -.65 : .65).normalize();
+      }
+    }
+    if (Math.abs(back.dot(camera.up)) > 0.999) {
+      back.addScaledVector(new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), 0.12).normalize();
+    }
+    const orientation = new THREE.Matrix4().lookAt(back, new THREE.Vector3(), camera.up);
+    const right = new THREE.Vector3().setFromMatrixColumn(orientation, 0);
+    const up = new THREE.Vector3().setFromMatrixColumn(orientation, 1);
+    const tanY = Math.tan(camera.fov * Math.PI / 360), tanX = tanY * camera.aspect;
+    const cx = (insetLeft - insetRight) / width, cy = (insetBottom - insetTop) / height;
+    const halfX = 0.86 * visibleWidth / width, halfY = 0.86 * visibleHeight / height;
+    const center = box.getCenter(new THREE.Vector3()), corner = new THREE.Vector3();
+    let distance = 60;
+    for (let i = 0; i < 8; i++) {
+      corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y,
+        i & 4 ? box.max.z : box.min.z).sub(center);
+      const depth = corner.dot(back);
+      // Solve the perspective bounds with the optical axis shifted to the unobscured area.
+      distance = Math.max(distance, depth + camera.near,
+        depth + Math.abs(corner.dot(right) / tanX + cx * depth) / halfX,
+        depth + Math.abs(corner.dot(up) / tanY + cy * depth) / halfY);
+    }
+    const target = center.addScaledVector(right, -cx * distance * tanX).addScaledVector(up, -cy * distance * tanY);
+    return setCameraPose({target: target.toArray(), position: target.clone().addScaledVector(back, distance).toArray()});
+  }
+
+  function clearPlacementPreview() {
+    placementMemberId = null;
+    placementPartIds.clear();
+    placementTargetKey = null;
+    applyAppearance();
   }
 
   // ---- 分離（explode）與視角快捷 ----
@@ -1709,6 +1804,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
     get holeDisplay(){return holeDisplay;},setHoleDisplay(value){if(!['compact','selected','all'].includes(value)||value===holeDisplay)return;holeDisplay=value;try{localStorage.setItem('blocks.3d.holes',value);}catch{}lifetime.retire();if(lastModel)update(lastModel);},
     cacheStats:()=>({...lifetime.stats(),geometryBuilds,geometryReuses,geometryDisposals}),
     update, resize, dispose, start, stop, showAll, fitTo, getCameraPose, setCameraPose, setViewPreset, setExplode, getExtents, set onRebuilt(fn) { onRebuilt = fn; }, get viewUp() { return viewUp; }, viewFill, releaseFit() { fitHeld = false; }, setMarkers, setPreviewGhost, setHighlight, setCollisionLocations, project, projectPoints, subscribeProjection, tiltView, pickSurface, highlightSurface, setSurfacePickFocus:key=>surfacePickFocus.set(key),
+    updatePlacementPreview, clearPlacementPreview, pickPlacementSurface, placementPreviewBounds,
     set onPick(fn) { onPick=fn; },
     setPickEnabled(on) { pickEnabled = !!on; tap=null; },
     get canvas() { return renderer.domElement; },
