@@ -72,7 +72,8 @@ const tilted=structuredClone(st.modules);tilted.find(m=>m.id===child.id).mount.o
 assert.equal(OJ.adapterLayout(comps,tilted,child.id,params).diagnostics[0].code,'metal_bracket_tilt_unsupported');
 // Real recursive orient child on the first mounted frame. Its complete world
 // matrix is compared against actual stock/round machining holes, not reparented.
-ed.insertBuiltin('gear-gripper');const nested=S.modules.find(m=>![host.id,child.id].includes(m.id));
+await ed.insertBuiltin('gear-gripper');
+const nested=S.modules.find(m=>![host.id,child.id].includes(m.id));
 const nestedComps=[...st.comps,...S.comps.filter(c=>c.moduleId===nested.id)],nestedMods=[...st.modules,nested];
 const port=B.autoPorts(nestedComps,nestedMods,child.id,params).find(p=>p.body?.kind==='frame');assert.ok(port);
 const connected=B.connect(nestedComps,nestedMods,nested.id,{module:child.id,port:port.id},params,motor,{joint:'bracket-m3'});assert.ok(connected.ok);

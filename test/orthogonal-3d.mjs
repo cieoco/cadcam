@@ -57,7 +57,8 @@ S.comps = []; S.modules = []; S.topo = { params: { theta: 0 }, tracePoint: '', t
 S.counter = 0; S.theta = 0; S.activeMotor = '1'; S.motorAngles = {};
 const q = () => {};
 const ed = createModuleEditor({ pushUndo: q, rebuild: q, draw: q, transient: q, downloadJson: q, viewCenter: () => ({ x: 0, y: 0 }), loadLibraryText: () => null, saveLibraryText: q });
-ed.insertBuiltin('fourbar-lift'); ed.insertBuiltin('gear-gripper');
+await ed.insertBuiltin('fourbar-lift');
+await ed.insertBuiltin('gear-gripper');
 const L = S.modules[0], G = S.modules[1];
 const P = S.topo.params;
 const solveAt = a => Asm.solveAssembly(Asm.compileAssembly(S.comps, S.modules, { params: P }), { thetaDeg: 0, motorAngles: { '1': a, '2': 0 } });

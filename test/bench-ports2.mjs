@@ -24,7 +24,7 @@ const ed = createModuleEditor({ pushUndo: q, rebuild: q, draw: q, transient: q, 
 
 // ---------- 1. 板件（三角板）的三條邊 ----------
 reset();
-ed.insertBuiltin('gear-gripper');
+await ed.insertBuiltin('gear-gripper');
 const G = S.modules[0];
 // 宿主：一塊靜止的三角板 H（底邊 p1→p2 水平 120 mm）
 const pt = (id, x, y) => ({ id, type: 'fixed', x, y });
@@ -56,7 +56,8 @@ const plate = S.comps.find(c => c.id === 'Plt');
 
 // ---------- 2. 機架板（底板）的邊 ----------
 reset();
-ed.insertBuiltin('fourbar-lift'); ed.insertBuiltin('gear-gripper');
+await ed.insertBuiltin('fourbar-lift');
+await ed.insertBuiltin('gear-gripper');
 {
   const L = S.modules[0], G2 = S.modules[1], P2 = S.topo.params;
   const ports = B.autoPorts(S.comps, S.modules, L.id, P2, { childId: G2.id });

@@ -76,7 +76,7 @@ const P = S.topo.params;
   check('每個內建模組都有安裝方向（是 90° 的倍數）', [eg, el, ea].every(e => e.attach && Number.isFinite(e.attach.normalDeg) && Math.abs(norm(e.attach.normalDeg) % 90) < 1e-6));
   check('receive 每筆有唯一 id、valid、已還原的 port', [eg, el, ea].every(e => new Set(e.receive.map(r => r.id)).size === e.receive.length && e.receive.every(r => r.valid === true && r.port)));
   // 同一個內建插第二次（零件 id 會加不同尾碼）仍然還原得出來
-  ed.insertBuiltin('fourbar-lift');
+  await ed.insertBuiltin('fourbar-lift');
   const Lb = S.modules[S.modules.length - 1];
   const eb = M.effectiveMates(S.comps, S.modules, Lb.id, S.topo.params);
   check('同一個內建插第二次：參照跟著新的零件 id，全部有效', Lb.id !== L1.id && eb.receive.length === el.receive.length && eb.receive.every(r => r.valid && r.port.module === Lb.id));

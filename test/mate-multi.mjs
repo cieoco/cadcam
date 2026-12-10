@@ -86,7 +86,10 @@ const offsetOf = (st, id) => modOf(st, id).mount.orient.offsetMm || 0;
 
 // ---------- 2. 同一個承接構件接好幾個 ----------
 {
-  const [L, G1] = freshWide('fourbar-lift', 'gear-gripper'); ed.insertBuiltin('gear-gripper'); ed.insertBuiltin('gear-gripper'); ed.insertBuiltin('gear-gripper');
+  const [L, G1] = freshWide('fourbar-lift', 'gear-gripper');
+  await ed.insertBuiltin('gear-gripper');
+  await ed.insertBuiltin('gear-gripper');
+  await ed.insertBuiltin('gear-gripper');
   const [, , G2, G3, G4] = S.modules; const P = S.topo.params;
   const brace = S.comps.find(c => c.moduleId === L.id && c.id.startsWith('ToolBrace'));
   let st = { comps: S.comps, modules: S.modules };
@@ -125,7 +128,8 @@ const offsetOf = (st, id) => modOf(st, id).mount.orient.offsetMm || 0;
 }
 // ---------- 3. 對鎖的輸出端一次只能鎖一個 ----------
 {
-  const [A, G1] = freshWide('rack-lift', 'gear-gripper'); ed.insertBuiltin('gear-gripper');
+  const [A, G1] = freshWide('rack-lift', 'gear-gripper');
+  await ed.insertBuiltin('gear-gripper');
   const G2 = S.modules[2]; const P = S.topo.params;
   const a = join({ comps: S.comps, modules: S.modules }, G1.id, A.id, /滑台/);
   const t = C.mateTargets(a.comps, a.modules, G2.id, P).find(x => /滑台/.test(x.name));
