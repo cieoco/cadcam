@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {spawnPlateSurfaces,spawnPlateDefaults,buildSpawnPlateCandidate} from '../js/blocks/spawn-plate-from-face.js';
 import {fourWheelChassisSnapshot} from '../js/blocks/four-wheel-chassis-example.js';
-import {faceCandidateModel} from '../js/blocks/face-candidate.js';
+import {buildFaceCandidate,faceCandidateModel,validateFaceCandidate} from '../js/blocks/face-candidate.js';
 import {makeStandardBlank,resizeStandardBlank} from '../js/blocks/standard-blank.js';
 import {prepareDesignPlacement} from '../js/blocks/design-placement.js';
 import {applyMatrix4} from '../js/blocks3d/orthogonal-3d.js';
@@ -58,6 +58,39 @@ assert.ok(resized.ok,resized.message);
 assert.equal(resized.comp.id,plate.id);
 assert.equal(resized.params[plate.gParam],120);
 assert.equal(resized.comp.stock.thicknessMm,plate.stock.thicknessMm);
+
+// An outside seam has stock on just one side. On this chassis the side wall
+// underneath and its three tab joints also constrain where the hardware fits.
+const front=await buildSpawnPlateCandidate(state,{surface,face:'front',...spawnPlateDefaults(state,surface,'front'),columns:20});
+assert.ok(front.ok,front.reason);
+const frontWork=structuredClone({...state,...front.work});
+frontWork.fabrication.joint.bracket.longLegMm=20;
+const frontMember=frontWork.modules.find(m=>m.id===front.moduleId);
+const offsets={L1:20,R1:21,L2:-16};
+const attach=(placement,fitToEdge)=>buildFaceCandidate(frontWork,{
+  childId:front.moduleId,childEndpoint:{partId:front.partId},
+  hostEndpoint:{moduleId:surface.moduleId,partId:surface.compId,outputId:surface.outputId},reselect:true,
+  selection:{...frontMember.mount.face.selection,brackets:{enabled:true,childPart:front.partId,offsets:placement,...(fitToEdge?{fitToEdge:true}:{})}}
+});
+assert.equal(attach(offsets,false).ok,false,'legacy staggered plans retain their original coordinates');
+assert.equal(attach({},true).ok,false,'existing tab slots block the default positions');
+const fitted=attach(offsets,true);
+assert.ok(fitted.ok,fitted.reason);
+assert.deepEqual(fitted.bracket.brackets.map(b=>b.side),[1,1,1]);
+const checkedFront=await validateFaceCandidate(fitted);
+assert.ok(checkedFront.saveable,checkedFront.reason);
+assert.equal(checkedFront.validation.material.findings.length,0);
+const scenePart=id=>modelPart(checkedFront.model,id);
+for(const [role,id] of [['host',surface.compId],['child',front.partId]]){
+  const omitted=fitted.bracket.omittedHoles[role];
+  assert.ok(omitted.length>0);
+  assert.ok(omitted.every(hole=>!scenePart(id).geometry.holes.some(h=>h.id===hole)));
+  assert.equal(fitted.bracket[role+'Holes'].length,3);
+}
+// A protected machining point in the same place must block drilling again.
+const protectedId=fitted.bracket.omittedHoles.host[0];
+frontWork.comps.find(c=>c.id===surface.compId).holes.find(h=>h.id===protectedId).manufactured=true;
+assert.equal(attach(offsets,true).ok,false);
 
 const blank=makeStandardBlank({kind:'l',n:1,columns:12,rows:9,armRows:2});
 const source=prepareDesignPlacement({modules:[{id:'Base',name:'基板',outputs:[],mount:null}],comps:[{...blank.comp,moduleId:'Base'}],

@@ -2025,7 +2025,7 @@ function drawNow() {
     const platesNow = P => modulePlates.at(P, () => motorFrameExportMounts({ pts: pointCoords(), motorCenterIds: allModelMotorIds, motorMounts })).filter(pl => (pl.plane || null) === (S.viewPlane || null) && (!inDesign() || pl.moduleId === S.designFocus));   // 設計模式只畫焦點模組自己的底板
     renderModulePlates({ plates: platesNow(allPts), svg, project: p => ({ x: TX(p.x), y: TY(p.y) }), getPlates: platesNow, registerUpdate: fn => frameUpdaters.push(fn) });
   }
-  const connectionExtras = S.modules.some(m=>m.mount?.face?.selection?.fastener || m.mount?.face?.selection?.brackets?.enabled&&vComps.some(c=>c.barFusion)) ? orthoExtrasNow() : null;
+  const connectionExtras = S.modules.some(m=>m.mount?.face?.selection?.fastener || m.mount?.face?.selection?.brackets?.enabled&&(m.mount.face.selection.brackets.fitToEdge||vComps.some(c=>c.barFusion))) ? orthoExtrasNow() : null;
   const tabNutGeometry = connectionExtras?.tabNutGeometry || {};
   for(const c of vComps)if(c.boxPanel&&!tabNutGeometry[c.id])tabNutGeometry[c.id]=tabNutPartGeometry({},c);
   const renderScene = prepareRenderScene({

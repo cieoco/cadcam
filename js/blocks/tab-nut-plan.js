@@ -81,6 +81,19 @@ export function appendTabNutFeatures(extras,comps,modules,params,opts={}){
       for(const h of [...(extras.linkHoles[id]||[]),...(extras.plateHoles[id]||[])])if(!existing.holes.some(p=>p.id===h.id))existing.holes.push({...h,r:(h.diameterMm||3.2)/2});
     }
   }
+  // Share the same final hole set with 2D, 3D and machining exports.
+  for(const [id,{surface,ids}] of Object.entries(extras.bracketGridOmissions || {})){
+    const g=extras.tabNutGeometry[id] ||= {
+      outlines:structuredClone(surface.outlines),holes:structuredClone(surface.holes),
+      cutouts:structuredClone(surface.cutouts || []),omittedHoleIds:[],addedHoles:[],addedCutouts:[]
+    };
+    const omitted=new Set([...g.omittedHoleIds,...ids]);
+    g.omittedHoleIds=[...omitted];
+    g.holes=g.holes.filter(h=>!omitted.has(h.id));
+    for(const h of extras.plateHoles[id] || []){
+      if(!g.holes.some(p=>p.id===h.id && p.x===h.x && p.y===h.y))g.holes.push({...h,r:(h.diameterMm || 3.2)/2});
+    }
+  }
   return extras;
 }
 /** Export geometry is expressed in the module's home XY; bar catalogs use p1-local XY. */

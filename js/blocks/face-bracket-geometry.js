@@ -17,7 +17,7 @@ export function normalizeBracketSelection(raw) {
   }
   const childPart = raw.childPart ?? 'frame';
   if (typeof childPart !== 'string' || !/^[\w.-]+$/.test(childPart)) return null;
-  return { enabled: true, offsets, childPart };
+  return { enabled: true, offsets, childPart, ...(raw.fitToEdge===true?{fitToEdge:true}:{}) };
 }
 const add = (a,b) => ({x:a.x+b.x,y:a.y+b.y,z:a.z+b.z});
 const mul = (a,k) => ({x:a.x*k,y:a.y*k,z:a.z*k});
@@ -93,11 +93,19 @@ export function planFaceBrackets(host, child, transform, offsets={}, allowRevers
   }
   const z=sign>0?host.box.max.z:host.box.min.z, up={x:0,y:0,z:sign};
   const hostHoles=[],childHoles=[],brackets=[],physical=[];
+  // At an outside seam one flange would hang in mid-air. All slots may
+  // face inwards when their actual contact footprints and spacing allow it.
+  const projections=hostPts.map(p=>dot(p,normal));
+  const boundarySide=options.fitToEdge && [-1,1].find(side=>{
+    const z=side>0?child.box.max.z:child.box.min.z;
+    const limit=side>0?Math.max(...projections):Math.min(...projections);
+    return Math.abs(dot(world({x:0,y:0,z}),normal)-limit)<FACE_CONTACT_TOLERANCE_MM;
+  });
   for(const slot of slots) {
     // A single narrow-seam bracket has no staggered neighbours. Use the side
     // whose complete contact faces and holes fit; keep the ordinary checks.
     let chosen;
-    for(const side of slots.length===1?[slot.side,-slot.side]:[slot.side]) {
+    for(const side of boundarySide?[-boundarySide]:slots.length===1?[slot.side,-slot.side]:[slot.side]) {
     const cz=side>0?child.box.max.z:child.box.min.z;
     const plane=world({x:0,y:0,z:cz}), outward=mul(normal,side);
     const corner=add(add(mul(normal,dot(normal,plane)),mul(along,(lo+hi)/2+slot.at)),{x:0,y:0,z});
@@ -107,6 +115,7 @@ export function planFaceBrackets(host, child, transform, offsets={}, allowRevers
     ]});
     const [hw,cw]=entity.wings, hp=hw.plateHole.local, cp=cw.plateHole.local;
     let reason=holeReason(host,hp,hostHoles,K) || holeReason(child,cp,childHoles,K);
+    if (!reason && boundarySide && brackets.some(b=>Math.abs(dot(b.corner,along)-dot(corner,along))<K.width+3)) reason='角碼偏移後的間距不足';
     if (!reason && (!footprintFits(host,corner,along,outward,K.hostLeg,p=>p,K) || !footprintFits(child,corner,along,up,K.childLeg,local,K))) reason='角碼底面超出材料或碰到槽口';
     if(!chosen||!reason)chosen={entity,side,corner,hp,cp,reason};
     if(!reason)break;
@@ -118,5 +127,5 @@ export function planFaceBrackets(host, child, transform, offsets={}, allowRevers
     hostHoles.push(drilling(hw)); childHoles.push(drilling(cw));
   }
   const invalid=brackets.find(b=>b.reason);
-  return {span:hi-lo,spec:K,geometryVersion:BRACKET_GEOMETRY_VERSION,physical,ok:!invalid,reason:invalid?`${invalid.id}：${invalid.reason}`:'',brackets,hostHoles:invalid?[]:hostHoles,childHoles:invalid?[]:childHoles};
+  return {span:hi-lo,boundarySide,spec:K,geometryVersion:BRACKET_GEOMETRY_VERSION,physical,ok:!invalid,reason:invalid?`${invalid.id}：${invalid.reason}`:'',brackets,hostHoles:invalid?[]:hostHoles,childHoles:invalid?[]:childHoles};
 }

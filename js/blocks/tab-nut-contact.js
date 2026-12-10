@@ -44,7 +44,7 @@ export function actualTabContact(host,child,face){
  const candidates=[...find(host,child,face,false),...find(child,host,inverseTabFace(face),true)];
  return candidates.length===1?candidates[0]:null;
 }
-function omittable(surface,comps,modules,params){
+export function omittableGridHoles(surface,comps,modules,params){
  const c=comps.find(c=>c.id===surface.compId);if(!c?.standardBlank)return new Set();
  const special=new Set((c.standardBlank.mountHoles||[]).map(h=>h.id));
  // Identity maps describe a copy; they are not physical uses of every grid hole.
@@ -57,7 +57,7 @@ export function planActualTabContact({host,child,face,connectionId,settings,comp
  const contact=actualTabContact(host,child,face);
  if(!contact)return {ok:false,reason:'目前兩板沒有唯一的直邊與板面垂直接觸；保留位置，請先調整定位。',connectionId};
  const surfaces={host:contact.host,child:contact.child},eligible={};
- for(const role of ['host','child'])eligible[role]=omittable(surfaces[role],comps,modules,params);
+ for(const role of ['host','child'])eligible[role]=omittableGridHoles(surfaces[role],comps,modules,params);
  const trimmed=role=>({...surfaces[role],holes:surfaces[role].holes.filter(h=>!eligible[role].has(h.id))});
  const plan=planTabNutGeometry({host:trimmed('host'),child:trimmed('child'),face:contact.face,settings,connectionId});
  if(!plan.ok)return {...plan,...surfaces};

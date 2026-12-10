@@ -1,6 +1,7 @@
 # python test/browser/spawn-plate-front-edge.py [URL] [Chrome executable] [artifact directory] [width]
 import json
 import math
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -21,6 +22,21 @@ def work(page):
     }''')
 
 
+def material(page, module_id, part_id):
+    return page.evaluate("""async ([moduleId,partId])=>{
+      const {S}=await import('./js/blocks/state.js');
+      const {faceCandidateModel}=await import('./js/blocks/face-candidate.js');
+      const {model}=faceCandidateModel({work:{comps:S.comps,modules:S.modules,
+          topo:S.topo,fabrication:S.fabrication}});
+      const board=model.materialParts.find(p=>p.partId===partId);
+      const outline=board.geometry.outlines.flat(), size=k=>Math.max(...outline.map(p=>p[k]))-Math.min(...outline.map(p=>p[k]));
+      const hardware=model.materialParts.filter(p=>p.geometry.moduleId===moduleId && p.geometry.bracketId);
+      return {size:[size('x'),size('y'),board.geometry.thicknessMm],matrix:board.pose.matrix,
+        hardware:Object.fromEntries(hardware.map(p=>[p.partId,{kind:p.geometry.kind,
+          matrix:p.pose.matrix,holes:p.geometry.holes,thickness:p.geometry.thicknessMm}]))};
+    }""",[module_id,part_id])
+
+
 def exercise(browser, width, height):
     phone = width == 390
     with browser.new_context(viewport={'width':width,'height':height}, has_touch=phone,
@@ -30,14 +46,14 @@ def exercise(browser, width, height):
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(URL)
-        page.wait_for_function('window.blocks?.benchDebug')
+        page.wait_for_function('()=>!!window.blocks?.benchDebug')
         fixture = page.evaluate('''async () => {
           const {fourWheelChassisSnapshot}=await import('./js/blocks/four-wheel-chassis-example.js');
           return JSON.stringify(fourWheelChassisSnapshot());
         }''')
         ctx.add_init_script(f"localStorage.setItem('cadcam.blocks.autosave',{json.dumps(fixture)})")
         page.reload()
-        page.wait_for_function('window.blocks?.benchDebug')
+        page.wait_for_function('()=>!!window.blocks?.benchDebug')
 
         def activate(locator):
             (locator.tap if phone else locator.click)()
@@ -142,8 +158,136 @@ def exercise(browser, width, height):
         for state in [restored,baseline]:
             assert state['topo'].pop('bodyJoint',True) is True
         assert restored==baseline
+
+        def command(target,name):
+            menu=target.locator('[data-command-menu=project]')
+            activate(menu.locator('summary'))
+            activate(menu.locator(f'[data-command={name}]'))
+        command(page,'fabrication')
+        settings=page.locator('#fabricationDialog')
+        activate(settings.locator('summary').filter(has_text='直角接合件'))
+        leg=settings.locator('[data-joint-setting=longLegMm]')
+        leg.fill('20')
+        leg.press('Tab')
+        activate(settings.get_by_role('button',name='完成',exact=True))
+        activate(row)
+        baseline=work(page)
+        open_pick()
+        pick('edge')
+        activate(confirm)
+        expect(panel).to_be_hidden()
+        spawned=work(page)
+        member,=[m for m in spawned['modules'] if m['id'] not in ids]
+        mid=member['id']
+        board,=[c for c in spawned['comps'] if c.get('moduleId')==mid]
+        pid=board['id']
+        first=material(page,mid,pid)
+        camera=page.evaluate('blocks.benchDebug().cameraPose')
+        activate(page.get_by_role('button',name='編輯這張板（2D）',exact=True))
+        expect(page.locator('#returnToAssembly')).to_be_visible()
+        shape=page.locator(f'[data-pick-component="{pid}"]').first
+        expect(shape).to_be_visible()
+        def accessible_point():
+            return shape.evaluate("""s=>{const r=s.getBoundingClientRect();
+              for(let y=Math.max(r.top,1);y<Math.min(innerHeight,r.bottom);y+=2)
+                for(let x=Math.max(r.left,1);x<Math.min(innerWidth,r.right);x+=2)
+                  if(document.elementFromPoint(x,y)===s)return [x,y];
+              return null;}""")
+        point=accessible_point()
+        if not point and phone:
+            box=shape.bounding_box()
+            x,y=box['x']+box['width']/2,box['y']+box['height']/2
+            session=ctx.new_cdp_session(page)
+            for distance in range(12,68,4):
+                session.send('Input.dispatchTouchEvent',dict(type='touchStart' if distance==12 else 'touchMove',
+                    touchPoints=[dict(id=i,x=x+sign*distance,y=y) for i,sign in enumerate((-1,1))]))
+            session.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+            session.detach()
+            point=accessible_point()
+        assert point, (pid,shape.bounding_box())
+        (page.touchscreen.tap if phone else page.mouse.click)(*point)
+        more=page.locator('#memberMore summary')
+        if phone and not more.is_visible():
+            activate(page.locator('.mobile-tab[data-tab=edit]'))
+        if not page.locator('#memberMore').evaluate('e=>e.open'):
+            activate(more)
+        length=page.locator('[data-blank-edit=g]')
+        n=int(length.input_value())+1
+        page.on('dialog',lambda d:d.accept())
+        length.fill(str(n))
+        length.press('Tab')
+        assert work(page)['topo']['params'][board['gParam']]==(n-1)*8
+        activate(page.locator('#returnToAssembly'))
+        assert page.evaluate('blocks.benchDebug().selected')==mid
+        page.wait_for_function("""pose=>['position','target'].every(k=>
+            blocks.benchDebug().cameraPose[k].every((v,i)=>Math.abs(v-pose[k][i])<1e-5))""",arg=camera)
+        resized=material(page,mid,pid)
+        assert abs(resized['size'][0]-first['size'][0]-8)<1e-6 and resized['size'][1:]==first['size'][1:],(first,resized)
+        assert not resized['hardware']
+        activate(page.get_by_role('button',name=re.compile('接著選固定方式|設定固定方式')))
+        frame=page.frame_locator('iframe[title="選面與尺寸"]')
+        expect(frame.locator('#fastenerKind')).to_have_value('none')
+        frame.locator('#fastenerKind').select_option('bracket')
+        offsets=frame.locator('#inlineBracketOffsets')
+        activate(offsets.locator('summary'))
+        offsets_mm={'L1':20,'R1':21,'L2':-16}
+        for slot,delta in offsets_mm.items():
+            offsets.locator(f'[data-slot={slot}]').fill(str(delta))
+        try:
+            expect(frame.locator('#next')).to_be_enabled(timeout=20000)
+        except AssertionError:
+            print(width,frame.locator('body').inner_text(),flush=True)
+            raise
+        expect(frame.locator('#faceValidation')).not_to_contain_text('此姿態有干涉')
+        assert material(page,mid,pid)==resized
+        print(width,'bracket preview',frame.locator('#faceValidation').inner_text(),flush=True)
+        page.screenshot(path=ARTIFACTS/f'edge-{width}-bracket-preview.png')
+        activate(frame.locator('#next'))
+        try:
+            expect(page.locator('iframe[title="選面與尺寸"]')).to_have_count(0,timeout=30000)
+        except AssertionError:
+            print('after confirm',frame.locator('body').inner_text(),errors,flush=True)
+            raise
+        fixed=material(page,mid,pid)
+        assert fixed['matrix']==resized['matrix'] and fixed['size']==resized['size']
+        hw=fixed['hardware']
+        assert {p['kind'] for p in hw.values()}=={'bracket-wing','screw','screw-head'},hw
+        assert all(len(p['matrix'])==16 and all(math.isfinite(v) for v in p['matrix']) and p['thickness']>0 for p in hw.values())
+        assert len(hw)==18, list(hw)
+        assert len({part_id.split('/wing:')[0] for part_id in hw})==3
+        assert len({tuple(p['matrix']) for p in hw.values() if p['kind']=='bracket-wing'})==6
+        page.wait_for_function("ids=>ids.every(id=>blocks.benchDebug().visiblePartIds.includes(id))",arg=list(hw))
+        print(width,'resized',first['size'],fixed['size'],'3 brackets / 6 wings / 6 M3 screws and heads',flush=True)
+        page.screenshot(path=ARTIFACTS/f'edge-{width}-fixed.png')
+        command(page,'save')
+        with page.expect_download() as downloading:
+            activate(page.locator('#saveNameSubmit'))
+        saved=ARTIFACTS/f'edge-{width}-fixed.json'
+        downloading.value.save_as(saved)
+        record=json.loads(saved.read_text(encoding='utf-8'))['project']
+        mount=next(m for m in record['modules'] if m['id']==mid)['mount']
+        brackets=mount['face']['selection']['brackets']
+        assert mount['to']['module']==HOST and brackets['enabled'] and brackets['offsets']==offsets_mm
+
+    with browser.new_context(viewport={'width':width,'height':height},has_touch=phone,
+                             is_mobile=phone,reduced_motion='reduce') as fresh:
+        fresh.add_init_script("localStorage.setItem('blocks.startGallerySeen','1')")
+        reopened=fresh.new_page()
+        reopened.on('pageerror',lambda e:errors.append(str(e)))
+        reopened.goto(URL)
+        reopened.wait_for_function('()=>!!window.blocks?.benchDebug')
+        activate(reopened.locator('#modeBtnBench'))
+        with reopened.expect_file_chooser() as chooser:
+            command(reopened,'open')
+        chooser.value.set_files(saved)
+        expect(reopened.locator(f'.mate-tree-row[data-module={mid}]')).to_be_visible()
+        assert next(m for m in work(reopened)['modules'] if m['id']==mid)['mount']==mount
+        assert work(reopened)['fabrication']['joint']['bracket']['longLegMm']==record['fabrication']['joint']['bracket']['longLegMm']==20
+        assert material(reopened,mid,pid)==fixed
+        reopened.wait_for_function("ids=>ids.every(id=>blocks.benchDebug().visiblePartIds.includes(id))",arg=[pid,*hw])
+        reopened.screenshot(path=ARTIFACTS/f'edge-{width}-reopened.png')
         assert not errors,errors
-        print(f'PASS {width}×{height}: 3 mm front, top, corner, background, screw, confirm and undo.',flush=True)
+        print(f'PASS {width}×{height}: 3 mm front, top, corner, background, screw, confirm, undo, resize, fix and JSON reopen.',flush=True)
 
 
 ARTIFACTS.mkdir(parents=True,exist_ok=True)

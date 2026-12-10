@@ -13,7 +13,10 @@ export function faceFastenerSelection(draft, kind, { offsets, childPart, tabNut 
   delete selected.fastener;
   delete selected.brackets;
   if (kind === 'tab-nut') selected.fastener = { ...tabNut };
-  else if (kind === 'bracket') selected.brackets = { enabled: true, offsets: { ...offsets }, childPart };
+  else if (kind === 'bracket') {
+    selected.brackets = { enabled: true, offsets: { ...offsets }, childPart };
+    if (!draft.brackets || draft.brackets.fitToEdge) selected.brackets.fitToEdge = true;
+  }
   else if (kind !== 'none') throw new Error('此選面接合尚未支援列印角件');
   return selected;
 }
