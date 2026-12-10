@@ -68,7 +68,6 @@ export function createSpawnPlate({id,viewer,source,sourceModel,hostName,pose,cur
   const panel=document.getElementById('benchPanel'),tree=document.getElementById('benchList'),canvas=viewer.canvas;
   const camera=viewer.getCameraPose(),axes=placedModuleAxes({...source,params:source.topo.params},id);
   const surfaces=spawnPlateSurfaces(source,id);
-  const partOf=s=>sourceModel?.materialParts.find(p=>matchesSurfacePart(s,p));
   const root=element('section');root.id='spawnPlatePanel';
   const heading=element('strong','在'+(hostName || source.modules.find(m=>m.id===id)?.name || '組立面')+'建立新板');
   const fallback=element('details'),summary=element('summary','從清單選面');fallback.append(summary);
@@ -205,7 +204,9 @@ export function createSpawnPlate({id,viewer,source,sourceModel,hostName,pose,cur
       controls.hidden=true;confirm.hidden=true;confirm.disabled=true;
       status.textContent='在車體上點選板邊或寬面';tree.inert=true;
       panel.replaceChildren(root);panel.scrollTop=0;
-      if(surfaces.length===1)viewer.setSurfacePickFocus(partOf(surfaces[0])?.pickKey || null);
+      // A canvas pick must stop at foreground material, including another member or a screw.
+      // The folded face list remains available for intentionally selecting hidden faces.
+      viewer.setSurfacePickFocus(null);
       for(const [name,handler] of [['pointerdown',pointerDown],['pointermove',pointerMove],['pointerup',pointerUp],['pointercancel',()=>{tap=null;}]])
         canvas.addEventListener(name,handler,{signal:abort.signal});
       observer=new ResizeObserver(()=>{cancelAnimationFrame(fitFrame);fitFrame=requestAnimationFrame(fit);});
