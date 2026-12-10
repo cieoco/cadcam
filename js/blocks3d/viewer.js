@@ -1600,6 +1600,24 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
   }
   let camAnim = null;
   const cancelCamAnim = () => { camAnim = null; };
+  function getCameraPose() {
+    return {position: camera.position.toArray(), target: controls.target.toArray()};
+  }
+  function setCameraPose(pose) {
+    if (![pose?.position, pose?.target].every(v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite))) return false;
+    cancelCamAnim();
+    // Consume residual orbit damping before applying the saved camera and pan.
+    const damping = controls.enableDamping;
+    controls.enableDamping = false;
+    controls.update();
+    camera.position.fromArray(pose.position);
+    controls.target.fromArray(pose.target);
+    controls.update();
+    controls.enableDamping = damping;
+    initialized = fitHeld = true;
+    renderNow();
+    return true;
+  }
   function stepCamAnim() {
     if (!camAnim) return;
     const a = camAnim, k = Math.min(1, (performance.now() - a.t0) / a.ms), e = k * k * (3 - 2 * k);
@@ -1690,7 +1708,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
     renderNow,
     get holeDisplay(){return holeDisplay;},setHoleDisplay(value){if(!['compact','selected','all'].includes(value)||value===holeDisplay)return;holeDisplay=value;try{localStorage.setItem('blocks.3d.holes',value);}catch{}lifetime.retire();if(lastModel)update(lastModel);},
     cacheStats:()=>({...lifetime.stats(),geometryBuilds,geometryReuses,geometryDisposals}),
-    update, resize, dispose, start, stop, showAll, fitTo, setViewPreset, setExplode, getExtents, set onRebuilt(fn) { onRebuilt = fn; }, get viewUp() { return viewUp; }, viewFill, releaseFit() { fitHeld = false; }, setMarkers, setPreviewGhost, setHighlight, setCollisionLocations, project, projectPoints, subscribeProjection, tiltView, pickSurface, highlightSurface, setSurfacePickFocus:key=>surfacePickFocus.set(key),
+    update, resize, dispose, start, stop, showAll, fitTo, getCameraPose, setCameraPose, setViewPreset, setExplode, getExtents, set onRebuilt(fn) { onRebuilt = fn; }, get viewUp() { return viewUp; }, viewFill, releaseFit() { fitHeld = false; }, setMarkers, setPreviewGhost, setHighlight, setCollisionLocations, project, projectPoints, subscribeProjection, tiltView, pickSurface, highlightSurface, setSurfacePickFocus:key=>surfacePickFocus.set(key),
     set onPick(fn) { onPick=fn; },
     setPickEnabled(on) { pickEnabled = !!on; tap=null; },
     get canvas() { return renderer.domElement; },

@@ -64,7 +64,8 @@ export function createBench(deps) {
   } = deps;
   const saveComposite = deps.saveComposite || (() => null);
   const exportComposite = deps.exportComposite || (() => null);   // 組合積木匯出 JSON
-  let faceSession=null, fixingPrompt=null;
+  let faceSession=null, fixingPrompt=null, designContext=null;
+  let contextRequest=0;
   const isCand = () => !!faceSession || !!deps.inCandidate?.();
   let wiz = null;   // M4：接合精靈（mate-wizard-ui.js）；非進階模式時由它畫清單、面板與 3D 承接面標記
   const wizardOn = () => !!wiz && !wiz.advanced();   // B7：存成組合積木（由 app.js 接到模組編輯器的模組庫）
@@ -618,6 +619,7 @@ export function createBench(deps) {
 
   // ---------------------------------------------------------------- 模式
   async function setMode(mode) {
+    contextRequest++;
     fixingPrompt=null;
     faceSession?.cancel();faceSession=null;
     if (mode !== 'design' && mode !== 'bench') return;
@@ -625,12 +627,16 @@ export function createBench(deps) {
     st.faceStep = null;
     viewer()?.highlightSurface?.(null);
     if (mode === 'bench') {
+      const returning = designContext;
+      clearDesignContext();
       S.mode = 'bench';
       document.body.dataset.mode = 'bench';
       await deps.enterBench?.();
       syncModeButtons();
       if (S.viewPlane) setViewPlane(null);
-      wiz.onEnter();   // M4：精靈模式、只有一個機構有地方可接 → 自動選它
+      const restore = returning && modOf(returning.memberId) && assemblyWork(S.comps,S.modules,S.topo).modules.some(m=>m.id===returning.memberId);
+      if (restore) st.selected=returning.memberId;
+      wiz.onEnter(!!restore);   // M4：精靈模式、只有一個機構有地方可接 → 自動選它
       st.wasIn3D = is3DActive();
       await set3D(true);
       const v = viewer();
@@ -639,10 +645,10 @@ export function createBench(deps) {
         bindCanvas(v);
         if (!st.tilted) { v.tiltView(); st.tilted = true; }
       }
-      syncUI(true);
+      syncUI(true, !restore);
       push3D();
       liveCheck(true);
-      wiz.fit();   // M4：精靈把相機拉到剛好框住全部機構
+      if (!restore || !v?.setCameraPose(returning.cameraPose)) wiz.fit();   // M4：精靈把相機拉到剛好框住全部機構
     } else {
       cancelPreview({ silent: true });
       wiz.cancel({ silent: true });
@@ -655,7 +661,7 @@ export function createBench(deps) {
       delete document.body.dataset.mode;
       st.snapId = null;
       syncModeButtons();
-      if (!st.wasIn3D) await set3D(false);
+      if (designContext || !st.wasIn3D) await set3D(false);
       if (deps.enterDesign) deps.enterDesign(prevFocus !== S.designFocus);
     }
   }
@@ -827,9 +833,27 @@ export function createBench(deps) {
     drawMarkers();
     return true;
   }
+  function clearDesignContext(){
+    contextRequest++;
+    designContext?.close();
+    designContext=null;
+  }
   async function editModule(id) {
     const mod = modOf(id);
+    if (!mod || !isBench()) return;
     if (st.preview && !commit()) return;
+    const request=++contextRequest;
+    const cameraPose=viewer()?.getCameraPose?.();
+    if (cameraPose) {
+      const {createDesignContext}=await import('./design-context-session.js');
+      if (request!==contextRequest || !isBench() || mod!==modOf(id) || st.selected!==id) return;
+      designContext=createDesignContext({
+        member:mod, cameraPose, model:st.materialModel, points:st.lastScene?.ptsAll,
+        findings:materialPose.snapshot().report?.findings || [], comps:S.comps, modules:S.modules,
+        members:assemblyWork(S.comps,S.modules,S.topo).modules, labelFor:displayName,
+        draw, back:()=>setMode('bench')
+      });
+    }
     await setMode('design');
     if (mod && !mod.designInstance && mod.mount && mod.mount.orient) setViewPlane(id);
   }
@@ -851,7 +875,7 @@ export function createBench(deps) {
   }
 
   // ---------------------------------------------------------------- 畫面：清單與面板
-  function syncUI(force = false) {
+  function syncUI(force = false, autoFit = true) {
     if (!isBench()) return;
     if(faceSession)return;
     if(fixingPrompt){
@@ -862,7 +886,7 @@ export function createBench(deps) {
     if (st.preview) { const pm = modOf(st.preview.moduleId); if (!pm || !pm.mount) { st.preview = null; st.faceStep = null; viewer()?.highlightSurface?.(null); applyGhost(); } }
     if (st.selected && !modOf(st.selected)) { st.selected = null; st.faceStep = null; viewer()?.highlightSurface?.(null); }
     labels = Bench.moduleLabels(S.modules);
-    if (wizardOn()) wiz.render(force);
+    if (wizardOn()) wiz.render(force, autoFit);
     else { renderList(); renderPanel(force); wiz.ensureToggle(panelEl()); }
     rigidGroups.render();
     applyHighlight();
@@ -1302,6 +1326,7 @@ export function createBench(deps) {
     return {
       mode: S.mode,
       selected: st.selected,
+      cameraPose:viewer()?.getCameraPose?.(),
       visiblePartIds: st.visiblePartIds || [],
       markers: vis.length,
       markersAll: all.length,
@@ -1392,7 +1417,8 @@ export function createBench(deps) {
   syncModeButtons();
   return {
     inCandidate:()=>isCand() || !!st.preview || !!wiz?.previewOf(),
-    workReplaced(){fixingPrompt=null;faceSession?.cancel();faceSession=null;rigidGroups.reset();wiz.resetTree();deps.setCandidate?.(null);st.msg='';st.preview=null;st.faceStep=null;st.snapId=null;panelSig='';listSig='';resetLive();clearTimeline();const msg=document.getElementById('benchMsg');if(msg)msg.textContent='';},
+    drawDesignContext(svg,project){designContext?.render(svg,S.designFocus,project);},
+    workReplaced(keepContext=false){if(!keepContext)clearDesignContext();fixingPrompt=null;faceSession?.cancel();faceSession=null;rigidGroups.reset();wiz.resetTree();deps.setCandidate?.(null);st.msg='';st.preview=null;st.faceStep=null;st.snapId=null;panelSig='';listSig='';resetLive();clearTimeline();const msg=document.getElementById('benchMsg');if(msg)msg.textContent='';},
     mateWizardDebug: () => wiz.debug(),
     autosaveSnapshot: () => st.preview ? JSON.parse(st.preview.preSnap) : null,
     setMode, select, pickPort, commit, cancel: () => cancelPreview(), adjust, syncUI, afterScene, debug,

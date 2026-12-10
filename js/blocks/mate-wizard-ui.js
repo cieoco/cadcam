@@ -364,11 +364,11 @@ export function createMateWizard(h) {
     }
     ensureToggle(root);
   }
-  function render(force) {
+  function render(force, autoFit = true) {
     if (stale()) cancel({ silent: true });
     if (force) cache.key = '';
     renderTree(); renderPanel(force);
-    if (force) fit();
+    if (force && autoFit) fit();
   }
   // 一行干涉狀態：✔ 沒有干涉／✖ 撞到 n 處＋撞到的是哪個機構的什麼（名字由 bench 換好，不露零件 id）。
   // 「還沒接到底座」只在預覽接到未安裝的宿主時說；其他時候講目前這台機器的狀況。
@@ -401,12 +401,15 @@ export function createMateWizard(h) {
     const bar = document.querySelector('.controls'), cr = bar && bar.getBoundingClientRect(), vr = v.canvas.getBoundingClientRect();
     return cr && cr.height > 0 && cr.top < vr.bottom && cr.bottom > vr.top ? Math.max(0, vr.bottom - cr.top + 4) : 0;
   }
-  function fit() {
+  let keepReturnView = false;
+  function fit(fromResize = false) {
+    if (fromResize && keepReturnView) return;
+    keepReturnView = false;
     const v = h.viewer();
     if (adv || !v || !v.fitTo || !h.isBench()) return;
     if (watched !== v.canvas && 'ResizeObserver' in window && v.canvas.parentElement) {   // 畫布大小變了（面板長高、轉向）就重新框
       watched = v.canvas;
-      new ResizeObserver(() => { clearTimeout(fitTimer); fitTimer = setTimeout(fit, 120); }).observe(v.canvas.parentElement);
+      new ResizeObserver(() => { clearTimeout(fitTimer); fitTimer = setTimeout(() => fit(true), 120); }).observe(v.canvas.parentElement);
     }
     const o = { insetBottom: bottomInset(v) };
     v.fitTo(keyTest(fitIds()), o) || v.fitTo(undefined, o);
@@ -434,8 +437,10 @@ export function createMateWizard(h) {
     };
   }
   // 進組立：只有一個未安裝的機構有地方可接 → 直接選它（沒選東西，或選的已經接好了）。
-  function onEnter() {
+  function onEnter(restoring = false) {
     cache.key = ''; treeSig = ''; panelSig = '';
+    keepReturnView = restoring;
+    if (restoring) return;
     const cur = st.selected && h.modOf(st.selected);
     if (adv || (cur && !cur.mount)) return;   // 沒選、或選的已經接好了（沒事可做）才自動選
     const cs = assemblyWork(S.comps,S.modules,S.topo).modules.filter(m => m && !m.mount && okTargets(m.id).length);

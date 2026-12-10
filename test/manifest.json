@@ -157,6 +157,7 @@
     "test/cnc-check.mjs",
     "test/competition-lift.mjs",
     "test/design-focus.mjs",
+    "test/design-context-overlay.mjs",
     "test/design-instances.mjs",
     "test/placement-plane.mjs",
     "test/face-edge-relations.mjs",

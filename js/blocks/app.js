@@ -278,7 +278,7 @@ function applySnapshot(norm, { recordUndo = true, fit = true, source = 'external
   instanceCheckpoint=null;
   if (recordUndo) pushUndo();
   if (source === 'undo') practiceBeforeUndo = { ...practice };
-  bench.workReplaced?.();
+  bench.workReplaced?.(source === 'undo');
   if (source !== 'undo') { sweepMemberId = null; mateTool.reset(); }
   if (fit && source !== 'undo') setSheet('collapsed');   // 載入新作品：先收合抽屜，置中才用得到最大的看得到的區域
   pause();
@@ -1959,6 +1959,7 @@ function drawNow() {
     Tools.drawDrawPreview();   // 空畫布也要顯示正在拉出的第一根連桿
     Tools.drawTrianglePreview();
     Tools.drawPolygonPreview();
+    bench.drawDesignContext(svg,p=>({x:TX(p.x),y:TY(p.y)}));
     chainEditor?.drawPreview();   // 放鏈輪中：空畫布也要看到第一個鏈輪
     return;
   }
@@ -2212,6 +2213,7 @@ function drawNow() {
 
   // 把這一幀的姿勢同步給 3D 預覽（開著時才推；平面路徑零負擔）
   if(!playbackActive&&S.selectedSprocketId)chainEditor?.drawHandle();
+  bench.drawDesignContext(svg,p=>({x:TX(p.x),y:TY(p.y)}));
   // polygons 一併帶上：3D 用它把三點桿畫成實心板，並過濾掉與三角板邊重疊的桿（避免分身）。
   // motorCenterIds：3D 把這些中心畫成沉在機構背面的馬達，輸出軸往上帶動曲柄。
   // motorTypes：每個馬達中心的型號（'tt'/'mg995'），讓 3D 也畫出對應外形。
