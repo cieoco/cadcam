@@ -676,7 +676,7 @@ export function createBench(deps) {
   }
 
   // ---------------------------------------------------------------- 選取
-  function select(moduleId) {
+  function select(moduleId,{createdPlate=false}={}) {
     if(deps.placementActive?.())return false;
     if (!isBench()) return false;
     const next = moduleId && modOf(moduleId) ? moduleId : null;
@@ -684,6 +684,7 @@ export function createBench(deps) {
     if (wiz.previewOf() && next !== wiz.previewOf()) wiz.cancel();
     if (rigidGroups.memberSelected(next)) { st.selected = null; syncUI(true); drawMarkers(); return true; }
     if (next !== st.selected) { st.faceStep = null; viewer()?.highlightSurface?.(null); }
+    st.createdPlate = createdPlate ? next : null;
     st.selected = next;
     st.snapId = null;
     const mod = next && modOf(next);
@@ -1227,7 +1228,7 @@ export function createBench(deps) {
     });
     canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
     canvas.addEventListener('pointerup', e => {
-      if (!isBench() || !down || e.button !== 0) return;
+      if (!isBench() || deps.placementActive?.() || !down || e.button !== 0) return;
       const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
       down = null;
       if (moved > DRAG_START_PX || drag) return;   // 轉視角、或正在拖卡片
@@ -1421,9 +1422,9 @@ export function createBench(deps) {
   return {
     inCandidate:()=>isCand() || !!st.preview || !!wiz?.previewOf(),
     drawDesignContext(svg,project){designContext?.render(svg,S.designFocus,project);},
-    selectedMember:()=>st.selected,
+    displayName, selectedMember:()=>st.selected, materialModel:()=>st.materialModel,
     restorePlacementView(pose){wiz.holdView();viewer()?.setCameraPose(pose);},
-    workReplaced(keepContext=false){deps.cancelPlacement?.('作品已變更，請重新加入');if(!keepContext)clearDesignContext();fixingPrompt=null;faceSession?.cancel();faceSession=null;rigidGroups.reset();wiz.resetTree();deps.setCandidate?.(null);st.msg='';st.preview=null;st.faceStep=null;st.snapId=null;panelSig='';listSig='';resetLive();clearTimeline();const msg=document.getElementById('benchMsg');if(msg)msg.textContent='';},
+    workReplaced(keepContext=false){st.createdPlate=null;deps.cancelPlacement?.('作品已變更，請重新加入');if(!keepContext)clearDesignContext();fixingPrompt=null;faceSession?.cancel();faceSession=null;rigidGroups.reset();wiz.resetTree();deps.setCandidate?.(null);st.msg='';st.preview=null;st.faceStep=null;st.snapId=null;panelSig='';listSig='';resetLive();clearTimeline();const msg=document.getElementById('benchMsg');if(msg)msg.textContent='';},
     mateWizardDebug: () => wiz.debug(),
     autosaveSnapshot: () => st.preview ? JSON.parse(st.preview.preSnap) : null,
     setMode, select, pickPort, commit, cancel: () => cancelPreview(), adjust, syncUI, afterScene, debug,

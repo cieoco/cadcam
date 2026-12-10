@@ -307,14 +307,14 @@ export function createMateWizard(h) {
     root.appendChild(mate ? head(`接在：${h.displayName(mate.module)}・${mate.name}`, h.displayName(mod.id)) : head(h.displayName(mod.id), h.statusOf(mod)));
     const row = el('div', 'bench-row');
     const off = btn('拆下', 'danger', () => h.requestDetach(st.selected)); off.id = 'mateDetach';
-    const edit = btn('回設計修改', '', () => h.adjust('edit')); edit.id = 'mateEdit';
+    const edit = btn(st.createdPlate===mod.id?'編輯這張板（2D）':'回設計修改', '', () => h.adjust('edit')); edit.id = 'mateEdit';
     row.appendChild(off); row.appendChild(edit); root.appendChild(row);
     if (mod.mount?.face) {
       if(mod.mount.face.selection.pin){root.appendChild(el('p','',mod.mount.face.selection.pin.locked?'插銷已鎖固':'可轉插銷 · 可調整相對方向'));root.appendChild(btn('修改孔位與插銷','primary',()=>h.openFaces(mod,true,false,'parallel')));return;}
       const status = faceBracketStatus(S.comps,S.modules,params(),mod,{exportSettings:S.fabrication?.export || {},stockMm:S.fabrication?.cnc?.stockThicknessMm || 3,joint:S.fabrication?.joint});
       root.appendChild(el('div','bench-note',status.fixed?(mod.mount.face.selection.fastener?'榫槽與五金已生成（試作）':'角碼與固定孔已確認'):'已定位，尚未固定'));
       if(mod.mount.face.selection.fastener||mod.mount.face.selection.brackets)root.appendChild(el('div','bench-note',status.reason));
-      root.appendChild(btn('設定固定方式：榫接／角碼…','primary',()=>h.openFaces(mod,true,true)));
+      root.appendChild(btn(st.createdPlate===mod.id?'接著選固定方式':'設定固定方式：榫接／角碼…','primary',()=>h.openFaces(mod,true,true)));
       const change = btn('修改定位與組立關係', 'primary', () => h.openFaces(mod, true)); root.appendChild(change);
       const f = mod.mount.face.selection;
       root.appendChild(el('div', 'bench-note', f.faceRelations?.length
@@ -350,6 +350,10 @@ export function createMateWizard(h) {
         const b=btn(`開始接合「${h.displayName(item.id)}」`,'primary',async()=>{await h.select(item.id);const current=h.modOf(item.id);if(current&&!current.mount&&st.selected===item.id)h.openFaces(current);});
         b.setAttribute('aria-label',`開始接合 ${h.displayName(item.id)}`);root.appendChild(b);
       }
+    }
+    if(mod && s!=='preview'){
+      const spawn=btn('＋ 在此面建立新板','',()=>deps.spawnPlate(mod.id));
+      spawn.id='benchSpawnPlate';root.appendChild(spawn);
     }
     const msg = el('div', 'bench-msg', st.msg); msg.id = 'benchMsg'; msg.setAttribute('aria-live', 'polite');
     root.firstChild.after(liveLine, msg);   // 標題底下：一行干涉狀態，再來是訊息（拒絕的原因、拆下說明）

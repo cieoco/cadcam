@@ -1,3 +1,4 @@
+import {placementViewportInsets} from './placement-viewport.js';
 import {buildLivePlacementCandidate,livePlacementCandidateModel} from './live-placement-candidate.js';
 
 // This panel occupies the existing assembly inspector. The only write to the
@@ -35,14 +36,7 @@ export function createLivePlacement({id,point,viewer,selected,source,pose,curren
   }
   function fit(){
     if(closed || !model)return;
-    const rect=viewer.canvas.getBoundingClientRect(),mobile=matchMedia('(max-width:640px)').matches;
-    const inset={insetBottom:0,insetTop:0,insetLeft:0,insetRight:0};
-    for(const [element,side] of [[panel,mobile?'Bottom':'Right'],[tree,mobile?'Top':'Left'],[document.querySelector('.controls'),'Bottom']]){
-      const r=element?.getBoundingClientRect();
-      if(!r || !r.width || !r.height || r.bottom<=rect.top || r.top>=rect.bottom || r.right<=rect.left || r.left>=rect.right)continue;
-      const size={Top:r.bottom-rect.top,Bottom:rect.bottom-r.top,Left:r.right-rect.left,Right:rect.right-r.left};
-      inset['inset'+side]=Math.max(inset['inset'+side],size[side]);
-    }
+    const inset=placementViewportInsets(viewer.canvas,panel,tree);
     viewer.updatePlacementPreview(model,{memberId:candidate.moduleId,targetKey,targetNormal:hit?.worldNormal,...inset});
   }
   function choose(plane){

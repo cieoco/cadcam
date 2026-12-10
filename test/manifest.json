@@ -160,6 +160,7 @@
     "test/design-context-overlay.mjs",
     "test/design-instances.mjs",
     "test/live-placement-candidate.mjs",
+    "test/spawn-plate-from-face.mjs",
     "test/placement-plane.mjs",
     "test/face-edge-relations.mjs",
     "test/face-relations.mjs",
