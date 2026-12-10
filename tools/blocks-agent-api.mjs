@@ -1,0 +1,1139 @@
+/**
+ * High-level 8 mm standard-block session & recipe builder for AI agents and CLI scripts.
+ * Reuses js/blocks/* and js/core/* directly — no second solver, no DOM, no npm dependencies.
+ * Every produced file is a standard editable blocks.json (with blocks-envelope when required).
+ */
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { makeStandardBlank, convertStandardOutput } from '../js/blocks/standard-blank.js';
+import '../js/blocks/arm-blank.js';
+import { holeWorld, localHoles } from '../js/core/local-holes.js';
+import { pointKeysFor } from '../js/blocks/part-types.js';
+import { planMemberFrame } from '../js/blocks/member-frame.js';
+import { planMotorInstallation, actuatorHostPoints } from '../js/blocks/actuator-installation.js';
+import { planActuatorPlateHoles } from '../js/blocks/actuator-plate-holes.js';
+import { planWheel } from '../js/blocks/wheel.js';
+import { planInsertPin, planPinLock } from '../js/blocks/pin-ops.js';
+import { prepareDesignPlacement } from '../js/blocks/design-placement.js';
+import { createDesignInstance, synchronizeDesignInstances } from '../js/blocks/design-instances.js';
+import { insertOffset } from '../js/blocks/module-ops.js';
+import { buildMountSurfaces } from '../js/blocks/mount-surfaces.js';
+import { buildFaceCandidate, faceCandidateModel, validateFaceCandidate } from '../js/blocks/face-candidate.js';
+import { TAB_NUT_DEFAULTS } from '../js/blocks/tab-nut-geometry.js';
+import { FABRICATION_DEFAULTS } from '../js/blocks/fabrication-profile.js';
+import { normalizeSnapshot, toSnapshot } from '../js/blocks/schema.js';
+import { prepareMotorParts, storedProject, readStoredProject } from '../js/blocks/project-envelope.js';
+import { toMotorParts } from '../js/blocks/motor-part.js';
+import { compileTopology } from '../js/core/topology.js';
+import { compileAssembly, solveAssembly } from '../js/blocks/assembly.js';
+import { motionPoseIssue, inspectMotionRange } from '../js/blocks/solve-health.js';
+import { planMotion } from '../js/blocks/motion.js';
+import { analyzeDof } from '../js/blocks/dof.js';
+import { pointCoords } from '../js/blocks/model.js';
+import { prepareScopedExport } from '../js/blocks/export-scope.js';
+import { encodeSnapshot, decodeShareString } from '../js/share-codec.js';
+import { assemblyWork } from '../js/blocks/assembly-membership.js';
+import { PLACEMENT_PLANES } from '../js/blocks/placement-plane.js';
+
+const clone = v => structuredClone(v);
+const DEG = Math.PI / 180;
+const EPS = 1e-6;
+const fail = (code, message, extra = {}) => ({ ok: false, code, message, ...extra });
+
+const sessions = new Map();
+let sessionSeq = 0;
+
+function freshFabrication({ thicknessMm = 3, cableNotch } = {}) {
+  const fab = clone(FABRICATION_DEFAULTS);
+  if (Number.isFinite(thicknessMm) && thicknessMm > 0) fab.cnc.stockThicknessMm = thicknessMm;
+  if (cableNotch && Number.isFinite(cableNotch.widthMm) && Number.isFinite(cableNotch.depthMm)) {
+    fab.mg995Mount.cableNotchWidthMm = cableNotch.widthMm;
+    fab.mg995Mount.cableNotchDepthMm = cableNotch.depthMm;
+  }
+  return fab;
+}
+
+function nextCounter(work) {
+  work.counter = (Number(work.counter) || 0) + 1;
+  return work.counter;
+}
+
+function nextMotorNumber(work) {
+  const used = new Set();
+  for (const c of work.comps) {
+    for (const o of [c, c.p1, c.p2, c.p3]) {
+      const m = o?.physicalMotor ?? o?.motor;
+      if (m !== undefined && m !== null && m !== '') used.add(String(m));
+    }
+  }
+  let n = 1;
+  while (used.has(String(n))) n++;
+  return String(n);
+}
+
+function ensureDesign(session, designName = '主設計') {
+  const key = String(designName || '主設計').trim() || '主設計';
+  if (session.designs.has(key)) return session.designs.get(key);
+  const id = `Mod${nextCounter(session.work)}`;
+  session.work.modules.push({ id, name: key, base: null, outputs: [], mount: null });
+  session.designs.set(key, id);
+  if (!session.parts.has(id)) session.parts.set(id, new Map());
+  return id;
+}
+
+function resolveModuleId(session, ref) {
+  if (!ref) return null;
+  if (session.instances.has(ref)) return session.instances.get(ref);
+  if (session.designs.has(ref)) return session.designs.get(ref);
+  const direct = session.work.modules.find(m => m.id === ref || m.name === ref);
+  return direct ? direct.id : null;
+}
+
+function resolveComp(session, designRef, partRef) {
+  const modId = designRef ? resolveModuleId(session, designRef) : null;
+  if (modId && session.parts.get(modId)?.has(partRef)) {
+    const cid = session.parts.get(modId).get(partRef);
+    return session.work.comps.find(c => c.id === cid) || null;
+  }
+  return session.work.comps.find(c => (!modId || c.moduleId === modId) && (c.id === partRef || c.name === partRef)) || null;
+}
+
+function rotatePoint(p, pivot, rad) {
+  const dx = p.x - pivot.x, dy = p.y - pivot.y, c = Math.cos(rad), s = Math.sin(rad);
+  return { x: pivot.x + dx * c - dy * s, y: pivot.y + dx * s + dy * c };
+}
+
+function rotateCompAround(comp, pivot, deg) {
+  const rad = deg * DEG;
+  if (Math.abs(rad) < 1e-12) return;
+  for (const k of pointKeysFor(comp)) {
+    if (comp[k]) Object.assign(comp[k], rotatePoint(comp[k], pivot, rad));
+  }
+}
+
+function translateComp(comp, dx, dy) {
+  for (const k of pointKeysFor(comp)) {
+    if (comp[k]) {
+      comp[k].x += dx;
+      comp[k].y += dy;
+    }
+  }
+}
+
+/**
+ * Resolve a human-friendly 1-based hole spec on any standard blank or wheel.
+ * - plate / lshape: [col, row] (1-based) or exact hole id
+ * - bar: integer k (1..holes) or 'p1'/'p2' or exact hole id
+ * - arms: 'center' | 'arm1:k' | 'arm2:k' | 'arm3:k' (1-based arm & hole)
+ * - wheel / disk: 'center' | 1 | 'p1'
+ */
+export function resolveHole(comp, spec) {
+  if (!comp) return null;
+  const points = actuatorHostPoints(comp);
+  if (typeof spec === 'string') {
+    const direct = points.find(p => p.id === spec || p.key === spec);
+    if (direct) return direct;
+    if (spec === 'center' || spec === 'A') return points.find(p => p.key === 'p1') || null;
+    if (spec === 'B') return points.find(p => p.key === 'p2') || null;
+    if (spec === 'C') return points.find(p => p.key === 'p3') || null;
+    const armMatch = /^arm([123]):(\d+)$/i.exec(spec.trim());
+    if (armMatch && comp.standardBlank?.kind === 'arms') {
+      const armIdx = Number(armMatch[1]) - 1;
+      const holeNum = Number(armMatch[2]);
+      const arm = comp.standardBlank.arms?.[armIdx];
+      if (!arm || holeNum < 1 || holeNum > arm.holes) return null;
+      if (armIdx === 0 && holeNum === arm.holes) return points.find(p => p.key === 'p2') || null;
+      if (armIdx === 1 && holeNum === arm.holes) return points.find(p => p.key === 'p3') || null;
+      const suffix = `_A${armIdx}_${holeNum}`;
+      return points.find(p => p.id.endsWith(suffix)) || null;
+    }
+  }
+  if (comp.shape === 'disk' && (spec === 1 || spec === '1' || spec === 'center' || spec === undefined)) {
+    return points.find(p => p.key === 'p1') || null;
+  }
+  if (comp.type === 'bar' && (typeof spec === 'number' || /^\d+$/.test(String(spec)))) {
+    const k = Number(spec);
+    if (!Number.isInteger(k) || k < 1) return null;
+    const uTarget = (k - 1) * 8;
+    const a = comp.p1, b = comp.p2, L = Math.hypot(b.x - a.x, b.y - a.y);
+    if (uTarget === 0) return points.find(p => p.key === 'p1') || null;
+    if (Math.abs(uTarget - L) < 1e-4) return points.find(p => p.key === 'p2') || null;
+    return points.find(p => Math.abs((p.u ?? -999) - uTarget) < 1e-4 && Math.abs(p.v ?? 0) < 1e-4) || null;
+  }
+  if (Array.isArray(spec) && spec.length === 2 && spec.every(n => Number.isInteger(n) && n >= 1)) {
+    const [col, row] = spec;
+    const uTarget = (col - 1) * 8;
+    const vTarget = (row - 1) * 8;
+    if (uTarget === 0 && vTarget === 0) return points.find(p => p.key === 'p1') || null;
+    const a = comp.p1, b = comp.p2, d = comp.p3;
+    const L = Math.hypot(b.x - a.x, b.y - a.y);
+    if (Math.abs(uTarget - L) < 1e-4 && vTarget === 0) return points.find(p => p.key === 'p2') || null;
+    if (d) {
+      const H = Math.hypot(d.x - a.x, d.y - a.y);
+      if (uTarget === 0 && Math.abs(vTarget - H) < 1e-4) return points.find(p => p.key === 'p3') || null;
+    }
+    return points.find(p => Math.abs((p.u ?? -999) - uTarget) < 1e-4 && Math.abs((p.v ?? -999) - vTarget) < 1e-4) || null;
+  }
+  return null;
+}
+
+function sharedJointIds(comps, comp) {
+  const own = new Set(actuatorHostPoints(comp).map(p => p.id));
+  const out = new Set();
+  for (const o of comps) {
+    if (o === comp) continue;
+    for (const p of actuatorHostPoints(o)) if (own.has(p.id)) out.add(p.id);
+  }
+  return [...out];
+}
+
+function isCompletelyFree(comps, comp) {
+  if (comp.isInput || comp.physicalMotor || comp.motorMount) return false;
+  if (pointKeysFor(comp).some(k => comp[k] && (comp[k].type === 'fixed' || comp[k].physicalMotor))) return false;
+  if ((comp.holes || []).some(h => h.type === 'fixed')) return false;
+  return sharedJointIds(comps, comp).length === 0;
+}
+
+function twoCircleIntersections(c1, r1, c2, r2) {
+  const dx = c2.x - c1.x, dy = c2.y - c1.y, d = Math.hypot(dx, dy);
+  if (d < 1e-9 || d > r1 + r2 + 1e-6 || d < Math.abs(r1 - r2) - 1e-6) return [];
+  const a = (r1 * r1 - r2 * r2 + d * d) / (2 * d);
+  const h = Math.sqrt(Math.max(0, r1 * r1 - a * a));
+  const mx = c1.x + (a * dx) / d, my = c1.y + (a * dy) / d;
+  const rx = (-dy * h) / d, ry = (dx * h) / d;
+  return [{ x: mx + rx, y: my + ry }, { x: mx - rx, y: my - ry }];
+}
+
+function holeDistance(comp, idA, idB) {
+  const pts = actuatorHostPoints(comp);
+  const a = pts.find(p => p.id === idA), b = pts.find(p => p.id === idB);
+  return a && b ? Math.hypot(b.x - a.x, b.y - a.y) : null;
+}
+
+function rotateBodyHoleToTarget(comp, pivotId, movingHoleId, target) {
+  const pts = actuatorHostPoints(comp);
+  const pivot = pts.find(p => p.id === pivotId);
+  const moving = pts.find(p => p.id === movingHoleId);
+  if (!pivot || !moving) return false;
+  const a0 = Math.atan2(moving.y - pivot.y, moving.x - pivot.x);
+  const a1 = Math.atan2(target.y - pivot.y, target.x - pivot.x);
+  rotateCompAround(comp, pivot, (a1 - a0) / DEG);
+  return true;
+}
+
+function syncSharedInstancesIfAny(work) {
+  if (!work.modules.some(m => m.designInstance)) return { ok: true, work };
+  const r = synchronizeDesignInstances({ comps: work.comps, modules: work.modules, topo: { params: work.params, assemblyMembers: work.assemblyMembers }, counter: work.counter });
+  if (!r.ok) return { ok: false, reason: r.reason };
+  return { ok: true, work: { ...work, comps: r.comps, modules: r.modules, params: r.topo.params, counter: r.counter } };
+}
+
+function getSession(workId) {
+  const s = sessions.get(workId);
+  if (!s) return null;
+  return s;
+}
+
+function buildSnapshotObject(work) {
+  const snap = toSnapshot(work.comps, {
+    params: work.params,
+    tracePoint: work.tracePoints?.[0] || '',
+    tracePoints: work.tracePoints || [],
+    referencePoint: work.referencePoint || '',
+    assemblyMembers: work.assemblyMembers || [],
+    projectName: work.projectName || '',
+    rootDesignName: work.rootDesignName || ''
+  }, work.counter, {
+    activeMotor: work.activeMotor || '1',
+    motorAngles: work.motorAngles || {},
+    fabrication: work.fabrication,
+    modules: work.modules
+  });
+  return snap;
+}
+
+// ============================================================================
+// Public Session API
+// ============================================================================
+
+export function createWork({ name = '新積木作品', thicknessMm = 3, cableNotch } = {}) {
+  const workId = `work_${++sessionSeq}`;
+  const work = {
+    comps: [],
+    modules: [],
+    params: { theta: 0 },
+    counter: 0,
+    fabrication: freshFabrication({ thicknessMm, cableNotch }),
+    projectName: String(name || '新積木作品'),
+    rootDesignName: '',
+    assemblyMembers: [],
+    tracePoints: [],
+    referencePoint: '',
+    activeMotor: '1',
+    motorAngles: {}
+  };
+  const session = { workId, work, designs: new Map(), parts: new Map(), instances: new Map() };
+  sessions.set(workId, session);
+  return { ok: true, workId, name: work.projectName, thicknessMm: work.fabrication.cnc.stockThicknessMm };
+}
+
+export async function loadWork({ path: filePath, json } = {}) {
+  let raw = json;
+  if (typeof filePath === 'string' && filePath.trim()) {
+    raw = JSON.parse(readFileSync(resolve(filePath), 'utf8'));
+  } else if (typeof raw === 'string') {
+    raw = JSON.parse(raw);
+  }
+  if (!raw || typeof raw !== 'object') return fail('invalid_input', '請提供有效的 blocks.json 路徑或 JSON 物件。');
+  await prepareMotorParts(raw);
+  const norm = normalizeSnapshot(raw);
+  if (!norm) return fail('normalize_failed', '無法正規化作品檔，格式不合法或不支援。');
+  const workId = `work_${++sessionSeq}`;
+  const work = {
+    comps: norm.comps,
+    modules: norm.modules || [],
+    params: norm.params || { theta: 0 },
+    counter: norm.counter || 0,
+    fabrication: norm.fabrication || freshFabrication(),
+    projectName: norm.projectName || '載入作品',
+    rootDesignName: norm.rootDesignName || '',
+    assemblyMembers: norm.assemblyMembers || [],
+    tracePoints: norm.tracePoints || [],
+    referencePoint: norm.referencePoint || '',
+    activeMotor: norm.activeMotor || '1',
+    motorAngles: norm.motorAngles || {}
+  };
+  const session = { workId, work, designs: new Map(), parts: new Map(), instances: new Map() };
+  for (const m of work.modules) {
+    if (!m.designInstance) {
+      session.designs.set(m.name || m.id, m.id);
+      session.parts.set(m.id, new Map());
+    } else {
+      session.instances.set(m.name || m.id, m.id);
+    }
+  }
+  for (const c of work.comps) {
+    if (c.moduleId) {
+      if (!session.parts.has(c.moduleId)) session.parts.set(c.moduleId, new Map());
+      session.parts.get(c.moduleId).set(c.id, c.id);
+    }
+  }
+  sessions.set(workId, session);
+  return { ok: true, workId, summary: inspectWork({ workId }) };
+}
+
+export function inspectWork({ workId } = {}) {
+  const session = getSession(workId);
+  if (!session) return fail('work_not_found', `找不到工作階段 ${workId}。`);
+  const { work } = session;
+  const designs = work.modules.filter(m => !m.designInstance).map(m => ({
+    id: m.id,
+    name: m.name,
+    base: m.base,
+    placementPlane: m.placementPlane || null,
+    mountedTo: m.mount?.to?.module || null,
+    parts: work.comps.filter(c => c.moduleId === m.id).map(c => ({
+      id: c.id,
+      type: c.type,
+      kind: c.standardBlank?.kind || (c.wheelWidthMm !== undefined ? 'wheel' : c.shape || c.type),
+      name: c.name || c.id,
+      isInput: !!c.isInput,
+      motorType: c.motorType || null,
+      motor: c.physicalMotor || c.motor || null,
+      holeCount: (c.holes?.length || 0) + pointKeysFor(c).filter(k => c[k]).length,
+      parkedHoles: c.standardBlank?.mountHoles?.length || 0,
+      pinLocks: c.pinLocks?.length || 0
+    }))
+  }));
+  const instances = work.modules.filter(m => m.designInstance).map(m => ({
+    id: m.id,
+    name: m.name,
+    sourceId: m.designInstance.sourceId,
+    placementPlane: m.placementPlane || null,
+    mountedTo: m.mount?.to?.module || null,
+    fastener: m.mount?.face?.selection?.fastener ? 'tab-nut' : m.mount?.face?.selection?.brackets ? 'bracket' : null
+  }));
+  return {
+    ok: true,
+    workId,
+    projectName: work.projectName,
+    thicknessMm: work.fabrication?.cnc?.stockThicknessMm || 3,
+    assemblyMembers: work.assemblyMembers,
+    designs,
+    instances
+  };
+}
+
+export function addPart({
+  workId,
+  design = '主設計',
+  id: alias,
+  kind,
+  cols,
+  rows,
+  holes,
+  armRows = 1,
+  arms,
+  diameterMm = 65,
+  widthMm,
+  thicknessMm,
+  origin = { x: 0, y: 0 },
+  angleDeg = 0,
+  drill,
+  ground = false,
+  color,
+  name
+} = {}) {
+  const session = getSession(workId);
+  if (!session) return fail('work_not_found', `找不到工作階段 ${workId}。`);
+  if (!['plate', 'bar', 'lshape', 'arms', 'wheel'].includes(kind)) {
+    return fail('invalid_kind', `不支援的零件種類 "${kind}"，請用 plate / bar / lshape / arms / wheel。`);
+  }
+  const draft = clone(session.work);
+  const tempSession = { ...session, work: draft, designs: new Map(session.designs), parts: new Map([...session.parts].map(([k, v]) => [k, new Map(v)])), instances: new Map(session.instances) };
+  const modId = ensureDesign(tempSession, design);
+  const stockThick = Number.isFinite(thicknessMm) ? thicknessMm : (draft.fabrication?.cnc?.stockThicknessMm || 3);
+
+  let createdComp = null;
+  let addedParams = {};
+
+  if (kind === 'wheel') {
+    const r = planWheel({ comps: draft.comps, params: draft.params, modules: draft.modules, fabrication: draft.fabrication }, {
+      diameterMm,
+      widthMm: widthMm ?? 15,
+      position: origin,
+      moduleId: modId
+    });
+    if (!r.ok) return fail('wheel_failed', r.message);
+    draft.comps = r.comps;
+    draft.params = r.params;
+    createdComp = draft.comps.find(c => c.id === r.wheelId);
+    if (name) createdComp.name = name;
+  } else {
+    const n = nextCounter(draft);
+    const blankKind = kind === 'lshape' ? 'l' : kind;
+    const req = { kind: blankKind, n, origin: { x: Number(origin.x) || 0, y: Number(origin.y) || 0 } };
+    if (blankKind === 'bar') {
+      req.columns = Number(holes ?? cols ?? 8);
+      if (Number.isFinite(widthMm)) req.widthMm = widthMm;
+    } else if (blankKind === 'plate') {
+      req.columns = Number(cols ?? 6);
+      req.rows = Number(rows ?? 4);
+    } else if (blankKind === 'l') {
+      req.columns = Number(cols ?? 6);
+      req.rows = Number(rows ?? 6);
+      req.armRows = Number(armRows ?? 1);
+    } else if (blankKind === 'arms') {
+      if (!Array.isArray(arms)) return fail('invalid_arms', 'arms 零件需要 arms: [{ holes, angleDeg }, ...]。');
+      req.arms = arms.map(a => ({ holes: Number(a.holes), angleDeg: Number(a.angleDeg) }));
+    }
+    const made = makeStandardBlank(req);
+    if (!made.ok) return fail('blank_failed', made.message);
+    createdComp = made.comp;
+    createdComp.moduleId = modId;
+    if (createdComp.stock) {
+      createdComp.stock.thicknessMm = stockThick;
+      if (Number.isFinite(widthMm)) createdComp.stock.widthMm = widthMm;
+    }
+    if (drill === 'all' && createdComp.standardBlank) createdComp.standardBlank.drill = 'all';
+    if (color && /^#[0-9a-fA-F]{6}$/.test(color)) createdComp.color = color;
+    if (name) createdComp.name = name;
+    if (angleDeg) rotateCompAround(createdComp, createdComp.p1, Number(angleDeg));
+    addedParams = made.params;
+    draft.comps.push(createdComp);
+    Object.assign(draft.params, addedParams);
+  }
+
+  if (ground) {
+    const gr = planMemberFrame({ comps: draft.comps, params: draft.params, id: createdComp.id });
+    if (!gr.ok) return fail('ground_failed', gr.message);
+    draft.comps = gr.comps;
+    createdComp = draft.comps.find(c => c.id === createdComp.id);
+    const mod = draft.modules.find(m => m.id === modId);
+    if (mod && !mod.base) mod.base = createdComp.p1.id;
+  }
+
+  const synced = syncSharedInstancesIfAny(draft);
+  if (!synced.ok) return fail('sync_failed', synced.reason);
+
+  session.work = synced.work;
+  session.designs = tempSession.designs;
+  session.parts = tempSession.parts;
+  const partMap = session.parts.get(modId);
+  partMap.set(createdComp.id, createdComp.id);
+  if (alias) partMap.set(String(alias), createdComp.id);
+
+  return {
+    ok: true,
+    design,
+    moduleId: modId,
+    partId: createdComp.id,
+    alias: alias || createdComp.id,
+    kind,
+    grounded: !!ground,
+    holeCount: (createdComp.holes?.length || 0) + pointKeysFor(createdComp).filter(k => createdComp[k]).length
+  };
+}
+
+export function mountMotor({
+  workId,
+  design = '主設計',
+  id: alias,
+  motorType = 'mg995',
+  on = 'world',
+  hole,
+  position = { x: 0, y: 0 },
+  face = 'back',
+  orientation,
+  angleDeg = 0,
+  reversed = false,
+  servo,
+  drives,
+  driveEnd = 'p1',
+  outputPlate = false
+} = {}) {
+  const session = getSession(workId);
+  if (!session) return fail('work_not_found', `找不到工作階段 ${workId}。`);
+  const draft = clone(session.work);
+  const modId = resolveModuleId(session, design);
+  if (!modId) return fail('design_not_found', `找不到設計 "${design}"。`);
+
+  let hostComp = null;
+  let hostHole = null;
+  if (on && on !== 'world') {
+    const hostOrig = resolveComp(session, design, on);
+    if (!hostOrig) return fail('host_not_found', `在設計 "${design}" 找不到承載零件 "${on}"。`);
+    hostComp = draft.comps.find(c => c.id === hostOrig.id);
+    hostHole = resolveHole(hostComp, hole);
+    if (!hostHole) return fail('hole_not_found', `在 "${on}" 上找不到指定孔位 ${JSON.stringify(hole)}。`);
+  }
+
+  let outputComp = null;
+  if (drives) {
+    const outOrig = resolveComp(session, design, drives);
+    if (!outOrig) return fail('output_not_found', `在設計 "${design}" 找不到輸出零件 "${drives}"。`);
+    outputComp = draft.comps.find(c => c.id === outOrig.id);
+    if (outputComp.shape === 'disk' && hostComp) {
+      // Align wheel center onto host shaft hole before planMotorInstallation.
+      const dx = hostHole.x - outputComp.p1.x, dy = hostHole.y - outputComp.p1.y;
+      translateComp(outputComp, dx, dy);
+    }
+  }
+
+  const motorId = nextMotorNumber(draft);
+  const resolvedOrientation = orientation || (hostComp ? 'follow-frame' : 'horizontal');
+  const req = {
+    type: motorType,
+    motorId,
+    hostId: hostComp ? hostComp.id : 'world',
+    hostEnd: hostHole ? hostHole.key : 'p1',
+    position: hostHole ? { x: hostHole.x, y: hostHole.y } : position,
+    face,
+    orientation: resolvedOrientation,
+    angleDeg: Number(angleDeg) || 0,
+    reversed: !!reversed,
+    ...(outputComp ? { outputId: outputComp.id, outputEnd: driveEnd } : {}),
+    ...(motorType === 'mg995' && Array.isArray(servo) ? { start: Number(servo[0]), end: Number(servo[1]) } : {})
+  };
+
+  const plan = planMotorInstallation({
+    comps: draft.comps,
+    params: draft.params,
+    modules: draft.modules,
+    fabrication: draft.fabrication,
+    counter: draft.counter,
+    moduleId: modId
+  }, req, pointCoords(draft.comps), {});
+
+  if (!plan.ok) return fail('motor_install_failed', plan.message);
+  draft.comps = plan.comps;
+  draft.params = plan.params;
+
+  if (outputPlate && outputComp) {
+    const idx = draft.comps.findIndex(c => c.id === outputComp.id);
+    const conv = convertStandardOutput(draft.comps[idx], draft.params, draft.comps);
+    if (!conv.ok) return fail('output_plate_failed', conv.message);
+    draft.comps[idx] = conv.comp;
+    Object.assign(draft.params, conv.params);
+    const holesRes = planActuatorPlateHoles({
+      comps: draft.comps,
+      params: draft.params,
+      modules: draft.modules,
+      fabrication: draft.fabrication
+    }, { assembly: true });
+    if (!holesRes.ok) return fail('output_plate_holes_failed', holesRes.message);
+    draft.comps = holesRes.comps;
+  }
+
+  // Ensure moduleId is preserved on independent motor if created
+  for (const c of draft.comps) {
+    if (!c.moduleId && c.type === 'motor') c.moduleId = modId;
+  }
+
+  const synced = syncSharedInstancesIfAny(draft);
+  if (!synced.ok) return fail('sync_failed', synced.reason);
+  session.work = synced.work;
+  if (alias && !outputComp) {
+    const createdMotor = session.work.comps.find(c => c.type === 'motor' && String(c.physicalMotor) === motorId);
+    if (createdMotor) session.parts.get(modId)?.set(String(alias), createdMotor.id);
+  }
+
+  return {
+    ok: true,
+    design,
+    motor: motorId,
+    motorType,
+    centerHoleId: plan.center,
+    hostId: plan.hostId,
+    outputId: plan.outputId || null,
+    mountIssue: plan.mountIssue || null,
+    simulation: plan.simulation
+  };
+}
+
+export function insertPin({
+  workId,
+  design = '主設計',
+  partA,
+  holeA,
+  partB,
+  holeB,
+  locked = false,
+  branch = 1
+} = {}) {
+  const session = getSession(workId);
+  if (!session) return fail('work_not_found', `找不到工作階段 ${workId}。`);
+  const draft = clone(session.work);
+  const compAOrig = resolveComp(session, design, partA);
+  const compBOrig = resolveComp(session, design, partB);
+  if (!compAOrig) return fail('part_not_found', `找不到零件 "${partA}"。`);
+  if (!compBOrig) return fail('part_not_found', `找不到零件 "${partB}"。`);
+  if (compAOrig.id === compBOrig.id) return fail('self_pin', '不能把同一個零件的兩個孔互相插銷。');
+
+  let a = draft.comps.find(c => c.id === compAOrig.id);
+  let b = draft.comps.find(c => c.id === compBOrig.id);
+  let hA = resolveHole(a, holeA);
+  let hB = resolveHole(b, holeB);
+  if (!hA) return fail('hole_not_found', `在 "${partA}" 上找不到孔位 ${JSON.stringify(holeA)}。`);
+  if (!hB) return fail('hole_not_found', `在 "${partB}" 上找不到孔位 ${JSON.stringify(holeB)}。`);
+
+  // Smart geometric alignment before calling planInsertPin:
+  const freeA = isCompletelyFree(draft.comps, a);
+  const freeB = isCompletelyFree(draft.comps, b);
+  if (freeA && !freeB) {
+    translateComp(a, hB.x - hA.x, hB.y - hA.y);
+  } else if (freeB && !freeA) {
+    translateComp(b, hA.x - hB.x, hA.y - hB.y);
+  } else if (freeA && freeB) {
+    translateComp(b, hA.x - hB.x, hA.y - hB.y);
+  } else if (Math.hypot(hA.x - hB.x, hA.y - hB.y) > 1e-4) {
+    // Attempt clean dyad / 2-circle closure when each body is free to swing around 1 pivot
+    const jointsA = sharedJointIds(draft.comps, a);
+    const jointsB = sharedJointIds(draft.comps, b);
+    const fixedPtsA = actuatorHostPoints(a).filter(p => p.type === 'fixed' || p.physicalMotor).map(p => p.id);
+    const fixedPtsB = actuatorHostPoints(b).filter(p => p.type === 'fixed' || p.physicalMotor).map(p => p.id);
+    const pivotA = [...new Set([...jointsA, ...fixedPtsA])];
+    const pivotB = [...new Set([...jointsB, ...fixedPtsB])];
+    const canSwingA = pivotA.length === 1 && !a.isInput && pivotA[0] !== hA.id;
+    const canSwingB = pivotB.length === 1 && !b.isInput && pivotB[0] !== hB.id;
+    if (canSwingA && !canSwingB) {
+      const rA = holeDistance(a, pivotA[0], hA.id);
+      const pA = actuatorHostPoints(a).find(p => p.id === pivotA[0]);
+      if (Math.abs(Math.hypot(hB.x - pA.x, hB.y - pA.y) - rA) < 1e-3) {
+        rotateBodyHoleToTarget(a, pivotA[0], hA.id, hB);
+      }
+    } else if (!canSwingA && canSwingB) {
+      const rB = holeDistance(b, pivotB[0], hB.id);
+      const pB = actuatorHostPoints(b).find(p => p.id === pivotB[0]);
+      if (Math.abs(Math.hypot(hA.x - pB.x, hA.y - pB.y) - rB) < 1e-3) {
+        rotateBodyHoleToTarget(b, pivotB[0], hB.id, hA);
+      }
+    } else if (canSwingA && canSwingB) {
+      const pA = actuatorHostPoints(a).find(p => p.id === pivotA[0]);
+      const pB = actuatorHostPoints(b).find(p => p.id === pivotB[0]);
+      const rA = holeDistance(a, pivotA[0], hA.id);
+      const rB = holeDistance(b, pivotB[0], hB.id);
+      const pts = twoCircleIntersections(pA, rA, pB, rB);
+      if (!pts.length) {
+        return fail('closure_unreachable', `兩件繞各自樞軸無法相交（距離 ${Math.hypot(pB.x - pA.x, pB.y - pA.y).toFixed(2)} mm，半徑 ${rA.toFixed(2)} + ${rB.toFixed(2)} mm）。`);
+      }
+      const chosen = Number(branch) === -1 ? pts[1] : pts[0];
+      rotateBodyHoleToTarget(a, pivotA[0], hA.id, chosen);
+      rotateBodyHoleToTarget(b, pivotB[0], hB.id, chosen);
+    }
+  }
+
+  // Re-resolve world coords after alignment
+  hA = resolveHole(a, holeA);
+  hB = resolveHole(b, holeB);
+  const workInput = {
+    comps: draft.comps,
+    params: draft.params,
+    modules: draft.modules,
+    counter: draft.counter,
+    points: pointCoords(draft.comps),
+    theta: 0,
+    motorAngles: {}
+  };
+  let pinned = planInsertPin(workInput, { ownerId: a.id, otherId: b.id, from: hA.id, to: hB.id });
+  if (!pinned.ok) {
+    // Retry reversed owner/other in case B is the moving follower
+    pinned = planInsertPin(workInput, { ownerId: b.id, otherId: a.id, from: hB.id, to: hA.id });
+  }
+  if (!pinned.ok) return fail('pin_failed', pinned.message);
+
+  draft.comps = pinned.comps;
+  draft.params = pinned.params || draft.params;
+
+  const sharedId = pinned.retarget ? pinned.retarget[1] : hB.id;
+  if (locked) {
+    const lockRes = planPinLock({
+      comps: draft.comps,
+      params: draft.params,
+      counter: draft.counter,
+      points: pointCoords(draft.comps)
+    }, { ownerId: a.id, otherId: b.id, at: sharedId });
+    if (!lockRes.ok) return fail('pin_lock_failed', lockRes.message);
+    draft.comps = lockRes.comps;
+  }
+
+  const synced = syncSharedInstancesIfAny(draft);
+  if (!synced.ok) return fail('sync_failed', synced.reason);
+  session.work = synced.work;
+  return { ok: true, jointId: sharedId, locked: !!locked, message: pinned.message };
+}
+
+export function placeDesign({ workId, design, as: alias, plane = 'xy' } = {}) {
+  const session = getSession(workId);
+  if (!session) return fail('work_not_found', `找不到工作階段 ${workId}。`);
+  if (!PLACEMENT_PLANES.includes(plane)) return fail('invalid_plane', `placementPlane 須為 xy / xz / yz。`);
+  const sourceId = resolveModuleId(session, design);
+  if (!sourceId) return fail('design_not_found', `找不到設計 "${design}"。`);
+
+  const draft = clone(session.work);
+  const alreadyIncluded = draft.assemblyMembers.includes(sourceId);
+
+  let placedId = sourceId;
+  if (!alreadyIncluded) {
+    const ready = prepareDesignPlacement({ comps: draft.comps, modules: draft.modules, topo: { params: draft.params } }, sourceId);
+    if (!ready.ok) return fail('place_failed', ready.reason);
+    draft.comps = ready.comps;
+    draft.modules = ready.modules.map(m => m.id === sourceId ? { ...m, placementPlane: plane } : m);
+    draft.assemblyMembers = [...new Set([...draft.assemblyMembers, sourceId])];
+  } else {
+    const own = draft.comps.filter(c => c.moduleId === sourceId);
+    const mod = draft.modules.find(m => m.id === sourceId);
+    const base = own.flatMap(c => pointKeysFor(c).map(k => c[k])).find(p => p?.id === mod?.base) || own[0]?.p1 || { x: 0, y: 0 };
+    const delta = insertOffset(draft.comps, own, 40, draft.params, { sideBySide: true });
+    const inst = createDesignInstance({
+      comps: draft.comps,
+      modules: draft.modules,
+      topo: { params: draft.params, assemblyMembers: draft.assemblyMembers },
+      counter: draft.counter
+    }, sourceId, { x: base.x + delta.dx, y: base.y + delta.dy });
+    if (!inst.ok) return fail('instance_failed', inst.reason);
+    placedId = inst.moduleId;
+    draft.comps = inst.comps;
+    draft.modules = inst.modules.map(m => m.id === placedId ? { ...m, placementPlane: plane } : m);
+    draft.params = inst.topo.params;
+    draft.assemblyMembers = inst.topo.assemblyMembers;
+    draft.counter = inst.counter;
+  }
+
+  session.work = draft;
+  if (alias) session.instances.set(String(alias), placedId);
+  return { ok: true, design, placedId, alias: alias || design, sharedInstance: alreadyIncluded, plane };
+}
+
+function normalizeRelationInput(r) {
+  const kind = r.kind === 'face-to-face' ? 'mate' : r.kind;
+  const toArr = v => Array.isArray(v) ? v : [v];
+  return {
+    kind,
+    hostFaces: toArr(r.hostFaces ?? r.host),
+    childFaces: toArr(r.childFaces ?? r.child),
+    offsetMm: Number(r.offsetMm ?? r.offset ?? 0)
+  };
+}
+
+export async function mateDesigns({
+  workId,
+  child,
+  host,
+  childPart,
+  hostPart,
+  relations = [],
+  fastener = null,
+  reselect = false
+} = {}) {
+  const session = getSession(workId);
+  if (!session) return fail('work_not_found', `找不到工作階段 ${workId}。`);
+  const childId = resolveModuleId(session, child);
+  const hostId = resolveModuleId(session, host);
+  if (!childId) return fail('child_not_found', `找不到安裝件 "${child}"。`);
+  if (!hostId) return fail('host_not_found', `找不到承接件 "${host}"。`);
+  if (!Array.isArray(relations) || !relations.length) return fail('invalid_relations', '請至少提供一組面關係 relations。');
+
+  const draft = clone(session.work);
+  const stockMm = Number(draft.fabrication?.cnc?.stockThicknessMm) || FABRICATION_DEFAULTS.cnc.stockThicknessMm;
+  const exportSettings = draft.fabrication?.export || FABRICATION_DEFAULTS.export;
+  const active = assemblyWork(draft.comps, draft.modules, { assemblyMembers: draft.assemblyMembers, params: draft.params });
+
+  const pickPart = (modId, requested) => {
+    const own = active.comps.filter(c => c.moduleId === modId);
+    if (requested) {
+      const hit = own.find(c => c.id === requested || c.name === requested);
+      if (hit) return hit.id;
+    }
+    const plate = own.find(c => c.type === 'triangle' && c.standardBlank?.kind === 'plate');
+    if (plate) return plate.id;
+    const surfaces = buildMountSurfaces({ comps: active.comps, modules: active.modules, params: draft.params, moduleId: modId, exportSettings, thicknessMm: stockMm, drilling: true }).surfaces || [];
+    return surfaces[0]?.compId || 'frame';
+  };
+
+  const resolvedHostPart = pickPart(hostId, hostPart);
+  const resolvedChildPart = pickPart(childId, childPart);
+  const faceRelations = relations.map(normalizeRelationInput);
+  const primaryMate = faceRelations.find(r => r.kind === 'mate') || faceRelations[0];
+  const hostFace = primaryMate.hostFaces[0];
+  const childFace = primaryMate.childFaces[0];
+  const gap = primaryMate.kind === 'mate' && primaryMate.offsetMm >= 0 ? primaryMate.offsetMm : 0;
+
+  const selection = {
+    hostFace,
+    childFace,
+    alignU: 0,
+    alignV: 0,
+    offsetU: 0,
+    offsetV: 0,
+    gap,
+    quarterTurns: 0,
+    faceRelations
+  };
+
+  if (fastener) {
+    if (fastener.kind === 'tab-nut' || fastener.kind === 'tab-nut-m3') {
+      const tabSettings = {
+        ...TAB_NUT_DEFAULTS,
+        contactMode: 'actual',
+        ...(Number.isInteger(fastener.setCount) ? { setCount: fastener.setCount } : {}),
+        ...(Number.isFinite(fastener.alongMm) ? { alongMm: fastener.alongMm } : {})
+      };
+      if (Array.isArray(fastener.peers) && fastener.peers.length) {
+        tabSettings.peers = fastener.peers.map(p => {
+          const pmId = resolveModuleId(session, p.module || p.moduleId);
+          return {
+            moduleId: pmId,
+            partId: pickPart(pmId, p.part || p.partId),
+            settings: {
+              ...TAB_NUT_DEFAULTS,
+              contactMode: 'actual',
+              ...(Number.isInteger(p.setCount) ? { setCount: p.setCount } : {}),
+              ...(Number.isFinite(p.alongMm) ? { alongMm: p.alongMm } : {})
+            }
+          };
+        });
+      }
+      selection.fastener = tabSettings;
+    } else if (fastener.kind === 'bracket') {
+      selection.brackets = {
+        enabled: true,
+        kind: fastener.bracketKind || draft.fabrication?.joint?.defaultKind || 'bracket-m3',
+        count: fastener.count || 2,
+        ...(fastener.offsets ? { offsets: fastener.offsets } : {})
+      };
+    } else {
+      return fail('invalid_fastener', `不支援的固定方式 "${fastener.kind}"，請用 tab-nut 或 bracket。`);
+    }
+  }
+
+  const source = {
+    comps: active.comps,
+    modules: active.modules,
+    topo: { params: draft.params, assemblyMembers: draft.assemblyMembers },
+    params: draft.params,
+    fabrication: draft.fabrication,
+    exportSettings,
+    stockMm,
+    joint: draft.fabrication?.joint
+  };
+  const built = buildFaceCandidate(source, {
+    childId,
+    hostEndpoint: { moduleId: hostId, partId: resolvedHostPart },
+    childEndpoint: { partId: resolvedChildPart },
+    selection,
+    reselect
+  });
+  if (!built.ok) {
+    const v = built.validation ? { status: built.validation.status, checks: built.validation.checks } : null;
+    return fail('mate_build_failed', built.reason, { validation: v });
+  }
+  const validated = await validateFaceCandidate(built, { theta: 0, motorAngles: {} });
+  if (!validated.saveable) {
+    const v = validated.validation ? { status: validated.validation.status, checks: validated.validation.checks, material: validated.validation.material } : null;
+    return fail('mate_validation_failed', validated.reason || '組立候選未通過材料或固定核對。', { validation: v });
+  }
+
+  // Merge validated assembly work back into draft
+  const updatedByMod = new Map(validated.work.modules.map(m => [m.id, m]));
+  draft.modules = draft.modules.map(m => updatedByMod.get(m.id) || m);
+  draft.params = { ...draft.params, ...validated.work.params };
+  session.work = draft;
+
+  return {
+    ok: true,
+    childId,
+    hostId,
+    fastener: fastener?.kind || null,
+    materialStatus: validated.validation?.material?.status || 'unknown',
+    findingsCount: validated.validation?.material?.findings?.length || 0
+  };
+}
+
+export async function checkWork({ workId, checkExport = true, checkMaterial = true, sampleAngles = [] } = {}) {
+  const session = getSession(workId);
+  if (!session) return fail('work_not_found', `找不到工作階段 ${workId}。`);
+  const issues = [];
+  const snap = buildSnapshotObject(session.work);
+
+  // 1. Storage roundtrip (motor-part-v2 + blocks-envelope + normalizeSnapshot)
+  let envelope, restored;
+  try {
+    const motorShaped = toMotorParts(snap);
+    envelope = storedProject(motorShaped);
+    await prepareMotorParts(envelope);
+    const unwrapped = readStoredProject(envelope);
+    restored = normalizeSnapshot(unwrapped);
+    if (!restored) issues.push({ area: 'schema', severity: 'error', message: '正規化回讀失敗。' });
+  } catch (e) {
+    issues.push({ area: 'schema', severity: 'error', message: `封裝／正規化失敗：${e.message}` });
+  }
+
+  // 2. Share codec roundtrip
+  let shareOk = false;
+  if (restored) {
+    try {
+      const encoded = encodeSnapshot(toSnapshot(restored.comps, restored, restored.counter, restored));
+      const decoded = normalizeSnapshot(decodeShareString(encoded));
+      shareOk = !!decoded && decoded.comps.length === restored.comps.length;
+      if (!shareOk) issues.push({ area: 'share', severity: 'error', message: '分享編解碼往返不一致。' });
+    } catch (e) {
+      issues.push({ area: 'share', severity: 'error', message: `分享編解碼失敗：${e.message}` });
+    }
+  }
+
+  // 3. DOF & Motion sweep
+  const motionReport = { initialValid: false, motors: [] };
+  const s = restored || snap;
+  try {
+    const compiled = compileTopology(s.comps, { params: s.params }, new Set());
+    const asm = compileAssembly(s.comps, s.modules, { params: s.params });
+    const pose0 = solveAssembly(asm, { thetaDeg: 0 });
+    const issue0 = motionPoseIssue(s.comps, pose0);
+    motionReport.initialValid = !issue0;
+    if (issue0) {
+      motionReport.initialIssue = issue0;
+      issues.push({ area: 'motion', severity: 'error', code: issue0.code, message: issue0.message || `初始姿態失敗：${issue0.code}` });
+    }
+    const motorIds = new Set();
+    for (const c of s.comps) {
+      for (const o of [c, c.p1, c.p2, c.p3]) {
+        if (o?.physicalMotor) motorIds.add(String(o.physicalMotor));
+      }
+    }
+    for (const mid of motorIds) {
+      const frozen = Object.fromEntries([...motorIds].map(id => [id, 0]));
+      const drive = s.comps.find(c => c.motorType === 'mg995' && String(c.physicalMotor || c.p1?.physicalMotor) === mid);
+      const solve = p => solveAssembly(asm, p);
+      const plan = drive
+        ? { mode: 'rock', lo: Math.min(drive.servoStart, drive.servoEnd), hi: Math.max(drive.servoStart, drive.servoEnd) }
+        : planMotion(compiled, { params: s.params }, 0, pose0.points, { active: mid, frozen }, solve);
+      const range = inspectMotionRange({
+        comps: s.comps,
+        theta: 0,
+        plan,
+        solveAt: (thetaDeg, _prevPoints) => solve({ thetaDeg, _prevPoints, motorAngles: { ...frozen, [mid]: thetaDeg } })
+      });
+      motionReport.motors.push({ motor: mid, mode: plan.mode, lo: plan.lo, hi: plan.hi, ok: range.ok, ...(range.ok ? {} : { reason: range.reason || range.message }) });
+      if (!range.ok) {
+        issues.push({ area: 'motion', severity: 'error', motor: mid, message: `馬達 M${mid} 行程檢查未通過：${range.reason || range.message || JSON.stringify(range)}` });
+      }
+    }
+  } catch (e) {
+    issues.push({ area: 'motion', severity: 'error', message: `運動求解例外：${e.message}` });
+  }
+
+  // 4. Strict actuator plate machining check
+  const machiningReport = { ok: true, message: null };
+  try {
+    const strict = planActuatorPlateHoles({ comps: s.comps, params: s.params, modules: s.modules, fabrication: s.fabrication || FABRICATION_DEFAULTS }, { assembly: false });
+    machiningReport.ok = strict.ok;
+    if (!strict.ok) {
+      machiningReport.message = strict.message;
+      issues.push({ area: 'machining', severity: 'error', message: strict.message });
+    }
+  } catch (e) {
+    machiningReport.ok = false;
+    machiningReport.message = e.message;
+    issues.push({ area: 'machining', severity: 'error', message: `板材安裝核對例外：${e.message}` });
+  }
+
+  // 5. 3D material interference check (single pose + optional sampled poses)
+  const materialReport = { checked: false, status: 'skipped', findings: [] };
+  if (checkMaterial && s.comps.length && motionReport.initialValid) {
+    try {
+      const active = assemblyWork(s.comps, s.modules, { assemblyMembers: s.assemblyMembers, params: s.params });
+      const workForScene = {
+        comps: active.comps.length ? active.comps : s.comps,
+        modules: active.comps.length ? active.modules : s.modules,
+        topo: { params: s.params, assemblyMembers: s.assemblyMembers },
+        params: s.params,
+        fabrication: s.fabrication || FABRICATION_DEFAULTS,
+        exportSettings: (s.fabrication || FABRICATION_DEFAULTS).export,
+        stockMm: Number((s.fabrication || FABRICATION_DEFAULTS).cnc?.stockThicknessMm) || 3,
+        joint: (s.fabrication || FABRICATION_DEFAULTS).joint
+      };
+      const { checkMaterialInterference } = await import('../js/blocks/material-interference.js');
+      const poses = [0, ...sampleAngles].filter((v, i, a) => Number.isFinite(v) && a.indexOf(v) === i);
+      materialReport.checked = true;
+      materialReport.status = 'pass';
+      for (const theta of poses) {
+        const scene = faceCandidateModel({ work: workForScene }, { theta, motorAngles: {} });
+        if (!scene?.solveValidity?.valid) continue;
+        const mat = checkMaterialInterference({ ...scene.model, poseRevision: String(theta) });
+        if (mat.status === 'fail') {
+          materialReport.status = 'fail';
+          for (const f of mat.findings || []) {
+            materialReport.findings.push({ theta, kind: f.kind, parts: f.parts, message: f.message, point: f.point });
+            issues.push({ area: 'material', severity: 'error', theta, parts: f.parts, message: f.message });
+          }
+        }
+      }
+    } catch (e) {
+      materialReport.status = 'error';
+      issues.push({ area: 'material', severity: 'warn', message: `3D 材料干涉檢查失敗：${e.message}` });
+    }
+  }
+
+  // 6. SVG & DXF export check
+  const exportReport = { checked: false, svg: null, dxf: null };
+  if (checkExport && s.comps.length) {
+    exportReport.checked = true;
+    const scope = s.assemblyMembers?.length ? 'assembly' : 'design';
+    const focus = s.modules?.find(m => !m.designInstance)?.id || '#root';
+    const exportSource = { ...s, topo: s, fabrication: s.fabrication || clone(FABRICATION_DEFAULTS), exportSettings: (s.fabrication || FABRICATION_DEFAULTS).export };
+    for (const fmt of ['svg', 'dxf']) {
+      try {
+        const out = prepareScopedExport(exportSource, { scope, focus }, fmt);
+        const bad = out.files.some(f => !f.text || /(NaN|Infinity)/.test(f.text));
+        exportReport[fmt] = { ok: !bad && out.files.length > 0, fileCount: out.files.length, files: out.files.map(f => f.name), notices: out.notices || [] };
+        if (bad || !out.files.length) issues.push({ area: 'export', severity: 'error', format: fmt, message: `${fmt.toUpperCase()} 匯出異常或無有效板件。` });
+      } catch (e) {
+        exportReport[fmt] = { ok: false, error: e.message };
+        issues.push({ area: 'export', severity: 'error', format: fmt, message: `${fmt.toUpperCase()} 匯出被拒：${e.message}` });
+      }
+    }
+  }
+
+  const dof = analyzeDof(s.comps, s.params);
+  const hasError = issues.some(i => i.severity === 'error');
+  return {
+    ok: !hasError,
+    workId,
+    dof: { mobility: dof.dof, label: dof.label || null },
+    shareRoundtrip: shareOk,
+    motion: motionReport,
+    machining: machiningReport,
+    material: materialReport,
+    export: exportReport,
+    issues
+  };
+}
+
+export function saveWork({ workId, outPath } = {}) {
+  const session = getSession(workId);
+  if (!session) return fail('work_not_found', `找不到工作階段 ${workId}。`);
+  const snap = buildSnapshotObject(session.work);
+  const payload = storedProject(toMotorParts(snap));
+  const text = JSON.stringify(payload, null, 2);
+  if (outPath) {
+    const abs = resolve(outPath);
+    mkdirSync(dirname(abs), { recursive: true });
+    writeFileSync(abs, text + '\n', 'utf8');
+    return { ok: true, workId, outPath: abs, bytes: Buffer.byteLength(text), requires: payload.requires || [] };
+  }
+  return { ok: true, workId, payload, bytes: Buffer.byteLength(text), requires: payload.requires || [] };
+}
+
+export async function buildRecipe({ recipe, outPath, check = true } = {}) {
+  if (!recipe || typeof recipe !== 'object') return fail('invalid_recipe', '請提供有效的配方物件。');
+  const created = createWork({ name: recipe.name || '配方作品', thicknessMm: recipe.thicknessMm ?? 3, cableNotch: recipe.cableNotch });
+  const { workId } = created;
+  const log = [];
+
+  for (const [designName, spec] of Object.entries(recipe.designs || {})) {
+    for (const p of spec.parts || []) {
+      const r = addPart({ workId, design: designName, ...p });
+      if (!r.ok) return { ...r, step: { design: designName, part: p }, workId, log };
+      log.push({ op: 'add_part', design: designName, partId: r.partId, alias: r.alias });
+    }
+    for (const m of spec.motors || []) {
+      const r = mountMotor({ workId, design: designName, ...m });
+      if (!r.ok) return { ...r, step: { design: designName, motor: m }, workId, log };
+      log.push({ op: 'mount_motor', design: designName, motor: r.motor, outputId: r.outputId });
+    }
+    for (const pin of spec.pins || []) {
+      const req = Array.isArray(pin)
+        ? { partA: pin[0], holeA: pin[1], partB: pin[2], holeB: pin[3], ...(pin[4] || {}) }
+        : pin;
+      const r = insertPin({ workId, design: designName, ...req });
+      if (!r.ok) return { ...r, step: { design: designName, pin }, workId, log };
+      log.push({ op: 'insert_pin', design: designName, jointId: r.jointId, locked: r.locked });
+    }
+  }
+
+  for (const step of recipe.assembly || []) {
+    if (step.place) {
+      const r = placeDesign({ workId, design: step.place, as: step.as, plane: step.plane || 'xy' });
+      if (!r.ok) return { ...r, step, workId, log };
+      log.push({ op: 'place_design', placedId: r.placedId, alias: r.alias, plane: r.plane });
+    } else if (step.mate) {
+      const r = await mateDesigns({
+        workId,
+        child: step.mate,
+        host: step.to || step.host,
+        childPart: step.childPart,
+        hostPart: step.hostPart,
+        relations: step.relations,
+        fastener: step.fastener
+      });
+      if (!r.ok) return { ...r, step, workId, log };
+      log.push({ op: 'mate_designs', childId: r.childId, hostId: r.hostId, fastener: r.fastener });
+    }
+  }
+
+  const checkResult = check ? await checkWork({ workId, sampleAngles: recipe.sampleAngles || [] }) : null;
+  const saved = outPath ? saveWork({ workId, outPath }) : null;
+  return {
+    ok: checkResult ? checkResult.ok : true,
+    workId,
+    summary: inspectWork({ workId }),
+    log,
+    check: checkResult,
+    saved
+  };
+}
+
+export const TOOL_HANDLERS = {
+  create_work: createWork,
+  load_work: loadWork,
+  inspect_work: inspectWork,
+  add_part: addPart,
+  mount_motor: mountMotor,
+  insert_pin: insertPin,
+  place_design: placeDesign,
+  mate_designs: mateDesigns,
+  build_recipe: buildRecipe,
+  check_work: checkWork,
+  save_work: saveWork
+};

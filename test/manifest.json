@@ -389,7 +389,9 @@
     "test/geared-lift-fixed.mjs",
     "test/mixed-fastener-drilling.mjs",
     "test/pivot-hardware.mjs",
-    "test/preview-zlift.mjs"
+    "test/preview-zlift.mjs",
+    "test/blocks-agent-mcp.mjs",
+    "test/json-examples.mjs"
   ],
   "version": 1
 }

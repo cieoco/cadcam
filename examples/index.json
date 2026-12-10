@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "examples": [
+    {
+      "id": "block-servo-sweeper",
+      "title": "單伺服四連桿撥桿",
+      "file": "examples/block-servo-sweeper.json",
+      "catalog": "blocks",
+      "capability": "可試動",
+      "checkMode": "motion",
+      "note": "由 8 mm 標準座板、MG995 三列輸出板、連桿與 90° 彎桿組成，示範小角度舵機帶動撥臂掃掠；由配方起稿器自動產出並驗算。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "由 8 mm 標準座板、MG995 三列輸出板、連桿與 90° 彎桿組成，示範小角度舵機帶動撥臂掃掠；由配方起稿器自動產出並驗算。",
+        "learn": "比較曲柄長度與搖桿力臂，觀察彎桿撥臂的擺幅與角度放大效果。",
+        "try": [
+          "按播放觀察 MG995 −30°～45° 帶動撥臂掃掠。",
+          "修改傳動連桿或曲柄孔數，再播放比較擺角變化並存檔重開。"
+        ]
+      }
+    }
+  ]
+}
