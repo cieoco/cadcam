@@ -3,7 +3,9 @@
 import json
 import sys
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import TimeoutError, expect, sync_playwright
+
+from assembly_share import verify_share_reopen
 
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8000/blocks.html'
@@ -42,7 +44,7 @@ def state(page):
     }''')
 
 
-def exercise(browser, width, height, parallel):
+def exercise(browser, width, height, fastener):
     phone = width == 390
     context = browser.new_context(viewport=dict(width=width, height=height),
                                   has_touch=phone, is_mobile=phone)
@@ -52,9 +54,18 @@ def exercise(browser, width, height, parallel):
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.on('response', lambda response: errors.append(f'{response.status} {response.url}')
             if response.status >= 400 and not response.url.endswith('/favicon.ico') else None)
+    # Set up the fixture at the same origin before starting the application.
+    page.route(URL, lambda route: route.fulfill(content_type='text/html', body='<!doctype html>'), times=1)
     page.goto(URL)
-    work = page.evaluate('''async ({work, parallel}) => {
-      if (parallel) {
+    work = page.evaluate('''async ({work, fastener}) => {
+      if (fastener === 'tab-nut') {
+        const {tabNutSnapshot} = await import('./js/blocks/tab-nut-example.js');
+        const sample = structuredClone(tabNutSnapshot);
+        sample.modules[1].mount = null;
+        sample.modules[1].name = work.modules[1].name;
+        return sample;
+      }
+      if (fastener === 'pin') {
         const {makeStandardBlank} = await import('./js/blocks/standard-blank.js');
         work.params = {};
         work.comps = work.modules.map((module, i) => {
@@ -69,10 +80,14 @@ def exercise(browser, width, height, parallel):
         });
       }
       return work;
-    }''', dict(work=fixture(), parallel=parallel))
+    }''', dict(work=fixture(), fastener=fastener))
     context.add_init_script(f"localStorage.setItem('cadcam.blocks.autosave', {json.dumps(json.dumps(work))})")
     page.reload()
-    page.wait_for_function('window.blocks && blocks.benchDebug')
+    try:
+        page.wait_for_function('window.blocks && blocks.benchDebug')
+    except TimeoutError as error:
+        error.add_note(f'Browser startup errors: {errors}')
+        raise
 
     def activate(locator):
         (locator.tap if phone else locator.click)(timeout=7500)
@@ -87,7 +102,7 @@ def exercise(browser, width, height, parallel):
     panel = page.locator('#benchPanel')
     card = panel.get_by_text(CARD_HEADING, exact=True)
     frame = page.frame_locator('iframe[title="選面與尺寸"]')
-    if parallel:
+    if fastener == 'pin':
         activate(page.locator('#benchParallelPin'))
         overlay = page.locator('svg[aria-label="平行組立選孔"]')
         for fill in ('#139b82', '#3c93d0'):
@@ -107,6 +122,8 @@ def exercise(browser, width, height, parallel):
         assert mounted['mount']['face']['selection']['pin']['locked']
         assert mounted['undo'] == before['undo'] + 1
         expect(card).to_have_count(0)
+        verify_share_reopen(page, visible_parts=['connection:Child/pin'])
+        assert state(page) == mounted
     else:
         def position():
             activate(page.locator('#benchFaceWizard'))
@@ -126,10 +143,12 @@ def exercise(browser, width, height, parallel):
             assert not any(face['selection'].get(key) for key in ('brackets', 'fastener', 'pin'))
             return positioned
 
+        fixing_label = '雙榫＋M3（3 mm 板試作）' if fastener == 'tab-nut' else '金屬角碼'
+        fixing = panel.get_by_role('button', name=fixing_label, exact=True)
         positioned = position()
-        activate(panel.get_by_role('button', name='金屬角碼', exact=True))
+        activate(fixing)
         expect(frame.locator('#next')).to_contain_text('確認固定方式')
-        expect(frame.locator('#fastenerKind')).to_have_value('bracket')
+        expect(frame.locator('#fastenerKind')).to_have_value(fastener)
         assert state(page) == positioned
         activate(frame.locator('#cancel'))
         expect(page.locator('iframe[title="選面與尺寸"]')).to_have_count(0)
@@ -139,15 +158,23 @@ def exercise(browser, width, height, parallel):
         assert state(page) == before
         positioned = position()
         face = positioned['mount']['face']
-        activate(panel.get_by_role('button', name='金屬角碼', exact=True))
+        activate(fixing)
         expect(frame.locator('#next')).to_be_enabled()
         activate(frame.locator('#next'))
         expect(page.locator('iframe[title="選面與尺寸"]')).to_have_count(0)
         fixed = state(page)
         assert fixed['undo'] == positioned['undo'] + 1
-        assert fixed['mount']['face']['selection']['brackets']['enabled']
+        selection = fixed['mount']['face']['selection']
+        if fastener == 'tab-nut':
+            assert selection['fastener']['kind'] == 'tab-nut-m3'
+            assert selection['fastener']['contactMode'] == 'actual'
+        else:
+            assert selection['brackets']['enabled']
         assert fixed['mount']['face']['rotation'] == face['rotation']
         assert fixed['mount']['face']['translation'] == face['translation']
+        if fastener == 'tab-nut':
+            verify_share_reopen(page)
+            assert state(page) == fixed
         for expected in (positioned, before):
             undo()
             assert state(page) == expected
@@ -156,10 +183,27 @@ def exercise(browser, width, height, parallel):
         activate(panel.get_by_role('button', name='先只定位就好', exact=True))
         expect(card).to_have_count(0)
         assert state(page) == positioned
+        if fastener == 'tab-nut':
+            undo()
+            assert state(page) == before
+            positioned = position()
+            activate(fixing)
+            expect(frame.locator('#next')).to_be_enabled()
+            assert state(page) == positioned
+            activate(page.locator('#modeBtnDesign'))
+            expect(page.locator('iframe[title="選面與尺寸"]')).to_have_count(0)
+            assert state(page) == positioned
+            activate(page.locator('#modeBtnBench'))
+            expect(page.locator('#modeBtnBench')).to_have_attribute('aria-selected', 'true')
+            expect(card).to_have_count(0)
+            assert state(page) == positioned
 
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
     assert not errors, errors
-    print(f'PASS {width}×{height} {"parallel pin" if parallel else "position, cancel, fix, undo twice, position only"}', flush=True)
+    result = 'parallel pin, share/reopen' if fastener == 'pin' else f'position, cancel, fix ({fastener}), undo twice, position only'
+    if fastener == 'tab-nut':
+        result += ', share/reopen, discard preview on mode switch'
+    print(f'PASS {width}×{height} {result}', flush=True)
     context.close()
 
 
@@ -168,6 +212,6 @@ with sync_playwright() as runtime:
     for width, height in ((1280, 900), (390, 844)):
         if ONLY_WIDTH and ONLY_WIDTH != width:
             continue
-        for parallel in (False, True):
-            exercise(browser, width, height, parallel)
+        for fastener in ('bracket', 'pin', 'tab-nut'):
+            exercise(browser, width, height, fastener)
     browser.close()

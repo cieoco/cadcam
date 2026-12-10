@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
+from assembly_share import verify_share_reopen
 
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8000/blocks.html'
@@ -169,14 +170,35 @@ def exercise(browser, width, height):
         assert placement(page) is None
         assert work(page) == baseline
 
-        # The fallback opens flat against the first plate. Drag onto a
-        # different or vertical face to prove the release hit was used.
-        fallback = flat['target']['key']
-        for u, v in ((.60, .47), (.60, .54), (.70, .56), (.48, .54), (.40, .49)):
+        start()
+        direction('xz')
+        activate(page.locator('#modeBtnDesign'))
+        expect(page.locator('#modeBtnDesign')).to_have_attribute('aria-selected', 'true')
+        expect(panel).to_have_count(0)
+        assert placement(page) is None
+        assert work(page) == baseline
+        activate(page.locator('#modeBtnBench'))
+        expect(source).to_be_visible()
+        expect(panel).to_have_count(0)
+        assert placement(page) is None
+        assert work(page) == baseline
+
+        # The fixture exposes the upper deck's broad face, then the side
+        # plate's broad face and its thickness edge in three axis views.
+        presets = page.locator('.view-presets')
+        for preset, plane, part, u, v in (
+            ('top', 'xy', 'Blank137_141', .50, .41 if phone else .45),
+            ('front', 'xz', 'Blank3', .50, .41 if phone else .45),
+            ('right', 'yz', 'Blank3', .30, .41 if phone else .45),
+        ):
+            activate(presets.locator('summary'))
+            activate(presets.locator(f'[data-view={preset}]'))
             before_drag = view_state(page)
             drag_to(u, v)
             expect(panel).to_be_visible()
             candidate = placement(page)
+            assert (candidate['plane'], candidate['view']['target']['partId']) == (plane, part), (preset, candidate)
+            expect(panel.locator(f'[data-placement-plane={plane}]')).to_have_attribute('aria-pressed', 'true')
             assert work(page) == baseline
             page.keyboard.press('Escape')
             expect(panel).to_be_hidden()
@@ -186,10 +208,6 @@ def exercise(browser, width, height):
             assert restored['selected'] == before_drag['selected']
             for key in ('position', 'target'):
                 assert math.dist(restored['cameraPose'][key], before_drag['cameraPose'][key]) < .01
-            if candidate['view']['target']['key'] != fallback or candidate['plane'] != 'xy':
-                break
-        else:
-            raise AssertionError('Drag release did not identify a different or upright target face')
 
         start()
         set_name = '''async name => {
@@ -225,6 +243,7 @@ def exercise(browser, width, height):
         expect(page.locator('#benchFaceWizard')).to_be_visible()
         assert page.evaluate('blocks.benchDebug().selected') == member['id']
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+        verify_share_reopen(page)
 
         command(page, 'save')
         with page.expect_download() as download:
@@ -248,7 +267,7 @@ def exercise(browser, width, height):
         assert reopened['members'] == snapshot['assemblyMembers']
         assert next(mod for mod in reopened['modules'] if mod['id'] == member['id']) == member
         assert not errors, errors
-    print(f'PASS {width}×{height} 待放切換方向、取消、確認、一次復原、開始接合與保存重開', flush=True)
+    print(f'PASS {width}×{height} 三面拖放推薦、待放切換方向、切頁取消、確認、一次復原、接合、分享與保存重開', flush=True)
 
 
 ARTIFACTS.mkdir(parents=True, exist_ok=True)

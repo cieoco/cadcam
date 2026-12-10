@@ -3500,8 +3500,9 @@ async function init() {
   try {
     const hashObj = Store.readShareFromHash();
     if (hashObj) {
-      if (Store.hasMotorParts(hashObj.kind === 'blocks-envelope' ? hashObj.project : hashObj) || (hashObj.project || hashObj).modules?.some(m=>m.designInstance)) {
-        // 馬達零件形狀：先按需載入轉換器，所以非同步套用（舊形狀的連結仍走下面的同步路徑，行為不變）。
+      const project = hashObj.kind === 'blocks-envelope' ? hashObj.project : hashObj;
+      if (Store.hasMotorParts(project) || project?.modules?.some(m => m.designInstance || m.mount?.face?.selection?.pin)) {
+        // 需要按需模組的作品先完成載入，再套用分享資料。
         loaded = true;
         normalizeIncomingSnapshotAsync(hashObj).then(incoming => {
           if (!incoming.norm) throw new Error(incoming.error);

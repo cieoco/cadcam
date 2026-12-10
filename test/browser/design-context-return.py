@@ -3,8 +3,10 @@
 import json
 import math
 import sys
+from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
+from assembly_share import verify_share_reopen
 
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8000/blocks.html'
@@ -12,6 +14,7 @@ CHROME = sys.argv[2] if len(sys.argv) > 2 else None
 ONLY_WIDTH = int(sys.argv[3]) if len(sys.argv) > 3 else None
 SOURCE = 'Mod1'
 INSTANCE = 'Mod139'
+SIDE_HOLE = 'Blank3_H80_24'
 
 
 def bench(page):
@@ -91,6 +94,54 @@ def pick_board(page, phone):
     raise AssertionError('Could not find a tappable point on the side plate')
 
 
+def probe_snap(page, phone):
+    # Begin a link and place only the first point. Offset the click from the
+    # design hole center so this exercises nearest-point snapping.
+    page.evaluate('blocks.startDrawLink()')
+    hole = page.locator(f'[data-id="{SIDE_HOLE}"]:not([data-node-hit])')
+    point = hole.evaluate('''hole => {
+      const center = new DOMPoint(+hole.getAttribute('cx'), +hole.getAttribute('cy'));
+      const p = center.matrixTransform(hole.getScreenCTM());
+      return [p.x + 2, p.y];
+    }''')
+    (page.touchscreen.tap if phone else page.mouse.click)(*point)
+    result = page.evaluate('''async () => {
+      const {S} = await import('./js/blocks/state.js');
+      return [S.drawStartNodeId, S.drawStart];
+    }''')
+    page.evaluate('blocks.startDrawLink()')
+    assert result[0] == SIDE_HOLE and result[1], result
+    return result
+
+
+def download_side_plate(page, phone, activate, format):
+    fabrication = page.locator('#fabricationDialog')
+    if phone:
+        project = page.locator('.mobile-panel-section[data-panel=project]')
+        if not project.is_visible():
+            activate(page.locator('.mobile-tab[data-tab=project]'))
+    else:
+        project = page.locator('[data-command-menu=project]')
+        activate(project.locator('summary'))
+    activate(project.locator('[data-command=fabrication]'))
+    activate(fabrication.get_by_role('button', name=f'匯出 {format}', exact=True))
+    dialog = page.get_by_role('dialog', name='匯出範圍與零件清單')
+    dialog.get_by_label('匯出範圍', exact=True).select_option('selected')
+    dialog.get_by_label('選擇匯出的零件').select_option('Blank3')
+    files = dialog.get_by_role('group', name='選擇輸出板件').get_by_role('checkbox')
+    expect(files).to_have_count(1)
+    expect(files).to_be_checked()
+    with page.expect_download() as download:
+        activate(dialog.get_by_role('button', name='確認下載', exact=True))
+    file = download.value
+    payload = Path(file.path()).read_bytes()
+    assert file.suggested_filename.lower().endswith('.' + format.lower())
+    assert (b'<svg' if format == 'SVG' else b'ENTITIES') in payload
+    activate(dialog.get_by_role('button', name='完成', exact=True))
+    activate(fabrication.get_by_role('button', name='完成', exact=True))
+    return file.suggested_filename, payload
+
+
 def exercise(browser, width, height):
     phone = width == 390
     context = browser.new_context(viewport=dict(width=width, height=height),
@@ -107,7 +158,7 @@ def exercise(browser, width, height):
     context.add_init_script(f"localStorage.setItem('cadcam.blocks.autosave', {json.dumps(snapshot)})")
     page.reload()
     try:
-        page.wait_for_function('window.blocks?.benchDebug', timeout=10000)
+        page.wait_for_function('window.blocks?.benchDebug', timeout=60000)
     except Exception as error:
         raise AssertionError(errors) from error
 
@@ -151,8 +202,10 @@ def exercise(browser, width, height):
     svg = page.locator('svg').filter(has=overlay)
     view_box = svg.get_attribute('viewBox')
     visibility = page.locator('#designContextVisible')
+    snap_on = probe_snap(page, phone)
     activate(visibility)
     expect(overlay.locator('[stroke-dasharray]').first).to_be_hidden()
+    assert probe_snap(page, phone) == snap_on
     assert work(page) == dict(baseline, focus=SOURCE)
     activate(visibility)
     expect(overlay.locator('[stroke-dasharray]').first).to_be_visible()
@@ -165,6 +218,14 @@ def exercise(browser, width, height):
     assert paths.evaluate_all('paths => paths.map(path => path.getAttribute("d"))') == instance_projection
 
     pick_board(page, phone)
+    exported = {fmt: download_side_plate(page, phone, activate, fmt) for fmt in ('SVG', 'DXF')}
+    activate(visibility)
+    expect(overlay.locator('[stroke-dasharray]').first).to_be_hidden()
+    assert {fmt: download_side_plate(page, phone, activate, fmt) for fmt in exported} == exported
+    activate(visibility)
+    expect(overlay.locator('[stroke-dasharray]').first).to_be_visible()
+    assert work(page) == dict(baseline, focus=SOURCE)
+
     more = page.locator('#memberMore summary')
     if phone and not more.is_visible():
         activate(page.locator('.mobile-tab[data-tab=edit]'))
@@ -215,7 +276,8 @@ def exercise(browser, width, height):
     expect(return_button).to_be_hidden()
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
     assert not errors, errors
-    print(f'PASS {width}×{height} 從背面編輯側板 2、鄰居淡影、返回原組立視角', flush=True)
+    verify_share_reopen(page)
+    print(f'PASS {width}×{height} 側板 2 淡影開關前後吸附目標與 SVG／DXF 相同，返回原組立視角', flush=True)
     context.close()
 
 

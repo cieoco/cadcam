@@ -161,6 +161,18 @@ def exercise(browser, width, height):
         assert work(page) == baseline
 
         start()
+        activate(page.locator('#modeBtnDesign'))
+        expect(page.locator('#modeBtnDesign')).to_have_attribute('aria-selected', 'true')
+        expect(panel).to_have_count(0)
+        assert assembly(page)['placement'] is None
+        assert work(page) == baseline
+        activate(page.locator('#modeBtnBench'))
+        expect(canvas).to_be_visible()
+        expect(panel).to_have_count(0)
+        assert assembly(page)['placement'] is None
+        assert work(page) == baseline
+
+        start()
         rename = "async name => {(await import('./js/blocks/state.js')).S.topo.projectName=name}"
         page.evaluate(rename,'預覽中的外部修改')
         activate(confirm)
@@ -242,7 +254,7 @@ def exercise(browser, width, height):
         assert member == next(m for m in reopened['modules'] if m['id'] == member['id'])
         assert board == next(c for c in reopened['comps'] if c['id'] == board['id'])
         assert not errors, errors
-    print(f'PASS {width}×{height} 選底板面、調整、取消、確認、固定與2D入口、一次復原及存檔重開',flush=True)
+    print(f'PASS {width}×{height} 選底板面、調整、切頁取消、確認、固定與2D入口、一次復原及存檔重開',flush=True)
 
 
 ARTIFACTS.mkdir(parents=True, exist_ok=True)

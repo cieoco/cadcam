@@ -6,6 +6,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from assembly_share import verify_share_reopen
 from playwright.sync_api import expect, sync_playwright
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8000/blocks.html'
@@ -259,6 +260,7 @@ def exercise(browser, width, height):
         page.wait_for_function("ids=>ids.every(id=>blocks.benchDebug().visiblePartIds.includes(id))",arg=list(hw))
         print(width,'resized',first['size'],fixed['size'],'3 brackets / 6 wings / 6 M3 screws and heads',flush=True)
         page.screenshot(path=ARTIFACTS/f'edge-{width}-fixed.png')
+        verify_share_reopen(page, visible_parts=[pid, *hw])
         command(page,'save')
         with page.expect_download() as downloading:
             activate(page.locator('#saveNameSubmit'))
