@@ -30,7 +30,8 @@ S.counter = 0; S.theta = 0; S.activeMotor = '1'; S.motorAngles = {};
 S.selectedLinkId = S.selectedTriangleId = S.selectedSliderId = S.selectedGearId = S.selectedNodeId = null;
 const q = () => {};
 const ed = createModuleEditor({ pushUndo: q, rebuild: q, draw: q, transient: q, downloadJson: q, viewCenter: () => ({ x: 0, y: 0 }), loadLibraryText: () => null, saveLibraryText: q, setViewPlane: q });
-ed.insertBuiltin('fourbar-lift'); ed.insertBuiltin('gear-gripper');
+await ed.insertBuiltin('fourbar-lift');
+await ed.insertBuiltin('gear-gripper');
 const L = S.modules[0], G = S.modules[1];
 S.selectedGearId = S.comps.find(c => c.moduleId === G.id && c.type === 'gear').id;
 S.fabrication = { joint: { defaultKind: 'printed' } };   // E1／F1：這支測試驗證 3D 列印轉接座的孔位與五金，預設是角碼，要明確指定作品的預設接合件

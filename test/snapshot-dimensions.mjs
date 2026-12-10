@@ -56,7 +56,7 @@ const applyUndo=new Function('S','Store','undoLessons','applySnapshot','exampleC
 // A real UI insertion/rebuild leaves implicit motor direction to the shared
 // planner. Opening must not synthesize a different explicit direction.
 Object.assign(S,{comps:[],modules:[],topo:{params:{}},counter:0});
-createModuleEditor({viewCenter:()=>({x:0,y:0}),pushUndo(){},rebuild(){const p=prepareConnectionWork(S.comps,S.modules,S.topo);S.modules=p.modules;},draw(){},transient(){}}).insertBuiltin('fourbar-lift');
+await createModuleEditor({viewCenter:()=>({x:0,y:0}),pushUndo(){},rebuild(){const p=prepareConnectionWork(S.comps,S.modules,S.topo);S.modules=p.modules;},draw(){},transient(){}}).insertBuiltin('fourbar-lift');
 assert.ok(S.comps.some(c=>c.isInput&&!c.motorMount));
 const inserted={comps:structuredClone(S.comps),modules:structuredClone(S.modules),params:structuredClone(S.topo.params),fabrication:original.fabrication},insertOpen=normalizeSnapshot(snapshot(inserted));
 const im=faceCandidateModel({work:inserted},{theta:20}),om=faceCandidateModel({work:work(insertOpen)},{theta:20});

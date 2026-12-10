@@ -55,7 +55,7 @@ run(thick, '宿主板厚 5 mm');
 
 // 巢狀宿主：第二個夾爪裝在第一個夾爪底板外框，角碼仍須在宿主框架座標內閉合並對孔。
 const nestedEditor = createModuleEditor({ pushUndo: () => {}, rebuild: () => {}, draw: () => {}, transient: () => {}, downloadJson: () => {}, viewCenter: () => ({ x: 0, y: 0 }), loadLibraryText: () => null, saveLibraryText: () => {} });
-nestedEditor.insertBuiltin('gear-gripper');
+await nestedEditor.insertBuiltin('gear-gripper');
 const N = S.modules.find(m => m.id !== L.id && m.id !== G.id);
 const nestedComps = [...hang.comps, ...S.comps.filter(c => c.moduleId === N.id)];
 const nestedPort = B.autoPorts(nestedComps, [...hang.modules, N], G.id, P).find(p => p.body?.kind === 'frame');
