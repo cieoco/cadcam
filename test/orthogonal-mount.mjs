@@ -52,7 +52,8 @@ S.selectedLinkId = S.selectedTriangleId = S.selectedSliderId = S.selectedGearId 
 let undo = 0;
 const q = () => {};
 const ed = createModuleEditor({ pushUndo: () => { undo++; }, rebuild: q, draw: q, transient: q, downloadJson: q, viewCenter: () => ({ x: 0, y: 0 }), loadLibraryText: () => null, saveLibraryText: q });
-ed.insertBuiltin('fourbar-lift'); ed.insertBuiltin('gear-gripper');
+await ed.insertBuiltin('fourbar-lift');
+await ed.insertBuiltin('gear-gripper');
 const L = S.modules[0], G = S.modules[1];
 const P = () => S.topo.params;
 const id = (mod, base) => S.comps.flatMap(c => ['p1', 'p2', 'p3'].map(k => c[k])).find(p => p && p.id.startsWith(base + '_') && S.comps.some(c => c.moduleId === mod.id && ['p1', 'p2', 'p3'].some(k => c[k] && c[k].id === p.id)))?.id;

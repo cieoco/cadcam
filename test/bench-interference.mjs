@@ -15,7 +15,8 @@ S.comps = []; S.modules = []; S.topo = { params: { theta: 0 }, tracePoint: '', t
 S.counter = 0; S.theta = 0; S.activeMotor = '1'; S.motorAngles = {};
 const q = () => {};
 const ed = createModuleEditor({ pushUndo: q, rebuild: q, draw: q, transient: q, downloadJson: q, viewCenter: () => ({ x: 0, y: 0 }), loadLibraryText: () => null, saveLibraryText: q, setViewPlane: q });
-ed.insertBuiltin('fourbar-lift'); ed.insertBuiltin('gear-gripper');
+await ed.insertBuiltin('fourbar-lift');
+await ed.insertBuiltin('gear-gripper');
 const L = S.modules[0], G = S.modules[1], P = S.topo.params;
 const motor = { activeMotor: '1', theta: 0, motorAngles: {} };
 const good = B.connect(S.comps, S.modules, G.id, { module: L.id, port: 'edge:ToolBrace_1:R' }, P, motor);

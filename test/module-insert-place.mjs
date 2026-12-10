@@ -97,11 +97,11 @@ const bar = (id, x1, y1, x2, y2) => ({ type: 'bar', id, p1: { id: id + 'a', x: x
   let undo = 0; const toasts = [];
   const editor = createModuleEditor({ pushUndo: () => { undo++; }, rebuild: quiet, draw: quiet, transient: m => toasts.push(m), downloadJson: quiet,
     viewCenter: () => ({ x: 0, y: 0 }), loadLibraryText: () => null, saveLibraryText: quiet });
-  editor.insertBuiltin('rack-lift');
+  await editor.insertBuiltin('rack-lift');
   const lift = S.modules[0];
   const liftBase = S.comps.flatMap(c => KEYS.map(k => c[k])).find(p => p && p.id === lift.base);
   check('第一個模組：底座仍放在畫面中心', liftBase && Math.abs(liftBase.x) < 1e-9 && Math.abs(liftBase.y) < 1e-9);
-  editor.insertBuiltin('gear-gripper');
+  await editor.insertBuiltin('gear-gripper');
   const grip = S.modules[1];
   const P = S.topo.params;
   const liftBox = boxVis(S.comps.filter(c => c.moduleId === lift.id), P);
@@ -112,7 +112,7 @@ const bar = (id, x1, y1, x2, y2) => ({ type: 'bar', id, p1: { id: id + 'a', x: x
   const gb = S.comps.flatMap(c => KEYS.map(k => c[k])).find(p => p && p.id === grip.base);
   check('兩個底座不在同一點', gb && Math.hypot(gb.x - liftBase.x, gb.y - liftBase.y) > 30);
   check('插入仍只記一筆 undo', undo === 2);
-  editor.insertBuiltin('gear-gripper');
+  await editor.insertBuiltin('gear-gripper');
   const third = S.modules[2];
   const b3 = boxVis(S.comps.filter(c => c.moduleId === third.id), S.topo.params);
   const others = boxVis(S.comps.filter(c => c.moduleId !== third.id), S.topo.params);

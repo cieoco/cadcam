@@ -39,8 +39,8 @@ const clearSel = () => { S.selectedLinkId = S.selectedTriangleId = S.selectedSli
 clearSel();
 const modEditor = createModuleEditor({ pushUndo: quiet, rebuild: quiet, draw: quiet, transient: quiet, downloadJson: quiet,
   viewCenter: () => ({ x: 0, y: 0 }), loadLibraryText: () => null, saveLibraryText: quiet });
-modEditor.insertBuiltin('rack-lift');
-modEditor.insertBuiltin('gear-gripper');
+await modEditor.insertBuiltin('rack-lift');
+await modEditor.insertBuiltin('gear-gripper');
 const lift = S.modules[0], grip = S.modules[1];
 const liftOut = lift.outputs[0];
 const solve = () => solveAssembly(compileAssembly(S.comps, S.modules, { params: S.topo.params }),

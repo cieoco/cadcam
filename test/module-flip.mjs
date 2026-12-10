@@ -30,7 +30,8 @@ S.selectedLinkId = S.selectedTriangleId = S.selectedSliderId = S.selectedGearId 
 let undo = 0;
 const q = () => {};
 const ed = createModuleEditor({ pushUndo: () => { undo++; }, rebuild: q, draw: q, transient: q, downloadJson: q, viewCenter: () => ({ x: 0, y: 0 }), loadLibraryText: () => null, saveLibraryText: q });
-ed.insertBuiltin('rack-lift'); ed.insertBuiltin('gear-gripper');
+await ed.insertBuiltin('rack-lift');
+await ed.insertBuiltin('gear-gripper');
 const L = S.modules[0], G = S.modules[1];
 S.selectedGearId = S.comps.find(c => c.moduleId === G.id && c.type === 'gear').id;
 
