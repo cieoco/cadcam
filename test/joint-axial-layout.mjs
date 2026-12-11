@@ -28,3 +28,16 @@ assert.deepEqual(thin.plates,thick.plates);assert.deepEqual(thin.gears,thick.gea
 for(const id of ['pin0','pin1']){const pin=thin.pins.find(p=>p.id===id);assert.ok(pin);assert.equal(pin.z0,thin.gears[0].z-1.5);assert.equal(pin.z1,thin.plates.find(p=>p.id==='jaw').z+3+1.5);}
 const motor=thin.motors[0],seat=thin.plates.find(p=>p.id==='carrier');assert.equal(motor.mountZ,seat.z);assert.equal(motor.hornBaseZ,seat.z+3.5);
 console.log('scene integration: plates, gears, motor and both shared-hole pins use the same local heights');
+// Shared local holes (e.g. bar pinned to a standard plate hole, or arm pinned via an intermediate hole) must separate layers.
+const lpPts={A:{x:0,y:0},B:{x:64,y:0},C:{x:0,y:128},M:{x:48,y:88},U:{x:48,y:120},L2:{x:152,y:88},U2:{x:152,y:120},S1:{x:152,y:64},S3:{x:216,y:64}};
+const lp=buildSceneModel([{id:'lower',p1:'M',p2:'L2',style:'crank'},{id:'upper',p1:'U',p2:'U2'}],lpPts,{
+  plateThickness:3,polygons:[{id:'tower',points:['A','B','C']},{id:'scoop',points:['S1','U2','S3']}],
+  groundIds:new Set(['A','B']),motorCenters:new Set(['M']),motorTypes:new Map([['M','mg995']]),
+  motorMounts:new Map([['M',{frameBody:'tower',outputBody:'lower',face:'back'}]]),
+  partJoints:{tower:['A','B','C','M','U'],lower:['M','L2'],upper:['U','U2'],scoop:['S1','U2','S3','L2']}
+});
+const layerOfId=id=>[...lp.plates,...lp.sticks].find(p=>p.id===id)?.layer;
+assert.notEqual(layerOfId('upper'),layerOfId('tower'),'bar pinned to plate local hole must not share plate layer');
+assert.notEqual(layerOfId('scoop'),layerOfId('lower'),'plate pinned via local hole must not share lower arm layer');
+assert.notEqual(layerOfId('scoop'),layerOfId('upper'),'plate must not share upper arm layer');
+console.log('local-hole layering: tower, lower arm, upper arm and scoop separate cleanly');

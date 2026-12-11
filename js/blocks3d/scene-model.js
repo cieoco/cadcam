@@ -201,7 +201,11 @@ export function buildSceneModel(links, points, opts = {}) {
   ];
 
   // 分層（離地深度，2D 疊放順序與此共用同一套 → 兩邊一致）
-  const layerOf = computeBodyLayers(bodies, groundIds);
+  // 共用局部孔（標準板材／彎桿中間孔）也要納入共銷衝突與離地深度，避免接在局部孔上的零件與宿主重疊同層。
+  const layerOf = computeBodyLayers(bodies.map(b => {
+    const extra = b.src.id ? opts.partJoints?.[b.src.id] : null;
+    return extra?.length ? { ...b, joints: [...new Set([...b.joints, ...extra])] } : b;
+  }), groundIds);
   const compoundLayers=gearLayers(gearDefs.map(g=>({...g,type:'gear',p1:{id:g.center},p2:{id:g.pin}})));
   const stockOf=b=>memberStocks[b.src.id] || memberStocks[b.joints.join(',')];
   const axialParts=bodies.map((b,i)=>({id:b.src.id || b.joints.join(','),layer:layerOf[i],thicknessMm:stockOf(b)?.thicknessMm || plateThickness,joints:opts.partJoints?.[b.src.id] || b.joints}));

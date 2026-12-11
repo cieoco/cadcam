@@ -53,11 +53,16 @@ export function prepareRenderScene({ compiled, comps, points, frameGeometry, sce
     const triangle = triangleComps.find(comp => triangleKey([comp.p1.id, comp.p2.id, comp.p3.id]) === key);
     polygon._zlift = triangle?.zlift || 0;
   });
+  const compById = new Map(comps.filter(c => c && c.id != null).map(c => [c.id, c]));
+  const withHoles = (base, comp) => comp?.holes?.length
+    ? [...new Set([...base, ...comp.holes.map(h => h?.id).filter(Boolean)])]
+    : base;
   const bodyLayers = computeBodyLayers([
-    ...layerLinks.map(link => ({ joints: link._fusionJoints || [link.p1, link.p2], lift: link._zlift || 0,
+    ...layerLinks.map(link => ({ joints: withHoles(link._fusionJoints || [link.p1, link.p2], link.id ? compById.get(link.id) : null), lift: link._zlift || 0,
       motorDriven: link.style === 'crank' && (motorCenterIds.has(link.p1) || motorCenterIds.has(link.p2)),
       assemblyLayer: motorAssemblyLayerForBody(link.id, motorMounts) })),
-    ...triangleComps.map(comp => ({ joints: [comp.p1.id, comp.p2.id, comp.p3.id], lift: comp.zlift || 0 }))
+    ...triangleComps.map(comp => ({ joints: withHoles([comp.p1.id, comp.p2.id, comp.p3.id], comp), lift: comp.zlift || 0,
+      assemblyLayer: motorAssemblyLayerForBody(comp.id, motorMounts) }))
   ], groundIds);
   const linkLayer = new Map();
   layerLinks.forEach((link, index) => linkLayer.set(link, bodyLayers[index]));
