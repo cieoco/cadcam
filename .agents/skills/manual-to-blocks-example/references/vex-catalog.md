@@ -1,0 +1,29 @@
+# VEX Academy Build Manuals Reference Catalog
+
+Source page: `https://course.vex-academy.com/course/index.php?categoryid=9` (public, no login required).
+
+## Screening & Conversion Status
+
+| Series | Name | PDF URL | Status / Notes |
+| --- | --- | --- | --- |
+| VEX IQ | **Linq 鏟球車** | `https://content.vex-academy.com/VEX-SUPPORT/228-4444/228-4444-754_web_Rev1-Linq-20150901.pdf` | **DONE** → `vex-iq-linq-scoop-lift`（高塔前懸平行四連桿升降鏟斗：14 孔上下臂、4 孔距垂桿＋L 型鏟斗） |
+| VEX IQ | V-Rex 恐龍 | `https://content.vex-academy.com/VEX-SUPPORT/228-4444/228-4444-752_Vrex-20150901.pdf` | **Screened**: 腿部為雙 60T 齒輪＋橡皮筋張力連桿；顎部為橡皮筋＋滑輪被動回彈（較不適合純無齒輪標準積木入門案例） |
+| VEX IQ | Allie 鱷魚 | `https://content.vex-academy.com/VEX-SUPPORT/228-4444/228-4444-260-Allie-BI-20160923.pdf` | **Screened**: 顎部為被動鉸鏈、四足為馬達直驅彎臂（非多連桿機構） |
+| VEX IQ | **Stretch** | `https://content.vex-academy.com/VEX-SUPPORT/228-4444/228-4444-270-Stretch-BI-20170612.pdf` | **Candidate**: 伸縮臂／連桿夾取機構，待拆圖確認是否為純連桿或含齒輪 |
+| VEX IQ | **Flex** | `https://content.vex-academy.com/VEX-SUPPORT/228-4444/228-4444-300-Flex-BI-20180321.pdf` | **Candidate**: 延伸取物臂＋夾爪 |
+| VEX IQ | Armbot IQ 力臂 | `https://content.vex-academy.com/VEX-SUPPORT/228-4444/228-4444-751_Armbot-20150901.pdf` | **Candidate**: 旋轉底座＋舉升臂＋夾爪（可拆單軸機構） |
+| VEX IQ | Ike | `https://content.vex-academy.com/VEX-SUPPORT/228-4444/228-4444-753_Ike-20150901.pdf` | **Candidate**: 步行／擺臂機構 |
+| VEX IQ | Slick 推球車 | `https://content.vex-academy.com/VEX-SUPPORT/228-4444/228-4444-755_web_Rev1-Slick-20150901.pdf` | Unchecked |
+| VEX IQ | Clawbot IQ | `https://content.vex-academy.com/VEX-SUPPORT/228-4444/228-3428-750-%E4%B8%AD%E6%96%87%E8%AF%B4%E6%98%8E%E4%B9%A6-Rev1.pdf` | Legacy example `clawbot-geared-lift` exists |
+| VEX IQ | Fling | `https://content.vexstore.cn/Fling-Bi.pdf` | Unchecked (catapult/intake) |
+| VEX V5 | **Lift** | `https://content.vex-academy.com/VEX-SUPPORT/Lift_BuildInstructions.pdf` | **High-value candidate**: 四連桿／雙反向四連桿（RD4B）舉升機構 |
+| VEX V5 | **Super Flip** | `https://content.vex-academy.com/VEX-SUPPORT/SuperFlip.pdf` | **High-value candidate**: 單馬達連桿翻轉／鏟舉機構 |
+| VEX V5 | **Crunch** | `https://content.vex-academy.com/VEX-SUPPORT/276-8001-755-web.pdf` | **Candidate**: 單馬達夾爪／翻斗機構 |
+| VEX V5 | Stack | `https://content.vex-academy.com/VEX-SUPPORT/276-8001-754_web%20Rev2.pdf` | Unchecked |
+| VEX V5 | V5 Clawbot | `https://content.vex-academy.com/VEX-SUPPORT/V5-Clawbot-BuildInstructions-0720.pdf` | Unchecked |
+| VEX V5 | Speedbot | `https://content.vex-academy.com/VEX-SUPPORT/Speedbot-BI.pdf` | Drivetrain only |
+| VEX GO | 火星探險 | `https://content.vex-academy.com/VEX-SUPPORT/MarsMathCompleteRev9.pdf` | Unchecked (field props + small mechanisms) |
+| VEX GO | 城市建設 | `https://content.vex-academy.com/VEX-SUPPORT/CityTechnologyCompleteRev1.pdf` | Unchecked |
+| VEX GO | 海洋科探 | `https://content.vex-academy.com/VEX-SUPPORT/OceanScienceCompleteRev2.pdf` | Unchecked |
+| VEX GO | 乡村建设 | `https://content.vex-academy.com/VEX-SUPPORT/VillageEngineeringCompleteRev1.1.pdf` | Unchecked |
+| VEX GO | Competition Advanced | `https://content.vex-academy.com/VEX-SUPPORT/269-8115-040-Rev3.pdf` | Unchecked |
