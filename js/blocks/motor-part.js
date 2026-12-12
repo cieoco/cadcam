@@ -36,6 +36,7 @@
  */
 import {motorRecords} from './motor-roles.js';
 import {pointKeysFor} from './part-types.js';
+import {holeWorld} from '../core/local-holes.js';
 
 export const GENERATED_ID_PREFIX = 'Motor.';
 /** 舊形狀中，輸出件上屬於馬達的零件層欄位（isInput 另處理）。 */
@@ -72,7 +73,12 @@ export function toMotorParts(work) {
   const groups = new Map();
   for (const r of records) (groups.get(r.centerId) || groups.set(r.centerId, []).get(r.centerId)).push(r);
   const byId = id => comps.find(c => c.id === id);
-  const centerPoint = (o, id) => pointKeysFor(o).map(k => o[k]).find(p => p?.id === id);
+  const centerPoint = (o, id) => {
+    const primary = pointKeysFor(o).map(k => o[k]).find(p => p?.id === id);
+    if (primary) return primary;
+    const hole = [...(o.holes || []), ...(o.standardBlank?.mountHoles || [])].find(h => h?.id === id);
+    return hole ? { ...hole, ...holeWorld(o, hole) } : null;
+  };
   const strong = rs => rs.filter(r => !r.independent && hasData(byId(r.ownerId)));
   const replace = new Map();   // 獨立馬達：原位換成新形狀
   const after = new Map();     // 驅動件的馬達：緊接在輸出件之後
@@ -123,6 +129,9 @@ export function toMotorParts(work) {
       const p = c[k];
       if (p && has(p, 'physicalMotor') && converted.some(x => x.centerId === p.id && String(p.physicalMotor) === String(x.motor))) delete p.physicalMotor;
     }
+    for (const h of [...(c.holes || []), ...(c.standardBlank?.mountHoles || [])]) {
+      if (h && has(h, 'physicalMotor') && converted.some(x => x.centerId === h.id && String(h.physicalMotor) === String(x.motor))) delete h.physicalMotor;
+    }
   }
   out.comps = comps.flatMap(c => [replace.get(c.id) || c, ...(after.has(c.id) ? [after.get(c.id)] : [])]);
   return out;
@@ -141,13 +150,13 @@ export function toLegacy(work) {
     const owner = P.drives?.body && find(P.drives.body);
     const mount = P.mount || {}, centerId = P.p1.id;
     if (owner) {
-      if (owner.type === 'bar' || P.motorType !== 'tt') owner.motorType = P.motorType;
-      if (owner.type === 'bar') { owner.isInput = true; owner.physicalMotor = P.motor; }
+      if (owner.type === 'bar' || owner.type === 'triangle' || P.motorType !== 'tt') owner.motorType = P.motorType;
+      if (owner.type === 'bar' || owner.type === 'triangle') { owner.isInput = true; owner.physicalMotor = P.motor; }
       if (has(P.drives, 'phaseOffset')) owner.phaseOffset = P.drives.phaseOffset;
       if (isStr(mount.carrier)) owner.motorCarrier = mount.carrier;
       if (has(P, 'servoStart')) owner.servoStart = P.servoStart;
       if (has(P, 'servoEnd')) owner.servoEnd = P.servoEnd;
-      if (Object.keys(mount).some(k => k !== 'carrier') && (owner.type === 'bar' || owner.type === 'gear')) {
+      if (Object.keys(mount).some(k => k !== 'carrier') && ['bar', 'gear', 'triangle'].includes(owner.type)) {
         const named = !P.id.startsWith(GENERATED_ID_PREFIX);
         owner.motorMount = {motor: P.motor, ...(named ? {partId: P.id} : {}), center: centerId, outputBody: owner.id,
           ...(mount.frameBody ? {frameBody: mount.frameBody} : {}), ...(has(mount, 'orientation') ? {orientation: mount.orientation} : {}),
@@ -166,8 +175,11 @@ export function toLegacy(work) {
   // 擁有者的軸心點補回 physicalMotor。其他零件上共用該 id 的點不補：normalizeBar 會因為點上有 physicalMotor 就把那根桿當成輸入桿。
   for (const P of parts) {
     const owner = P.drives?.body && legacy.find(c => c.id === P.drives.body);
-    for (const c of owner ? [owner] : legacy.filter(c => c.type === 'motor' && c.id === P.id))
-      for (const k of pointKeysFor(c)) if (c[k]?.id === P.p1.id && !has(c[k], 'physicalMotor')) c[k].physicalMotor = P.motor;
+    for (const c of owner ? [owner] : legacy.filter(c => c.type === 'motor' && c.id === P.id)) {
+      let restored = false;
+      for (const k of pointKeysFor(c)) if (c[k]?.id === P.p1.id && !has(c[k], 'physicalMotor')) { c[k].physicalMotor = P.motor; restored = true; }
+      if (!restored) for (const h of [...(c.holes || []), ...(c.standardBlank?.mountHoles || [])]) if (h?.id === P.p1.id && !has(h, 'physicalMotor')) h.physicalMotor = P.motor;
+    }
   }
   out.comps = legacy;
   return out;

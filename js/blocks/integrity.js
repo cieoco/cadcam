@@ -90,7 +90,7 @@ export function checkWork(work, relations) {
     for (const c of comps) {
       const m = c.motorMount;
       if (!m || typeof m !== 'object') continue;
-      const own = new Set([...pointKeysFor(c).map(k => c[k]?.id), ...(c.holes || []).map(h => h?.id)].filter(isStr));
+      const own = new Set([...pointKeysFor(c).map(k => c[k]?.id), ...(c.holes || []).map(h => h?.id), ...(c.standardBlank?.mountHoles || []).map(h => h?.id)].filter(isStr));
       if (isStr(m.center) && !own.has(m.center)) add('I3', 'dangling', [c.id], [m.center], `${label(c.id)} 記錄的馬達軸心 ${m.center} 不是它自己的孔；請重新設定馬達安裝。`, {what: 'center', comp: c.id});
       if (isStr(m.frameBody) && m.frameBody !== 'world' && !byId(m.frameBody)) add('I3', 'dangling', [c.id], [m.center].filter(isStr), `${label(c.id)} 的馬達承載零件「${m.frameBody}」已不存在；請重新選擇馬達的承載零件。`, {what: 'frameBody', comp: c.id});
       if (isStr(m.frameBody) && isStr(c.motorCarrier) && m.frameBody !== c.motorCarrier && m.frameBody !== 'world') {

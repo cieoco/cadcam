@@ -22,7 +22,7 @@ function interfaces(s){
     const rec=motorOf.get(c.id),center=rec?.centerId;
     // A motor keeps its identity when the user chooses a different output body.
     const motor=rec?.sources.motor==='default'?undefined:rec?.motor;
-    if(center&&(c.type==='bar'&&c.isInput||['gear','pulley'].includes(c.type)))add(`motor:${c.moduleId||'#root'}:${motor||center}`,'馬達固定座',[c.id,c.motorMount?.frameBody||c.motorCarrier||'frame',c.moduleId?`${c.moduleId}-frame`:null]);
+    if(center&&((c.type==='bar'||c.type==='triangle')&&c.isInput||['gear','pulley'].includes(c.type)))add(`motor:${c.moduleId||'#root'}:${motor||center}`,'馬達固定座',[c.id,c.motorMount?.frameBody||c.motorCarrier||'frame',c.moduleId?`${c.moduleId}-frame`:null]);
     if(c.type==='rack'&&c.framePins?.length)add(`rack:${c.id}`,'齒條導銷',[c.id,'frame',c.moduleId?`${c.moduleId}-frame`:null]);
     if(c.type==='gear')for(const other of s.comps.filter(o=>['bar','triangle'].includes(o.type))){
       const ids=pointKeysFor(other).map(k=>other[k]?.id);

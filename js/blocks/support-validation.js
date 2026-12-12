@@ -6,6 +6,7 @@ export function validateSupports(snapshot = {}) {
   const issues = [], motors = [], fixedPoints = [];
   const issue = (code, message, targets, severity = 'warning') => issues.push({ code, message, targets, severity });
   const points = c => [c.p1, c.p2, c.p3].filter(Boolean);
+  const allHoles = c => [...points(c), ...(c.holes || []), ...(c.standardBlank?.mountHoles || [])].filter(Boolean);
   const fixed = c => ['bar', 'triangle'].includes(c?.type) && !c.isInput && !c.physicalMotor &&
     [c.p1, c.p2].every(p => p && ['fixed', 'motor'].includes(p.type)) &&
     Math.hypot(c.p1.x-c.p2.x,c.p1.y-c.p2.y)>1e-6;
@@ -19,7 +20,7 @@ export function validateSupports(snapshot = {}) {
     const motor = { componentId:c.id, frameBody:frameId || null, status:'ideal_fixed', physicalVerified:false };
     motors.push(motor);
     if (mount.outputBody && mount.outputBody !== c.id) issue('INVALID_MOTOR_OUTPUT','動力輸出件宣告與來源元件不一致。',[c.id,mount.outputBody],'error');
-    if (mount.center && !points(c).some(p => p.id === mount.center)) issue('INVALID_MOTOR_CENTER','動力軸心不在輸出件主孔上。',[c.id,mount.center],'error');
+    if (mount.center && !allHoles(c).some(p => p.id === mount.center)) issue('INVALID_MOTOR_CENTER','動力軸心不在輸出件主孔上。',[c.id,mount.center],'error');
     if (!frameId) { issue('IDEAL_MOTOR_SUPPORT','動力外殼僅採理想固定，未指定實體支架。',[c.id]); continue; }
     const frame = comps.find(p => p.id === frameId);
     if (!frame) { issue('MISSING_MOTOR_FRAME','動力外殼指定的機架不存在。',[c.id,frameId],'error'); continue; }

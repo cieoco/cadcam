@@ -48,7 +48,7 @@ export function buildPartGeometryCatalog(args={}) {
   const mounts=input.mounts || deriveMotorMounts(comps).map(m=>({...m,settings:actuatorMountSettings(fabrication,m.kind)})),split=Exporters.splitMountsByHost(comps,mounts);
   const extras=orthogonalExportExtras(comps,modules,params,{stockMm,joint,exportSettings:settings});
   const parts={},diagnostics=[...(extras.diagnostics || [])],memberStocks={},fusedParts={};
-  const motors=Object.fromEntries(comps.flatMap(c=>[c.p1,c.p2,c.p3].filter(p=>p?.physicalMotor).map(p=>[p.physicalMotor,0])));
+  const motors=Object.fromEntries(comps.flatMap(c=>[c,c.p1,c.p2,c.p3,...(c.holes||[]),...(c.standardBlank?.mountHoles||[])].filter(p=>p?.physicalMotor).map(p=>[String(p.physicalMotor),0])));
   const solved=solveAssembly(compileAssembly(comps,modules,{params}),{thetaDeg:0,motorAngles:motors});
   const homePoints={...pointCoords(comps),...(solved.isValid?solved.points:{})};
   if(!solved.isValid)diagnostics.push({status:'not_supported',code:'design_reference_unsolved',sourceIds:comps.map(c=>c.id)});

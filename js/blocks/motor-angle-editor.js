@@ -10,7 +10,7 @@ export function motorInstallationAngle(comps,points,id,mount){
 }
 export function planMotorAngle(comps,points,id,mount,value){
   if(!Number.isFinite(value)||Math.abs(value)>360)return null;
-  const owners=comps.filter(c=>['bar','gear','motor'].includes(c.type)&&[c.p1,c.p2].some(p=>p?.id===id&&p.physicalMotor)&&(c.type!=='bar'||c.isInput));
+  const owners=comps.filter(c=>['bar','gear','motor','triangle'].includes(c.type)&&(c.motorMount?.center===id||[c.p1,c.p2,c.p3,...(c.holes||[]),...(c.standardBlank?.mountHoles||[])].some(p=>p?.id===id&&p.physicalMotor))&&(!['bar','triangle'].includes(c.type)||c.isInput));
   if(owners.length!==1)return null;
   const owner=owners[0],old=owner.motorMount,host=old?.frameBody||owner.motorCarrier;
   const current=motorInstallationAngle(comps,points,id,mount);
@@ -42,7 +42,7 @@ export function drawMotorAngle({svg,points,project,mounts,redraw,openEditor,paus
 }
 
 export function editMotorPreset(nodeId,patch,{pushUndo,rebuild,draw,updateRoleEditor}) {
-    const bar=S.comps.find(c=>c.type==='bar'&&c.isInput&&[c.p1,c.p2].some(p=>p?.id===nodeId&&p.physicalMotor));if(!bar)return;
+    const bar=S.comps.find(c=>(c.type==='bar'||c.type==='triangle')&&c.isInput&&(c.motorMount?.center===nodeId||[c.p1,c.p2,c.p3,...(c.holes||[]),...(c.standardBlank?.mountHoles||[])].some(p=>p?.id===nodeId&&p.physicalMotor)));if(!bar)return;
     if(!commitMountingEdit(S,d=>{d.comps.find(c=>c.id===bar.id).motorMount={
       motor:String(bar.physicalMotor||'1'),center:nodeId,outputBody:bar.id,
       ...(bar.motorCarrier?{frameBody:bar.motorCarrier}:{}),orientation:bar.motorCarrier?'follow-frame':'horizontal',

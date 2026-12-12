@@ -144,7 +144,7 @@ export function updateRoleEditor() {
   const powerRow=document.getElementById('nodePowerRow');
   if(powerRow)powerRow.style.display=S.comps.some(c=>
     (['gear','motor'].includes(c.type) && c.p1?.id===S.selectedNodeId && c.p1.physicalMotor) ||
-    (c.type==='bar' && c.isInput && [c.p1,c.p2].some(p=>p?.id===S.selectedNodeId && p.physicalMotor)))?'flex':'none';
+    ((c.type==='bar'||c.type==='triangle') && c.isInput && (c.motorMount?.center===S.selectedNodeId || [c.p1,c.p2,c.p3,...(c.holes||[]),...(c.standardBlank?.mountHoles||[])].some(p=>p?.id===S.selectedNodeId && p.physicalMotor))))?'flex':'none';
   renderNodePosition(S.selectedNodeId);
   const local=S.comps.some(c=>localHoles(c).some(h=>h.id===S.selectedNodeId));let notice=document.getElementById('localHoleNotice');if(!notice){notice=document.createElement('p');notice.id='localHoleNotice';editor.append(notice);}notice.hidden=!local;notice.textContent='此孔隨桿件／板材移動，可接桿或在初始姿態固定。';for(const key of ['nodeXVal','nodeYVal']){const field=document.getElementById(key)?.querySelector('input');if(field)field.disabled=local;}
   let angleRow=document.getElementById('nodeDirection');

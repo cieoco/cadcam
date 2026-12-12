@@ -71,7 +71,7 @@ function normalizePoint(point, fallbackId, warnings) {
 }
 
 function localHoleRecords(raw){
- return (Array.isArray(raw)?raw:[]).filter(h=>h&&safeId(h.id)&&Number.isFinite(h.u)&&Number.isFinite(h.v)).map(h=>({id:h.id,u:h.u,v:h.v,diameter:Math.max(.5,Math.min(20,num(h.diameter,3.2))),type:h.type==='fixed'?'fixed':'floating',...(h.manufactured===true?{manufactured:true}:{})}));
+ return (Array.isArray(raw)?raw:[]).filter(h=>h&&safeId(h.id)&&Number.isFinite(h.u)&&Number.isFinite(h.v)).map(h=>({id:h.id,u:h.u,v:h.v,diameter:Math.max(.5,Math.min(20,num(h.diameter,3.2))),type:h.type==='fixed'?'fixed':'floating',...(h.physicalMotor?{physicalMotor:String(h.physicalMotor)}:{}),...(h.manufactured===true?{manufactured:true}:{})}));
 }
 function keepBlank(comp,out){if(['bar','plate','l','arms'].includes(comp.standardBlank?.kind)){if(comp.standardBlank.kind==='arms')import('./arm-blank.js');out.standardBlank={kind:comp.standardBlank.kind,...(comp.standardBlank.kind==='arms'?{arms:comp.standardBlank.arms.map(({holes,angleDeg})=>({holes,angleDeg}))}:{}),...(comp.standardBlank.kind==='l'?{armWidthMm:Math.max(13,num(comp.standardBlank.armWidthMm,13))}:{})};if(comp.type==='bar'&&Number.isFinite(comp.standardBlank.rearMm)){out.standardBlank.rearMm=comp.standardBlank.rearMm;if(['shaft','hub'].includes(comp.ttOutput))out.ttOutput=comp.ttOutput;if(!out.stock)out.stock={widthMm:29,thicknessMm:3,material:'unspecified'};}if(comp.standardBlank.mountHoles?.length)out.standardBlank.mountHoles=localHoleRecords(comp.standardBlank.mountHoles);if(comp.standardBlank.drill=='all')out.standardBlank.drill='all';}}
 
@@ -266,6 +266,37 @@ function normalizeTriangle(comp, index, params, warnings) {
   const holes=localHoleRecords(comp.holes);if(holes.length)out.holes=holes;keepBlank(comp,out);
   if(comp.standardBlank&&safeId(comp.motorMountPoint))out.motorMountPoint=comp.motorMountPoint;
   if(comp.standardBlank&&comp.frameSeparate===true)out.frameSeparate=true;
+  if(comp.standardBlank?.kind==='plate'&&(comp.isInput||comp.physicalMotor||comp.motorMount)){
+    if(comp.phaseOffset!==undefined)out.phaseOffset=num(comp.phaseOffset,0);
+    if(safeId(comp.motorCarrier))out.motorCarrier=comp.motorCarrier;
+    const holeMotor=[p1,p2,p3,...(out.holes||[]),...(out.standardBlank?.mountHoles||[])].find(p=>p?.physicalMotor);
+    out.isInput=true;
+    out.physicalMotor=String(comp.physicalMotor||comp.motorMount?.motor||holeMotor?.physicalMotor||'1');
+    out.motorType=['mg995','n20'].includes(comp.motorType)?comp.motorType:'tt';
+    if(out.motorType==='tt'&&['shaft','hub'].includes(comp.ttOutput))out.ttOutput=comp.ttOutput;
+    if(out.motorType==='mg995'){
+      const clampAng=v=>Math.max(-360,Math.min(360,num(v,0)));
+      out.servoStart=clampAng(comp.servoStart??0);
+      out.servoEnd=clampAng(comp.servoEnd??90);
+    }
+    const rawMount=comp.motorMount&&typeof comp.motorMount==='object'?comp.motorMount:{};
+    const center=safeId(rawMount.center)?rawMount.center:(holeMotor?.id||'');
+    const frameBody=safeId(rawMount.frameBody)?rawMount.frameBody:out.motorCarrier;
+    if(center&&comp.motorMount&&typeof comp.motorMount==='object'){
+      out.motorMount={
+        motor:String(rawMount.motor||out.physicalMotor),
+        ...(safeId(rawMount.partId)?{partId:rawMount.partId}:{}),
+        center,
+        outputBody:id,
+        ...(frameBody?{frameBody}:{}),
+        ...(['horizontal','vertical','follow-frame'].includes(rawMount.orientation)?{orientation:rawMount.orientation}:{}),
+        ...(Number.isFinite(rawMount.angleDeg)?{angleDeg:Math.max(-360,Math.min(360,rawMount.angleDeg))}:{}),
+        reversed:Boolean(rawMount.reversed),
+        ...(['front','back'].includes(rawMount.face)?{face:rawMount.face}:{}),
+        order:frameBody?['motor','frameBody','outputBody']:['motor','outputBody']
+      };
+    }
+  }
   if (comp.visualOnly) out.visualOnly = true;
   if (comp.snapLength === false) out.snapLength = false;
 

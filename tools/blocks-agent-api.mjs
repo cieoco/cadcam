@@ -509,10 +509,16 @@ export function mountMotor({
   }
 
   let outputComp = null;
+  let resolvedDriveEnd = driveEnd;
   if (drives) {
     const outOrig = resolveComp(session, design, drives);
     if (!outOrig) return fail('output_not_found', `在設計 "${design}" 找不到輸出零件 "${drives}"。`);
     outputComp = draft.comps.find(c => c.id === outOrig.id);
+    if (outputComp.type === 'triangle' && outputComp.standardBlank?.kind === 'plate') {
+      const outHole = resolveHole(outputComp, driveEnd);
+      if (!outHole) return fail('hole_not_found', `在 "${drives}" 上找不到指定輸出孔位 ${JSON.stringify(driveEnd)}。`);
+      resolvedDriveEnd = outHole.key;
+    }
     if (outputComp.shape === 'disk' && hostComp) {
       // Align wheel center onto host shaft hole before planMotorInstallation.
       const dx = hostHole.x - outputComp.p1.x, dy = hostHole.y - outputComp.p1.y;
@@ -532,7 +538,7 @@ export function mountMotor({
     orientation: resolvedOrientation,
     angleDeg: Number(angleDeg) || 0,
     reversed: !!reversed,
-    ...(outputComp ? { outputId: outputComp.id, outputEnd: driveEnd } : {}),
+    ...(outputComp ? { outputId: outputComp.id, outputEnd: resolvedDriveEnd } : {}),
     ...(motorType === 'mg995' && Array.isArray(servo) ? { start: Number(servo[0]), end: Number(servo[1]) } : {})
   };
 
@@ -549,7 +555,7 @@ export function mountMotor({
   draft.comps = plan.comps;
   draft.params = plan.params;
 
-  if (outputPlate && outputComp) {
+  if (outputPlate && outputComp && outputComp.type === 'bar') {
     const idx = draft.comps.findIndex(c => c.id === outputComp.id);
     const conv = convertStandardOutput(draft.comps[idx], draft.params, draft.comps);
     if (!conv.ok) return fail('output_plate_failed', conv.message);

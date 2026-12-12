@@ -339,7 +339,7 @@ export function buildPlan({ comps, modules = [], params = {}, exportSettings = {
     });
   });
   const motorIds = new Set(motorPointIds(list));
-  list.forEach(c => { if (c && c.type === 'bar' && c.motorMount && c.motorMount.center) motorIds.add(c.motorMount.center); });
+  list.forEach(c => { if (c && (c.type === 'bar' || c.type === 'triangle') && c.motorMount && c.motorMount.center) motorIds.add(c.motorMount.center); });
 
   // 每層厚度＝該層零件最大厚度；空層用墊片（CNC 板厚）。
   // 每個平面各自一條疊層軸（O-D4）：鍵＝「平面:層」。

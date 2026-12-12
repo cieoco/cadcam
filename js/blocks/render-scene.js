@@ -54,8 +54,8 @@ export function prepareRenderScene({ compiled, comps, points, frameGeometry, sce
     polygon._zlift = triangle?.zlift || 0;
   });
   const compById = new Map(comps.filter(c => c && c.id != null).map(c => [c.id, c]));
-  const withHoles = (base, comp) => comp?.holes?.length
-    ? [...new Set([...base, ...comp.holes.map(h => h?.id).filter(Boolean)])]
+  const withHoles = (base, comp) => (comp?.holes?.length || comp?.standardBlank?.mountHoles?.length)
+    ? [...new Set([...base, ...(comp.holes || []).map(h => h?.id), ...(comp.standardBlank?.mountHoles || []).map(h => h?.id)].filter(Boolean))]
     : base;
   const bodyLayers = computeBodyLayers([
     ...layerLinks.map(link => ({ joints: withHoles(link._fusionJoints || [link.p1, link.p2], link.id ? compById.get(link.id) : null), lift: link._zlift || 0,

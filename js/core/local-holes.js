@@ -8,7 +8,7 @@ export function expandLocalHoles(comps,params){
   const g=c.type==='gear' ? c.pinRadiusParam || c.pinRadius || Math.hypot(c.p2.x-c.p1.x,c.p2.y-c.p1.y) : c.type==='bar'?c.lenParam:c.gParam;
   const base=Number(params[g] ?? g);
   const a=Math.hypot(h.u,h.v),b=Math.hypot(h.u-base,h.v);values[a]=a;values[b]=b;
-  const item={type:'triangle',id:`localHole.${c.id}.${h.id}`,p1:c.p1,p2:c.p2,p3:{id:h.id,type:h.type==='fixed'?'fixed':'floating',...holeWorld(c,h)},gParam:g,r1Param:a,r2Param:b,sign:h.v*holeSide(c)<0?-1:1};
+  const item={type:'triangle',id:`localHole.${c.id}.${h.id}`,p1:c.p1,p2:c.p2,p3:{id:h.id,type:h.type==='fixed'?'fixed':'floating',...(h.physicalMotor?{physicalMotor:h.physicalMotor}:{}),...holeWorld(c,h)},gParam:g,r1Param:a,r2Param:b,sign:h.v*holeSide(c)<0?-1:1};
   aux.push(item);next.push(item);
  }
  return {comps:next,params:values,aux};
@@ -41,15 +41,25 @@ export function withMotorShaftHoles(components){
  const fixed=new Set(components.filter(c=>!(c.motorMount?.frameBody&&['gear','motor'].includes(c.type))).flatMap(c=>[...['p1','p2','p3','m1','m2'].map(k=>c[k]),...localHoles(c),...(c.standardBlank?.mountHoles||[])]).filter(p=>p?.type==='fixed').map(p=>p.id));
  return components.map(c=>{
   let next=c;
-  // A gear shaft on a real plate follows that plate's grounding. Derive this
+  // A gear or driven plate shaft on a real plate follows that plate's grounding. Derive this
   // compile-only constraint so grounding/un-grounding never leaves a stale pin.
-  const host=c.type==='gear'&&c.motorMount?.frameBody&&components.find(h=>h.id===c.motorMount.frameBody);
-  if(host?.type==='triangle'&&host.standardBlank?.kind==='plate'&&c.p1?.id===c.motorMount.center){
+  const host=['gear','triangle'].includes(c.type)&&c.motorMount?.frameBody&&components.find(h=>h.id===c.motorMount.frameBody);
+  if(host?.type==='triangle'&&host.standardBlank?.kind==='plate'){
    const ids=[host.p1,host.p2,host.p3,...localHoles(host),...(host.standardBlank.mountHoles||[])].filter(Boolean).map(p=>p.id);
    const type=new Set(ids.filter(id=>fixed.has(id))).size>=2?'fixed':'floating';
-   if(c.p1.type!==type)next={...c,p1:{...c.p1,type}};
+   if(c.type==='gear'&&c.p1?.id===c.motorMount.center&&c.p1.type!==type)next={...c,p1:{...c.p1,type}};
+   else if(c.type==='triangle'&&c.isInput){
+    const cid=c.motorMount.center;
+    const pk=['p1','p2','p3'].find(k=>c[k]?.id===cid);
+    if(pk&&c[pk].type!==type)next={...next,[pk]:{...next[pk],type}};
+   }
   }
-  const hs=(c.standardBlank?.mountHoles||[]).filter(h=>!components.some(p=>p.id===`localHole.${c.id}.${h.id}`)&&!localHoles(c).some(p=>p.id===h.id)&&components.some(m=>m.motorMount?.frameBody===c.id&&m.motorMount.center===h.id));
+  const hs=(c.standardBlank?.mountHoles||[]).filter(h=>!components.some(p=>p.id===`localHole.${c.id}.${h.id}`)&&!localHoles(c).some(p=>p.id===h.id)&&components.some(m=>(m.motorMount?.frameBody===c.id||m.motorMount?.outputBody===c.id)&&m.motorMount.center===h.id));
+  if(hs.length&&host?.type==='triangle'&&host.standardBlank?.kind==='plate'&&c.type==='triangle'&&c.isInput){
+   const ids=[host.p1,host.p2,host.p3,...localHoles(host),...(host.standardBlank.mountHoles||[])].filter(Boolean).map(p=>p.id);
+   const type=new Set(ids.filter(id=>fixed.has(id))).size>=2?'fixed':'floating';
+   return {...next,holes:[...(next.holes||[]),...hs.map(h=>h.id===c.motorMount.center?{...h,type}:h)]};
+  }
   return hs.length?{...next,holes:[...(next.holes||[]),...hs]}:next;
  });
 }

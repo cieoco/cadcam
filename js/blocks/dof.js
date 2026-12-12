@@ -128,7 +128,7 @@ export function analyzeDof(comps = []) {
   const motorIds = new Set();
   comps.forEach(comp => {
     if (!comp) return;
-    [comp, comp.p1, comp.p2, comp.p3].forEach(o => {
+    [comp, comp.p1, comp.p2, comp.p3, ...(comp.holes || []), ...(comp.standardBlank?.mountHoles || [])].forEach(o => {
       const v = o && (o.physicalMotor);
       if (v) motorIds.add(String(v));
     });

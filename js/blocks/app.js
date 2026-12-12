@@ -1054,7 +1054,7 @@ async function configureMotorMount(nodeId=null,initialOutputId='') {
   pause();cancelMotorMode();
   Tools.exitDrawLink();Tools.exitDrawTriangle();Tools.exitDrawPolygon();
   const scoped=viewComps(),existing=scoped.find(c=>
-    (c.type==='bar'&&c.isInput&&[c.p1,c.p2].some(p=>p?.id===nodeId&&p.physicalMotor))||
+    ((c.type==='bar'||c.type==='triangle')&&c.isInput&&(c.motorMount?.center===nodeId||[c.p1,c.p2,c.p3,...(c.holes||[]),...(c.standardBlank?.mountHoles||[])].some(p=>p?.id===nodeId&&p.physicalMotor)))||
     (['gear','motor'].includes(c.type)&&c.p1?.id===nodeId&&c.p1.physicalMotor));
   const before=snapshotStr(),focus=S.designFocus,ids=new Set(scoped.map(c=>c.id));
   let openMotorInstallation;
@@ -2072,8 +2072,8 @@ function drawNow() {
   const multiMotor = designMotorIds().size > 1;
   const motorIdForCenter = (nodeId) => {
     for (const c of S.comps) {
-      for (const k of ['p1', 'p2', 'p3']) {
-        const pt = c[k];
+      if (c.motorMount?.center === nodeId && (c.physicalMotor || c.motorMount.motor)) return String(c.physicalMotor || c.motorMount.motor);
+      for (const pt of [c.p1, c.p2, c.p3, ...(c.holes || []), ...(c.standardBlank?.mountHoles || [])]) {
         if (pt && pt.id === nodeId && (pt.physicalMotor)) return String(pt.physicalMotor);
       }
     }
@@ -2188,7 +2188,7 @@ function drawNow() {
   }
   renderNodes({
     holeRadii: nodeHoleRadii,
-    shaftCenterIds: new Set(vComps.filter(c=>c.isInput&&c.ttOutput==='shaft'&&(c.motorType || 'tt')==='tt').map(c=>c.p1.id)),
+    shaftCenterIds: new Set(vComps.filter(c=>c.isInput&&c.ttOutput==='shaft'&&(c.motorType || 'tt')==='tt').map(c=>c.motorMount?.center||c.p1.id)),
     points: pts, svg, groundIds, motorCenterIds, camCenterIds, hiddenPointIds, unusedIds: Exporters.undrilledIds(S.comps,S.modules,S.topo.params), pointLabel: id => pointDisplayName(vComps,id),
     gearPinIds, pulleyPinIds, camFollowerIds, workpieceIds, dragId: S.dragId,
     sliderMountInfo, project: p => ({ x: TX(p.x), y: TY(p.y) }),
@@ -3244,7 +3244,7 @@ async function openAssemblySequence() {
   const { openLessonSequence } = await import('./lesson-sequence-dialog.js');
   const saved = { theta: S.theta, motorAngles: { ...S.motorAngles }, activeMotor: S.activeMotor, lastSolved, prevSolved };
   const work0 = assemblyWork(S.comps,S.modules,S.topo);
-  const hasMotor = work0.comps.some(c => (c.type === 'bar' && c.isInput) || (c.type === 'gear' && c.p1?.type === 'motor'));
+  const hasMotor = work0.comps.some(c => ((c.type === 'bar' || c.type === 'triangle') && c.isInput) || (c.type === 'gear' && c.p1?.type === 'motor'));
   if (work0.comps.some(c => c.type === 'syringe') && !hasMotor) {
     const savedComps = S.comps;
     const savedPoints = { ...lastFullPts }, savedFocus = hydraulic?.active()?.id;

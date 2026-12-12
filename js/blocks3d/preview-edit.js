@@ -5,7 +5,7 @@ import {sheetMode,setSheet} from '../blocks/mobile-workspace.js';
 export function previewEditTarget(hit,comps){
   if(!hit)return null;
   const raw=hit.key.split('/').at(-1),colon=raw.indexOf(':'),kind=raw.slice(0,colon),id=raw.slice(colon+1);
-  if(kind==='motor')return comps.some(c=>[c.p1,c.p2].some(p=>p?.id===id&&p.physicalMotor))?{motor:id}:null;
+  if(kind==='motor')return comps.some(c=>c.motorMount?.center===id||[c.p1,c.p2,c.p3,...(c.holes||[]),...(c.standardBlank?.mountHoles||[])].some(p=>p?.id===id&&p.physicalMotor))?{motor:id}:null;
   let comp=comps.find(c=>c.id===hit.partId);
   if(!comp&&['stick','gear','rack','pulley','syringe'].includes(kind))comp=comps.find(c=>c.id===id);
   if(comp?.type==='rack')comp=comps.find(c=>c.type==='gear'&&c.id===comp.pinion);

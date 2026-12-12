@@ -32,7 +32,7 @@ export function pointCoords(comps) {
   comps.filter(c => c.type === 'rack' && Array.isArray(c.holes)).forEach(c => c.holes.forEach(h => {
     if (h?.id) m[h.id] = { x: Number(h.x ?? c.p1?.x) || 0, y: Number(h.y ?? c.p1?.y) || 0 };
   }));
-  for(const c of comps)for(const h of localHoles(c))m[h.id]=holeWorld(c,h);
+  for(const c of comps){for(const h of localHoles(c))m[h.id]=holeWorld(c,h);for(const h of c.standardBlank?.mountHoles||[])if(h?.id&&!(h.id in m)&&c.p1&&c.p2)m[h.id]=holeWorld(c,h);}
   return m;
 }
 
@@ -78,7 +78,7 @@ export function pointRefs(comps, id) {
   comps.filter(c => c.type === 'rack' && Array.isArray(c.holes)).forEach(c => c.holes.forEach((h, index) => {
     if (h?.id === id) refs.push({ comp: c, key: `holes.${index}`, point: h });
   }));
-  for(const c of comps)for(const h of localHoles(c))if(h.id===id)refs.push({comp:c,key:'holes',point:h});
+  for(const c of comps){for(const h of localHoles(c))if(h.id===id)refs.push({comp:c,key:'holes',point:h});for(const h of c.standardBlank?.mountHoles||[])if(h?.id===id)refs.push({comp:c,key:'mountHoles',point:h});}
   return refs;
 }
 
@@ -113,7 +113,7 @@ export function frameNodeIds(comps) {
   comps.forEach(c => pointKeysFor(c).forEach(k => {
     if (c[k] && c[k].id && isGroundPoint(c[k])) ids.add(c[k].id);
   }));
-  for(const c of comps)for(const h of localHoles(c))if(isGroundPoint(h))ids.add(h.id);
+  for(const c of comps){for(const h of localHoles(c))if(isGroundPoint(h))ids.add(h.id);for(const h of c.standardBlank?.mountHoles||[])if(h?.id&&isGroundPoint(h))ids.add(h.id);}
   return ids;
 }
 
@@ -166,11 +166,11 @@ export function snapFrameCoord(v, step = LEGO_FRAME_STEP) {
 
 export function removeMotorAtPoint(comps, id) {
   comps.forEach(c => {
-    if (!['bar','gear','pulley'].includes(c.type)) return;
-    const isMotorEnd = [c.p1,c.p2].some(p=>p?.id===id&&(p.physicalMotor));
+    if (!['bar','gear','pulley','triangle'].includes(c.type)) return;
+    const isMotorEnd = [c.p1,c.p2,c.p3,...(c.holes||[]),...(c.standardBlank?.mountHoles||[])].some(p=>p?.id===id&&(p.physicalMotor)) || c.motorMount?.center===id;
     if (!isMotorEnd) return;
-    if(c.type==='bar')c.isInput = false;
-    for(const key of ['physicalMotor','motorType','motorMount','motorCarrier','servoStart','servoEnd'])delete c[key];
+    if(c.type==='bar'||c.type==='triangle')c.isInput = false;
+    for(const key of ['physicalMotor','motorType','motorMount','motorCarrier','phaseOffset','servoStart','servoEnd'])delete c[key];
   });
   comps.forEach(c=>{if(c.motorMountPoint===id)delete c.motorMountPoint;});
   pointRefs(comps, id).forEach(ref => {

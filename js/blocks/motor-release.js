@@ -22,7 +22,9 @@ export function offPlateMotors(comps=[]){
     const m=rel.motorOf(c.id),center=m?.ownerId===c.id&&m.centerId,host=m?.frameBodyId&&comps.find(h=>h.id===m.frameBodyId);
     if(!center||!host?.standardBlank)continue;
     const hole=[...(host.holes||[]),...(host.standardBlank.mountHoles||[])].find(h=>h.id===center);
-    const shaft=pointKeysFor(c).map(k=>c[k]).find(p=>p?.id===center);
+    const ptShaft=pointKeysFor(c).map(k=>c[k]).find(p=>p?.id===center);
+    const localShaft=!ptShaft&&c.p1&&c.p2?[...(c.holes||[]),...(c.standardBlank?.mountHoles||[])].find(h=>h?.id===center):null;
+    const shaft=ptShaft||(localShaft?holeWorld(c,localShaft):null);
     if(!hole||!shaft)continue;
     const world=holeWorld(host,hole);
     if(!near(shaft,world))out.push({id:c.id,center,host,hole,shaft:{x:shaft.x,y:shaft.y},world});
@@ -122,15 +124,18 @@ export function planMotorLeaveParts(source,id){
 
 /** 從選取的輸入桿解除與馬達的連接；馬達與桿件都保留。work＝馬達零件形狀；barId＝今日形狀的輸出桿 id。 */
 export function planMotorReleaseParts(source,barId,points={}){
-  const bar=source.comps.find(c=>c.id===barId),P=['bar','gear'].includes(bar?.type)&&source.comps.find(c=>isMotorPart(c)&&c.drives?.body===barId);
+  const bar=source.comps.find(c=>c.id===barId),isPlate=bar?.type==='triangle'&&bar.standardBlank?.kind==='plate';
+  const P=(['bar','gear'].includes(bar?.type)||isPlate)&&source.comps.find(c=>isMotorPart(c)&&c.drives?.body===barId);
   if(!P)return {ok:false,message:'這個零件沒有接在馬達軸上。'};
   const freed=freeMotor(source.comps,P.id,points);if(!freed.ok)return freed;
   const comps=freed.comps,out=comps.find(c=>c.id===barId),center=P.p1.id;
-  const key=pointKeysFor(out).find(k=>out[k]?.id===center);if(!key)return {ok:false,message:'原輸出軸心不存在。'};
-  const ids=new Set(comps.flatMap(c=>pointKeysFor(c).map(k=>c[k]?.id)));let released=`${out.id}.released`,n=1;while(ids.has(released))released=`${out.id}.released${n++}`;
-  out[key]={...out[key],id:released,type:'floating'};                                   // 桿件這一端離開軸心，成為自由端
+  const key=pointKeysFor(out).find(k=>out[k]?.id===center);
+  const holeSlot=!key?[...(out.holes||[]),...(out.standardBlank?.mountHoles||[])].find(h=>h?.id===center):null;
+  if(!key&&!holeSlot)return {ok:false,message:'原輸出軸心不存在。'};
+  const ids=new Set(comps.flatMap(c=>[...pointKeysFor(c).map(k=>c[k]?.id),...(c.holes||[]).map(h=>h?.id),...(c.standardBlank?.mountHoles||[]).map(h=>h?.id)]));let released=`${out.id}.released`,n=1;while(ids.has(released))released=`${out.id}.released${n++}`;
+  if(key)out[key]={...out[key],id:released,type:'floating'};else{holeSlot.id=released;holeSlot.type='floating';}                                   // 輸出件這一端離開軸心，成為自由端
   const holes=settlePlateHoles({comps,params:{...source.params},modules:source.modules,fabrication:source.fabrication});   // 座板有舊問題時照樣解除
-  return {ok:true,comps:holes.ok?holes.comps:comps,params:{...source.params},message:`已解除「${bar.name||bar.id}」與馬達的連接；馬達與${bar.type==='gear'?'齒輪':'桿件'}都保留，可再接回，也可按復原。`};
+  return {ok:true,comps:holes.ok?holes.comps:comps,params:{...source.params},message:`已解除「${bar.name||bar.id}」與馬達的連接；馬達與${bar.type==='gear'?'齒輪':isPlate?'板件':'桿件'}都保留，可再接回，也可按復原。`};
 }
 
 // 今日形狀進出的包裝（直接呼叫規劃函式的測試與修復項目用）

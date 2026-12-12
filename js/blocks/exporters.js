@@ -1,5 +1,5 @@
 import {blankGeometry,isOutputBlank,isStandardBar} from './standard-blank.js';
-import {localHoles} from '../core/local-holes.js';
+import {localHoles,holeWorld} from '../core/local-holes.js';
 import {machinedComps} from './used-holes.js';
 export * from './used-holes.js';
 import {tabNutPartGeometry} from './tab-nut-plan.js';
@@ -678,12 +678,49 @@ function plateAdapterHoles(points, adapterHoles) {
   }).filter(h => Number.isFinite(h.x) && Number.isFinite(h.y));
 }
 
+function plateOutputHubExtras(comp, points, settings) {
+  if (!(comp?.isInput && comp.type === 'triangle' && comp.standardBlank?.kind === 'plate')) return { extraCutouts: [], extraHoles: [] };
+  const centerId = comp.motorMount?.center || ['p1', 'p2', 'p3'].map(k => comp[k]).find(p => p?.physicalMotor)?.id || [...(comp.holes || []), ...(comp.standardBlank?.mountHoles || [])].find(h => h?.physicalMotor)?.id;
+  if (!centerId || !Array.isArray(points) || points.length < 3) return { extraCutouts: [], extraHoles: [] };
+  const [p1, p2, p3] = points;
+  let shaft = null;
+  if (comp.p1?.id === centerId) shaft = p1;
+  else if (comp.p2?.id === centerId) shaft = p2;
+  else if (comp.p3?.id === centerId) shaft = p3;
+  else {
+    const h = [...localHoles(comp), ...(comp.standardBlank?.mountHoles || [])].find(x => x?.id === centerId);
+    if (h) shaft = holeWorld({ ...comp, p1, p2, p3 }, h);
+  }
+  if (!shaft || !Number.isFinite(shaft.x) || !Number.isFinite(shaft.y)) return { extraCutouts: [], extraHoles: [] };
+  const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+  const cos = Math.cos(ang), sin = Math.sin(ang);
+  const toWorld = (lx, ly) => ({ x: shaft.x + lx * cos - ly * sin, y: shaft.y + lx * sin + ly * cos });
+  const type = comp.motorType || 'tt';
+  if (type === 'mg995') {
+    const raw = servoHornHoles(settings, 0, 0);
+    return { extraCutouts: [], extraHoles: raw.map(h => ({ ...toWorld(h.x, h.y), r: h.r, layer: h.layer })) };
+  }
+  if (type === 'tt' && comp.ttOutput === 'shaft') {
+    const { ttShaftFlatDiameterMm, ttShaftFlatThicknessMm } = normalizeExportSettings(settings);
+    const pts = ttShaftFlatPoints(0, 0, { ttShaftFlatDiameterMm, ttShaftFlatThicknessMm }).map(p => toWorld(p.x, p.y));
+    return { extraCutouts: [{ layer: 'TT_SHAFT_FLAT', points: pts }], extraHoles: [] };
+  }
+  if (type === 'tt' || type === 'n20') {
+    const raw = actuatorHubHoles(type, settings, 0, 0);
+    return { extraCutouts: [], extraHoles: raw.map(h => ({ ...toWorld(h.x, h.y), r: h.r, layer: h.layer })) };
+  }
+  return { extraCutouts: [], extraHoles: [] };
+}
+
 function plateGeometry(comp, points, settings, mounts = [], adapterHoles = []) {
   const { holeDiameterMm } = normalizeExportSettings(settings);
+  const hostExtras = plateMountExtras(mounts);
+  const hubExtras = plateOutputHubExtras(comp, points, settings);
   const g = createPlateGeometry(comp, points, {
     radius: memberStock(comp).widthMm / 2,
     holeRadius: holeDiameterMm / 2,
-    ...plateMountExtras(mounts)
+    extraCutouts: [...hostExtras.extraCutouts, ...hubExtras.extraCutouts],
+    extraHoles: [...hostExtras.extraHoles, ...hubExtras.extraHoles]
   });
   const extra = plateAdapterHoles(points, adapterHoles);
   return extra.length ? { ...g, holes: [...g.holes, ...extra] } : g;

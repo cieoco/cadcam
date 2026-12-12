@@ -5,7 +5,7 @@ export const isGroundPoint = p => !!p && ['fixed', 'motor', 'linear'].includes(p
 /** 規範化的馬達關係，每個擁有者一筆；sources 記每個欄位從哪裡來。 */
 export const motorRecords = comps => comps.flatMap(c => {
   const m = c.motorMount && typeof c.motorMount === 'object' ? c.motorMount : null, part = c.type === 'motor';
-  const on = pointKeysFor(c).map(k => c[k]).find(p => str(p?.id) && p.physicalMotor != null && p.physicalMotor !== '');
+  const on = [...pointKeysFor(c).map(k => c[k]), ...(c.holes || []), ...(c.standardBlank?.mountHoles || [])].find(p => str(p?.id) && p.physicalMotor != null && p.physicalMotor !== '');
   if (!(part || c.physicalMotor != null || m || (on && (c.isInput || c.motorType || c.type === 'gear' || on.type === 'motor')))) return [];
   const [motor, from] = c.physicalMotor != null ? [c.physicalMotor, 'physicalMotor'] : m?.motor != null ? [m.motor, 'motorMount.motor']
     : on ? [on.physicalMotor, 'point.physicalMotor'] : [1, 'default'];

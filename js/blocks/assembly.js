@@ -706,6 +706,8 @@ export function pointIdsInPlane(comps, modules, plane) {
   compsInPlane(comps, modules, plane).forEach(c => {
     pointKeysFor(c).forEach(k => { if (c[k] && c[k].id) ids.add(c[k].id); });
     if (Array.isArray(c.holes)) c.holes.forEach(h => { if (h && h.id) ids.add(h.id); });
+    if (Array.isArray(c.standardBlank?.mountHoles)) c.standardBlank.mountHoles.forEach(h => { if (h && h.id) ids.add(h.id); });
+    if (c.motorMount?.center) ids.add(c.motorMount.center);
   });
   return ids;
 }
@@ -722,6 +724,12 @@ export function moduleOfPoint(comps, id) {
         if (h && h.id === id) return c.moduleId || null;
       }
     }
+    if (Array.isArray(c.standardBlank?.mountHoles)) {
+      for (const h of c.standardBlank.mountHoles) {
+        if (h && h.id === id) return c.moduleId || null;
+      }
+    }
+    if (c.motorMount?.center === id) return c.moduleId || null;
   }
   return null;
 }

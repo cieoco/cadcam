@@ -692,6 +692,39 @@ function solveBodyJointTopology(topology, params) {
                 }
                 drove = true;
             });
+            components.forEach((c) => {
+                if (c.type !== 'triangle' || !c.isInput || !c.p1?.id || !c.p2?.id || !c.p3?.id) return;
+                if (points[c.p1.id] && points[c.p2.id] && points[c.p3.id]) return;
+                const centerId = c.motorMount?.center || ['p1', 'p2', 'p3'].map(k => c[k]).find(p => p?.physicalMotor)?.id;
+                const center = centerId && points[centerId];
+                if (!center) return;
+                const storedKey = ['p1', 'p2', 'p3'].find(k => c[k]?.id === centerId);
+                let storedCenter = storedKey ? c[storedKey] : null;
+                if (!storedCenter) {
+                    const aux = components.find(t => t.id === `localHole.${c.id}.${centerId}`);
+                    if (aux?.p3 && Number.isFinite(aux.p3.x) && Number.isFinite(aux.p3.y)) storedCenter = aux.p3;
+                }
+                if (!storedCenter) return;
+                let base = 0;
+                const carrier = (c.motorCarrier || c.motor_carrier) ? carrierBarById.get(c.motorCarrier || c.motor_carrier) : null;
+                if (carrier && carrier.p1?.id && carrier.p2?.id) {
+                    const q1 = points[carrier.p1.id];
+                    const q2 = points[carrier.p2.id];
+                    if (!q1 || !q2) return;
+                    base = Math.atan2(q2.y - q1.y, q2.x - q1.x);
+                }
+                const motorId = c.physicalMotor || c.physical_motor;
+                const ang = base + resolveMotorTheta(motorId, theta) + deg2rad(c.phaseOffset || 0);
+                const ang0 = Math.atan2(c.p2.y - c.p1.y, c.p2.x - c.p1.x);
+                const dAng = ang - ang0;
+                const cos = Math.cos(dAng), sin = Math.sin(dAng);
+                for (const k of ['p1', 'p2', 'p3']) {
+                    if (points[c[k].id]) continue;
+                    const rx = c[k].x - storedCenter.x, ry = c[k].y - storedCenter.y;
+                    points[c[k].id] = { x: center.x + rx * cos - ry * sin, y: center.y + rx * sin + ry * cos };
+                }
+                drove = true;
+            });
             if (drove) solveDistanceConstraints();
         }
     }

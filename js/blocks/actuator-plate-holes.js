@@ -4,7 +4,7 @@ import {attachmentPoint} from '../core/syringe.js';
 /** Restore/repartition real standard-board holes for one existing mounting candidate. No mutation.
  * The 1 mm web is a geometric prototype check, not a strength/manufacturing claim. */
 import {deriveMotorMounts} from './build-plan.js';
-import {inspectLinkExport,motorMountFeatures} from './exporters.js';
+import {inspectLinkExport,inspectPlateExport,motorMountFeatures} from './exporters.js';
 import {holeWorld,idCounts} from '../core/local-holes.js';
 import {pointKeysFor} from './part-types.js';
 import {blankGeometry,isOutputBlank} from './standard-blank.js';
@@ -33,12 +33,13 @@ const usedPoint=(comps,modules,owner,h,params)=>idCounts(comps.filter(c=>c!==own
 // Assembly may retain motor-only fabrication issues, never used/fixed/drilled-hole conflicts.
 // The default strict result remains the manufacturing gate; issues are derived, not saved.
 export function planActuatorPlateHoles(source,{assembly=false}={}){
- const relevant=source.comps.some(c=>c.type==='syringe'&&['fixed-axis','pivot'].includes(c.mountMode)&&source.comps.some(h=>h.id===c.a?.componentId&&h.standardBlank)||isOutputBlank(c)||c.standardBlank?.mountHoles?.length||c.holes?.some(h=>h.manufactured)||c.motorMount?.frameBody&&source.comps.some(h=>h.id===c.motorMount.frameBody&&h.standardBlank))||(source.modules||[]).some(m=>m.mount?.face?.selection?.brackets?.enabled)&&source.comps.some(c=>c.standardBlank&&c.type==='triangle');if(!relevant)return {ok:true,comps:source.comps,reports:[]};
+ const isDrivenPlate=c=>c?.isInput&&c.type==='triangle'&&c.standardBlank?.kind==='plate';
+ const relevant=source.comps.some(c=>c.type==='syringe'&&['fixed-axis','pivot'].includes(c.mountMode)&&source.comps.some(h=>h.id===c.a?.componentId&&h.standardBlank)||isOutputBlank(c)||isDrivenPlate(c)||c.standardBlank?.mountHoles?.length||c.holes?.some(h=>h.manufactured)||c.motorMount?.frameBody&&source.comps.some(h=>h.id===c.motorMount.frameBody&&h.standardBlank))||(source.modules||[]).some(m=>m.mount?.face?.selection?.brackets?.enabled)&&source.comps.some(c=>c.standardBlank&&c.type==='triangle');if(!relevant)return {ok:true,comps:source.comps,reports:[]};
  const comps=structuredClone(source.comps),fabrication=source.fabrication || FABRICATION_DEFAULTS,reports=[],issues=[];
  // Shared-instance token maps are identity records, not physical hole uses.
  const physicalModules=(source.modules||[]).map(({designInstance,...m})=>m);
  const mounts=deriveMotorMounts(comps).map(m=>({...m,settings:actuatorMountSettings(fabrication,m.kind)})),brackets=bracketFeatures(source,comps,fabrication);
- for(const host of comps.filter(c=>c.standardBlank&&['bar','triangle'].includes(c.type)&&!isOutputBlank(c))){
+ for(const host of comps.filter(c=>c.standardBlank&&['bar','triangle'].includes(c.type)&&!isOutputBlank(c)&&!isDrivenPlate(c))){
   const pool=[...(host.holes || []),...(host.standardBlank.mountHoles || [])].sort((a,b)=>a.v-b.v||a.u-b.u),attached=mounts.filter(m=>m.frameBody===host.id);
   const clamps=comps.filter(c=>c.type==='syringe'&&['fixed-axis','pivot'].includes(c.mountMode)&&c.a?.componentId===host.id);
   if(!attached.length&&!clamps.length&&!brackets.has(host.id)&&!host.standardBlank.mountHoles?.length&&!pool.some(h=>h.manufactured))continue;
@@ -85,6 +86,23 @@ export function planActuatorPlateHoles(source,{assembly=false}={}){
   out.holes=available;if(parked.length)out.standardBlank.mountHoles=parked;else delete out.standardBlank.mountHoles;
   const full=inspectLinkExport(out,L,{...fabrication.export,drive:fabrication.drive}),ring=full.outlines[0];for(let i=0;i<full.holes.length;i++){const h=full.holes[i];if(!inside(h,ring)||edge(h,ring)<h.r+1-1e-6||full.holes.slice(i+1).some(q=>Math.hypot(h.x-q.x,h.y-q.y)<h.r+q.r+1-1e-6))return {ok:false,message:'輸出板工作孔／軸接頭孔重疊或材料不足1 mm，請加長、加寬或修正孔規格。'};}
   for(let i=0;i<full.cutouts.length;i++){const r=full.cutouts[i].points;if(r.some(p=>!inside(p,ring)||edge(p,ring)<1-1e-6)||full.holes.some(h=>inside(h,r)||edge(h,r)<h.r+1-1e-6)||full.cutouts.slice(i+1).some(c=>ringDistance(r,c.points)<1-1e-6))return {ok:false,message:'輸出板扁軸孔與孔／槽重疊或材料不足1 mm，請調整板材或孔規格。'};}
+  reports.push({outputId:out.id,available:available.length,occupied:parked.length,effectiveScrews:screws});
+ }
+ for(const out of comps.filter(isDrivenPlate)){
+  const pool=[...(out.holes || []),...(out.standardBlank.mountHoles || [])].sort((a,b)=>a.v-b.v||a.u-b.u);
+  const pts=[out.p1,out.p2,out.p3],active=['mg995','tt'].includes(out.motorType || 'tt')||out.motorType==='n20'&&fabrication.drive?.n20Spec===1;
+  const bare={...out,holes:[],standardBlank:{...out.standardBlank,mountHoles:pool}};
+  const g=inspectPlateExport(bare,pts,{...fabrication.export,drive:fabrication.drive}),ring=g.outlines[0];
+  const special=g.holes.filter(h=>/^(MG995_HORN|TT_HUB|N20_HUB)/.test(h.layer)),cuts=g.cutouts.filter(c=>c.layer==='TT_SHAFT_FLAT');
+  const direct=(out.motorType || 'tt')==='tt'&&out.ttOutput==='shaft',screws=special.filter(h=>/^(MG995_HORN|TT_HUB|N20_HUB)_SCREW$/.test(h.layer)).length;
+  if(active&&!direct&&screws<2)return {ok:false,message:'輸出板至少需要2顆有效軸接頭固定螺絲，請調整板材或孔規格。'};
+  for(const h of special)if(!inside(h,ring)||edge(h,ring)<h.r+1-1e-6)return {ok:false,message:'軸接頭固定孔超出板材或留邊不足1 mm，請加大板材或移入軸心。'};
+  for(const c of cuts)if(c.points.some(p=>!inside(p,ring)||edge(p,ring)<1-1e-6))return {ok:false,message:'輸出板扁軸孔超出板材或留邊不足1 mm，請加大板材或移入軸心。'};
+  const occupied=(p,r)=>special.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<r+q.r+1-1e-6)||cuts.some(c=>inside(p,c.points)||edge(p,c.points)<r+1-1e-6);
+  const centerId=out.motorMount?.center,available=[],parked=[],used=h=>usedPoint(comps,physicalModules,out,h,source.params);
+  for(const k of pointKeysFor(out))if(out[k]&&out[k].id!==centerId&&occupied(out[k],1.6))return {ok:false,message:'軸接頭孔占用板材主孔，請加大板材或換軸心孔。'};
+  for(const h of pool){const w=holeWorld(out,h);if(occupied(w,(h.diameter || 3.2)/2)){if(h.id!==centerId&&(h.manufactured||h.type==='fixed'||used(h)))return {ok:false,message:'軸接頭孔會占用已固定或已連接格孔，請先解除或換位置。'};parked.push(h);}else available.push(h);}
+  out.holes=available;if(parked.length)out.standardBlank.mountHoles=parked;else delete out.standardBlank.mountHoles;
   reports.push({outputId:out.id,available:available.length,occupied:parked.length,effectiveScrews:screws});
  }
  return {ok:true,comps,reports,issues};

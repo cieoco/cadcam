@@ -33,7 +33,7 @@ export function servoRange(comps, activeMotor) {
     const b = Number.isFinite(Number(c.servoEnd)) ? Number(c.servoEnd) : 90;
     return { lo: Math.min(a, b), hi: Math.max(a, b) };
   };
-  const servoBar = comps.find(c => c.type === 'bar' && c.isInput && c.motorType === 'mg995' && motorIdOf(c) === active);
+  const servoBar = comps.find(c => (c.type === 'bar' || c.type === 'triangle') && c.isInput && c.motorType === 'mg995' && motorIdOf(c) === active);
   if (servoBar) return range(servoBar);
   const servoGear = comps.find(c => ['gear','motor'].includes(c.type) && c.motorType === 'mg995' && c.p1 &&
     String(c.p1.physicalMotor || '') === active);
@@ -340,7 +340,7 @@ export function createMotorTools({
       }
       },{pushUndo,notify:setBanner}))return null;
     }
-    const motor=c.type==='bar'?c.physicalMotor:c.p1.physicalMotor;
+    const motor=(c.type==='bar'||c.type==='triangle')?c.physicalMotor:c.p1.physicalMotor;
     activateMotor(String(motor || '1'));
     cancelMotorMode(); rebuild(); draw();
     return nodeId;
@@ -354,11 +354,11 @@ export function createMotorTools({
   }
 
   // ---- 動力來源型號查詢 ----
-  // 找以此接點為馬達中心（physicalMotor 端）的輸入桿。
+  // 找以此接點為馬達中心（physicalMotor 端）的輸入桿或直驅標準板。
   function motorBarForCenter(id) {
-    return S.comps.find(c => c.type === 'bar' && c.isInput && (
-      (c.p1 && c.p1.id === id && c.p1.physicalMotor) ||
-      (c.p2 && c.p2.id === id && c.p2.physicalMotor)
+    return S.comps.find(c => (c.type === 'bar' || c.type === 'triangle') && c.isInput && (
+      (c.motorMount && c.motorMount.center === id) ||
+      [c.p1, c.p2, c.p3, ...(c.holes || []), ...(c.standardBlank?.mountHoles || [])].some(p => p && p.id === id && p.physicalMotor)
     )) || null;
   }
   function motorTypeForCenter(id) {

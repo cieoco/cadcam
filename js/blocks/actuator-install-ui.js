@@ -20,10 +20,11 @@ export function openMotorInstallation({stage=document.getElementById('stageSvg')
   document.getElementById('motorInstallation')?.close();
   if(!stage)throw Error('找不到原畫布。');
   const base=structuredClone(source);base.fabrication=normalizeFabricationProfile(base.fabrication).profile;const choices=actuatorChoices(base.comps),old=base.comps.find(c=>c.id===existingId);
-  const oldCenter=old?.motorMount?.center || ['p1','p2'].map(k=>old?.[k]).find(p=>p?.physicalMotor)?.id;
+  const oldCenter=old?.motorMount?.center || [...['p1','p2','p3'].map(k=>old?.[k]),...(old?.holes||[]),...(old?.standardBlank?.mountHoles||[])].find(p=>p?.physicalMotor)?.id;
+  const oldOutputEnd=old&&old.type==='triangle'&&oldCenter?(actuatorHostPoints(old).find(p=>p.id===oldCenter)?.key||'p1'):(oldCenter&&old?.p2?.id===oldCenter?'p2':'p1');
   const request={type:old?(old.motorType||'tt'):type,motorId,existingId,hostId:old?(old.motorMount?.frameBody||old.motorCarrier||'world'):'',
     angleDeg:old?.motorMount?.angleDeg??0,hostEnd:'p1',face:old?.motorMount?.face||'back',orientation:old?.motorMount?.orientation||'horizontal',reversed:!!old?.motorMount?.reversed,
-    outputId:old?.type==='motor'?'':old?.id||initialOutputId,outputEnd:oldCenter&&old?.p2?.id===oldCenter?'p2':'p1',start:old?.servoStart??0,end:old?.servoEnd??90,
+    outputId:old?.type==='motor'?'':old?.id||initialOutputId,outputEnd:oldOutputEnd,start:old?.servoStart??0,end:old?.servoEnd??90,
     angle:old?Number(motion.motorAngles?.[old.physicalMotor||old.p1?.physicalMotor]??motion.thetaDeg??0):0};
   const oldHost=choices.hosts.find(c=>c.id===request.hostId);if(oldHost&&oldCenter)request.hostEnd=actuatorHostPoints(oldHost).find(p=>p.id===oldCenter)?.key || 'p1';
   let result=null,viewer=null,closed=false,revision=0,three=false,selectedNode=oldCenter||'';
@@ -44,7 +45,7 @@ export function openMotorInstallation({stage=document.getElementById('stageSvg')
   const quickPanel=el('section',null,body),quickSummary=el('p',null,quickPanel),quickChoices=el('div',null,quickPanel);
   quickChoices.className='install-faces';
   const createOutput=el('button',old?'先放馬達，再畫輸出桿':'在畫布放馬達',quickPanel);createOutput.hidden=!!old&&old.type!=='motor';
-  const release=el('button','解除輸出連接',quickPanel);release.hidden=!['bar','gear'].includes(old?.type);
+  const release=el('button','解除輸出連接',quickPanel);release.hidden=!['bar','gear','triangle'].includes(old?.type);
   release.onclick=()=>{request.outputId=request.outputId?'':old.id;request.position=null;placement=points[oldCenter]||old?.p1;update();};
   // A shaft dragged off its plate hole: explain and offer the two repairs (release still works).
   const offPlate=old&&offPlateMotors(base.comps).find(i=>i.id===old.id);
@@ -95,7 +96,8 @@ export function openMotorInstallation({stage=document.getElementById('stageSvg')
   const reverse=el('button','本體轉向 180°',panels[1]);reverse.onclick=()=>{request.reversed=!request.reversed;update();};
   el('p','點圖上的孔定位；本體方向只改外殼朝向。',panels[1]);
   const output=field(panels[2],'輸出軸帶動哪個零件？');option(output,'尚未連接輸出','');choices.outputs.forEach(c=>option(output,label(c),c.id));output.value=request.outputId;
-  const end=field(panels[2],'輸出連接孔');option(end,'第一孔／齒輪軸心','p1');option(end,'第二孔','p2');end.value=request.outputEnd;
+  const end=field(panels[2],'輸出連接孔');
+  const outputLocations=()=>{end.replaceChildren();const target=base.comps.find(c=>c.id===request.outputId);if(target?.type==='triangle'&&target.standardBlank?.kind==='plate'){const parked=new Set((target.standardBlank?.mountHoles||[]).map(h=>h.id));for(const [i,p] of actuatorHostPoints(target).entries())if(!parked.has(p.id)||p.id===oldCenter)option(end,`格位 ${i+1}（${p.x}, ${p.y} mm）`,p.key);}else{option(end,'第一孔／齒輪軸心','p1');option(end,'第二孔','p2');}end.value=request.outputEnd;};outputLocations();
   el('p','橘色是輸出零件。獨立連桿可平移對孔；已接好的機構保留共同接點，不會自動拆開或拉動其他零件。',panels[2]);
   const summary=el('p',null,panels[3]);
   const start=field(panels[3],'起始角度 (°)','input'),finish=field(panels[3],'結束角度 (°)','input');
@@ -115,7 +117,7 @@ export function openMotorInstallation({stage=document.getElementById('stageSvg')
   host.onchange=()=>{request.hostId=host.value;request.orientation=host.value==='world'?'horizontal':'follow-frame';if(host.value==='world')request.face='back';orientation.value=request.orientation;request.hostEnd='p1';hostLocations();update();};
   location.onchange=()=>{request.hostEnd=location.value;update();};
   orientation.onchange=()=>{request.orientation=orientation.value;request.angleDeg=0;update();};
-  output.onchange=()=>{clearDraft();placementError='';placing=false;placement=null;placementFields.hidden=true;request.outputId=output.value;if(choices.outputs.find(c=>c.id===output.value)?.type==='gear'){request.outputEnd='p1';end.value='p1';}update();};
+  output.onchange=()=>{clearDraft();placementError='';placing=false;placement=null;placementFields.hidden=true;request.outputId=output.value;const picked=choices.outputs.find(c=>c.id===output.value);if(picked?.type==='gear'||picked?.type==='triangle'){request.outputEnd='p1';}outputLocations();update();};
   end.onchange=()=>{request.outputEnd=end.value;update();};
   start.onchange=()=>{request.start=readNumber(start);update();};finish.onchange=()=>{request.end=readNumber(finish);update();};
   trial.oninput=()=>{request.angle=Number(trial.value);update(true);};
@@ -154,7 +156,7 @@ export function openMotorInstallation({stage=document.getElementById('stageSvg')
       if(isStandardBar(c)){const g=inspectLinkExport(c,base.params[c.lenParam],{...base.fabrication?.export,drive:base.fabrication?.drive}),L=Math.hypot(b.x-a.x,b.y-a.y),ux=(b.x-a.x)/L,uy=(b.y-a.y)/L,world=p=>({x:a.x+p.x*ux-p.y*uy,y:a.y+p.x*uy+p.y*ux});for(const r of g.outlines)draw('path',{d:'M '+r.map(p=>{const q=world(p);return `${q.x} ${-q.y}`;}).join(' L ')+' Z',fill:'#f5ddd1',stroke:color,'data-actuator-part':c.id});for(const cut of g.cutouts)draw('path',{d:'M '+cut.points.map(p=>{const q=world(p);return `${q.x} ${-q.y}`;}).join(' L ')+' Z',fill:'white',stroke:color,'data-output-shaft':c.id});for(const h of g.holes){const q=world(h);draw('circle',{cx:q.x,cy:-q.y,r:h.r,fill:'white',stroke:color,'data-output-horn':/^(MG995_HORN|TT_HUB|N20_HUB)/.test(h.layer)?c.id:''});}}
       else if(c.type==='bar')draw('line',{x1:a.x,y1:-a.y,x2:b.x,y2:-b.y,stroke:color,'stroke-width':12,'stroke-linecap':'round','data-actuator-part':c.id});
       else if(c.type==='gear')draw('circle',{cx:a.x,cy:-a.y,r:base.params[c.radiusParam]||18,fill:'#dce6ed',stroke:color,'stroke-width':3,'data-actuator-part':c.id});
-      else if(c.type==='triangle'&&c.standardBlank){const mounts=deriveMotorMounts(cs).filter(m=>m.frameBody===c.id).map(m=>({...m,settings:actuatorMountSettings(base.fabrication,m.kind)})),g=inspectPlateExport(c,['p1','p2','p3'].map(k=>world(c[k])),{},mounts);for(const ring of g.outlines)draw('path',{d:'M '+ring.map(p=>`${p.x} ${-p.y}`).join(' L ')+' Z',fill:'#dcecf0',stroke:color,'data-actuator-part':c.id});for(const cut of g.cutouts)draw('path',{d:'M '+cut.points.map(p=>`${p.x} ${-p.y}`).join(' L ')+' Z',fill:'white',stroke:color});for(const h of g.holes)draw('circle',{cx:h.x,cy:-h.y,r:h.r,fill:'white',stroke:color});}
+      else if(c.type==='triangle'&&c.standardBlank){const mounts=deriveMotorMounts(cs).filter(m=>m.frameBody===c.id).map(m=>({...m,settings:actuatorMountSettings(base.fabrication,m.kind)})),g=inspectPlateExport(c,['p1','p2','p3'].map(k=>world(c[k])),{...base.fabrication?.export,drive:base.fabrication?.drive},mounts);for(const ring of g.outlines)draw('path',{d:'M '+ring.map(p=>`${p.x} ${-p.y}`).join(' L ')+' Z',fill:'#dcecf0',stroke:color,'data-actuator-part':c.id});for(const cut of g.cutouts)draw('path',{d:'M '+cut.points.map(p=>`${p.x} ${-p.y}`).join(' L ')+' Z',fill:'white',stroke:color});for(const h of g.holes)draw('circle',{cx:h.x,cy:-h.y,r:h.r,fill:'white',stroke:color});}
       else continue;
       const available=c.type==='gear'?[{key:'p1',...c.p1}]:actuatorHostPoints(c).filter(p=>!(c.standardBlank?.mountHoles || []).some(h=>h.id===p.id)||p.id===oldCenter||p.key===request.hostEnd);
       for(const entry of available){const k=entry.key,p=pts[entry.id] || entry;if(!(k==='p1'&&isOutputBlank(c)&&c.isInput&&c.ttOutput==='shaft'&&(c.motorType || 'tt')==='tt'))draw('circle',{cx:p.x,cy:-p.y,r:5,fill:'white',stroke:color,'stroke-width':2});

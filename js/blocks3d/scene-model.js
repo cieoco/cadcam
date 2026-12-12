@@ -282,6 +282,14 @@ export function buildSceneModel(links, points, opts = {}) {
   const sharedJoints=(id,ids)=>[...new Set([...ids,...(opts.partJoints?.[id] || []).filter(j=>axialParts.some(p=>p.id!==id&&p.joints.includes(j)))])];
   sticks.forEach(s => sharedJoints(s.id,s.joints).forEach(id => touch(id, s.layer, s.thickness,s.z)));
   plates.forEach(pl => sharedJoints(pl.id,pl.ids).forEach(id => touch(id, pl.layer, pl.thickness,pl.z)));
+  motorMounts.forEach((mount, id) => {
+    if (!motorCenters.has(id) || !points[id]) return;
+    const host = mount?.frameBody && (sticks.find(p => p.id === mount.frameBody) || plates.find(p => p.id === mount.frameBody));
+    const out = mount?.outputBody && (sticks.find(p => p.id === mount.outputBody) || plates.find(p => p.id === mount.outputBody));
+    if (host) touch(id, host.layer, host.thickness, host.z);
+    if (out) touch(id, out.layer, out.thickness, out.z);
+    if (!host && !out && !joints.has(id)) touch(id, 0);
+  });
 
   // 滑塊（無動力）＝開槽連桿 + 帶兩根導引螺絲的滑件：
   //   - 軌道：m1-m2 承載桿（固定底座），沿行程範圍挖一條長槽。

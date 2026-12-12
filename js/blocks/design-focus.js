@@ -60,6 +60,8 @@ export function pointIdsOf(comps) {
   asList(comps).forEach(c => {
     pointKeysFor(c).forEach(k => { if (c[k] && c[k].id) ids.add(c[k].id); });
     if (Array.isArray(c.holes)) c.holes.forEach(h => { if (h && h.id) ids.add(h.id); });
+    if (Array.isArray(c.standardBlank?.mountHoles)) c.standardBlank.mountHoles.forEach(h => { if (h && h.id) ids.add(h.id); });
+    if (c.motorMount?.center) ids.add(c.motorMount.center);
   });
   return ids;
 }

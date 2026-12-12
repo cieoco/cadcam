@@ -26,11 +26,11 @@ export function findMotors(comps) {
   const map = new Map();
   for (const c of [...comps].sort((a,b)=>Number(!!(b?.isInput||b?.type==='gear'))-Number(!!(a?.isInput||a?.type==='gear')))) {
     if (!c || typeof c !== 'object') continue;
-    for (const k of KEYS) {
-      const pm = c[k]?.physicalMotor;
+    for (const p of [...KEYS.map(k => c[k]), ...(c.holes || []), ...(c.standardBlank?.mountHoles || [])]) {
+      const pm = p?.physicalMotor;
       if (pm === undefined || pm === null || pm === '') continue;
       const id = String(pm);
-      if (!map.has(id)) map.set(id, { id, shaftPointId: c[k].id, compId: c.id, motorType: c.motorType || 'tt', servoStart: c.servoStart, servoEnd: c.servoEnd, carrier: c.motorCarrier || null });
+      if (!map.has(id)) map.set(id, { id, shaftPointId: p.id, compId: c.id, motorType: c.motorType || 'tt', servoStart: c.servoStart, servoEnd: c.servoEnd, carrier: c.motorCarrier || null });
     }
   }
   return [...map.values()].sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
