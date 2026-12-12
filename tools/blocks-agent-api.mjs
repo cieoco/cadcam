@@ -763,6 +763,7 @@ export async function mateDesigns({
   childPart,
   hostPart,
   relations = [],
+  offsetU = 0, offsetV = 0,
   fastener = null,
   reselect = false
 } = {}) {
@@ -804,8 +805,8 @@ export async function mateDesigns({
     childFace,
     alignU: 0,
     alignV: 0,
-    offsetU: 0,
-    offsetV: 0,
+    offsetU,
+    offsetV,
     gap,
     quarterTurns: 0,
     faceRelations
@@ -1105,6 +1106,7 @@ export async function buildRecipe({ recipe, outPath, check = true } = {}) {
         childPart: step.childPart,
         hostPart: step.hostPart,
         relations: step.relations,
+        offsetU: step.offsetU, offsetV: step.offsetV,
         fastener: step.fastener
       });
       if (!r.ok) return { ...r, step, workId, log };

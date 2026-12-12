@@ -49,6 +49,7 @@ Model after [recipes/vex-iq-linq-scoop-lift.mjs](../../../recipes/vex-iq-linq-sc
 ### Before accepting a whole machine
 
 - Compare the final manual image and subassemblies with the same oblique and side views. Record the base footprint, arm segments, paired supports, end-tool orientation, and which axis carries each child. Document substitutions and omitted transmissions. A moving subassembly alone does not demonstrate the whole machine.
+- For paired arms, verify the actual exported holes on both sides at home and combined extremes. Compare world-space hole axes and face clearance. A collision-free gap can still be a disconnected joint. Distinguish aligned holes from installed pins.
 - Freeze other motors at home. Measure a downstream point in world coordinates, jaw spacing, and clearance at combined extremes. For repeatability export a synchronous `auditMotion({ pose, comps })` from the recipe. See `recipes/vex-iq-armbot-desktop-3d.mjs`. Keep assertions out of the runtime.
 - For multiple motors the audit also compares sequential and cold solves in both directions at up to 12° per frame. Check actual playback and pause after switching motors on desktop and mobile. Inspect warnings after base rotation. State which joints only have face placement and which have hardware.
 

@@ -48,17 +48,21 @@ export default {
       parts: [plate('底板', 19, 15), bar('轉臂', 7, 0, blue)],
       motors: [drive('底板', [10, 8], '轉臂', [-45, 45])]
     },
-    轉台: { parts: [plate('轉台板', 13, 11, steel)] },
+    轉台: { parts: [plate('轉台板', 13, 17, steel)] },
     雙指夾爪: structuredClone(claw.designs.單舵機雙側夾爪),
     肩部橫撐: { parts: [plate('肩部橫樑', 2, 7)] },
     外側上臂: { parts: [{ ...bar('外側上臂桿', 16, 48), ground: true }] },
-    前臂橫撐: { parts: [plate('臂端橫撐', 4, 7, dark)] },
+    前臂橫撐: { parts: [plate('臂端橫撐', 4, 5, dark)] },
     外側前臂: { parts: [{ ...bar('外側前臂桿', 19), ground: true }] },
+    外肩座: { parts: [{ ...plate('外肩板', 5, 7), drill: 'all' }] },
+    肘底撐: { parts: [plate('肘底板', 4, 7)] },
+    外肘座: { parts: [{ ...plate('外肘板', 4, 6), drill: 'all' }] },
+    外腕座: { parts: [{ ...plate('外腕板', 4, 5), drill: 'all' }] },
     前橫樑: { parts: [plate('前梁', 15, 6)] },
     後橫樑: { parts: [plate('後梁', 15, 6)] },
-    ...Object.fromEntries(['前左', '前右', '後左', '後右'].map(side => [
-      side + '腳墊', { parts: [plate(side + '支腳', 5, 5, steel)] }
-    ]))
+    四腳墊: { parts: ['前左', '前右', '後左', '後右'].map((side, i) => ({
+      ...plate(side + '支腳', 5, 5, steel), origin: { x: i >= 2 ? 134 : 0, y: i % 2 ? 112 : 0 }
+    })) }
   },
   assembly: [
     { place: '回轉底座' },
@@ -69,9 +73,11 @@ export default {
     { place: '前臂', plane: 'xz' },
     { mate: '前臂', to: '肩部', hostPart: '肘架', relations: [mate('top', 'bottom'), center(x, x, 12), center(y, y, -24)] },
     { place: '肩部橫撐', plane: 'xy' },
-    { mate: '肩部橫撐', to: '肩部', hostPart: '格孔輸出板', relations: [
-      mate('top', 'back')
-    ] },
+    { mate: '肩部橫撐', to: '肩部', hostPart: '格孔輸出板',
+      // 輸出板在驅動端多一格，外框中心比兩軸中點退了半格。
+      offsetU: 4 * Math.cos(48 * Math.PI / 180), offsetV: 4 * Math.sin(48 * Math.PI / 180),
+      relations: [mate('top', 'back')]
+    },
     { place: '外側上臂', plane: 'xz' },
     { mate: '外側上臂', to: '肩部橫撐', childPart: '外側上臂桿', relations: [
       mate('front', 'bottom')
@@ -88,6 +94,20 @@ export default {
     { mate: '雙指夾爪', to: '前臂', hostPart: '腕架', relations: [
       mate('right', 'bottom'), flush('back', 'front', 52), center(z, x, 18)
     ] },
+    { place: '外肩座', plane: 'xz' },
+    { mate: '外肩座', to: '轉台', relations: [mate('top', 'back'), center(y, z, -58), center(x, x, 4)] },
+    { place: '肘底撐' },
+    { mate: '肘底撐', to: '前臂', hostPart: '肘座', relations: [
+      mate('back', 'top'), center(x, x), center(z, y, 26)
+    ] },
+    { place: '外肘座', plane: 'xz' },
+    { mate: '外肘座', to: '肘底撐', relations: [
+      mate('top', 'back'), center(x, x), center(y, z, -26)
+    ] },
+    { place: '外腕座', plane: 'xz' },
+    { mate: '外腕座', to: '雙指夾爪', hostPart: '夾爪舵機座板', relations: [
+      mate('bottom', 'right'), center(x, z, 21), center(y, y, -24)
+    ] },
     ...['前', '後'].flatMap((end, i) => {
       const beam = end + '橫樑';
       return [
@@ -95,17 +115,12 @@ export default {
         { mate: beam, to: '回轉底座', hostPart: '底板', fastener: { kind: 'tab-nut', setCount: 2 }, relations: [
           mate('bottom', 'front'), flush('right', 'top', i ? -144 : -10), center(y, x)
         ] },
-        ...['左', '右'].flatMap((side, j) => {
-          const foot = end + side + '腳墊';
-          return [
-            { place: foot },
-            { mate: foot, to: beam, relations: [
-              mate('back', 'top'), center(z, x), center(x, y, j ? -56 : 56)
-            ] }
-          ];
-        })
       ];
-    })
+    }),
+    { place: '四腳墊' },
+    { mate: '四腳墊', to: '前橫樑', childPart: '前左支腳', relations: [
+      mate('back', 'top'), center(z, x), center(x, y, 56)
+    ] }
   ]
 };
 
@@ -113,6 +128,35 @@ export default {
 export function auditMotion({ pose, comps }) {
   const part = (scene, name) => scene.model.materialParts.find(p =>
     p.partId === comps.find(c => c.name === name).id);
+  // 比對加工孔在世界座標的軸線與兩片板的接觸面，含轉台旋轉後的姿態。
+  const world = (p, h) => {
+    const m = p.pose.matrix;
+    return [0, 1, 2].map(i => m[12+i] + m[i]*h.x + m[4+i]*h.y + m[8+i]*p.geometry.thicknessMm/2);
+  };
+  const joints = [
+    ['外側上臂桿', 120, '外肩板', 16, 32],
+    ['外側上臂桿', 0, '外肘板', 0, 32],
+    ['外側前臂桿', 144, '外肘板', 24, 32],
+    ['外側前臂桿', 0, '外腕板', 0, 24]
+  ];
+  const hole = (p, x, y) => p.geometry.holes.find(h =>
+    Math.hypot(h.x-x, h.y-y) < 0.01 && h.r >= 1.5);
+  for (const angles of [{}, {1:-15,2:20,3:45}, {1:10,2:-15,3:-45}, {1:-15,2:-15}, {1:10,2:20}]) {
+    const scene = pose(angles);
+    for (const [bar, end, plate, u, v] of joints) {
+      const a = part(scene, bar), b = part(scene, plate);
+      const h = hole(a, end, 0), k = hole(b, u, v);
+      if (!h || !k) throw Error(bar + ' / ' + plate + ' 缺轉軸孔');
+      const p = world(a, h), q = world(b, k);
+      const distance = (a.geometry.thicknessMm + b.geometry.thicknessMm) / 2;
+      for (const board of [a, b]) {
+        const n = board.pose.matrix.slice(8, 11);
+        const error = Math.min(...[-1, 1].map(sign =>
+          Math.hypot(...p.map((x, i) => x - q[i] - sign * distance * n[i]))));
+        if (!(error < 0.01)) throw Error(bar + ' / ' + plate + ' 軸孔或貼面偏差 ' + error + ' mm');
+      }
+    }
+  }
   const wrist = angles => part(pose(angles), '腕架').pose.matrix.slice(12, 15);
   for (const [motor, lo, hi, axis] of [[1, -15, 10, 2], [2, -15, 20, 2], [3, -45, 45, 1]]) {
     const delta = wrist({ [motor]: hi })[axis] - wrist({ [motor]: lo })[axis];
