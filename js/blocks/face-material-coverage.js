@@ -16,9 +16,23 @@ export function spatialPlaneFindings(findings,model){
  const bounds=id=>{const p=model?.materialParts?.find(p=>p.partId===id),m=p?.pose?.matrix,g=p?.geometry;if(!m||m.length!==16||!m.every(Number.isFinite)||m[15]!==1||!g?.outlines?.length||!(g.thicknessMm>0))return null;
   const points=g.outlines.flat().flatMap(p=>[0,g.thicknessMm].map(z=>[m[0]*p.x+m[4]*p.y+m[8]*z+m[12],m[1]*p.x+m[5]*p.y+m[9]*z+m[13],m[2]*p.x+m[6]*p.y+m[10]*z+m[14]]));
   if(!points.length||points.some(p=>!p.every(Number.isFinite)))return null;
-  return {min:[0,1,2].map(i=>Math.min(...points.map(p=>p[i]))),max:[0,1,2].map(i=>Math.max(...points.map(p=>p[i])))};};
- return findings.filter(f=>{const ids=f.parts;if(!['same-layer','hardware'].includes(f.kind)||!ids||ids.length<2)return true;const boxes=ids.map(bounds);if(boxes.some(b=>!b))return true;
-  const last=boxes.at(-1),span=boxes.slice(0,-1);return ![0,1,2].some(i=>Math.min(Math.max(...span.map(b=>b.max[i])),last.max[i])-Math.max(Math.min(...span.map(b=>b.min[i])),last.min[i])<=1e-7);
+  return {points,normal:m.slice(8,11)};};
+ return findings.filter(f=>{
+  const ids=f.parts;
+  if(!['same-layer','hardware'].includes(f.kind)||!ids||ids.length<2)return true;
+  const boxes=ids.map(bounds);
+  if(boxes.some(b=>!b))return true;
+  // A rotating base tilts the plate normals away from the world axes.
+  // Only discard a warning when a projection proves separation.
+  const last=boxes.at(-1).points,span=boxes.slice(0,-1).flatMap(b=>b.points);
+  const axes=[[1,0,0],[0,1,0],[0,0,1],...boxes.map(b=>b.normal)];
+  return !axes.some(([x,y,z])=>{
+    const len=Math.hypot(x,y,z);
+    if(!len)return false;
+    const project=([a,b,c])=>(a*x+b*y+c*z)/len;
+    const u=span.map(project),v=last.map(project);
+    return Math.min(Math.max(...u),Math.max(...v))-Math.max(Math.min(...u),Math.min(...v))<=1e-7;
+  });
  });
 }
 /** A screw shaft, head and washer at one joint are one place to inspect. */

@@ -9,6 +9,7 @@
  * Usage:
  *   node .agents/skills/manual-to-blocks-example/scripts/audit_recipe.mjs recipes/<id>.mjs [--out <raw.json>]
  */
+import { checkMaterialInterference } from '../../../../js/blocks/material-interference.js';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { buildRecipe, saveWork } from '../../../../tools/blocks-agent-api.mjs';
@@ -40,7 +41,7 @@ if (!recipe) {
   process.exit(1);
 }
 
-const built = await buildRecipe({ recipe, outPath: args.outPath || undefined, check: true });
+const built = await buildRecipe({ recipe, check: true });
 if (!built.ok) {
   console.error('BUILD / CHECK FAILED:');
   console.error(JSON.stringify(built.check?.issues || built, null, 2));
@@ -90,24 +91,67 @@ for (let i = 0; i < bodyEntries.length; i++) {
 // 2. Sweep + cold-start branch stability check
 const asm = compileAssembly(snap.comps, snap.modules, { params: snap.params });
 const angles = (recipe.sampleAngles && recipe.sampleAngles.length) ? recipe.sampleAngles : [0];
-let prev = null;
+const motors = built.check.motion.motors || [];
+const zero = Object.fromEntries(motors.map(m => [m.motor, 0]));
 const invalidAngles = [];
-for (const ang of angles) {
-  const seq = solveAssembly(asm, { thetaDeg: ang, motorAngles: { '1': ang }, _prevPoints: prev });
-  if (seq.isValid === false) invalidAngles.push({ mode: 'seq', ang });
-  prev = seq.points;
-  const cold = solveAssembly(asm, { thetaDeg: ang, motorAngles: { '1': ang } });
-  if (cold.isValid === false) invalidAngles.push({ mode: 'cold', ang });
+const poses = new Map();
+function inspect(motorAngles) {
+  const theta = motorAngles[1] ?? 0;
+  const key = JSON.stringify(motorAngles);
+  if (!poses.has(key)) {
+    const scene = faceCandidateModel({ work }, { theta, motorAngles });
+    if (!scene.model) throw Error('No solved model at ' + key);
+    const report = checkMaterialInterference({ ...scene.model, poseRevision: key });
+    if (report.findings.length) throw Error(key + ' material collision ' + JSON.stringify(report.findings.map(f => f.partIds)));
+    if (report.status !== 'pass') console.warn(key, report.status, 'checked parts:', report.coverage.checkedPartIds.length);
+    poses.set(key, scene);
+  }
+  return poses.get(key);
 }
+for (const { motor, lo, hi } of motors.length ? motors : [{ motor: '1' }]) {
+  const endpoints = [lo, 0, hi].filter(Number.isFinite);
+  if (lo > hi) throw Error("Invalid motor limits");
+  const samples = motors.length > 1 ? endpoints : angles;
+  // A long link can flip branch on a slow frame even though both solutions are valid.
+  if (motors.length > 1 && Number.isFinite(lo) && Number.isFinite(hi)) {
+    for (const dir of [1, -1]) {
+      let previous;
+      for (let a = dir > 0 ? lo : hi; ; a += dir * Math.min(12, dir > 0 ? hi - a : a - lo)) {
+        const motorAngles = { ...zero, [motor]: a };
+        const input = { thetaDeg: motorAngles[1], motorAngles };
+        const cold = solveAssembly(asm, input);
+        const seq = solveAssembly(asm, { ...input, _prevPoints: previous });
+        const flipped = Object.entries(cold.points).find(([id, p]) => {
+          const q = seq.points[id];
+          return !q || Math.hypot(p.x - q.x, p.y - q.y) > 0.01;
+        });
+        if (cold.isValid === false || seq.isValid === false || flipped) throw Error('M' + motor + ' unstable at ' + a + '° ' + (flipped?.[0] || ''));
+        previous = seq.points;
+        if (a === (dir > 0 ? hi : lo)) break;
+      }
+    }
+  }
+  let prev = null;
+  for (const ang of samples) {
+    const motorAngles = { ...zero, [motor]: ang };
+    const input = { thetaDeg: motorAngles[1], motorAngles };
+    const seq = solveAssembly(asm, { ...input, _prevPoints: prev });
+    if (seq.isValid === false) invalidAngles.push({ mode: 'seq', motor, ang });
+    prev = seq.points;
+    if (solveAssembly(asm, input).isValid === false) invalidAngles.push({ mode: 'cold', motor, ang });
+    if (motors.length > 1) inspect(motorAngles);
+  }
+}
+recipeMod.auditMotion?.({ pose: angles => inspect({ ...zero, ...angles }), comps: snap.comps });
 
 console.log(`RECIPE: ${recipe.name || args.recipePath}`);
 console.log(`  DOF=${built.check.dof.mobility} share=${built.check.shareRoundtrip} machining=${built.check.machining.ok} material=${built.check.material.status} svg=${built.check.export.svg.fileCount} dxf=${built.check.export.dxf.fileCount}`);
-console.log('  3D LAYERS:');
+console.log('  Root layer entries:', bodyEntries.length, 'world poses checked:', poses.size);
 for (const b of bodyEntries.sort((x, y) => x.z - y.z)) {
   const name = compById.get(b.id)?.name || b.id;
   console.log(`    layer ${b.layer} (z=${b.z}..${b.z + b.thickness} mm) [${b.kind}] ${b.id} (${name})`);
 }
-if (built.saved) console.log(`  WRITTEN: ${built.saved.outPath} (${built.saved.bytes} bytes)`);
+
 
 if (layerClashes.length) {
   console.error('FAIL: Coplanar 3D layer clashes detected between shared-joint parts:');
@@ -118,4 +162,5 @@ if (invalidAngles.length) {
   console.error('FAIL: Invalid solve poses detected:', JSON.stringify(invalidAngles));
   process.exit(1);
 }
-console.log('AUDIT PASS: 0 coplanar shared-joint clashes, all sampled & cold-start poses valid.');
+if (args.outPath) console.log(saveWork({ workId: built.workId, outPath: args.outPath }));
+console.log('AUDIT PASS: sampled sequential and cold-start solves valid.');

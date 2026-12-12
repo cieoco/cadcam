@@ -18,3 +18,12 @@ const raw=['screw','head','washer'].map(kind=>({partIds:['board','connection:A/'
 const grouped=groupMaterialFindings(raw);assert.equal(grouped.length,1);assert.equal(grouped[0].contactPairs,3);assert.equal(grouped[0].pickKeys.length,4);
 assert.equal(groupMaterialFindings([...raw,{partIds:['board','connection:B/screw'],pickKeys:['board','other']}]).length,2,'different fasteners remain distinct');
 assert.equal(raw[0].contactPairs,undefined,'report grouping does not change raw validation');
+
+const tilted=(id,d)=>{
+ const p=part(id,0),k=Math.SQRT1_2;
+ p.pose.matrix=[k,0,-k,0,0,1,0,0,k,0,k,0,d*k,0,d*k,1];
+ return p;
+};
+const turntable={materialParts:[tilted('seat',0),tilted('arm',4),tilted('hit',2)]};
+assert.deepEqual(spatialPlaneFindings([same('seat','arm'),same('seat','hit')],turntable),
+ [same('seat','hit')],'rotating a stack preserves clearance and penetration');

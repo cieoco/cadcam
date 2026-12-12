@@ -46,6 +46,12 @@ Model after [recipes/vex-iq-linq-scoop-lift.mjs](../../../recipes/vex-iq-linq-sc
 - **Bent links / scoops / jaws**: use `kind: 'arms'` (e.g. `arms: [{ holes: 7, angleDeg: 0 }, { holes: 8, angleDeg: 270 }]`).
 - **Zero-wheel-reinvention rule**: always build via `tools/blocks-agent-api.mjs` (`buildRecipe`); never hand-edit raw snapshot JSON or bypass normalization.
 
+### Before accepting a whole machine
+
+- Compare the final manual image and subassemblies with the same oblique and side views. Record the base footprint, arm segments, paired supports, end-tool orientation, and which axis carries each child. Document substitutions and omitted transmissions. A moving subassembly alone does not demonstrate the whole machine.
+- Freeze other motors at home. Measure a downstream point in world coordinates, jaw spacing, and clearance at combined extremes. For repeatability export a synchronous `auditMotion({ pose, comps })` from the recipe. See `recipes/vex-iq-armbot-desktop-3d.mjs`. Keep assertions out of the runtime.
+- For multiple motors the audit also compares sequential and cold solves in both directions at up to 12° per frame. Check actual playback and pause after switching motors on desktop and mobile. Inspect warnings after base rotation. State which joints only have face placement and which have hardware.
+
 ### Step 4: Run Full Recipe Audit (Kinematics, Machining, 3D Layers, Export)
 
 Run the bundled audit script to verify everything in one pass and export the raw work JSON:
@@ -55,10 +61,10 @@ node .agents/skills/manual-to-blocks-example/scripts/audit_recipe.mjs recipes/<i
 ```
 
 Confirm ALL checks pass before ingesting:
-1. `DOF = 1`, `motion.initialValid = true`, motor range `ok = true`.
+1. Expected DOF (one for a single linkage, verify each independent input for a full machine), `motion.initialValid = true`, motor range `ok = true`.
 2. **Cold-start & sequential branch stability** across `[lo..hi]` (no unexpected branch flip).
 3. **Strict machining** (`planActuatorPlateHoles` 1 mm web & hole clearance) = `ok`.
-4. **3D Z-layer separation**: inspect the printed layer table (`sticks` + `plates` + `pins`). Parts sharing any primary or local pin hole MUST have distinct layers (no coplanar Z-fighting).
+4. **3D Z-layer separation**: inspect the printed root layer table and pin holes. Nested faces can leave this table empty. Use world-space material checks and record unsupported hardware separately. Parts sharing any primary or local pin hole MUST have distinct layers (no coplanar Z-fighting).
 5. **SVG & DXF export**: `ok = true`, expected plate count, 0 notices/NaN.
 
 ### Step 5: Ingest into Pure-JSON Catalog & Run Tests

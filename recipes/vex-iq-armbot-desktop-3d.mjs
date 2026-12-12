@@ -1,104 +1,139 @@
+import claw from './vex-v5-dual-jaw-claw.mjs';
+
 /**
- * 標準 8 mm 積木 3D 組立配方：VEX IQ Armbot 3D 桌面機械手臂座
- *
- * 來源對照與板材化改製說明：
- * - 參考 VEX IQ Armbot IQ（228-4444-751）完整桌面機械手臂配置：
- *   原機包含寬底盤桌面底座、雙側直立支撐塔、後背主控器支撐板、雙段平行六連桿力臂與前端夾爪。
- * - 本範例將單平面六連桿力臂升級為「三正交平面（XY＋XZ＋YZ）3D 多模組直交組立」：
- *   1. `桌面底座`（水平 XY，18×14）：提供大面積穩定支撐，自動開出 5 組 M3 榫槽（TAB_NUT_SLOT）；
- *   2. `主臂立塔` 與 `對稱副塔`（垂直 XZ，15×14）：各以 2 組 M3 榫槽螺母（tab-nut）直交鎖固於底座；
- *   3. `後背支撐板`（垂直 YZ，10×10）：以 1 組 M3 榫槽直交鎖固於底座後緣，構成三軸立體機座框；
- *   4. `主臂立塔` 搭載單顆 MG995 舵機（−20°～+45°）驅動六連桿雙平行水平力臂（19 孔主臂＋9 孔上輔桿＋9 孔肘部直桿＋11 孔前臂桿，外段採 80×64 mm 非菱形平行四邊形避免反轉分岔）
- *      與三叉開口腕爪（前伸夾口全程維持 0° 水平、垂直舉升 151.1 mm）。
- * - 原機底部旋轉盤馬達、齒輪減速、獨立夾爪馬達與球體夾持接觸未納入模擬；實物承重與傾覆重心尚未實測。
+ * VEX IQ Armbot 228-4444-751 — 8 mm 孔格改製。
+ * 依完成圖的肩、肘、腕與雙指分段。各軸以 MG995 直驅取代原機齒輪箱。
  */
+const steel = '#8796a6';
+const dark = '#526579';
+const blue = '#2687d1';
+const plate = (name, cols, rows, color = dark) =>
+  ({ id: name, name, kind: 'plate', ground: true, cols, rows, color });
+const bar = (name, holes, angleDeg = 0, color = steel) =>
+  ({ id: name, name, kind: 'bar', holes, angleDeg, color });
+const drive = (on, hole, drives, servo) =>
+  ({ on, hole, drives, servo, motorType: 'mg995', face: 'back', angleDeg: 180, outputPlate: true });
+const mate = (host, child, offsetMm = 0) => ({ kind: 'mate', host, child, offsetMm });
+const flush = (host, child, offsetMm = 0) => ({ kind: 'flush', host, child, offsetMm });
+const center = (host, child, offsetMm = 0) => ({ kind: 'center', host, child, offsetMm });
+const x = ['right', 'left'];
+const y = ['front', 'back'];
+const z = ['top', 'bottom'];
+
+function arm(base, length, angle, limits, tip) {
+  const wrist = tip === '腕架';
+  const spacing = wrist ? 4 : 7;
+  return {
+    parts: [
+      plate(base, 10, 6 + spacing), bar('主臂', length, angle, blue),
+      bar('上拉桿', length, angle), wrist ? { ...plate(tip, 4, 5), ground: false } : bar(tip, spacing + 1, 90, dark)
+    ],
+    motors: [drive(base, [7, 5], '主臂', limits)],
+    pins: [
+      [base, [7, 5 + spacing], '上拉桿', 1],
+      ['主臂', length, tip, 'p1'],
+      ['上拉桿', length, tip, wrist ? 'p3' : 'p2', { branch: 1 }]
+    ]
+  };
+}
+
 export default {
-  name: '標準積木：VEX IQ Armbot 3D 桌面機械手臂座',
+  name: 'Armbot｜雙段手臂與活動夾爪',
   thicknessMm: 3,
-  sampleAngles: [-20, -10, 0, 15, 30, 45],
+  sampleAngles: [-10, 0, 10],
   designs: {
-    桌面底座: {
-      parts: [
-        { id: '底板', kind: 'plate', cols: 18, rows: 14, ground: true, color: '#475569', name: '寬幅桌面底座板' }
-      ]
+    肩部: arm('肩座', 16, 48, [-15, 10], '肘架'),
+    前臂: arm('肘座', 19, 0, [-15, 20], '腕架'),
+    回轉底座: {
+      parts: [plate('底板', 19, 15), bar('轉臂', 7, 0, blue)],
+      motors: [drive('底板', [10, 8], '轉臂', [-45, 45])]
     },
-    對稱副塔: {
-      parts: [
-        { id: '副板', kind: 'plate', cols: 15, rows: 14, ground: true, color: '#94a3b8', name: '對稱副支撐立塔' }
-      ]
-    },
-    後背支撐板: {
-      parts: [
-        { id: '背板', kind: 'plate', cols: 10, rows: 10, ground: true, color: '#64748b', name: '後背主控支撐板' }
-      ]
-    },
-    主臂立塔: {
-      parts: [
-        { id: '塔座', kind: 'plate', cols: 15, rows: 14, ground: true, name: '主臂舵機立塔' },
-        { id: '驅動長臂', kind: 'bar', holes: 19, angleDeg: 0, color: '#e67e22', name: '下段驅動長臂' },
-        { id: '平行輔桿', kind: 'bar', holes: 9, angleDeg: 0, color: '#3498db', name: '上段平行輔桿' },
-        { id: '肘部直桿', kind: 'bar', holes: 9, angleDeg: 90, color: '#9b59b6', name: '肘部垂直傳動桿' },
-        { id: '前臂桿', kind: 'bar', holes: 11, angleDeg: 0, color: '#2980b9', name: '前臂平行桿' },
-        {
-          id: '腕爪架',
-          kind: 'arms',
-          arms: [
-            { holes: 8, angleDeg: 0 },
-            { holes: 6, angleDeg: 90 },
-            { holes: 6, angleDeg: 50 }
-          ],
-          angleDeg: 270,
-          color: '#2ecc71',
-          name: '前伸水平腕爪架'
-        }
-      ],
-      motors: [
-        { id: '舵機', motorType: 'mg995', on: '塔座', hole: [10, 9], face: 'back', angleDeg: 180, servo: [-20, 45], drives: '驅動長臂', outputPlate: true }
-      ],
-      pins: [
-        ['塔座', [10, 13], '平行輔桿', 1],
-        ['驅動長臂', 9, '肘部直桿', 1],
-        ['平行輔桿', 9, '肘部直桿', 5, { branch: 1 }],
-        ['肘部直桿', 9, '前臂桿', 1],
-        ['驅動長臂', 19, '腕爪架', 'arm1:8'],
-        ['前臂桿', 11, '腕爪架', 'center', { branch: 1 }]
-      ]
-    }
+    轉台: { parts: [plate('轉台板', 13, 11, steel)] },
+    雙指夾爪: structuredClone(claw.designs.單舵機雙側夾爪),
+    肩部橫撐: { parts: [plate('肩部橫樑', 2, 7)] },
+    外側上臂: { parts: [{ ...bar('外側上臂桿', 16, 48), ground: true }] },
+    前臂橫撐: { parts: [plate('臂端橫撐', 4, 7, dark)] },
+    外側前臂: { parts: [{ ...bar('外側前臂桿', 19), ground: true }] },
+    前橫樑: { parts: [plate('前梁', 15, 6)] },
+    後橫樑: { parts: [plate('後梁', 15, 6)] },
+    ...Object.fromEntries(['前左', '前右', '後左', '後右'].map(side => [
+      side + '腳墊', { parts: [plate(side + '支腳', 5, 5, steel)] }
+    ]))
   },
   assembly: [
-    { place: '桌面底座', as: '桌面主底座', plane: 'xy' },
-    { place: '主臂立塔', as: '六連桿主塔', plane: 'xz' },
-    {
-      mate: '六連桿主塔',
-      to: '桌面主底座',
-      relations: [
-        { kind: 'mate', host: 'top', child: 'back', offsetMm: 0 },
-        { kind: 'flush', host: 'front', child: 'bottom', offsetMm: -12 },
-        { kind: 'center', host: ['left', 'right'], child: ['left', 'right'], offsetMm: 0 }
-      ],
-      fastener: { kind: 'tab-nut', setCount: 2 }
-    },
-    { place: '對稱副塔', as: '右側副立塔', plane: 'xz' },
-    {
-      mate: '右側副立塔',
-      to: '桌面主底座',
-      relations: [
-        { kind: 'mate', host: 'top', child: 'back', offsetMm: 0 },
-        { kind: 'flush', host: 'back', child: 'top', offsetMm: -12 },
-        { kind: 'center', host: ['left', 'right'], child: ['left', 'right'], offsetMm: 0 }
-      ],
-      fastener: { kind: 'tab-nut', setCount: 2 }
-    },
-    { place: '後背支撐板', as: '後背加強牆', plane: 'yz' },
-    {
-      mate: '後背加強牆',
-      to: '桌面主底座',
-      relations: [
-        { kind: 'mate', host: 'top', child: 'back', offsetMm: 0 },
-        { kind: 'flush', host: 'left', child: 'bottom', offsetMm: -10 },
-        { kind: 'center', host: ['front', 'back'], child: ['left', 'right'], offsetMm: 0 }
-      ],
-      fastener: { kind: 'tab-nut', setCount: 1 }
-    }
+    { place: '回轉底座' },
+    { place: '轉台' },
+    { mate: '轉台', to: '回轉底座', hostPart: '格孔輸出板', relations: [mate('top', 'bottom'), center(x, x, -20), center(y, y)] },
+    { place: '肩部', plane: 'xz' },
+    { mate: '肩部', to: '轉台', relations: [mate('top', 'back'), center(y, z, 16), center(x, x, -8)] },
+    { place: '前臂', plane: 'xz' },
+    { mate: '前臂', to: '肩部', hostPart: '肘架', relations: [mate('top', 'bottom'), center(x, x, 12), center(y, y, -24)] },
+    { place: '肩部橫撐', plane: 'xy' },
+    { mate: '肩部橫撐', to: '肩部', hostPart: '格孔輸出板', relations: [
+      mate('top', 'back')
+    ] },
+    { place: '外側上臂', plane: 'xz' },
+    { mate: '外側上臂', to: '肩部橫撐', childPart: '外側上臂桿', relations: [
+      mate('front', 'bottom')
+    ] },
+    { place: '前臂橫撐', plane: 'xy' },
+    { mate: '前臂橫撐', to: '前臂', hostPart: '格孔輸出板', relations: [
+      mate('top', 'back'), center(x, x, 46), center(y, z)
+    ] },
+    { place: '外側前臂', plane: 'xz' },
+    { mate: '外側前臂', to: '前臂橫撐', childPart: '外側前臂桿', relations: [
+      mate('front', 'bottom'), center(x, x, -42), center(z, y)
+    ] },
+    { place: '雙指夾爪', plane: 'yz' },
+    { mate: '雙指夾爪', to: '前臂', hostPart: '腕架', relations: [
+      mate('right', 'bottom'), flush('back', 'front', 52), center(z, x, 18)
+    ] },
+    ...['前', '後'].flatMap((end, i) => {
+      const beam = end + '橫樑';
+      return [
+        { place: beam, plane: 'yz' },
+        { mate: beam, to: '回轉底座', hostPart: '底板', fastener: { kind: 'tab-nut', setCount: 2 }, relations: [
+          mate('bottom', 'front'), flush('right', 'top', i ? -144 : -10), center(y, x)
+        ] },
+        ...['左', '右'].flatMap((side, j) => {
+          const foot = end + side + '腳墊';
+          return [
+            { place: foot },
+            { mate: foot, to: beam, relations: [
+              mate('back', 'top'), center(z, x), center(x, y, j ? -56 : 56)
+            ] }
+          ];
+        })
+      ];
+    })
   ]
 };
+
+// 只供配方驗收使用。確認真正移動的是末端，而非僅有輸出板轉動。
+export function auditMotion({ pose, comps }) {
+  const part = (scene, name) => scene.model.materialParts.find(p =>
+    p.partId === comps.find(c => c.name === name).id);
+  const wrist = angles => part(pose(angles), '腕架').pose.matrix.slice(12, 15);
+  for (const [motor, lo, hi, axis] of [[1, -15, 10, 2], [2, -15, 20, 2], [3, -45, 45, 1]]) {
+    const delta = wrist({ [motor]: hi })[axis] - wrist({ [motor]: lo })[axis];
+    console.log('M' + motor, '腕架位移 mm', delta.toFixed(1));
+    if (!(Math.abs(delta) > 20)) throw Error('腕架未隨馬達移動');
+  }
+  const fingers = ['左側彎臂夾指', '右側彎臂夾指'];
+  const gaps = [-30, 0, 30].map(angle => {
+    const scene = pose({ 4: angle });
+    const [a, b] = fingers.map(name => scene.points[comps.find(c => c.name === name).p3.id]);
+    const low = pose({ 1: -15, 2: -15, 4: angle });
+    const bottom = name => {
+      const p = part(low, name), m = p.pose.matrix;
+      return Math.min(...p.geometry.outlines.flat().map(q =>
+        m[2] * q.x + m[6] * q.y + m[14] + Math.min(0, m[10] * p.geometry.thicknessMm)));
+    };
+    const clearance = Math.min(...fingers.map(bottom)) - bottom('前左支腳');
+    console.log('M4', angle, '雙臂低位爪尖離桌 mm', clearance.toFixed(1));
+    if (!(clearance > 0)) throw Error('爪尖低於桌面');
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  });
+  console.log('M4 爪尖孔距 mm', gaps.map(d => d.toFixed(1)));
+  if (!(gaps[0] < gaps[1] && gaps[1] < gaps[2] && gaps[2] - gaps[0] > 100)) throw Error('夾爪開合異常');
+}
