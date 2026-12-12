@@ -6,15 +6,17 @@ import {readConnectionDescriptor} from './connection-descriptor.js';
 import {planActualTabContact,actualTabContact,relativeTabFace} from './tab-nut-contact.js';
 import {boxPanelGeometry} from '../plugins/box-maker/box-contract.js';
 
+const tabNutHostOk=c=>!!c&&['bar','triangle'].includes(c.type)&&(isFixedMountPart(c)||c.type==='triangle'&&c.standardBlank?.kind==='plate')&&!c.barFusion&&!c.barFusionRoot&&!c.fusedWith&&c.shape!=='disk';
+const tabNutChildOk=c=>!!c&&['bar','triangle'].includes(c.type)&&isFixedMountPart(c)&&!c.barFusion&&!c.barFusionRoot&&!c.fusedWith&&c.shape!=='disk';
 export const hasTabNut=modules=>(modules||[]).some(m=>m.mount?.face?.selection?.fastener);
 function rawPlan(comps,modules,params,mod,opts,over={}){
   if(!mod.mount?.face?.selection?.fastener||!over.id&&comps.find(c=>c.id===mod.mount.face.childPart)?.boxPanel?.role==='lid')return null;
   const fail=reason=>({ok:false,reason,moduleId:mod.id,connectionId:`connection:${mod.id}`});
   const d=readConnectionDescriptor({comps,modules,childId:mod.id,mount:mod.mount});
   if(!d.ok)return fail(d.diagnostics[0]?.message||'接合參照無效。');
-  const parts=[d.host.partId,d.child.partId].map(id=>comps.find(c=>c.id===id));
-  if(parts.some(c=>!c||!['bar','triangle'].includes(c.type)||!isFixedMountPart(c)||c.barFusion||c.barFusionRoot||c.fusedWith||c.shape==='disk'))return fail('榫槽試作只支援獨立固定桿／板；自動機架、活動件與合成件請使用其他接法。');
-  const surfaces=(moduleId,partId)=>buildMountSurfaces({comps,modules,params,moduleId,partId,exportSettings:opts.exportSettings||{},thicknessMm:opts.stockMm||3,drilling:true}).surfaces||[];
+  const hostComp=comps.find(c=>c.id===d.host.partId),childComp=comps.find(c=>c.id===d.child.partId);
+  if(!tabNutHostOk(hostComp)||!tabNutChildOk(childComp))return fail('榫槽試作支援獨立固定桿／板與標準活動板承接；自動機架、活動立板、圓盤與合成件請使用其他接法。');
+  const surfaces=(moduleId,partId)=>buildMountSurfaces({comps,modules,params,moduleId,partId,exportSettings:opts.exportSettings||{},fabrication:opts.fabrication,thicknessMm:opts.stockMm||3,drilling:true}).surfaces||[];
   const host=findMountSurface(surfaces(d.host.moduleId),mod.mount.to),child=over.child||surfaces(mod.id,d.child.partId).find(s=>s.compId===d.child.partId);
   if(!host||!child)return fail('找不到實際接合板件。');
   const plan=mod.mount.face.selection.fastener.contactMode==='actual'?planActualTabContact({host,child,face:mod.mount.face,connectionId:over.id||d.id,settings:mod.mount.face.selection.fastener,comps,modules,params}):{...planTabNutGeometry({host,child,face:mod.mount.face,connectionId:over.id||d.id}),host,child};

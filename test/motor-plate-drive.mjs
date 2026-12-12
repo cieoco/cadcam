@@ -278,4 +278,91 @@ function holeKey(comp, col, row) {
   check(res.check?.material?.status === 'pass', `direct plate 3D material interference pass (got ${res.check?.material?.status})`);
 }
 
+// 6. Moving driven standard plate with orthogonal tab-nut child + negative cases
+{
+  const okRes = await buildRecipe({
+    recipe: {
+      name: 'Moving Plate Tab-Nut Test',
+      thicknessMm: 3,
+      sampleAngles: [-60, 0, 60],
+      designs: {
+        轉台: {
+          parts: [
+            { id: '底座', kind: 'plate', cols: 12, rows: 12, ground: true, name: '底座板' },
+            { id: '轉盤', kind: 'plate', cols: 10, rows: 10, name: '旋轉載台' }
+          ],
+          motors: [
+            { id: 'M1', motorType: 'mg995', on: '底座', hole: [6, 6], face: 'back', angleDeg: 0, servo: [-60, 60], drives: '轉盤', driveEnd: [5, 5] }
+          ]
+        },
+        立板: {
+          parts: [
+            { id: '直板', kind: 'plate', cols: 10, rows: 8, ground: true, name: '直交立板' }
+          ]
+        }
+      },
+      assembly: [
+        { place: '轉台', as: '主轉台', plane: 'xy' },
+        { place: '立板', as: '直交立板組', plane: 'xz' },
+        {
+          mate: '直交立板組',
+          to: '主轉台',
+          hostPart: '旋轉載台',
+          childPart: '直交立板',
+          relations: [
+            { kind: 'mate', host: 'top', child: 'back', offsetMm: 0 },
+            { kind: 'flush', host: 'front', child: 'bottom', offsetMm: -10 },
+            { kind: 'center', host: ['left', 'right'], child: ['left', 'right'], offsetMm: 0 }
+          ],
+          fastener: { kind: 'tab-nut', setCount: 1 }
+        }
+      ]
+    }
+  });
+  check(okRes.ok, `moving standard plate tab-nut buildRecipe ok: ${JSON.stringify(okRes.check?.issues || okRes.message || '')}`);
+  check(okRes.check?.material?.status === 'pass', `moving plate tab-nut 3D material interference pass across -60/0/+60 (got ${okRes.check?.material?.status})`);
+  check(okRes.check?.export?.svg?.ok && okRes.check?.export?.dxf?.ok, 'moving plate tab-nut SVG & DXF export ok');
+
+  // Negative case: placing tab-nut right over the center MG995 horn holes must be rejected
+  const clashRes = await buildRecipe({
+    recipe: {
+      name: 'Moving Plate Tab-Nut Horn Clash',
+      thicknessMm: 3,
+      designs: {
+        轉台: {
+          parts: [
+            { id: '底座', kind: 'plate', cols: 12, rows: 12, ground: true, name: '底座板' },
+            { id: '轉盤', kind: 'plate', cols: 10, rows: 10, name: '旋轉載台' }
+          ],
+          motors: [
+            { id: 'M1', motorType: 'mg995', on: '底座', hole: [6, 6], face: 'back', angleDeg: 0, servo: [-60, 60], drives: '轉盤', driveEnd: [5, 5] }
+          ]
+        },
+        立板: {
+          parts: [
+            { id: '直板', kind: 'plate', cols: 10, rows: 8, ground: true, name: '直交立板' }
+          ]
+        }
+      },
+      assembly: [
+        { place: '轉台', as: '主轉台', plane: 'xy' },
+        { place: '立板', as: '直交立板組', plane: 'xz' },
+        {
+          mate: '直交立板組',
+          to: '主轉台',
+          hostPart: '旋轉載台',
+          childPart: '直交立板',
+          relations: [
+            { kind: 'mate', host: 'top', child: 'back', offsetMm: 0 },
+            { kind: 'center', host: ['front', 'back'], child: ['bottom', 'top'], offsetMm: 0 },
+            { kind: 'center', host: ['left', 'right'], child: ['left', 'right'], offsetMm: 0 }
+          ],
+          fastener: { kind: 'tab-nut', setCount: 1 }
+        }
+      ]
+    }
+  });
+  check(!clashRes.ok, 'tab-nut overlapping center MG995 horn holes on moving driven plate is rejected');
+}
+
 report('motor-plate-drive');
