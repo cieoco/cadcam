@@ -7,10 +7,10 @@ Source page: `https://course.vex-academy.com/course/index.php?categoryid=9` (pub
 | Series | Name | PDF URL | Status / Notes |
 | --- | --- | --- | --- |
 | VEX IQ | **Linq 鏟球車** | `https://content.vex-academy.com/VEX-SUPPORT/228-4444/228-4444-754_web_Rev1-Linq-20150901.pdf` | **DONE** → `vex-iq-linq-scoop-lift`（高塔前懸平行四連桿升降鏟斗：14 孔上下臂、4 孔距垂桿＋L 型鏟斗） |
-| VEX IQ | V-Rex 恐龍 | `https://content.vex-academy.com/VEX-SUPPORT/228-4444/228-4444-752_Vrex-20150901.pdf` | **Screened**: 腿部為雙 60T 齒輪＋橡皮筋張力連桿；顎部為橡皮筋＋滑輪被動回彈（較不適合純無齒輪標準積木入門案例） |
+| VEX IQ | **V-Rex 恐龍** | `https://content.vex-academy.com/VEX-SUPPORT/228-4444/228-4444-752_Vrex-20150901.pdf` | **DONE (Gait)** → `vex-iq-vrex-walking-leg`（TT 馬達 360° 連續旋轉 90° 恐龍步態連桿：單腿底部逾 180° 水平著地＋上方抬腳約 39 mm D 型軌跡；原機雙 60T 齒輪與橡皮筋改為純連桿步態試作） |
 | VEX IQ | Allie 鱷魚 | `https://content.vex-academy.com/VEX-SUPPORT/228-4444/228-4444-260-Allie-BI-20160923.pdf` | **Screened**: 顎部為被動鉸鏈、四足為馬達直驅彎臂（非多連桿機構） |
 | VEX IQ | **Stretch** | `https://content.vex-academy.com/VEX-SUPPORT/228-4444/228-4444-270-Stretch-BI-20170612.pdf` | **Screened**: 主臂為滑輪＋橡皮筋張力牽引；前端為雙 36T 齒輪寬爪＋橡皮筋滾輪 |
-| VEX IQ | **Flex** | `https://content.vex-academy.com/VEX-SUPPORT/228-4444/228-4444-300-Flex-BI-20180321.pdf` | **Candidate**: 延伸取物臂＋夾爪 |
+| VEX IQ | **Flex** | `https://content.vex-academy.com/VEX-SUPPORT/228-4444/228-4444-300-Flex-BI-20180321.pdf` | **Screened**: 高塔四連桿前叉臂＋頂部掛鉤（與 Linq 同為高塔四連桿族群） |
 | VEX IQ | **Armbot IQ 力臂** | `https://content.vex-academy.com/VEX-SUPPORT/228-4444/228-4444-751_Armbot-20150901.pdf` | **DONE** → `vex-iq-armbot-sixbar-arm`（雙段平行力臂耦合成單舵機六連桿水平力臂：6 片標準積木、7 轉軸、垂直舉升 154.5 mm 全程 0° 水平） |
 | VEX IQ | Ike | `https://content.vex-academy.com/VEX-SUPPORT/228-4444/228-4444-753_Ike-20150901.pdf` | **Screened**: 雙臂為齒輪＋橡皮筋張力回彈、機身為齒輪傾斜機構 |
 | VEX IQ | Slick 推球車 | `https://content.vex-academy.com/VEX-SUPPORT/228-4444/228-4444-755_web_Rev1-Slick-20150901.pdf` | Unchecked |
