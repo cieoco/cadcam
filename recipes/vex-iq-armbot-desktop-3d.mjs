@@ -25,10 +25,10 @@ function arm(base, length, angle, limits, tip) {
   const spacing = wrist ? 4 : 7;
   return {
     parts: [
-      plate(base, 10, 6 + spacing), bar('主臂', length, angle, blue),
+      plate(base, wrist ? 13 : 10, 6 + spacing), bar('主臂', length, angle, blue),
       bar('上拉桿', length, angle), wrist ? { ...plate(tip, 4, 5), ground: false } : bar(tip, spacing + 1, 90, dark)
     ],
-    motors: [drive(base, [7, 5], '主臂', limits)],
+    motors: [{ ...drive(base, [7, 5], '主臂', limits), angleDeg: wrist ? 0 : 180 }],
     pins: [
       [base, [7, 5 + spacing], '上拉桿', 1],
       ['主臂', length, tip, 'p1'],
@@ -48,16 +48,19 @@ export default {
       parts: [plate('底板', 19, 15), bar('轉臂', 7, 0, blue)],
       motors: [drive('底板', [10, 8], '轉臂', [-45, 45])]
     },
-    轉台: { parts: [plate('轉台板', 13, 17, steel)] },
-    雙指夾爪: structuredClone(claw.designs.單舵機雙側夾爪),
+    轉台: { parts: [plate('轉台板', 13, 19, steel)] },
+    雙指夾爪: {
+      ...structuredClone(claw.designs.單舵機雙側夾爪),
+      motors: claw.designs.單舵機雙側夾爪.motors.map(m => ({ ...m, angleDeg: 90 }))
+    },
     肩部橫撐: { parts: [plate('肩部橫樑', 2, 7)] },
-    外側上臂: { parts: [{ ...bar('外側上臂桿', 16, 48), ground: true }] },
+    外側上臂: { parts: [{ ...bar('外側上臂桿', 16, 48), ground: true, manufacturedHoles: [1, 16] }] },
     前臂橫撐: { parts: [plate('臂端橫撐', 4, 5, dark)] },
-    外側前臂: { parts: [{ ...bar('外側前臂桿', 19), ground: true }] },
-    外肩座: { parts: [{ ...plate('外肩板', 5, 7), drill: 'all' }] },
-    肘底撐: { parts: [plate('肘底板', 4, 7)] },
-    外肘座: { parts: [{ ...plate('外肘板', 4, 6), drill: 'all' }] },
-    外腕座: { parts: [{ ...plate('外腕板', 4, 5), drill: 'all' }] },
+    外側前臂: { parts: [{ ...bar('外側前臂桿', 19), ground: true, manufacturedHoles: [1, 19] }] },
+    外肩座: { parts: [{ ...plate('外肩板', 5, 7), manufacturedHoles: [[3, 5]] }] },
+    肘底撐: { parts: [plate('肘底板', 6, 11)] },
+    外肘座: { parts: [{ ...plate('外肘板', 6, 6), manufacturedHoles: [[1, 5], [6, 5]] }] },
+    外腕座: { parts: [{ ...plate('外腕板', 4, 5), manufacturedHoles: [[1, 4]] }] },
     前橫樑: { parts: [plate('前梁', 15, 6)] },
     後橫樑: { parts: [plate('後梁', 15, 6)] },
     四腳墊: { parts: ['前左', '前右', '後左', '後右'].map((side, i) => ({
@@ -67,11 +70,11 @@ export default {
   assembly: [
     { place: '回轉底座' },
     { place: '轉台' },
-    { mate: '轉台', to: '回轉底座', hostPart: '格孔輸出板', relations: [mate('top', 'bottom'), center(x, x, -20), center(y, y)] },
+    { mate: '轉台', to: '回轉底座', hostPart: '格孔輸出板', relations: [mate('top', 'bottom'), center(x, x, -20), center(y, y, 20)] },
     { place: '肩部', plane: 'xz' },
-    { mate: '肩部', to: '轉台', relations: [mate('top', 'back'), center(y, z, 16), center(x, x, -8)] },
+    { mate: '肩部', fastener: { kind: 'bracket' }, to: '轉台', relations: [mate('top', 'back'), center(y, z, 16), center(x, x, -8)] },
     { place: '前臂', plane: 'xz' },
-    { mate: '前臂', to: '肩部', hostPart: '肘架', relations: [mate('top', 'bottom'), center(x, x, 12), center(y, y, -24)] },
+    { mate: '前臂', to: '肩部', hostPart: '肘架', relations: [mate('top', 'bottom'), center(x, x, 40), center(y, y, -24)] },
     { place: '肩部橫撐', plane: 'xy' },
     { mate: '肩部橫撐', to: '肩部', hostPart: '格孔輸出板',
       // 輸出板在驅動端多一格，外框中心比兩軸中點退了半格。
@@ -91,22 +94,22 @@ export default {
       mate('front', 'bottom'), center(x, x, -42), center(z, y)
     ] },
     { place: '雙指夾爪', plane: 'yz' },
-    { mate: '雙指夾爪', to: '前臂', hostPart: '腕架', relations: [
-      mate('right', 'bottom'), flush('back', 'front', 52), center(z, x, 18)
+    { mate: '雙指夾爪', fastener: { kind: 'bracket', offsets: { L1: -3, R1: -3 } }, to: '前臂', hostPart: '腕架', relations: [
+      mate('right', 'bottom'), flush('back', 'front', 52), center(z, x, 42)
     ] },
     { place: '外肩座', plane: 'xz' },
-    { mate: '外肩座', to: '轉台', relations: [mate('top', 'back'), center(y, z, -58), center(x, x, 4)] },
+    { mate: '外肩座', fastener: { kind: 'bracket' }, to: '轉台', relations: [mate('top', 'back'), center(y, z, -58), center(x, x, 4)] },
     { place: '肘底撐' },
-    { mate: '肘底撐', to: '前臂', hostPart: '肘座', relations: [
-      mate('back', 'top'), center(x, x), center(z, y, 26)
+    { mate: '肘底撐', fastener: { kind: 'bracket' }, to: '前臂', hostPart: '肘座', relations: [
+      mate('back', 'top'), center(x, x, -20), center(z, y, 26)
     ] },
     { place: '外肘座', plane: 'xz' },
-    { mate: '外肘座', to: '肘底撐', relations: [
+    { mate: '外肘座', fastener: { kind: 'bracket' }, to: '肘底撐', relations: [
       mate('top', 'back'), center(x, x), center(y, z, -26)
     ] },
     { place: '外腕座', plane: 'xz' },
-    { mate: '外腕座', to: '雙指夾爪', hostPart: '夾爪舵機座板', relations: [
-      mate('bottom', 'right'), center(x, z, 21), center(y, y, -24)
+    { mate: '外腕座', fastener: { kind: 'bracket' }, to: '雙指夾爪', hostPart: '夾爪舵機座板', relations: [
+      mate('bottom', 'right'), center(x, z, -3), center(y, y, -24)
     ] },
     ...['前', '後'].flatMap((end, i) => {
       const beam = end + '橫樑';
@@ -125,7 +128,15 @@ export default {
 };
 
 // 只供配方驗收使用。確認真正移動的是末端，而非僅有輸出板轉動。
+export const auditServoCount = 4;
 export function auditMotion({ pose, comps }) {
+  for (const shoulder of [-15, 0, 10]) {
+    for (const elbow of [-15, 0, 20]) {
+      const scene = pose({ 1: shoulder, 2: elbow });
+      const wings = scene.model.materialParts.filter(p => p.geometry.kind === 'bracket-wing');
+      if (wings.length !== 26) throw Error('肩、肘、腕應有 13 顆角碼');
+    }
+  }
   const part = (scene, name) => scene.model.materialParts.find(p =>
     p.partId === comps.find(c => c.name === name).id);
   // 比對加工孔在世界座標的軸線與兩片板的接觸面，含轉台旋轉後的姿態。
@@ -136,7 +147,7 @@ export function auditMotion({ pose, comps }) {
   const joints = [
     ['外側上臂桿', 120, '外肩板', 16, 32],
     ['外側上臂桿', 0, '外肘板', 0, 32],
-    ['外側前臂桿', 144, '外肘板', 24, 32],
+    ['外側前臂桿', 144, '外肘板', 40, 32],
     ['外側前臂桿', 0, '外腕板', 0, 24]
   ];
   const hole = (p, x, y) => p.geometry.holes.find(h =>

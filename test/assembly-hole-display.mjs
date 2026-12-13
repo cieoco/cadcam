@@ -19,3 +19,15 @@ const omit=structuredClone(model);omit.holeDisplaySource.omitted={[parts[0].part
 const full=structuredClone(model),p=full.materialParts.find(p=>p.partId===parts[0].partId);p.geometry.holes.push(...reserve[0]);assert.ok(partHoleDisplay(full,p).holes.length<10);assert.equal(partHoleDisplay(full,p,true).holes.length,p.geometry.holes.length);
 assert.equal(JSON.stringify(work),original,'display and candidates never alter source or drill every grid hole');
 console.log('reserved grid holes: visible/pickable, selected-only machining, paired pin, v1 reopen, strength exclusions, compact/full and immutable source');
+
+// A reserved lattice point is not a physical obstacle to a metal bracket.
+const rightAngle={...req,selection:{hostFace:'top',childFace:'back',alignU:0,alignV:0,offsetU:0,offsetV:0,gap:0,quarterTurns:0,brackets:{enabled:true,childPart:b.comp.id,offsets:{}}}};
+const fixed=buildFaceCandidate(work,rightAngle);
+assert.ok(fixed.ok,fixed.reason);
+assert.equal(fixed.bracket.physical.length,3);
+const drilled=structuredClone(work);
+drilled.comps[0].standardBlank.drill='all';
+assert.equal(buildFaceCandidate(drilled,rightAngle).ok,false,'explicit drilling still blocks overlapping bracket holes');
+const explicit=structuredClone(candidate.work);
+explicit.comps[0].p2.manufactured=true;
+assert.equal(normalizeSnapshot(storedProject(explicit)).comps[0].p2.manufactured,true);

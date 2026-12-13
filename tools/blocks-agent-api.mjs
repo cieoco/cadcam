@@ -380,6 +380,7 @@ export function addPart({
   origin = { x: 0, y: 0 },
   angleDeg = 0,
   drill,
+  manufacturedHoles,
   ground = false,
   color,
   name
@@ -436,6 +437,12 @@ export function addPart({
       if (Number.isFinite(widthMm)) createdComp.stock.widthMm = widthMm;
     }
     if (drill === 'all' && createdComp.standardBlank) createdComp.standardBlank.drill = 'all';
+    for (const mh of Array.isArray(manufacturedHoles) ? manufacturedHoles : []) {
+      const h = resolveHole(createdComp, mh);
+      if (!h) return fail('hole_not_found', `找不到預鑽孔位 ${JSON.stringify(mh)}。`);
+      const target = ['p1', 'p2', 'p3'].map(k => createdComp[k]).find(p => p?.id === h.id) || (createdComp.holes || []).find(p => p?.id === h.id);
+      if (target) target.manufactured = true;
+    }
     if (color && /^#[0-9a-fA-F]{6}$/.test(color)) createdComp.color = color;
     if (name) createdComp.name = name;
     if (angleDeg) rotateCompAround(createdComp, createdComp.p1, Number(angleDeg));
@@ -845,9 +852,9 @@ export async function mateDesigns({
     } else if (fastener.kind === 'bracket') {
       selection.brackets = {
         enabled: true,
-        kind: fastener.bracketKind || draft.fabrication?.joint?.defaultKind || 'bracket-m3',
-        count: fastener.count || 2,
-        ...(fastener.offsets ? { offsets: fastener.offsets } : {})
+        childPart: resolvedChildPart,
+        fitToEdge: true,
+        offsets: fastener.offsets ?? {}
       };
     } else {
       return fail('invalid_fastener', `不支援的固定方式 "${fastener.kind}"，請用 tab-nut 或 bracket。`);

@@ -1,3 +1,4 @@
+import {machinedComps} from './used-holes.js';
 import {tabNutPlans} from './tab-nut-plan.js';
 import {omittableGridHoles} from './tab-nut-contact.js';
 import { readConnectionDescriptor } from './connection-descriptor.js';
@@ -9,7 +10,8 @@ function rawPlan(comps, modules, params, mod, opts={}) {
   if (!mod?.mount?.face?.selection?.brackets?.enabled) return null;
   const descriptor=readConnectionDescriptor({comps,modules,childId:mod.id,mount:mod.mount});
   if(!descriptor.capabilities.drilling)return {ok:false,reason:descriptor.diagnostics[0]?.message || '找不到支援開孔的接合板',diagnostics:descriptor.diagnostics};
-  const surfacesOf=(id,partId)=>buildMountSurfaces({comps,modules,params,moduleId:id,partId,exportSettings:opts.exportSettings || {},thicknessMm:opts.stockMm || 3,drilling:true}).surfaces || [];
+  const drilled=machinedComps(comps,modules,params);
+  const surfacesOf=(id,partId)=>buildMountSurfaces({comps:drilled,modules,params,moduleId:id,partId,exportSettings:opts.exportSettings || {},thicknessMm:opts.stockMm || 3,drilling:true}).surfaces || [];
   const host=findMountSurface(surfacesOf(mod.mount.to.module),mod.mount.to);
   const part=descriptor.child.partId, own=surfacesOf(mod.id,part);
   const child=own.find(s=>part && part!=='frame'?s.compId===part:s.kind==='frame');

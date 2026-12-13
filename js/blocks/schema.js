@@ -63,6 +63,7 @@ function normalizePoint(point, fallbackId, warnings) {
     x: num(point.x, 0),
     y: num(point.y, 0)
   };
+  if (point.manufactured === true) out.manufactured = true;
   if (point.physicalMotor) out.physicalMotor = String(point.physicalMotor);
   if (Number(point.solveSign) === -1) out.solveSign = -1;
   const frameStock = normalizeFrameStock(point.frameStock);

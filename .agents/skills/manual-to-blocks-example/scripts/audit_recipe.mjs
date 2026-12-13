@@ -95,13 +95,34 @@ const motors = built.check.motion.motors || [];
 const zero = Object.fromEntries(motors.map(m => [m.motor, 0]));
 const invalidAngles = [];
 const poses = new Map();
+// Optional check against the mounted MG995 body shown in blocks3d/viewer.js.
+// Separate module ids also test each shell against the plates in its own design.
+function servoBodies(model) {
+  return model.orthogonal.flatMap(({ model: child, matrix }) => child.motors.map(m => {
+    if (m.type !== 'mg995' || m.shaftDirection !== 1) throw Error('Expected back-mounted MG995');
+    const axis = (x, y, z) => [0, 1, 2].map(i => matrix[i]*x + matrix[i+4]*y + matrix[i+8]*z);
+    const origin = axis(m.x, m.y, m.mountZ-38).map((v, i) => v + matrix[12+i]);
+    const { x, y } = m.dir;
+    const id = 'servo:' + m.id;
+    return {
+      partId: id, moduleId: id, pickKey: id,
+      pose: { matrix: [...axis(x,y,0),0, ...axis(-y,x,0),0, ...axis(0,0,1),0, ...origin,1] },
+      geometry: { kind: 'servo-body', thicknessMm: 38, holes: [], cutouts: [],
+        outlines: [[[-10,-10],[30,-10],[30,10],[-10,10]].map(([x,y]) => ({x,y}))] }
+    };
+  }));
+}
 function inspect(motorAngles) {
   const theta = motorAngles[1] ?? 0;
   const key = JSON.stringify(motorAngles);
   if (!poses.has(key)) {
     const scene = faceCandidateModel({ work }, { theta, motorAngles });
     if (!scene.model) throw Error('No solved model at ' + key);
-    const report = checkMaterialInterference({ ...scene.model, poseRevision: key });
+    const shells = recipeMod.auditServoCount ? servoBodies(scene.model) : [];
+    const materialParts = [...scene.model.materialParts, ...shells];
+    const report = checkMaterialInterference({ ...scene.model, materialParts, poseRevision: key });
+    if (shells.length !== (recipeMod.auditServoCount ?? 0) ||
+        shells.some(p => !report.coverage.checkedPartIds.includes(p.partId))) throw Error('Missing MG995 body');
     if (report.findings.length) throw Error(key + ' material collision ' + JSON.stringify(report.findings.map(f => f.partIds)));
     if (report.status !== 'pass') console.warn(key, report.status, 'checked parts:', report.coverage.checkedPartIds.length);
     poses.set(key, scene);
