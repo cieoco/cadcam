@@ -14,7 +14,7 @@
   "project": {
     "kind": "blocks",
     "v": 1,
-    "counter": 104,
+    "counter": 96,
     "comps": [
       {
         "type": "triangle",
@@ -7452,8 +7452,22 @@
             "type": "floating"
           },
           {
+            "id": "Blank15_H32_16",
+            "u": 32,
+            "v": 16,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
             "id": "Blank15_H40_16",
             "u": 40,
+            "v": 16,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Blank15_H48_16",
+            "u": 48,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
@@ -7550,8 +7564,15 @@
             "type": "floating"
           },
           {
-            "id": "Blank15_H24_24",
-            "u": 24,
+            "id": "Blank15_H32_24",
+            "u": 32,
+            "v": 24,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Blank15_H48_24",
+            "u": 48,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
@@ -7648,8 +7669,8 @@
             "type": "floating"
           },
           {
-            "id": "Blank15_H24_32",
-            "u": 24,
+            "id": "Blank15_H48_32",
+            "u": 48,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
@@ -7746,8 +7767,8 @@
             "type": "floating"
           },
           {
-            "id": "Blank15_H24_40",
-            "u": 24,
+            "id": "Blank15_H48_40",
+            "u": 48,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
@@ -7844,8 +7865,8 @@
             "type": "floating"
           },
           {
-            "id": "Blank15_H24_48",
-            "u": 24,
+            "id": "Blank15_H48_48",
+            "u": 48,
             "v": 48,
             "diameter": 3.2,
             "type": "floating"
@@ -7942,8 +7963,8 @@
             "type": "floating"
           },
           {
-            "id": "Blank15_H24_56",
-            "u": 24,
+            "id": "Blank15_H48_56",
+            "u": 48,
             "v": 56,
             "diameter": 3.2,
             "type": "floating"
@@ -8040,8 +8061,8 @@
             "type": "floating"
           },
           {
-            "id": "Blank15_H24_64",
-            "u": 24,
+            "id": "Blank15_H48_64",
+            "u": 48,
             "v": 64,
             "diameter": 3.2,
             "type": "floating"
@@ -8131,27 +8152,6 @@
             "type": "floating"
           },
           {
-            "id": "Blank15_H24_72",
-            "u": 24,
-            "v": 72,
-            "diameter": 3.2,
-            "type": "floating"
-          },
-          {
-            "id": "Blank15_H32_72",
-            "u": 32,
-            "v": 72,
-            "diameter": 3.2,
-            "type": "floating"
-          },
-          {
-            "id": "Blank15_H40_72",
-            "u": 40,
-            "v": 72,
-            "diameter": 3.2,
-            "type": "floating"
-          },
-          {
             "id": "Blank15_H48_72",
             "u": 48,
             "v": 72,
@@ -8233,22 +8233,8 @@
           "kind": "plate",
           "mountHoles": [
             {
-              "id": "Blank15_H32_16",
-              "u": 32,
-              "v": 16,
-              "diameter": 3.2,
-              "type": "floating"
-            },
-            {
-              "id": "Blank15_H48_16",
-              "u": 48,
-              "v": 16,
-              "diameter": 3.2,
-              "type": "floating"
-            },
-            {
-              "id": "Blank15_H32_24",
-              "u": 32,
+              "id": "Blank15_H24_24",
+              "u": 24,
               "v": 24,
               "diameter": 3.2,
               "type": "floating"
@@ -8261,9 +8247,9 @@
               "type": "floating"
             },
             {
-              "id": "Blank15_H48_24",
-              "u": 48,
-              "v": 24,
+              "id": "Blank15_H24_32",
+              "u": 24,
+              "v": 32,
               "diameter": 3.2,
               "type": "floating"
             },
@@ -8282,9 +8268,9 @@
               "type": "floating"
             },
             {
-              "id": "Blank15_H48_32",
-              "u": 48,
-              "v": 32,
+              "id": "Blank15_H24_40",
+              "u": 24,
+              "v": 40,
               "diameter": 3.2,
               "type": "floating"
             },
@@ -8303,9 +8289,9 @@
               "type": "floating"
             },
             {
-              "id": "Blank15_H48_40",
-              "u": 48,
-              "v": 40,
+              "id": "Blank15_H24_48",
+              "u": 24,
+              "v": 48,
               "diameter": 3.2,
               "type": "floating"
             },
@@ -8324,9 +8310,9 @@
               "type": "floating"
             },
             {
-              "id": "Blank15_H48_48",
-              "u": 48,
-              "v": 48,
+              "id": "Blank15_H24_56",
+              "u": 24,
+              "v": 56,
               "diameter": 3.2,
               "type": "floating"
             },
@@ -8345,9 +8331,9 @@
               "type": "floating"
             },
             {
-              "id": "Blank15_H48_56",
-              "u": 48,
-              "v": 56,
+              "id": "Blank15_H24_64",
+              "u": 24,
+              "v": 64,
               "diameter": 3.2,
               "type": "floating"
             },
@@ -8366,155 +8352,183 @@
               "type": "floating"
             },
             {
-              "id": "Blank15_H48_64",
-              "u": 48,
-              "v": 64,
+              "id": "Blank15_H24_72",
+              "u": 24,
+              "v": 72,
+              "diameter": 3.2,
+              "type": "floating"
+            },
+            {
+              "id": "Blank15_H32_72",
+              "u": 32,
+              "v": 72,
+              "diameter": 3.2,
+              "type": "floating"
+            },
+            {
+              "id": "Blank15_H40_72",
+              "u": 40,
+              "v": 72,
               "diameter": 3.2,
               "type": "floating"
             }
           ]
         },
-        "motorMountPoint": "Blank15_H40_32",
+        "motorMountPoint": "Blank15_H32_40",
         "frameSeparate": true,
         "name": "夾爪舵機座板",
         "moduleId": "Mod14"
       },
       {
-        "type": "bar",
-        "id": "Blank16",
+        "type": "gear",
+        "id": "Gear16",
         "color": "#e67e22",
         "p1": {
-          "id": "Blank15_H40_32",
+          "id": "Blank15_H32_40",
           "type": "fixed",
-          "x": 40,
-          "y": 32
+          "x": 32,
+          "y": 40
         },
         "p2": {
-          "id": "Blank16.B",
+          "id": "GP16",
           "type": "floating",
-          "x": 64,
-          "y": 32
+          "x": 48,
+          "y": 40
         },
-        "lenParam": "Blank16.G",
-        "isInput": false,
-        "fixedLen": true,
-        "snapLength": false,
-        "stock": {
-          "widthMm": 29,
-          "thicknessMm": 3,
-          "material": "unspecified"
-        },
+        "radiusParam": "GR16",
+        "teeth": 20,
+        "module": 3.2,
+        "phase": 0,
         "holes": [
           {
-            "id": "Blank16_H-8_-8",
+            "id": "Gear16_Hm16_m16",
+            "u": -16,
+            "v": -16,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear16_Hm16_m8",
+            "u": -16,
+            "v": -8,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear16_Hm16_0",
+            "u": -16,
+            "v": 0,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear16_Hm16_8",
+            "u": -16,
+            "v": 8,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear16_Hm16_16",
+            "u": -16,
+            "v": 16,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear16_Hm8_m16",
             "u": -8,
-            "v": -8,
+            "v": -16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank16_H8_-8",
+            "id": "Gear16_Hm8_16",
+            "u": -8,
+            "v": 16,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear16_H0_m16",
+            "u": 0,
+            "v": -16,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear16_H0_16",
+            "u": 0,
+            "v": 16,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear16_H8_m16",
             "u": 8,
-            "v": -8,
+            "v": -16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank16_H16_-8",
+            "id": "Gear16_H8_16",
+            "u": 8,
+            "v": 16,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear16_H16_m16",
+            "u": 16,
+            "v": -16,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear16_H16_m8",
             "u": 16,
             "v": -8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank16_H24_-8",
-            "u": 24,
-            "v": -8,
-            "diameter": 3.2,
-            "type": "floating"
-          },
-          {
-            "id": "Blank16_H16_0",
+            "id": "Gear16_H16_0",
             "u": 16,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank16_H-8_8",
-            "u": -8,
-            "v": 8,
-            "diameter": 3.2,
-            "type": "floating"
-          },
-          {
-            "id": "Blank16_H8_8",
-            "u": 8,
-            "v": 8,
-            "diameter": 3.2,
-            "type": "floating"
-          },
-          {
-            "id": "Blank16_H16_8",
+            "id": "Gear16_H16_8",
             "u": 16,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank16_H24_8",
-            "u": 24,
-            "v": 8,
+            "id": "Gear16_H16_16",
+            "u": 16,
+            "v": 16,
             "diameter": 3.2,
             "type": "floating"
           }
         ],
         "standardBlank": {
-          "kind": "bar",
-          "rearMm": 8,
-          "mountHoles": [
-            {
-              "id": "Blank16_H0_-8",
-              "u": 0,
-              "v": -8,
-              "diameter": 3.2,
-              "type": "floating"
-            },
-            {
-              "id": "Blank16_H-8_0",
-              "u": -8,
-              "v": 0,
-              "diameter": 3.2,
-              "type": "floating"
-            },
-            {
-              "id": "Blank16_H8_0",
-              "u": 8,
-              "v": 0,
-              "diameter": 3.2,
-              "type": "floating"
-            },
-            {
-              "id": "Blank16_H0_8",
-              "u": 0,
-              "v": 8,
-              "diameter": 3.2,
-              "type": "floating"
-            }
-          ]
+          "kind": "gear"
         },
-        "name": "格孔輸出板",
+        "pinRadius": 16,
+        "name": "左同步齒輪",
         "moduleId": "Mod14"
       },
       {
-        "id": "Motor.Blank15_H40_32",
+        "id": "Motor.Blank15_H32_40",
         "type": "motor",
         "motorType": "mg995",
         "motor": "4",
         "p1": {
-          "id": "Blank15_H40_32",
-          "x": 40,
-          "y": 32,
+          "id": "Blank15_H32_40",
+          "x": 32,
+          "y": 40,
           "type": "fixed"
         },
         "mount": {
@@ -8525,175 +8539,322 @@
           "reversed": false
         },
         "drives": {
-          "body": "Blank16",
-          "phaseOffset": 0
+          "body": "Gear16"
         },
-        "servoStart": -30,
+        "servoStart": -17,
         "servoEnd": 30,
         "moduleId": "Mod14"
       },
       {
-        "type": "bar",
+        "type": "triangle",
         "id": "Blank17",
-        "color": "#3498db",
+        "color": "#27ae60",
         "p1": {
-          "id": "Blank16.B",
+          "id": "Gear16_Hm16_16",
           "type": "floating",
-          "x": 64,
-          "y": 32
+          "x": 16,
+          "y": 56
         },
         "p2": {
-          "id": "Blank19.B",
+          "id": "Gear16_Hm16_m16",
           "type": "floating",
-          "x": 44.791058591218196,
-          "y": 75.98882323902275
+          "x": 16.000000000000007,
+          "y": 24
         },
-        "lenParam": "Blank17.G",
-        "isInput": false,
-        "fixedLen": true,
+        "p3": {
+          "id": "Blank17.C",
+          "type": "floating",
+          "x": 28.502668792018962,
+          "y": 126.90615821687896
+        },
+        "gParam": "Blank17.G",
+        "r1Param": "Blank17.H",
+        "r2Param": "Blank17.D",
+        "sign": 1,
         "snapLength": false,
         "stock": {
           "widthMm": 13,
           "thicknessMm": 3,
           "material": "unspecified"
         },
+        "shapeMode": "hull",
+        "vertices": [
+          {
+            "solve": true,
+            "ref": "p1"
+          },
+          {
+            "solve": true,
+            "ref": "p2"
+          },
+          {
+            "solve": true,
+            "ref": "p3"
+          }
+        ],
         "holes": [
           {
-            "id": "Blank17_H8_0",
+            "id": "Blank17_A0_1",
             "u": 8,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank17_H16_0",
+            "id": "Blank17_A0_2",
             "u": 16,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank17_H24_0",
+            "id": "Blank17_A0_3",
             "u": 24,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank17_H32_0",
-            "u": 32,
-            "v": 0,
+            "id": "Blank17_A1_1",
+            "u": -7.878462024097664,
+            "v": 1.3891854213354422,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank17_H40_0",
-            "u": 40,
-            "v": 0,
+            "id": "Blank17_A1_2",
+            "u": -15.756924048195328,
+            "v": 2.7783708426708844,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Blank17_A1_3",
+            "u": -23.63538607229299,
+            "v": 4.167556264006326,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Blank17_A1_4",
+            "u": -31.513848096390657,
+            "v": 5.556741685341769,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Blank17_A1_5",
+            "u": -39.39231012048832,
+            "v": 6.945927106677211,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Blank17_A1_6",
+            "u": -47.27077214458598,
+            "v": 8.335112528012653,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Blank17_A1_7",
+            "u": -55.14923416868365,
+            "v": 9.724297949348095,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Blank17_A1_8",
+            "u": -63.02769619278131,
+            "v": 11.113483370683538,
             "diameter": 3.2,
             "type": "floating"
           }
         ],
         "standardBlank": {
-          "kind": "bar"
+          "kind": "arms",
+          "arms": [
+            {
+              "holes": 4,
+              "angleDeg": 0
+            },
+            {
+              "holes": 9,
+              "angleDeg": 170
+            }
+          ]
         },
-        "name": "左側傳動連桿",
+        "name": "左側彎臂夾指",
         "moduleId": "Mod14"
       },
       {
-        "type": "bar",
-        "id": "Blank18",
-        "color": "#2980b9",
+        "type": "gear",
+        "id": "Gear18",
+        "color": "#2687d1",
         "p1": {
-          "id": "Blank16.B",
-          "type": "floating",
-          "x": 64,
-          "y": 32
+          "id": "Blank15_H96_40",
+          "type": "fixed",
+          "x": 96,
+          "y": 40
         },
         "p2": {
-          "id": "Blank20.B",
+          "id": "GP18",
           "type": "floating",
-          "x": 83.2089414087818,
-          "y": 75.98882323902275
+          "x": 112,
+          "y": 40
         },
-        "lenParam": "Blank18.G",
-        "isInput": false,
-        "fixedLen": true,
-        "snapLength": false,
-        "stock": {
-          "widthMm": 13,
-          "thicknessMm": 3,
-          "material": "unspecified"
-        },
+        "radiusParam": "GR18",
+        "teeth": 20,
+        "module": 3.2,
+        "phase": 0,
         "holes": [
           {
-            "id": "Blank18_H8_0",
-            "u": 8,
+            "id": "Gear18_Hm16_m16",
+            "u": -16,
+            "v": -16,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear18_Hm16_m8",
+            "u": -16,
+            "v": -8,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear18_Hm16_0",
+            "u": -16,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank18_H16_0",
+            "id": "Gear18_Hm16_8",
+            "u": -16,
+            "v": 8,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear18_Hm16_16",
+            "u": -16,
+            "v": 16,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear18_Hm8_m16",
+            "u": -8,
+            "v": -16,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear18_Hm8_16",
+            "u": -8,
+            "v": 16,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear18_H0_m16",
+            "u": 0,
+            "v": -16,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear18_H0_16",
+            "u": 0,
+            "v": 16,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear18_H8_m16",
+            "u": 8,
+            "v": -16,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear18_H8_16",
+            "u": 8,
+            "v": 16,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear18_H16_m16",
+            "u": 16,
+            "v": -16,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear18_H16_m8",
+            "u": 16,
+            "v": -8,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear18_H16_0",
             "u": 16,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank18_H24_0",
-            "u": 24,
-            "v": 0,
+            "id": "Gear18_H16_8",
+            "u": 16,
+            "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank18_H32_0",
-            "u": 32,
-            "v": 0,
-            "diameter": 3.2,
-            "type": "floating"
-          },
-          {
-            "id": "Blank18_H40_0",
-            "u": 40,
-            "v": 0,
+            "id": "Gear18_H16_16",
+            "u": 16,
+            "v": 16,
             "diameter": 3.2,
             "type": "floating"
           }
         ],
         "standardBlank": {
-          "kind": "bar"
+          "kind": "gear"
         },
-        "name": "右側傳動連桿",
+        "pinRadius": 16,
+        "mesh": "Gear16",
+        "name": "右同步齒輪",
         "moduleId": "Mod14"
       },
       {
         "type": "triangle",
         "id": "Blank19",
-        "color": "#2ecc71",
+        "color": "#27ae60",
         "p1": {
-          "id": "Blank15_H24_64",
+          "id": "Gear18_H16_16",
           "type": "floating",
-          "x": 24,
-          "y": 64
+          "x": 112,
+          "y": 56
         },
         "p2": {
-          "id": "Blank19.B",
+          "id": "Gear18_H16_m16",
           "type": "floating",
-          "x": 44.791058591218196,
-          "y": 75.98882323902275
+          "x": 112,
+          "y": 24
         },
         "p3": {
           "id": "Blank19.C",
           "type": "floating",
-          "x": 24.034410157691116,
-          "y": 127.99999074953877
+          "x": 99.497331207981,
+          "y": 126.90615821687896
         },
         "gParam": "Blank19.G",
         "r1Param": "Blank19.H",
         "r2Param": "Blank19.D",
-        "sign": 1,
+        "sign": -1,
         "snapLength": false,
         "stock": {
           "widthMm": 13,
@@ -8731,51 +8892,65 @@
             "type": "floating"
           },
           {
+            "id": "Blank19_A0_3",
+            "u": 24,
+            "v": 0,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
             "id": "Blank19_A1_1",
-            "u": 4.000000000000001,
-            "v": 6.928203230275509,
+            "u": -7.878462024097664,
+            "v": 1.3891854213354438,
             "diameter": 3.2,
             "type": "floating"
           },
           {
             "id": "Blank19_A1_2",
-            "u": 8.000000000000002,
-            "v": 13.856406460551018,
+            "u": -15.756924048195328,
+            "v": 2.7783708426708875,
             "diameter": 3.2,
             "type": "floating"
           },
           {
             "id": "Blank19_A1_3",
-            "u": 12.000000000000004,
-            "v": 20.784609690826528,
+            "u": -23.63538607229299,
+            "v": 4.167556264006331,
             "diameter": 3.2,
             "type": "floating"
           },
           {
             "id": "Blank19_A1_4",
-            "u": 16.000000000000004,
-            "v": 27.712812921102035,
+            "u": -31.513848096390657,
+            "v": 5.556741685341775,
             "diameter": 3.2,
             "type": "floating"
           },
           {
             "id": "Blank19_A1_5",
-            "u": 20.000000000000004,
-            "v": 34.64101615137754,
+            "u": -39.39231012048832,
+            "v": 6.945927106677219,
             "diameter": 3.2,
             "type": "floating"
           },
           {
             "id": "Blank19_A1_6",
-            "u": 24.000000000000007,
-            "v": 41.569219381653056,
+            "u": -47.27077214458598,
+            "v": 8.335112528012662,
             "diameter": 3.2,
             "type": "floating"
           },
           {
             "id": "Blank19_A1_7",
-            "u": 28.000000000000007,
-            "v": 48.49742261192856,
+            "u": -55.14923416868365,
+            "v": 9.724297949348106,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Blank19_A1_8",
+            "u": -63.02769619278131,
+            "v": 11.11348337068355,
             "diameter": 3.2,
             "type": "floating"
           }
@@ -8784,140 +8959,12 @@
           "kind": "arms",
           "arms": [
             {
-              "holes": 3,
+              "holes": 4,
               "angleDeg": 0
             },
             {
-              "holes": 8,
-              "angleDeg": 60
-            }
-          ]
-        },
-        "name": "左側彎臂夾指",
-        "moduleId": "Mod14"
-      },
-      {
-        "type": "triangle",
-        "id": "Blank20",
-        "color": "#27ae60",
-        "p1": {
-          "id": "Blank15_H104_64",
-          "type": "floating",
-          "x": 104,
-          "y": 64
-        },
-        "p2": {
-          "id": "Blank20.B",
-          "type": "floating",
-          "x": 83.2089414087818,
-          "y": 75.98882323902275
-        },
-        "p3": {
-          "id": "Blank20.C",
-          "type": "floating",
-          "x": 103.9655898423089,
-          "y": 127.99999074953877
-        },
-        "gParam": "Blank20.G",
-        "r1Param": "Blank20.H",
-        "r2Param": "Blank20.D",
-        "sign": -1,
-        "snapLength": false,
-        "stock": {
-          "widthMm": 13,
-          "thicknessMm": 3,
-          "material": "unspecified"
-        },
-        "shapeMode": "hull",
-        "vertices": [
-          {
-            "solve": true,
-            "ref": "p1"
-          },
-          {
-            "solve": true,
-            "ref": "p2"
-          },
-          {
-            "solve": true,
-            "ref": "p3"
-          }
-        ],
-        "holes": [
-          {
-            "id": "Blank20_A0_1",
-            "u": 8,
-            "v": 0,
-            "diameter": 3.2,
-            "type": "floating"
-          },
-          {
-            "id": "Blank20_A0_2",
-            "u": 16,
-            "v": 0,
-            "diameter": 3.2,
-            "type": "floating"
-          },
-          {
-            "id": "Blank20_A1_1",
-            "u": 4.000000000000001,
-            "v": 6.928203230275509,
-            "diameter": 3.2,
-            "type": "floating"
-          },
-          {
-            "id": "Blank20_A1_2",
-            "u": 8.000000000000002,
-            "v": 13.856406460551018,
-            "diameter": 3.2,
-            "type": "floating"
-          },
-          {
-            "id": "Blank20_A1_3",
-            "u": 12.000000000000004,
-            "v": 20.784609690826528,
-            "diameter": 3.2,
-            "type": "floating"
-          },
-          {
-            "id": "Blank20_A1_4",
-            "u": 16.000000000000004,
-            "v": 27.712812921102035,
-            "diameter": 3.2,
-            "type": "floating"
-          },
-          {
-            "id": "Blank20_A1_5",
-            "u": 20.000000000000004,
-            "v": 34.64101615137754,
-            "diameter": 3.2,
-            "type": "floating"
-          },
-          {
-            "id": "Blank20_A1_6",
-            "u": 24.000000000000007,
-            "v": 41.569219381653056,
-            "diameter": 3.2,
-            "type": "floating"
-          },
-          {
-            "id": "Blank20_A1_7",
-            "u": 28.000000000000007,
-            "v": 48.49742261192856,
-            "diameter": 3.2,
-            "type": "floating"
-          }
-        ],
-        "standardBlank": {
-          "kind": "arms",
-          "arms": [
-            {
-              "holes": 3,
-              "angleDeg": 0
-            },
-            {
-              "holes": 8,
-              "angleDeg": 300
+              "holes": 9,
+              "angleDeg": 190
             }
           ]
         },
@@ -8926,23 +8973,23 @@
       },
       {
         "type": "bar",
-        "id": "Blank22",
+        "id": "Blank21",
         "color": "#8796a6",
         "p1": {
-          "id": "Blank22.A",
+          "id": "Blank21.A",
           "type": "fixed",
           "x": 0,
           "y": 0,
           "manufactured": true
         },
         "p2": {
-          "id": "Blank22.B",
+          "id": "Blank21.B",
           "type": "fixed",
           "x": 80.29567276306298,
           "y": 89.17737905728731,
           "manufactured": true
         },
-        "lenParam": "Blank22.G",
+        "lenParam": "Blank21.G",
         "isInput": false,
         "fixedLen": true,
         "snapLength": false,
@@ -8954,35 +9001,35 @@
         },
         "holes": [
           {
-            "id": "Blank22_H8_0",
+            "id": "Blank21_H8_0",
             "u": 8,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank22_H16_0",
+            "id": "Blank21_H16_0",
             "u": 16,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank22_H24_0",
+            "id": "Blank21_H24_0",
             "u": 24,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank22_H32_0",
+            "id": "Blank21_H32_0",
             "u": 32,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank22_H40_0",
+            "id": "Blank21_H40_0",
             "u": 40,
             "v": 0,
             "diameter": 3.2,
@@ -8990,28 +9037,28 @@
             "manufactured": true
           },
           {
-            "id": "Blank22_H48_0",
+            "id": "Blank21_H48_0",
             "u": 48,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank22_H56_0",
+            "id": "Blank21_H56_0",
             "u": 56,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank22_H64_0",
+            "id": "Blank21_H64_0",
             "u": 64,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank22_H72_0",
+            "id": "Blank21_H72_0",
             "u": 72,
             "v": 0,
             "diameter": 3.2,
@@ -9019,35 +9066,35 @@
             "manufactured": true
           },
           {
-            "id": "Blank22_H80_0",
+            "id": "Blank21_H80_0",
             "u": 80,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank22_H88_0",
+            "id": "Blank21_H88_0",
             "u": 88,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank22_H96_0",
+            "id": "Blank21_H96_0",
             "u": 96,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank22_H104_0",
+            "id": "Blank21_H104_0",
             "u": 104,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank22_H112_0",
+            "id": "Blank21_H112_0",
             "u": 112,
             "v": 0,
             "diameter": 3.2,
@@ -9058,27 +9105,27 @@
           "kind": "bar"
         },
         "name": "外側上臂桿",
-        "moduleId": "Mod21"
+        "moduleId": "Mod20"
       },
       {
         "type": "bar",
-        "id": "Blank24",
+        "id": "Blank23",
         "color": "#8796a6",
         "p1": {
-          "id": "Blank24.A",
+          "id": "Blank23.A",
           "type": "fixed",
           "x": 0,
           "y": 0,
           "manufactured": true
         },
         "p2": {
-          "id": "Blank24.B",
+          "id": "Blank23.B",
           "type": "fixed",
           "x": 144,
           "y": 0,
           "manufactured": true
         },
-        "lenParam": "Blank24.G",
+        "lenParam": "Blank23.G",
         "isInput": false,
         "fixedLen": true,
         "snapLength": false,
@@ -9090,42 +9137,42 @@
         },
         "holes": [
           {
-            "id": "Blank24_H8_0",
+            "id": "Blank23_H8_0",
             "u": 8,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank24_H16_0",
+            "id": "Blank23_H16_0",
             "u": 16,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank24_H24_0",
+            "id": "Blank23_H24_0",
             "u": 24,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank24_H32_0",
+            "id": "Blank23_H32_0",
             "u": 32,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank24_H40_0",
+            "id": "Blank23_H40_0",
             "u": 40,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank24_H48_0",
+            "id": "Blank23_H48_0",
             "u": 48,
             "v": 0,
             "diameter": 3.2,
@@ -9133,42 +9180,42 @@
             "manufactured": true
           },
           {
-            "id": "Blank24_H56_0",
+            "id": "Blank23_H56_0",
             "u": 56,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank24_H64_0",
+            "id": "Blank23_H64_0",
             "u": 64,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank24_H72_0",
+            "id": "Blank23_H72_0",
             "u": 72,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank24_H80_0",
+            "id": "Blank23_H80_0",
             "u": 80,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank24_H88_0",
+            "id": "Blank23_H88_0",
             "u": 88,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank24_H96_0",
+            "id": "Blank23_H96_0",
             "u": 96,
             "v": 0,
             "diameter": 3.2,
@@ -9176,35 +9223,35 @@
             "manufactured": true
           },
           {
-            "id": "Blank24_H104_0",
+            "id": "Blank23_H104_0",
             "u": 104,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank24_H112_0",
+            "id": "Blank23_H112_0",
             "u": 112,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank24_H120_0",
+            "id": "Blank23_H120_0",
             "u": 120,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank24_H128_0",
+            "id": "Blank23_H128_0",
             "u": 128,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank24_H136_0",
+            "id": "Blank23_H136_0",
             "u": 136,
             "v": 0,
             "diameter": 3.2,
@@ -9215,33 +9262,33 @@
           "kind": "bar"
         },
         "name": "外側前臂桿",
-        "moduleId": "Mod23"
+        "moduleId": "Mod22"
       },
       {
         "type": "triangle",
-        "id": "Blank26",
+        "id": "Blank25",
         "color": "#526579",
         "p1": {
-          "id": "Blank26.A",
+          "id": "Blank25.A",
           "type": "fixed",
           "x": 0,
           "y": 0
         },
         "p2": {
-          "id": "Blank26.B",
+          "id": "Blank25.B",
           "type": "fixed",
           "x": 32,
           "y": 0
         },
         "p3": {
-          "id": "Blank26.C",
+          "id": "Blank25.C",
           "type": "floating",
           "x": 0,
           "y": 48
         },
-        "gParam": "Blank26.G",
-        "r1Param": "Blank26.H",
-        "r2Param": "Blank26.D",
+        "gParam": "Blank25.G",
+        "r1Param": "Blank25.H",
+        "r2Param": "Blank25.D",
         "sign": 1,
         "snapLength": false,
         "stock": {
@@ -9266,147 +9313,147 @@
         ],
         "holes": [
           {
-            "id": "Blank26_H8_0",
+            "id": "Blank25_H8_0",
             "u": 8,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H16_0",
+            "id": "Blank25_H16_0",
             "u": 16,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H24_0",
+            "id": "Blank25_H24_0",
             "u": 24,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H0_8",
+            "id": "Blank25_H0_8",
             "u": 0,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H8_8",
+            "id": "Blank25_H8_8",
             "u": 8,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H16_8",
+            "id": "Blank25_H16_8",
             "u": 16,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H24_8",
+            "id": "Blank25_H24_8",
             "u": 24,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H32_8",
+            "id": "Blank25_H32_8",
             "u": 32,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H0_16",
+            "id": "Blank25_H0_16",
             "u": 0,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H8_16",
+            "id": "Blank25_H8_16",
             "u": 8,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H16_16",
+            "id": "Blank25_H16_16",
             "u": 16,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H24_16",
+            "id": "Blank25_H24_16",
             "u": 24,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H32_16",
+            "id": "Blank25_H32_16",
             "u": 32,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H0_24",
+            "id": "Blank25_H0_24",
             "u": 0,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H8_24",
+            "id": "Blank25_H8_24",
             "u": 8,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H16_24",
+            "id": "Blank25_H16_24",
             "u": 16,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H24_24",
+            "id": "Blank25_H24_24",
             "u": 24,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H32_24",
+            "id": "Blank25_H32_24",
             "u": 32,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H0_32",
+            "id": "Blank25_H0_32",
             "u": 0,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H8_32",
+            "id": "Blank25_H8_32",
             "u": 8,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H16_32",
+            "id": "Blank25_H16_32",
             "u": 16,
             "v": 32,
             "diameter": 3.2,
@@ -9414,77 +9461,77 @@
             "manufactured": true
           },
           {
-            "id": "Blank26_H24_32",
+            "id": "Blank25_H24_32",
             "u": 24,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H32_32",
+            "id": "Blank25_H32_32",
             "u": 32,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H0_40",
+            "id": "Blank25_H0_40",
             "u": 0,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H8_40",
+            "id": "Blank25_H8_40",
             "u": 8,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H16_40",
+            "id": "Blank25_H16_40",
             "u": 16,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H24_40",
+            "id": "Blank25_H24_40",
             "u": 24,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H32_40",
+            "id": "Blank25_H32_40",
             "u": 32,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H8_48",
+            "id": "Blank25_H8_48",
             "u": 8,
             "v": 48,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H16_48",
+            "id": "Blank25_H16_48",
             "u": 16,
             "v": 48,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H24_48",
+            "id": "Blank25_H24_48",
             "u": 24,
             "v": 48,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank26_H32_48",
+            "id": "Blank25_H32_48",
             "u": 32,
             "v": 48,
             "diameter": 3.2,
@@ -9495,33 +9542,33 @@
           "kind": "plate"
         },
         "name": "外肩板",
-        "moduleId": "Mod25"
+        "moduleId": "Mod24"
       },
       {
         "type": "triangle",
-        "id": "Blank28",
+        "id": "Blank27",
         "color": "#526579",
         "p1": {
-          "id": "Blank28.A",
+          "id": "Blank27.A",
           "type": "fixed",
           "x": 0,
           "y": 0
         },
         "p2": {
-          "id": "Blank28.B",
+          "id": "Blank27.B",
           "type": "fixed",
           "x": 40,
           "y": 0
         },
         "p3": {
-          "id": "Blank28.C",
+          "id": "Blank27.C",
           "type": "floating",
           "x": 0,
           "y": 80
         },
-        "gParam": "Blank28.G",
-        "r1Param": "Blank28.H",
-        "r2Param": "Blank28.D",
+        "gParam": "Blank27.G",
+        "r1Param": "Blank27.H",
+        "r2Param": "Blank27.D",
         "sign": 1,
         "snapLength": false,
         "stock": {
@@ -9546,441 +9593,441 @@
         ],
         "holes": [
           {
-            "id": "Blank28_H8_0",
+            "id": "Blank27_H8_0",
             "u": 8,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H16_0",
+            "id": "Blank27_H16_0",
             "u": 16,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H24_0",
+            "id": "Blank27_H24_0",
             "u": 24,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H32_0",
+            "id": "Blank27_H32_0",
             "u": 32,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H0_8",
+            "id": "Blank27_H0_8",
             "u": 0,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H8_8",
+            "id": "Blank27_H8_8",
             "u": 8,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H16_8",
+            "id": "Blank27_H16_8",
             "u": 16,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H24_8",
+            "id": "Blank27_H24_8",
             "u": 24,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H32_8",
+            "id": "Blank27_H32_8",
             "u": 32,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H40_8",
+            "id": "Blank27_H40_8",
             "u": 40,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H0_16",
+            "id": "Blank27_H0_16",
             "u": 0,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H8_16",
+            "id": "Blank27_H8_16",
             "u": 8,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H16_16",
+            "id": "Blank27_H16_16",
             "u": 16,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H24_16",
+            "id": "Blank27_H24_16",
             "u": 24,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H32_16",
+            "id": "Blank27_H32_16",
             "u": 32,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H40_16",
+            "id": "Blank27_H40_16",
             "u": 40,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H0_24",
+            "id": "Blank27_H0_24",
             "u": 0,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H8_24",
+            "id": "Blank27_H8_24",
             "u": 8,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H16_24",
+            "id": "Blank27_H16_24",
             "u": 16,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H24_24",
+            "id": "Blank27_H24_24",
             "u": 24,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H32_24",
+            "id": "Blank27_H32_24",
             "u": 32,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H40_24",
+            "id": "Blank27_H40_24",
             "u": 40,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H0_32",
+            "id": "Blank27_H0_32",
             "u": 0,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H8_32",
+            "id": "Blank27_H8_32",
             "u": 8,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H16_32",
+            "id": "Blank27_H16_32",
             "u": 16,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H24_32",
+            "id": "Blank27_H24_32",
             "u": 24,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H32_32",
+            "id": "Blank27_H32_32",
             "u": 32,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H40_32",
+            "id": "Blank27_H40_32",
             "u": 40,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H0_40",
+            "id": "Blank27_H0_40",
             "u": 0,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H8_40",
+            "id": "Blank27_H8_40",
             "u": 8,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H16_40",
+            "id": "Blank27_H16_40",
             "u": 16,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H24_40",
+            "id": "Blank27_H24_40",
             "u": 24,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H32_40",
+            "id": "Blank27_H32_40",
             "u": 32,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H40_40",
+            "id": "Blank27_H40_40",
             "u": 40,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H0_48",
+            "id": "Blank27_H0_48",
             "u": 0,
             "v": 48,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H8_48",
+            "id": "Blank27_H8_48",
             "u": 8,
             "v": 48,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H16_48",
+            "id": "Blank27_H16_48",
             "u": 16,
             "v": 48,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H24_48",
+            "id": "Blank27_H24_48",
             "u": 24,
             "v": 48,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H32_48",
+            "id": "Blank27_H32_48",
             "u": 32,
             "v": 48,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H40_48",
+            "id": "Blank27_H40_48",
             "u": 40,
             "v": 48,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H0_56",
+            "id": "Blank27_H0_56",
             "u": 0,
             "v": 56,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H8_56",
+            "id": "Blank27_H8_56",
             "u": 8,
             "v": 56,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H16_56",
+            "id": "Blank27_H16_56",
             "u": 16,
             "v": 56,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H24_56",
+            "id": "Blank27_H24_56",
             "u": 24,
             "v": 56,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H32_56",
+            "id": "Blank27_H32_56",
             "u": 32,
             "v": 56,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H40_56",
+            "id": "Blank27_H40_56",
             "u": 40,
             "v": 56,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H0_64",
+            "id": "Blank27_H0_64",
             "u": 0,
             "v": 64,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H8_64",
+            "id": "Blank27_H8_64",
             "u": 8,
             "v": 64,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H16_64",
+            "id": "Blank27_H16_64",
             "u": 16,
             "v": 64,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H24_64",
+            "id": "Blank27_H24_64",
             "u": 24,
             "v": 64,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H32_64",
+            "id": "Blank27_H32_64",
             "u": 32,
             "v": 64,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H40_64",
+            "id": "Blank27_H40_64",
             "u": 40,
             "v": 64,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H0_72",
+            "id": "Blank27_H0_72",
             "u": 0,
             "v": 72,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H8_72",
+            "id": "Blank27_H8_72",
             "u": 8,
             "v": 72,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H16_72",
+            "id": "Blank27_H16_72",
             "u": 16,
             "v": 72,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H24_72",
+            "id": "Blank27_H24_72",
             "u": 24,
             "v": 72,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H32_72",
+            "id": "Blank27_H32_72",
             "u": 32,
             "v": 72,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H40_72",
+            "id": "Blank27_H40_72",
             "u": 40,
             "v": 72,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H8_80",
+            "id": "Blank27_H8_80",
             "u": 8,
             "v": 80,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H16_80",
+            "id": "Blank27_H16_80",
             "u": 16,
             "v": 80,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H24_80",
+            "id": "Blank27_H24_80",
             "u": 24,
             "v": 80,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H32_80",
+            "id": "Blank27_H32_80",
             "u": 32,
             "v": 80,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank28_H40_80",
+            "id": "Blank27_H40_80",
             "u": 40,
             "v": 80,
             "diameter": 3.2,
@@ -9991,33 +10038,33 @@
           "kind": "plate"
         },
         "name": "肘底板",
-        "moduleId": "Mod27"
+        "moduleId": "Mod26"
       },
       {
         "type": "triangle",
-        "id": "Blank30",
+        "id": "Blank29",
         "color": "#526579",
         "p1": {
-          "id": "Blank30.A",
+          "id": "Blank29.A",
           "type": "fixed",
           "x": 0,
           "y": 0
         },
         "p2": {
-          "id": "Blank30.B",
+          "id": "Blank29.B",
           "type": "fixed",
           "x": 40,
           "y": 0
         },
         "p3": {
-          "id": "Blank30.C",
+          "id": "Blank29.C",
           "type": "floating",
           "x": 0,
           "y": 40
         },
-        "gParam": "Blank30.G",
-        "r1Param": "Blank30.H",
-        "r2Param": "Blank30.D",
+        "gParam": "Blank29.G",
+        "r1Param": "Blank29.H",
+        "r2Param": "Blank29.D",
         "sign": 1,
         "snapLength": false,
         "stock": {
@@ -10042,161 +10089,161 @@
         ],
         "holes": [
           {
-            "id": "Blank30_H8_0",
+            "id": "Blank29_H8_0",
             "u": 8,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H16_0",
+            "id": "Blank29_H16_0",
             "u": 16,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H24_0",
+            "id": "Blank29_H24_0",
             "u": 24,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H32_0",
+            "id": "Blank29_H32_0",
             "u": 32,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H0_8",
+            "id": "Blank29_H0_8",
             "u": 0,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H8_8",
+            "id": "Blank29_H8_8",
             "u": 8,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H16_8",
+            "id": "Blank29_H16_8",
             "u": 16,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H24_8",
+            "id": "Blank29_H24_8",
             "u": 24,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H32_8",
+            "id": "Blank29_H32_8",
             "u": 32,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H40_8",
+            "id": "Blank29_H40_8",
             "u": 40,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H0_16",
+            "id": "Blank29_H0_16",
             "u": 0,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H8_16",
+            "id": "Blank29_H8_16",
             "u": 8,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H16_16",
+            "id": "Blank29_H16_16",
             "u": 16,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H24_16",
+            "id": "Blank29_H24_16",
             "u": 24,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H32_16",
+            "id": "Blank29_H32_16",
             "u": 32,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H40_16",
+            "id": "Blank29_H40_16",
             "u": 40,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H0_24",
+            "id": "Blank29_H0_24",
             "u": 0,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H8_24",
+            "id": "Blank29_H8_24",
             "u": 8,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H16_24",
+            "id": "Blank29_H16_24",
             "u": 16,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H24_24",
+            "id": "Blank29_H24_24",
             "u": 24,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H32_24",
+            "id": "Blank29_H32_24",
             "u": 32,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H40_24",
+            "id": "Blank29_H40_24",
             "u": 40,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H0_32",
+            "id": "Blank29_H0_32",
             "u": 0,
             "v": 32,
             "diameter": 3.2,
@@ -10204,35 +10251,35 @@
             "manufactured": true
           },
           {
-            "id": "Blank30_H8_32",
+            "id": "Blank29_H8_32",
             "u": 8,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H16_32",
+            "id": "Blank29_H16_32",
             "u": 16,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H24_32",
+            "id": "Blank29_H24_32",
             "u": 24,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H32_32",
+            "id": "Blank29_H32_32",
             "u": 32,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H40_32",
+            "id": "Blank29_H40_32",
             "u": 40,
             "v": 32,
             "diameter": 3.2,
@@ -10240,35 +10287,35 @@
             "manufactured": true
           },
           {
-            "id": "Blank30_H8_40",
+            "id": "Blank29_H8_40",
             "u": 8,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H16_40",
+            "id": "Blank29_H16_40",
             "u": 16,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H24_40",
+            "id": "Blank29_H24_40",
             "u": 24,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H32_40",
+            "id": "Blank29_H32_40",
             "u": 32,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank30_H40_40",
+            "id": "Blank29_H40_40",
             "u": 40,
             "v": 40,
             "diameter": 3.2,
@@ -10279,33 +10326,33 @@
           "kind": "plate"
         },
         "name": "外肘板",
-        "moduleId": "Mod29"
+        "moduleId": "Mod28"
       },
       {
         "type": "triangle",
-        "id": "Blank32",
+        "id": "Blank31",
         "color": "#526579",
         "p1": {
-          "id": "Blank32.A",
+          "id": "Blank31.A",
           "type": "fixed",
           "x": 0,
           "y": 0
         },
         "p2": {
-          "id": "Blank32.B",
+          "id": "Blank31.B",
           "type": "fixed",
           "x": 24,
           "y": 0
         },
         "p3": {
-          "id": "Blank32.C",
+          "id": "Blank31.C",
           "type": "floating",
           "x": 0,
           "y": 32
         },
-        "gParam": "Blank32.G",
-        "r1Param": "Blank32.H",
-        "r2Param": "Blank32.D",
+        "gParam": "Blank31.G",
+        "r1Param": "Blank31.H",
+        "r2Param": "Blank31.D",
         "sign": 1,
         "snapLength": false,
         "stock": {
@@ -10330,77 +10377,77 @@
         ],
         "holes": [
           {
-            "id": "Blank32_H8_0",
+            "id": "Blank31_H8_0",
             "u": 8,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank32_H16_0",
+            "id": "Blank31_H16_0",
             "u": 16,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank32_H0_8",
+            "id": "Blank31_H0_8",
             "u": 0,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank32_H8_8",
+            "id": "Blank31_H8_8",
             "u": 8,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank32_H16_8",
+            "id": "Blank31_H16_8",
             "u": 16,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank32_H24_8",
+            "id": "Blank31_H24_8",
             "u": 24,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank32_H0_16",
+            "id": "Blank31_H0_16",
             "u": 0,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank32_H8_16",
+            "id": "Blank31_H8_16",
             "u": 8,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank32_H16_16",
+            "id": "Blank31_H16_16",
             "u": 16,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank32_H24_16",
+            "id": "Blank31_H24_16",
             "u": 24,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank32_H0_24",
+            "id": "Blank31_H0_24",
             "u": 0,
             "v": 24,
             "diameter": 3.2,
@@ -10408,42 +10455,42 @@
             "manufactured": true
           },
           {
-            "id": "Blank32_H8_24",
+            "id": "Blank31_H8_24",
             "u": 8,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank32_H16_24",
+            "id": "Blank31_H16_24",
             "u": 16,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank32_H24_24",
+            "id": "Blank31_H24_24",
             "u": 24,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank32_H8_32",
+            "id": "Blank31_H8_32",
             "u": 8,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank32_H16_32",
+            "id": "Blank31_H16_32",
             "u": 16,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank32_H24_32",
+            "id": "Blank31_H24_32",
             "u": 24,
             "v": 32,
             "diameter": 3.2,
@@ -10454,33 +10501,33 @@
           "kind": "plate"
         },
         "name": "外腕板",
-        "moduleId": "Mod31"
+        "moduleId": "Mod30"
       },
       {
         "type": "triangle",
-        "id": "Blank34",
+        "id": "Blank33",
         "color": "#526579",
         "p1": {
-          "id": "Blank34.A",
+          "id": "Blank33.A",
           "type": "fixed",
           "x": 0,
           "y": 0
         },
         "p2": {
-          "id": "Blank34.B",
+          "id": "Blank33.B",
           "type": "fixed",
           "x": 112,
           "y": 0
         },
         "p3": {
-          "id": "Blank34.C",
+          "id": "Blank33.C",
           "type": "floating",
           "x": 0,
           "y": 40
         },
-        "gParam": "Blank34.G",
-        "r1Param": "Blank34.H",
-        "r2Param": "Blank34.D",
+        "gParam": "Blank33.G",
+        "r1Param": "Blank33.H",
+        "r2Param": "Blank33.D",
         "sign": 1,
         "snapLength": false,
         "stock": {
@@ -10505,609 +10552,609 @@
         ],
         "holes": [
           {
-            "id": "Blank34_H8_0",
+            "id": "Blank33_H8_0",
             "u": 8,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H16_0",
+            "id": "Blank33_H16_0",
             "u": 16,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H24_0",
+            "id": "Blank33_H24_0",
             "u": 24,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H32_0",
+            "id": "Blank33_H32_0",
             "u": 32,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H40_0",
+            "id": "Blank33_H40_0",
             "u": 40,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H48_0",
+            "id": "Blank33_H48_0",
             "u": 48,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H56_0",
+            "id": "Blank33_H56_0",
             "u": 56,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H64_0",
+            "id": "Blank33_H64_0",
             "u": 64,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H72_0",
+            "id": "Blank33_H72_0",
             "u": 72,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H80_0",
+            "id": "Blank33_H80_0",
             "u": 80,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H88_0",
+            "id": "Blank33_H88_0",
             "u": 88,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H96_0",
+            "id": "Blank33_H96_0",
             "u": 96,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H104_0",
+            "id": "Blank33_H104_0",
             "u": 104,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H0_8",
+            "id": "Blank33_H0_8",
             "u": 0,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H8_8",
+            "id": "Blank33_H8_8",
             "u": 8,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H16_8",
+            "id": "Blank33_H16_8",
             "u": 16,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H24_8",
+            "id": "Blank33_H24_8",
             "u": 24,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H32_8",
+            "id": "Blank33_H32_8",
             "u": 32,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H40_8",
+            "id": "Blank33_H40_8",
             "u": 40,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H48_8",
+            "id": "Blank33_H48_8",
             "u": 48,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H56_8",
+            "id": "Blank33_H56_8",
             "u": 56,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H64_8",
+            "id": "Blank33_H64_8",
             "u": 64,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H72_8",
+            "id": "Blank33_H72_8",
             "u": 72,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H80_8",
+            "id": "Blank33_H80_8",
             "u": 80,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H88_8",
+            "id": "Blank33_H88_8",
             "u": 88,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H96_8",
+            "id": "Blank33_H96_8",
             "u": 96,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H104_8",
+            "id": "Blank33_H104_8",
             "u": 104,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H112_8",
+            "id": "Blank33_H112_8",
             "u": 112,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H0_16",
+            "id": "Blank33_H0_16",
             "u": 0,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H8_16",
+            "id": "Blank33_H8_16",
             "u": 8,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H16_16",
+            "id": "Blank33_H16_16",
             "u": 16,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H24_16",
+            "id": "Blank33_H24_16",
             "u": 24,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H32_16",
+            "id": "Blank33_H32_16",
             "u": 32,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H40_16",
+            "id": "Blank33_H40_16",
             "u": 40,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H48_16",
+            "id": "Blank33_H48_16",
             "u": 48,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H56_16",
+            "id": "Blank33_H56_16",
             "u": 56,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H64_16",
+            "id": "Blank33_H64_16",
             "u": 64,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H72_16",
+            "id": "Blank33_H72_16",
             "u": 72,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H80_16",
+            "id": "Blank33_H80_16",
             "u": 80,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H88_16",
+            "id": "Blank33_H88_16",
             "u": 88,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H96_16",
+            "id": "Blank33_H96_16",
             "u": 96,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H104_16",
+            "id": "Blank33_H104_16",
             "u": 104,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H112_16",
+            "id": "Blank33_H112_16",
             "u": 112,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H0_24",
+            "id": "Blank33_H0_24",
             "u": 0,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H8_24",
+            "id": "Blank33_H8_24",
             "u": 8,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H16_24",
+            "id": "Blank33_H16_24",
             "u": 16,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H24_24",
+            "id": "Blank33_H24_24",
             "u": 24,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H32_24",
+            "id": "Blank33_H32_24",
             "u": 32,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H40_24",
+            "id": "Blank33_H40_24",
             "u": 40,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H48_24",
+            "id": "Blank33_H48_24",
             "u": 48,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H56_24",
+            "id": "Blank33_H56_24",
             "u": 56,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H64_24",
+            "id": "Blank33_H64_24",
             "u": 64,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H72_24",
+            "id": "Blank33_H72_24",
             "u": 72,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H80_24",
+            "id": "Blank33_H80_24",
             "u": 80,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H88_24",
+            "id": "Blank33_H88_24",
             "u": 88,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H96_24",
+            "id": "Blank33_H96_24",
             "u": 96,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H104_24",
+            "id": "Blank33_H104_24",
             "u": 104,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H112_24",
+            "id": "Blank33_H112_24",
             "u": 112,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H0_32",
+            "id": "Blank33_H0_32",
             "u": 0,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H8_32",
+            "id": "Blank33_H8_32",
             "u": 8,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H16_32",
+            "id": "Blank33_H16_32",
             "u": 16,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H24_32",
+            "id": "Blank33_H24_32",
             "u": 24,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H32_32",
+            "id": "Blank33_H32_32",
             "u": 32,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H40_32",
+            "id": "Blank33_H40_32",
             "u": 40,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H48_32",
+            "id": "Blank33_H48_32",
             "u": 48,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H56_32",
+            "id": "Blank33_H56_32",
             "u": 56,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H64_32",
+            "id": "Blank33_H64_32",
             "u": 64,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H72_32",
+            "id": "Blank33_H72_32",
             "u": 72,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H80_32",
+            "id": "Blank33_H80_32",
             "u": 80,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H88_32",
+            "id": "Blank33_H88_32",
             "u": 88,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H96_32",
+            "id": "Blank33_H96_32",
             "u": 96,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H104_32",
+            "id": "Blank33_H104_32",
             "u": 104,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H112_32",
+            "id": "Blank33_H112_32",
             "u": 112,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H8_40",
+            "id": "Blank33_H8_40",
             "u": 8,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H16_40",
+            "id": "Blank33_H16_40",
             "u": 16,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H24_40",
+            "id": "Blank33_H24_40",
             "u": 24,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H32_40",
+            "id": "Blank33_H32_40",
             "u": 32,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H40_40",
+            "id": "Blank33_H40_40",
             "u": 40,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H48_40",
+            "id": "Blank33_H48_40",
             "u": 48,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H56_40",
+            "id": "Blank33_H56_40",
             "u": 56,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H64_40",
+            "id": "Blank33_H64_40",
             "u": 64,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H72_40",
+            "id": "Blank33_H72_40",
             "u": 72,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H80_40",
+            "id": "Blank33_H80_40",
             "u": 80,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H88_40",
+            "id": "Blank33_H88_40",
             "u": 88,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H96_40",
+            "id": "Blank33_H96_40",
             "u": 96,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H104_40",
+            "id": "Blank33_H104_40",
             "u": 104,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank34_H112_40",
+            "id": "Blank33_H112_40",
             "u": 112,
             "v": 40,
             "diameter": 3.2,
@@ -11118,33 +11165,33 @@
           "kind": "plate"
         },
         "name": "前梁",
-        "moduleId": "Mod33"
+        "moduleId": "Mod32"
       },
       {
         "type": "triangle",
-        "id": "Blank36",
+        "id": "Blank35",
         "color": "#526579",
         "p1": {
-          "id": "Blank36.A",
+          "id": "Blank35.A",
           "type": "fixed",
           "x": 0,
           "y": 0
         },
         "p2": {
-          "id": "Blank36.B",
+          "id": "Blank35.B",
           "type": "fixed",
           "x": 112,
           "y": 0
         },
         "p3": {
-          "id": "Blank36.C",
+          "id": "Blank35.C",
           "type": "floating",
           "x": 0,
           "y": 40
         },
-        "gParam": "Blank36.G",
-        "r1Param": "Blank36.H",
-        "r2Param": "Blank36.D",
+        "gParam": "Blank35.G",
+        "r1Param": "Blank35.H",
+        "r2Param": "Blank35.D",
         "sign": 1,
         "snapLength": false,
         "stock": {
@@ -11169,609 +11216,609 @@
         ],
         "holes": [
           {
-            "id": "Blank36_H8_0",
+            "id": "Blank35_H8_0",
             "u": 8,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H16_0",
+            "id": "Blank35_H16_0",
             "u": 16,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H24_0",
+            "id": "Blank35_H24_0",
             "u": 24,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H32_0",
+            "id": "Blank35_H32_0",
             "u": 32,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H40_0",
+            "id": "Blank35_H40_0",
             "u": 40,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H48_0",
+            "id": "Blank35_H48_0",
             "u": 48,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H56_0",
+            "id": "Blank35_H56_0",
             "u": 56,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H64_0",
+            "id": "Blank35_H64_0",
             "u": 64,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H72_0",
+            "id": "Blank35_H72_0",
             "u": 72,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H80_0",
+            "id": "Blank35_H80_0",
             "u": 80,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H88_0",
+            "id": "Blank35_H88_0",
             "u": 88,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H96_0",
+            "id": "Blank35_H96_0",
             "u": 96,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H104_0",
+            "id": "Blank35_H104_0",
             "u": 104,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H0_8",
+            "id": "Blank35_H0_8",
             "u": 0,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H8_8",
+            "id": "Blank35_H8_8",
             "u": 8,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H16_8",
+            "id": "Blank35_H16_8",
             "u": 16,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H24_8",
+            "id": "Blank35_H24_8",
             "u": 24,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H32_8",
+            "id": "Blank35_H32_8",
             "u": 32,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H40_8",
+            "id": "Blank35_H40_8",
             "u": 40,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H48_8",
+            "id": "Blank35_H48_8",
             "u": 48,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H56_8",
+            "id": "Blank35_H56_8",
             "u": 56,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H64_8",
+            "id": "Blank35_H64_8",
             "u": 64,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H72_8",
+            "id": "Blank35_H72_8",
             "u": 72,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H80_8",
+            "id": "Blank35_H80_8",
             "u": 80,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H88_8",
+            "id": "Blank35_H88_8",
             "u": 88,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H96_8",
+            "id": "Blank35_H96_8",
             "u": 96,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H104_8",
+            "id": "Blank35_H104_8",
             "u": 104,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H112_8",
+            "id": "Blank35_H112_8",
             "u": 112,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H0_16",
+            "id": "Blank35_H0_16",
             "u": 0,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H8_16",
+            "id": "Blank35_H8_16",
             "u": 8,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H16_16",
+            "id": "Blank35_H16_16",
             "u": 16,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H24_16",
+            "id": "Blank35_H24_16",
             "u": 24,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H32_16",
+            "id": "Blank35_H32_16",
             "u": 32,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H40_16",
+            "id": "Blank35_H40_16",
             "u": 40,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H48_16",
+            "id": "Blank35_H48_16",
             "u": 48,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H56_16",
+            "id": "Blank35_H56_16",
             "u": 56,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H64_16",
+            "id": "Blank35_H64_16",
             "u": 64,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H72_16",
+            "id": "Blank35_H72_16",
             "u": 72,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H80_16",
+            "id": "Blank35_H80_16",
             "u": 80,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H88_16",
+            "id": "Blank35_H88_16",
             "u": 88,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H96_16",
+            "id": "Blank35_H96_16",
             "u": 96,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H104_16",
+            "id": "Blank35_H104_16",
             "u": 104,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H112_16",
+            "id": "Blank35_H112_16",
             "u": 112,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H0_24",
+            "id": "Blank35_H0_24",
             "u": 0,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H8_24",
+            "id": "Blank35_H8_24",
             "u": 8,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H16_24",
+            "id": "Blank35_H16_24",
             "u": 16,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H24_24",
+            "id": "Blank35_H24_24",
             "u": 24,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H32_24",
+            "id": "Blank35_H32_24",
             "u": 32,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H40_24",
+            "id": "Blank35_H40_24",
             "u": 40,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H48_24",
+            "id": "Blank35_H48_24",
             "u": 48,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H56_24",
+            "id": "Blank35_H56_24",
             "u": 56,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H64_24",
+            "id": "Blank35_H64_24",
             "u": 64,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H72_24",
+            "id": "Blank35_H72_24",
             "u": 72,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H80_24",
+            "id": "Blank35_H80_24",
             "u": 80,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H88_24",
+            "id": "Blank35_H88_24",
             "u": 88,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H96_24",
+            "id": "Blank35_H96_24",
             "u": 96,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H104_24",
+            "id": "Blank35_H104_24",
             "u": 104,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H112_24",
+            "id": "Blank35_H112_24",
             "u": 112,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H0_32",
+            "id": "Blank35_H0_32",
             "u": 0,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H8_32",
+            "id": "Blank35_H8_32",
             "u": 8,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H16_32",
+            "id": "Blank35_H16_32",
             "u": 16,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H24_32",
+            "id": "Blank35_H24_32",
             "u": 24,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H32_32",
+            "id": "Blank35_H32_32",
             "u": 32,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H40_32",
+            "id": "Blank35_H40_32",
             "u": 40,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H48_32",
+            "id": "Blank35_H48_32",
             "u": 48,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H56_32",
+            "id": "Blank35_H56_32",
             "u": 56,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H64_32",
+            "id": "Blank35_H64_32",
             "u": 64,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H72_32",
+            "id": "Blank35_H72_32",
             "u": 72,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H80_32",
+            "id": "Blank35_H80_32",
             "u": 80,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H88_32",
+            "id": "Blank35_H88_32",
             "u": 88,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H96_32",
+            "id": "Blank35_H96_32",
             "u": 96,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H104_32",
+            "id": "Blank35_H104_32",
             "u": 104,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H112_32",
+            "id": "Blank35_H112_32",
             "u": 112,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H8_40",
+            "id": "Blank35_H8_40",
             "u": 8,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H16_40",
+            "id": "Blank35_H16_40",
             "u": 16,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H24_40",
+            "id": "Blank35_H24_40",
             "u": 24,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H32_40",
+            "id": "Blank35_H32_40",
             "u": 32,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H40_40",
+            "id": "Blank35_H40_40",
             "u": 40,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H48_40",
+            "id": "Blank35_H48_40",
             "u": 48,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H56_40",
+            "id": "Blank35_H56_40",
             "u": 56,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H64_40",
+            "id": "Blank35_H64_40",
             "u": 64,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H72_40",
+            "id": "Blank35_H72_40",
             "u": 72,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H80_40",
+            "id": "Blank35_H80_40",
             "u": 80,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H88_40",
+            "id": "Blank35_H88_40",
             "u": 88,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H96_40",
+            "id": "Blank35_H96_40",
             "u": 96,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H104_40",
+            "id": "Blank35_H104_40",
             "u": 104,
             "v": 40,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank36_H112_40",
+            "id": "Blank35_H112_40",
             "u": 112,
             "v": 40,
             "diameter": 3.2,
@@ -11782,33 +11829,33 @@
           "kind": "plate"
         },
         "name": "後梁",
-        "moduleId": "Mod35"
+        "moduleId": "Mod34"
       },
       {
         "type": "triangle",
-        "id": "Blank38",
+        "id": "Blank37",
         "color": "#8796a6",
         "p1": {
-          "id": "Blank38.A",
+          "id": "Blank37.A",
           "type": "fixed",
           "x": 0,
           "y": 0
         },
         "p2": {
-          "id": "Blank38.B",
+          "id": "Blank37.B",
           "type": "fixed",
           "x": 40,
           "y": 0
         },
         "p3": {
-          "id": "Blank38.C",
+          "id": "Blank37.C",
           "type": "floating",
           "x": 0,
           "y": 32
         },
-        "gParam": "Blank38.G",
-        "r1Param": "Blank38.H",
-        "r2Param": "Blank38.D",
+        "gParam": "Blank37.G",
+        "r1Param": "Blank37.H",
+        "r2Param": "Blank37.D",
         "sign": 1,
         "snapLength": false,
         "stock": {
@@ -11833,189 +11880,189 @@
         ],
         "holes": [
           {
-            "id": "Blank38_H8_0",
+            "id": "Blank37_H8_0",
             "u": 8,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H16_0",
+            "id": "Blank37_H16_0",
             "u": 16,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H24_0",
+            "id": "Blank37_H24_0",
             "u": 24,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H32_0",
+            "id": "Blank37_H32_0",
             "u": 32,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H0_8",
+            "id": "Blank37_H0_8",
             "u": 0,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H8_8",
+            "id": "Blank37_H8_8",
             "u": 8,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H16_8",
+            "id": "Blank37_H16_8",
             "u": 16,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H24_8",
+            "id": "Blank37_H24_8",
             "u": 24,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H32_8",
+            "id": "Blank37_H32_8",
             "u": 32,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H40_8",
+            "id": "Blank37_H40_8",
             "u": 40,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H0_16",
+            "id": "Blank37_H0_16",
             "u": 0,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H8_16",
+            "id": "Blank37_H8_16",
             "u": 8,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H16_16",
+            "id": "Blank37_H16_16",
             "u": 16,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H24_16",
+            "id": "Blank37_H24_16",
             "u": 24,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H32_16",
+            "id": "Blank37_H32_16",
             "u": 32,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H40_16",
+            "id": "Blank37_H40_16",
             "u": 40,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H0_24",
+            "id": "Blank37_H0_24",
             "u": 0,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H8_24",
+            "id": "Blank37_H8_24",
             "u": 8,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H16_24",
+            "id": "Blank37_H16_24",
             "u": 16,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H24_24",
+            "id": "Blank37_H24_24",
             "u": 24,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H32_24",
+            "id": "Blank37_H32_24",
             "u": 32,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H40_24",
+            "id": "Blank37_H40_24",
             "u": 40,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H8_32",
+            "id": "Blank37_H8_32",
             "u": 8,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H16_32",
+            "id": "Blank37_H16_32",
             "u": 16,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H24_32",
+            "id": "Blank37_H24_32",
             "u": 24,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H32_32",
+            "id": "Blank37_H32_32",
             "u": 32,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank38_H40_32",
+            "id": "Blank37_H40_32",
             "u": 40,
             "v": 32,
             "diameter": 3.2,
@@ -12026,33 +12073,33 @@
           "kind": "plate"
         },
         "name": "前左支腳",
-        "moduleId": "Mod37"
+        "moduleId": "Mod36"
       },
       {
         "type": "triangle",
-        "id": "Blank40",
+        "id": "Blank39",
         "color": "#8796a6",
         "p1": {
-          "id": "Blank40.A",
+          "id": "Blank39.A",
           "type": "fixed",
           "x": 0,
           "y": 0
         },
         "p2": {
-          "id": "Blank40.B",
+          "id": "Blank39.B",
           "type": "fixed",
           "x": 40,
           "y": 0
         },
         "p3": {
-          "id": "Blank40.C",
+          "id": "Blank39.C",
           "type": "floating",
           "x": 0,
           "y": 32
         },
-        "gParam": "Blank40.G",
-        "r1Param": "Blank40.H",
-        "r2Param": "Blank40.D",
+        "gParam": "Blank39.G",
+        "r1Param": "Blank39.H",
+        "r2Param": "Blank39.D",
         "sign": 1,
         "snapLength": false,
         "stock": {
@@ -12077,189 +12124,189 @@
         ],
         "holes": [
           {
-            "id": "Blank40_H8_0",
+            "id": "Blank39_H8_0",
             "u": 8,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H16_0",
+            "id": "Blank39_H16_0",
             "u": 16,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H24_0",
+            "id": "Blank39_H24_0",
             "u": 24,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H32_0",
+            "id": "Blank39_H32_0",
             "u": 32,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H0_8",
+            "id": "Blank39_H0_8",
             "u": 0,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H8_8",
+            "id": "Blank39_H8_8",
             "u": 8,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H16_8",
+            "id": "Blank39_H16_8",
             "u": 16,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H24_8",
+            "id": "Blank39_H24_8",
             "u": 24,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H32_8",
+            "id": "Blank39_H32_8",
             "u": 32,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H40_8",
+            "id": "Blank39_H40_8",
             "u": 40,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H0_16",
+            "id": "Blank39_H0_16",
             "u": 0,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H8_16",
+            "id": "Blank39_H8_16",
             "u": 8,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H16_16",
+            "id": "Blank39_H16_16",
             "u": 16,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H24_16",
+            "id": "Blank39_H24_16",
             "u": 24,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H32_16",
+            "id": "Blank39_H32_16",
             "u": 32,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H40_16",
+            "id": "Blank39_H40_16",
             "u": 40,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H0_24",
+            "id": "Blank39_H0_24",
             "u": 0,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H8_24",
+            "id": "Blank39_H8_24",
             "u": 8,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H16_24",
+            "id": "Blank39_H16_24",
             "u": 16,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H24_24",
+            "id": "Blank39_H24_24",
             "u": 24,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H32_24",
+            "id": "Blank39_H32_24",
             "u": 32,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H40_24",
+            "id": "Blank39_H40_24",
             "u": 40,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H8_32",
+            "id": "Blank39_H8_32",
             "u": 8,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H16_32",
+            "id": "Blank39_H16_32",
             "u": 16,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H24_32",
+            "id": "Blank39_H24_32",
             "u": 24,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H32_32",
+            "id": "Blank39_H32_32",
             "u": 32,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank40_H40_32",
+            "id": "Blank39_H40_32",
             "u": 40,
             "v": 32,
             "diameter": 3.2,
@@ -12270,33 +12317,33 @@
           "kind": "plate"
         },
         "name": "前右支腳",
-        "moduleId": "Mod39"
+        "moduleId": "Mod38"
       },
       {
         "type": "triangle",
-        "id": "Blank42",
+        "id": "Blank41",
         "color": "#8796a6",
         "p1": {
-          "id": "Blank42.A",
+          "id": "Blank41.A",
           "type": "fixed",
           "x": 0,
           "y": 0
         },
         "p2": {
-          "id": "Blank42.B",
+          "id": "Blank41.B",
           "type": "fixed",
           "x": 40,
           "y": 0
         },
         "p3": {
-          "id": "Blank42.C",
+          "id": "Blank41.C",
           "type": "floating",
           "x": 0,
           "y": 32
         },
-        "gParam": "Blank42.G",
-        "r1Param": "Blank42.H",
-        "r2Param": "Blank42.D",
+        "gParam": "Blank41.G",
+        "r1Param": "Blank41.H",
+        "r2Param": "Blank41.D",
         "sign": 1,
         "snapLength": false,
         "stock": {
@@ -12321,189 +12368,189 @@
         ],
         "holes": [
           {
-            "id": "Blank42_H8_0",
+            "id": "Blank41_H8_0",
             "u": 8,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H16_0",
+            "id": "Blank41_H16_0",
             "u": 16,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H24_0",
+            "id": "Blank41_H24_0",
             "u": 24,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H32_0",
+            "id": "Blank41_H32_0",
             "u": 32,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H0_8",
+            "id": "Blank41_H0_8",
             "u": 0,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H8_8",
+            "id": "Blank41_H8_8",
             "u": 8,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H16_8",
+            "id": "Blank41_H16_8",
             "u": 16,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H24_8",
+            "id": "Blank41_H24_8",
             "u": 24,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H32_8",
+            "id": "Blank41_H32_8",
             "u": 32,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H40_8",
+            "id": "Blank41_H40_8",
             "u": 40,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H0_16",
+            "id": "Blank41_H0_16",
             "u": 0,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H8_16",
+            "id": "Blank41_H8_16",
             "u": 8,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H16_16",
+            "id": "Blank41_H16_16",
             "u": 16,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H24_16",
+            "id": "Blank41_H24_16",
             "u": 24,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H32_16",
+            "id": "Blank41_H32_16",
             "u": 32,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H40_16",
+            "id": "Blank41_H40_16",
             "u": 40,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H0_24",
+            "id": "Blank41_H0_24",
             "u": 0,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H8_24",
+            "id": "Blank41_H8_24",
             "u": 8,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H16_24",
+            "id": "Blank41_H16_24",
             "u": 16,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H24_24",
+            "id": "Blank41_H24_24",
             "u": 24,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H32_24",
+            "id": "Blank41_H32_24",
             "u": 32,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H40_24",
+            "id": "Blank41_H40_24",
             "u": 40,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H8_32",
+            "id": "Blank41_H8_32",
             "u": 8,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H16_32",
+            "id": "Blank41_H16_32",
             "u": 16,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H24_32",
+            "id": "Blank41_H24_32",
             "u": 24,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H32_32",
+            "id": "Blank41_H32_32",
             "u": 32,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank42_H40_32",
+            "id": "Blank41_H40_32",
             "u": 40,
             "v": 32,
             "diameter": 3.2,
@@ -12514,33 +12561,33 @@
           "kind": "plate"
         },
         "name": "後左支腳",
-        "moduleId": "Mod41"
+        "moduleId": "Mod40"
       },
       {
         "type": "triangle",
-        "id": "Blank44",
+        "id": "Blank43",
         "color": "#8796a6",
         "p1": {
-          "id": "Blank44.A",
+          "id": "Blank43.A",
           "type": "fixed",
           "x": 0,
           "y": 0
         },
         "p2": {
-          "id": "Blank44.B",
+          "id": "Blank43.B",
           "type": "fixed",
           "x": 40,
           "y": 0
         },
         "p3": {
-          "id": "Blank44.C",
+          "id": "Blank43.C",
           "type": "floating",
           "x": 0,
           "y": 32
         },
-        "gParam": "Blank44.G",
-        "r1Param": "Blank44.H",
-        "r2Param": "Blank44.D",
+        "gParam": "Blank43.G",
+        "r1Param": "Blank43.H",
+        "r2Param": "Blank43.D",
         "sign": 1,
         "snapLength": false,
         "stock": {
@@ -12565,189 +12612,189 @@
         ],
         "holes": [
           {
-            "id": "Blank44_H8_0",
+            "id": "Blank43_H8_0",
             "u": 8,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H16_0",
+            "id": "Blank43_H16_0",
             "u": 16,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H24_0",
+            "id": "Blank43_H24_0",
             "u": 24,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H32_0",
+            "id": "Blank43_H32_0",
             "u": 32,
             "v": 0,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H0_8",
+            "id": "Blank43_H0_8",
             "u": 0,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H8_8",
+            "id": "Blank43_H8_8",
             "u": 8,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H16_8",
+            "id": "Blank43_H16_8",
             "u": 16,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H24_8",
+            "id": "Blank43_H24_8",
             "u": 24,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H32_8",
+            "id": "Blank43_H32_8",
             "u": 32,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H40_8",
+            "id": "Blank43_H40_8",
             "u": 40,
             "v": 8,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H0_16",
+            "id": "Blank43_H0_16",
             "u": 0,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H8_16",
+            "id": "Blank43_H8_16",
             "u": 8,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H16_16",
+            "id": "Blank43_H16_16",
             "u": 16,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H24_16",
+            "id": "Blank43_H24_16",
             "u": 24,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H32_16",
+            "id": "Blank43_H32_16",
             "u": 32,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H40_16",
+            "id": "Blank43_H40_16",
             "u": 40,
             "v": 16,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H0_24",
+            "id": "Blank43_H0_24",
             "u": 0,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H8_24",
+            "id": "Blank43_H8_24",
             "u": 8,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H16_24",
+            "id": "Blank43_H16_24",
             "u": 16,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H24_24",
+            "id": "Blank43_H24_24",
             "u": 24,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H32_24",
+            "id": "Blank43_H32_24",
             "u": 32,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H40_24",
+            "id": "Blank43_H40_24",
             "u": 40,
             "v": 24,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H8_32",
+            "id": "Blank43_H8_32",
             "u": 8,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H16_32",
+            "id": "Blank43_H16_32",
             "u": 16,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H24_32",
+            "id": "Blank43_H24_32",
             "u": 24,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H32_32",
+            "id": "Blank43_H32_32",
             "u": 32,
             "v": 32,
             "diameter": 3.2,
             "type": "floating"
           },
           {
-            "id": "Blank44_H40_32",
+            "id": "Blank43_H40_32",
             "u": 40,
             "v": 32,
             "diameter": 3.2,
@@ -12758,7 +12805,7 @@
           "kind": "plate"
         },
         "name": "後右支腳",
-        "moduleId": "Mod43"
+        "moduleId": "Mod42"
       }
     ],
     "params": {
@@ -12786,49 +12833,48 @@
       "Blank15.G": 128,
       "Blank15.H": 72,
       "Blank15.D": 146.86047800548656,
-      "Blank16.G": 24,
-      "Blank17.G": 48,
-      "Blank18.G": 48,
-      "Blank19.G": 24,
-      "Blank19.H": 64,
-      "Blank19.D": 56,
-      "Blank20.G": 24,
-      "Blank20.H": 64,
-      "Blank20.D": 56,
-      "Blank22.G": 120,
-      "Blank24.G": 144,
-      "Blank26.G": 32,
-      "Blank26.H": 48,
-      "Blank26.D": 57.68882040742383,
-      "Blank28.G": 40,
-      "Blank28.H": 80,
-      "Blank28.D": 89.44271909999159,
-      "Blank30.G": 40,
-      "Blank30.H": 40,
-      "Blank30.D": 56.568542494923804,
-      "Blank32.G": 24,
-      "Blank32.H": 32,
-      "Blank32.D": 40,
-      "Blank34.G": 112,
-      "Blank34.H": 40,
-      "Blank34.D": 118.92854997854805,
-      "Blank36.G": 112,
-      "Blank36.H": 40,
-      "Blank36.D": 118.92854997854805,
-      "Blank38.G": 40,
-      "Blank38.H": 32,
-      "Blank38.D": 51.22499389946279,
-      "Blank40.G": 40,
-      "Blank40.H": 32,
-      "Blank40.D": 51.22499389946279,
-      "Blank42.G": 40,
-      "Blank42.H": 32,
-      "Blank42.D": 51.22499389946279,
-      "Blank44.G": 40,
-      "Blank44.H": 32,
-      "Blank44.D": 51.22499389946279
+      "GR16": 32,
+      "Blank17.G": 32,
+      "Blank17.H": 72,
+      "Blank17.D": 103.66288692622956,
+      "GR18": 32,
+      "Blank19.G": 32,
+      "Blank19.H": 72,
+      "Blank19.D": 103.66288692622956,
+      "Blank21.G": 120,
+      "Blank23.G": 144,
+      "Blank25.G": 32,
+      "Blank25.H": 48,
+      "Blank25.D": 57.68882040742383,
+      "Blank27.G": 40,
+      "Blank27.H": 80,
+      "Blank27.D": 89.44271909999159,
+      "Blank29.G": 40,
+      "Blank29.H": 40,
+      "Blank29.D": 56.568542494923804,
+      "Blank31.G": 24,
+      "Blank31.H": 32,
+      "Blank31.D": 40,
+      "Blank33.G": 112,
+      "Blank33.H": 40,
+      "Blank33.D": 118.92854997854805,
+      "Blank35.G": 112,
+      "Blank35.H": 40,
+      "Blank35.D": 118.92854997854805,
+      "Blank37.G": 40,
+      "Blank37.H": 32,
+      "Blank37.D": 51.22499389946279,
+      "Blank39.G": 40,
+      "Blank39.H": 32,
+      "Blank39.D": 51.22499389946279,
+      "Blank41.G": 40,
+      "Blank41.H": 32,
+      "Blank41.D": 51.22499389946279,
+      "Blank43.G": 40,
+      "Blank43.H": 32,
+      "Blank43.D": 51.22499389946279
     },
-    "projectName": "Armbot｜雙段手臂與活動夾爪",
+    "projectName": "Armbot｜雙段手臂與齒輪夾爪",
     "fabrication": {
       "v": 1,
       "syringeMount": {
@@ -13309,10 +13355,10 @@
         }
       },
       {
-        "id": "Mod21",
+        "id": "Mod20",
         "name": "外側上臂",
         "placementPlane": "xz",
-        "base": "Blank22.A",
+        "base": "Blank21.A",
         "outputs": [],
         "mount": {
           "to": {
@@ -13327,7 +13373,7 @@
           "home": {},
           "face": {
             "version": 1,
-            "childPart": "Blank22",
+            "childPart": "Blank21",
             "rotation": [
               [
                 1,
@@ -13359,7 +13405,7 @@
                     0
                   ],
                   "b": [
-                    "Blank22",
+                    "Blank21",
                     40,
                     0
                   ],
@@ -13373,7 +13419,7 @@
                     0
                   ],
                   "b": [
-                    "Blank22",
+                    "Blank21",
                     72,
                     0
                   ],
@@ -13382,12 +13428,12 @@
                 },
                 {
                   "a": [
-                    "Blank22",
+                    "Blank21",
                     0,
                     0
                   ],
                   "b": [
-                    "Blank26",
+                    "Blank25",
                     16,
                     32
                   ],
@@ -13396,12 +13442,12 @@
                 },
                 {
                   "a": [
-                    "Blank22",
+                    "Blank21",
                     120,
                     0
                   ],
                   "b": [
-                    "Blank30",
+                    "Blank29",
                     0,
                     32
                   ],
@@ -13436,10 +13482,10 @@
         }
       },
       {
-        "id": "Mod23",
+        "id": "Mod22",
         "name": "外側前臂",
         "placementPlane": "xz",
-        "base": "Blank24.A",
+        "base": "Blank23.A",
         "outputs": [],
         "mount": {
           "to": {
@@ -13454,7 +13500,7 @@
           "home": {},
           "face": {
             "version": 1,
-            "childPart": "Blank24",
+            "childPart": "Blank23",
             "rotation": [
               [
                 1,
@@ -13486,7 +13532,7 @@
                     0
                   ],
                   "b": [
-                    "Blank24",
+                    "Blank23",
                     48,
                     0
                   ],
@@ -13500,7 +13546,7 @@
                     0
                   ],
                   "b": [
-                    "Blank24",
+                    "Blank23",
                     96,
                     0
                   ],
@@ -13509,12 +13555,12 @@
                 },
                 {
                   "a": [
-                    "Blank24",
+                    "Blank23",
                     0,
                     0
                   ],
                   "b": [
-                    "Blank30",
+                    "Blank29",
                     40,
                     32
                   ],
@@ -13523,12 +13569,12 @@
                 },
                 {
                   "a": [
-                    "Blank24",
+                    "Blank23",
                     144,
                     0
                   ],
                   "b": [
-                    "Blank32",
+                    "Blank31",
                     0,
                     24
                   ],
@@ -13563,10 +13609,10 @@
         }
       },
       {
-        "id": "Mod25",
+        "id": "Mod24",
         "name": "外肩座",
         "placementPlane": "xz",
-        "base": "Blank26.A",
+        "base": "Blank25.A",
         "outputs": [],
         "mount": {
           "to": {
@@ -13581,7 +13627,7 @@
           "home": {},
           "face": {
             "version": 1,
-            "childPart": "Blank26",
+            "childPart": "Blank25",
             "rotation": [
               [
                 1,
@@ -13648,7 +13694,7 @@
                   "R1": 0,
                   "L2": 0
                 },
-                "childPart": "Blank26",
+                "childPart": "Blank25",
                 "fitToEdge": true
               },
               "hostFace": "top",
@@ -13666,18 +13712,18 @@
         }
       },
       {
-        "id": "Mod27",
+        "id": "Mod26",
         "name": "肘底撐",
         "placementPlane": "xy",
-        "base": "Blank28.A",
+        "base": "Blank27.A",
         "outputs": [
           {
-            "id": "face-part-Blank28",
+            "id": "face-part-Blank27",
             "name": "肘底板",
-            "at": "Blank28.A",
+            "at": "Blank27.A",
             "body": {
               "kind": "triangle",
-              "id": "Blank28"
+              "id": "Blank27"
             }
           }
         ],
@@ -13694,7 +13740,7 @@
           "home": {},
           "face": {
             "version": 1,
-            "childPart": "Blank28",
+            "childPart": "Blank27",
             "rotation": [
               [
                 1,
@@ -13761,7 +13807,7 @@
                   "R1": 0,
                   "L2": 0
                 },
-                "childPart": "Blank28",
+                "childPart": "Blank27",
                 "fitToEdge": true
               },
               "hostFace": "back",
@@ -13779,15 +13825,15 @@
         }
       },
       {
-        "id": "Mod29",
+        "id": "Mod28",
         "name": "外肘座",
         "placementPlane": "xz",
-        "base": "Blank30.A",
+        "base": "Blank29.A",
         "outputs": [],
         "mount": {
           "to": {
-            "module": "Mod27",
-            "output": "face-part-Blank28"
+            "module": "Mod26",
+            "output": "face-part-Blank27"
           },
           "ref": {
             "x": 0,
@@ -13797,7 +13843,7 @@
           "home": {},
           "face": {
             "version": 1,
-            "childPart": "Blank30",
+            "childPart": "Blank29",
             "rotation": [
               [
                 1,
@@ -13864,7 +13910,7 @@
                   "R1": 0,
                   "L2": 0
                 },
-                "childPart": "Blank30",
+                "childPart": "Blank29",
                 "fitToEdge": true
               },
               "hostFace": "top",
@@ -13882,10 +13928,10 @@
         }
       },
       {
-        "id": "Mod31",
+        "id": "Mod30",
         "name": "外腕座",
         "placementPlane": "xz",
-        "base": "Blank32.A",
+        "base": "Blank31.A",
         "outputs": [],
         "mount": {
           "to": {
@@ -13900,7 +13946,7 @@
           "home": {},
           "face": {
             "version": 1,
-            "childPart": "Blank32",
+            "childPart": "Blank31",
             "rotation": [
               [
                 0,
@@ -13967,7 +14013,7 @@
                   "R1": 0,
                   "L2": 0
                 },
-                "childPart": "Blank32",
+                "childPart": "Blank31",
                 "fitToEdge": true
               },
               "hostFace": "bottom",
@@ -13985,18 +14031,18 @@
         }
       },
       {
-        "id": "Mod33",
+        "id": "Mod32",
         "name": "前橫樑",
         "placementPlane": "yz",
-        "base": "Blank34.A",
+        "base": "Blank33.A",
         "outputs": [
           {
-            "id": "face-part-Blank34",
+            "id": "face-part-Blank33",
             "name": "前梁",
-            "at": "Blank34.A",
+            "at": "Blank33.A",
             "body": {
               "kind": "triangle",
-              "id": "Blank34"
+              "id": "Blank33"
             }
           }
         ],
@@ -14013,7 +14059,7 @@
           "home": {},
           "face": {
             "version": 2,
-            "childPart": "Blank34",
+            "childPart": "Blank33",
             "rotation": [
               [
                 0,
@@ -14110,18 +14156,18 @@
         }
       },
       {
-        "id": "Mod35",
+        "id": "Mod34",
         "name": "後橫樑",
         "placementPlane": "yz",
-        "base": "Blank36.A",
+        "base": "Blank35.A",
         "outputs": [
           {
-            "id": "face-part-Blank36",
+            "id": "face-part-Blank35",
             "name": "後梁",
-            "at": "Blank36.A",
+            "at": "Blank35.A",
             "body": {
               "kind": "triangle",
-              "id": "Blank36"
+              "id": "Blank35"
             }
           }
         ],
@@ -14138,7 +14184,7 @@
           "home": {},
           "face": {
             "version": 2,
-            "childPart": "Blank36",
+            "childPart": "Blank35",
             "rotation": [
               [
                 0,
@@ -14235,15 +14281,15 @@
         }
       },
       {
-        "id": "Mod37",
+        "id": "Mod36",
         "name": "前左腳墊",
         "placementPlane": "xy",
-        "base": "Blank38.A",
+        "base": "Blank37.A",
         "outputs": [],
         "mount": {
           "to": {
-            "module": "Mod33",
-            "output": "face-part-Blank34"
+            "module": "Mod32",
+            "output": "face-part-Blank33"
           },
           "ref": {
             "x": 0,
@@ -14253,7 +14299,7 @@
           "home": {},
           "face": {
             "version": 1,
-            "childPart": "Blank38",
+            "childPart": "Blank37",
             "rotation": [
               [
                 0,
@@ -14320,7 +14366,7 @@
                   "R1": 0,
                   "L2": 0
                 },
-                "childPart": "Blank38",
+                "childPart": "Blank37",
                 "fitToEdge": true
               },
               "hostFace": "back",
@@ -14338,15 +14384,15 @@
         }
       },
       {
-        "id": "Mod39",
+        "id": "Mod38",
         "name": "前右腳墊",
         "placementPlane": "xy",
-        "base": "Blank40.A",
+        "base": "Blank39.A",
         "outputs": [],
         "mount": {
           "to": {
-            "module": "Mod33",
-            "output": "face-part-Blank34"
+            "module": "Mod32",
+            "output": "face-part-Blank33"
           },
           "ref": {
             "x": 0,
@@ -14356,7 +14402,7 @@
           "home": {},
           "face": {
             "version": 1,
-            "childPart": "Blank40",
+            "childPart": "Blank39",
             "rotation": [
               [
                 0,
@@ -14423,7 +14469,7 @@
                   "R1": 0,
                   "L2": 0
                 },
-                "childPart": "Blank40",
+                "childPart": "Blank39",
                 "fitToEdge": true
               },
               "hostFace": "back",
@@ -14441,15 +14487,15 @@
         }
       },
       {
-        "id": "Mod41",
+        "id": "Mod40",
         "name": "後左腳墊",
         "placementPlane": "xy",
-        "base": "Blank42.A",
+        "base": "Blank41.A",
         "outputs": [],
         "mount": {
           "to": {
-            "module": "Mod35",
-            "output": "face-part-Blank36"
+            "module": "Mod34",
+            "output": "face-part-Blank35"
           },
           "ref": {
             "x": 0,
@@ -14459,7 +14505,7 @@
           "home": {},
           "face": {
             "version": 1,
-            "childPart": "Blank42",
+            "childPart": "Blank41",
             "rotation": [
               [
                 0,
@@ -14526,7 +14572,7 @@
                   "R1": 0,
                   "L2": 0
                 },
-                "childPart": "Blank42",
+                "childPart": "Blank41",
                 "fitToEdge": true
               },
               "hostFace": "back",
@@ -14544,15 +14590,15 @@
         }
       },
       {
-        "id": "Mod43",
+        "id": "Mod42",
         "name": "後右腳墊",
         "placementPlane": "xy",
-        "base": "Blank44.A",
+        "base": "Blank43.A",
         "outputs": [],
         "mount": {
           "to": {
-            "module": "Mod35",
-            "output": "face-part-Blank36"
+            "module": "Mod34",
+            "output": "face-part-Blank35"
           },
           "ref": {
             "x": 0,
@@ -14562,7 +14608,7 @@
           "home": {},
           "face": {
             "version": 1,
-            "childPart": "Blank44",
+            "childPart": "Blank43",
             "rotation": [
               [
                 0,
@@ -14629,7 +14675,7 @@
                   "R1": 0,
                   "L2": 0
                 },
-                "childPart": "Blank44",
+                "childPart": "Blank43",
                 "fitToEdge": true
               },
               "hostFace": "back",
@@ -14652,18 +14698,18 @@
       "Mod6",
       "Mod11",
       "Mod14",
-      "Mod21",
-      "Mod23",
-      "Mod25",
-      "Mod27",
-      "Mod29",
-      "Mod31",
-      "Mod33",
-      "Mod35",
-      "Mod37",
-      "Mod39",
-      "Mod41",
-      "Mod43"
+      "Mod20",
+      "Mod22",
+      "Mod24",
+      "Mod26",
+      "Mod28",
+      "Mod30",
+      "Mod32",
+      "Mod34",
+      "Mod36",
+      "Mod38",
+      "Mod40",
+      "Mod42"
     ]
   }
 }

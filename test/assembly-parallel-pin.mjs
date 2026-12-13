@@ -51,7 +51,7 @@ assert.equal(bom.filter(r=>r.spec==='Ø3 轉軸銷').length,4);
 const testPose=()=>faceCandidateModel({work:{...arm,topo:{params:arm.params,assemblyMembers:arm.assemblyMembers}}},{theta:0,motorAngles:{}}).model;
 const material=checkMaterialInterference(testPose());
 assert.equal(material.status,'pass');
-assert.equal(material.coverage.checkedPartIds.length,219);
+assert.equal(material.coverage.checkedPartIds.length,218);
 axles[0].gap++;
 assert.ok(testPose().geometryDiagnostics.some(d=>d.code==='axle_invalid'));
 axles[0].gap--;
@@ -84,3 +84,53 @@ for(const sign of [-1,1]){
     dir=next.direction;
   }
 }
+
+// The two gear-mounted fingers must remain symmetric after the JSON round trip.
+const gears=original.comps.filter(c=>c.type==='gear');
+assert.equal(gears.length,2);
+assert.equal(gears[1].mesh,gears[0].id);
+const fingers=gears.map(g=>original.comps.find(c=>g.holes.some(h=>h.id===c.p1.id)&&g.holes.some(h=>h.id===c.p2.id)));
+assert.ok(fingers.every(Boolean));
+let gap=0;
+for(let angle=-17;angle<=30;angle++){
+  const {points,isValid}=solveAssembly(asm,{thetaDeg:0,motorAngles:{1:0,2:0,3:0,4:angle}});
+  assert.ok(isValid);
+  const [left,right]=fingers.map(f=>points[f.p3.id]);
+  const [a,b]=gears.map(g=>points[g.p1.id]);
+  assert.ok(Math.abs(b.x-a.x-64)<0.01&&Math.abs(a.y-b.y)<0.01);
+  assert.ok(Math.abs(left.x+right.x-a.x-b.x)<0.01&&Math.abs(left.y-right.y)<0.01);
+  assert.ok(right.x-left.x>Math.max(13,gap));
+  gap=right.x-left.x;
+}
+
+// Test the actual machined profiles between the coarser full-assembly poses.
+// A 16-tooth pair at this center distance crossed at ±7.2° despite passing 5° samples.
+import {inspectGearExport} from '../js/blocks/exporters.js';
+import {machinedComps} from '../js/blocks/used-holes.js';
+const cutParts=machinedComps(original.comps,original.modules,original.params);
+const rings=gears.map(g=>{
+  assert.equal(g.standardBlank.kind,'gear');
+  assert.equal(g.holes.length,16);
+  const cut=cutParts.find(c=>c.id===g.id);
+  assert.equal(cut.holes.length,2);
+  const profile=inspectGearExport(cut,original.params,original.fabrication?.export,cutParts);
+  assert.equal(profile.holes.filter(h=>h.layer==='PIN_HOLE').length,0);
+  return profile.outline;
+});
+const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+const edges=ring=>ring.map((p,i)=>[p,ring[(i+1)%ring.length]]);
+const span=gears[1].p1.x-gears[0].p1.x;
+const outer=rings.map(r=>Math.max(...r.map(p=>Math.hypot(p.x,p.y))));
+assert.ok(outer[0]+outer[1]>span);
+for(let n=-1700;n<=3000;n++){
+  const [first,second]=rings.map((ring,i)=>{
+    const t=n*Math.PI/18000*(i?-1:1), cos=Math.cos(t), sin=Math.sin(t);
+    const rotated=ring.map(({x,y})=>({x:span*i+x*cos-y*sin,y:x*sin+y*cos}));
+    // Only edges in the overlapping interval of the two outside circles can cross.
+    return edges(rotated).filter(([a,b])=>i ? Math.min(a.x,b.x)<=outer[0] : Math.max(a.x,b.x)>=span-outer[1]);
+  });
+  const overlap=first.some(([a,b])=>second.some(([c,d])=>
+    cross(a,b,c)*cross(a,b,d)<0 && cross(c,d,a)*cross(c,d,b)<0));
+  assert.ok(!overlap,'gear tooth profiles cross at '+n/100+'°');
+}
+console.log('Armbot: symmetric tips at 48 angles and 4701 tooth-profile samples passed');

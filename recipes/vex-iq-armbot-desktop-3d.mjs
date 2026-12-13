@@ -1,4 +1,22 @@
-import claw from './vex-v5-dual-jaw-claw.mjs';
+// One equal spur pair replaces the original IQ reduction train. Each finger
+// shares two registration pins with its gear.
+const claw = {
+  parts: [
+    {id:'座板', name:'夾爪舵機座板', kind:'plate', cols:17, rows:10, ground:true},
+    ...['左','右'].flatMap((side,i)=>[
+      {id:side+'齒輪', name:side+'同步齒輪', kind:'gear', on:'座板', hole:[i?13:5,6],
+        teeth:20, module:3.2, pinRadius:16, phase:0, color:i?'#2687d1':'#e67e22',
+        ...(i?{mesh:'左齒輪'}:{})},
+      {id:side+'指', name:side+'側彎臂夾指', kind:'arms', color:'#27ae60', angleDeg:270,
+        arms:[{holes:4,angleDeg:0},{holes:9,angleDeg:i?190:170}]}
+    ])
+  ],
+  motors:[{on:'座板',hole:[5,6],motorType:'mg995',face:'back',angleDeg:90,servo:[-17,30],drives:'左齒輪'}],
+  pins:['左','右'].flatMap((side,i)=>[
+    [side+'齒輪',[i?16:-16,16],side+'指','center'],
+    [side+'齒輪',[i?16:-16,-16],side+'指','arm1:4']
+  ])
+};
 
 /**
  * VEX IQ Armbot 228-4444-751 — 8 mm 孔格改製。
@@ -38,7 +56,7 @@ function arm(base, length, angle, limits, tip) {
 }
 
 export default {
-  name: 'Armbot｜雙段手臂與活動夾爪',
+  name: 'Armbot｜雙段手臂與齒輪夾爪',
   thicknessMm: 3,
   sampleAngles: [-10, 0, 10],
   designs: {
@@ -48,10 +66,7 @@ export default {
       parts: [plate('底板', 19, 15), { ...plate('轉台板', 13, 19, steel), ground: false }],
       motors: [{ ...drive('底板', [10, 8], '轉台板', [-45, 45]), driveEnd: [7, 8], outputPlate: false }]
     },
-    雙指夾爪: {
-      ...structuredClone(claw.designs.單舵機雙側夾爪),
-      motors: claw.designs.單舵機雙側夾爪.motors.map(m => ({ ...m, angleDeg: 90 }))
-    },
+    雙指夾爪: claw,
     外側上臂: { parts: [{ ...bar('外側上臂桿', 16, 48), ground: true, manufacturedHoles: [1, 16, 6, 10] }] },
     外側前臂: { parts: [{ ...bar('外側前臂桿', 19), ground: true, manufacturedHoles: [1, 19, 7, 13] }] },
     外肩座: { parts: [{ ...plate('外肩板', 5, 7), manufacturedHoles: [[3, 5]] }] },
@@ -130,15 +145,15 @@ export default {
 
 // 只供配方驗收使用。確認真正移動的是末端，而非僅有輸出板轉動。
 export const auditServoCount = 4;
-export const auditPartCount = 219;
+export const auditPartCount = 218;
 export function auditMotion({ pose, comps }) {
   // 5° shoulder/elbow grid, independent base and claw sweeps, then all four-axis extremes.
   for (let a = -15; a <= 10; a += 5)
     for (let b = -15; b <= 20; b += 5) pose({1:a, 2:b});
   for (let c = -45; c <= 45; c += 5) pose({3:c});
-  for (let d = -30; d <= 30; d += 5) pose({4:d});
+  for (let d = -15; d <= 30; d += 5) pose({4:d});
   for (const a of [-15, 10]) for (const b of [-15, 20])
-    for (const c of [-45, 45]) for (const d of [-30, 30]) pose({1:a, 2:b, 3:c, 4:d});
+    for (const c of [-45, 45]) for (const d of [-17, 30]) pose({1:a, 2:b, 3:c, 4:d});
   for (const shoulder of [-15, 0, 10]) {
     for (const elbow of [-15, 0, 20]) {
       const scene = pose({ 1: shoulder, 2: elbow });
@@ -184,7 +199,23 @@ export function auditMotion({ pose, comps }) {
     if (!(Math.abs(delta) > 20)) throw Error('腕架未隨馬達移動');
   }
   const fingers = ['左側彎臂夾指', '右側彎臂夾指'];
-  const gaps = [-30, 0, 30].map(angle => {
+  const gears = ['左同步齒輪','右同步齒輪'].map(name=>comps.find(c=>c.name===name));
+  if (gears[1].mesh!==gears[0].id || gears.some(g=>g.teeth!==20 || g.module!==3.2))
+    throw Error('夾爪齒輪嚙合資料遺失');
+  for (const angle of [-17,-15,-10,-5,0,5,10,15,20,25,30]) {
+    const scene=pose({4:angle});
+    const centers=gears.map(g=>scene.points[g.p1.id]);
+    const tips=fingers.map(name=>scene.points[comps.find(c=>c.name===name).p3.id]);
+    if (Math.abs(centers[1].x-centers[0].x-64)>0.01 || Math.abs(centers[1].y-centers[0].y)>0.01 ||
+        Math.abs(tips[0].y-tips[1].y)>0.01 || Math.abs(tips[0].x+tips[1].x-centers[0].x-centers[1].x)>0.01 ||
+        tips[1].x-tips[0].x<13) throw Error('爪尖偏心或交叉 '+angle);
+    gears.forEach((g,i)=>{
+      const pin=scene.points[g.p2.id], c=centers[i];
+      const rotation=Math.atan2(pin.y-c.y,pin.x-c.x)*180/Math.PI;
+      if(Math.abs(rotation-(i?-angle:angle))>0.01) throw Error('齒輪未反向同步 '+angle);
+    });
+  }
+  const gaps = [-17, 0, 30].map(angle => {
     const scene = pose({ 4: angle });
     const [a, b] = fingers.map(name => scene.points[comps.find(c => c.name === name).p3.id]);
     const low = pose({ 1: -15, 2: -15, 4: angle });

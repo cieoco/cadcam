@@ -132,5 +132,20 @@ async function testMcpStdio() {
   }
 }
 
+// Gear assembly recipes must reject mismatched pitches and unsupported mounting holes.
+const pair = createWork({name:'同步夾爪'});
+const addGearPart = spec => addPart({workId:pair.workId,design:'夾爪',...spec});
+assert.ok(addGearPart({id:'座板',kind:'plate',cols:17,rows:10,ground:true}).ok);
+const baseGear={kind:'gear',on:'座板',teeth:16,module:4,pinRadius:16};
+assert.ok(addGearPart({...baseGear,id:'主輪',hole:[5,6]}).ok);
+const follower={...baseGear,id:'從輪',mesh:'主輪',hole:[13,6]};
+const beforePair=saveWork({workId:pair.workId}).payload;
+assert.equal(addGearPart({...follower,hole:[12,6]}).code,'invalid_mesh');
+assert.equal(addGearPart({...follower,module:2,teeth:32}).code,'invalid_mesh');
+assert.equal(addGearPart({...follower,mountHoles:[[28,0]]}).code,'invalid_gear_holes');
+assert.deepEqual(saveWork({workId:pair.workId}).payload,beforePair);
+check('雙齒輪配方拒絕錯誤軸距、模數及齒根開孔後仍可加入正確從輪',
+  addGearPart({...follower,mountHoles:[[16,16],[16,-16]]}).ok);
+
 await testMcpStdio();
 report('blocks-agent-mcp');
