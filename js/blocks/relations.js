@@ -18,7 +18,7 @@
  */
 import {pointKeysFor} from './part-types.js';
 import {localHoles,holeWorld,idCounts} from '../core/local-holes.js';
-import {isHoleUsed} from './used-holes.js';
+import {isHoleUsed,physicalModules} from './used-holes.js';
 import {isGroundPoint, motorRecords, motorRecordOf} from './motor-roles.js';
 import {attachmentPoint,hasSyringeClamp,fixedSyringePointIds} from '../core/syringe.js';
 import {compEdges,ownIdsOf} from './ref-fields.js';
@@ -246,7 +246,7 @@ export function buildRelations(work) {
     if (!c.standardBlank) reasons.machining.push('非標準孔格件：整件依外形加工');
     else if (kind === 'mount') { if (p.manufactured === true) reasons.machining.push('manufactured'); }
     else if (c.drilled || c.standardBlank.drill === 'all') reasons.machining.push(c.drilled ? '已鑽孔 (drilled)' : 'standardBlank.drill=all');
-    else if (isHoleUsed(c, p, comps, {modules, params, use: once('use', () => idCounts(comps, modules))})) reasons.machining.push('孔被使用（used-holes 規則：manufactured／接地／馬達／被引用／針筒接合）');
+    else if (isHoleUsed(c, p, comps, {modules, params, use: once('use', () => idCounts(comps, physicalModules(modules)))})) reasons.machining.push('孔被使用（used-holes 規則：manufactured／接地／馬達／被引用／針筒接合）');
     return {found: true, kind, machining: reasons.machining.length > 0, mountOccupied: reasons.mountOccupied.length > 0, constraint: reasons.constraint.length > 0, reasons};
   };
 

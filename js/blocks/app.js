@@ -3097,7 +3097,7 @@ const viewWorldMounts = free => { const active=representationWork(),w = splitFra
 function orthoExtrasNow(machine = false) {
   const stockMm = Number(S.fabrication?.cnc?.stockThicknessMm) > 0 ? Number(S.fabrication.cnc.stockThicknessMm) : FABRICATION_DEFAULTS.cnc.stockThicknessMm;
   const M = machine ? machineNow() : representationWork();
-  return orthogonalExportExtras(M.comps, M.modules, S.topo.params, { stockMm, joint: jointSettingsNow(), exportSettings: Settings.exportSettings() });
+  return orthogonalExportExtras(Exporters.machinedComps(M.comps, M.modules, S.topo.params), M.modules, S.topo.params, { stockMm, joint: jointSettingsNow(), exportSettings: Settings.exportSettings() });
 }
 // F1：作品目前的直角接合件設定（預設接合件種類與角碼規格）。
 function jointSettingsNow() { return S.fabrication?.joint || FABRICATION_DEFAULTS.joint; }

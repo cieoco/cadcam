@@ -9,6 +9,7 @@ import {readDxf} from '../js/blocks/dxf-nest.js';
 import {buildPlan} from '../js/blocks/build-plan.js';
 import {FABRICATION_DEFAULTS} from '../js/blocks/fabrication-profile.js';
 import {machinedComps,undrilledIds,isHoleUsed} from '../js/blocks/used-holes.js';
+import {buildRelations} from '../js/blocks/relations.js';
 import {makeStandardBlank,resizeStandardBlank} from '../js/blocks/standard-blank.js';
 import {exportLinksAsDxf} from '../js/blocks/exporters.js';
 import {pointCoords} from '../js/blocks/model.js';
@@ -19,11 +20,18 @@ await loadUnitStarts();
 const K=['p1','p2','p3'],OWN=['id','p1','p2','p3','holes','standardBlank'];
 const local=(a,b)=>{const t=Math.atan2(b.y-a.y,b.x-a.x),c=Math.cos(t),s=Math.sin(t);return p=>({x:(p.x-a.x)*c+(p.y-a.y)*s,y:-(p.x-a.x)*s+(p.y-a.y)*c});};
 const inPoly=(p,r)=>{let h=false;for(let i=0,j=r.length-1;i<r.length;j=i++)if((r[i].y>p.y)!==(r[j].y>p.y)&&p.x<(r[j].x-r[i].x)*(p.y-r[i].y)/(r[j].y-r[i].y)+r[i].x)h=!h;return h;};
-// 共用實例的識別對照不是實體連接；全部格孔是明確加工要求，榫接仍可避讓未連接孔。
+// 共用實例的識別對照與 3D 選面組立的板角局部定錨（p1/p2、base、face-part-* 的 output.at）不是實體連接；全部格孔是明確加工要求，榫接仍可避讓未連接孔。
 // 獨立參考：以 JSON 字串搜尋其他零件／模組／本件非孔欄位，不共用 used-holes 的走訪程式。
 const connected=(s,c,p)=>{
-  const others=JSON.stringify([s.comps.filter(o=>o!==c),(s.modules || []).map(({designInstance,...m})=>m)]),own=JSON.stringify(Object.fromEntries(Object.entries(c).filter(([k])=>!OWN.includes(k)))),q=JSON.stringify(p.id);
-  return ['fixed','motor','linear'].includes(p.type)||!!p.physicalMotor||others.includes(q)||own.includes(q);
+  const mods=s.modules||[],face=mods.some(m=>m?.mount?.face);
+  const facePlate=c?.type==='triangle'&&c.standardBlank?.kind==='plate'&&(p?.id===c.p1?.id||p?.id===c.p2?.id)&&p.type==='fixed'&&face;
+  const cleanMods=mods.map(({designInstance,base,outputs,...m})=>({
+    ...m,
+    ...(face&&(!m.mount||m.mount.face)?{}:{base}),
+    ...(Array.isArray(outputs)?{outputs:outputs.map(o=>o&&String(o.id||'').startsWith('face-part-')&&o.body&&!mods.some(x=>x?.mount&&!x.mount.face&&x.mount.to?.module===m.id&&x.mount.to?.output===o.id)?{...o,at:undefined}:o)}:{})
+  }));
+  const others=JSON.stringify([s.comps.filter(o=>o!==c),cleanMods]),own=JSON.stringify(Object.fromEntries(Object.entries(c).filter(([k])=>!OWN.includes(k)))),q=JSON.stringify(p.id);
+  return (!facePlate&&['fixed','motor','linear'].includes(p.type))||!!p.physicalMotor||others.includes(q)||own.includes(q);
 };
 const rows=[];let examples=0,connectedChecked=0;
 for(const e of BLOCK_EXAMPLES){
@@ -94,5 +102,34 @@ console.log(rows.join('\n'));
  check('縮小不能刪除已鑽孔',!resizeStandardBlank(bar,made.params,'g',8,{comps:[bar]}).ok);
  const moduleBar=makeStandardBlank({kind:'bar',columns:6}),port=moduleBar.comp.holes.find(h=>h.u===24);
  check('縮小不能刪除模組引用孔',!resizeStandardBlank(moduleBar.comp,moduleBar.params,'g',16,{comps:[moduleBar.comp],modules:[{id:'M',output:port.id}]}).ok);
+}
+// 共用實例（designInstance.map）的識別對照表不是實體連接：副本板件不可因此把未用格孔全數鑽開。
+{const src=makeStandardBlank({kind:'plate',columns:6,rows:4,n:1,origin:{x:0,y:0}}),copy=makeStandardBlank({kind:'plate',columns:6,rows:4,n:2,origin:{x:80,y:0}});
+ src.comp.moduleId='M1';copy.comp.moduleId='M2';
+ src.comp.p1.type=src.comp.p2.type='fixed';copy.comp.p1.type=copy.comp.p2.type='fixed';
+ const map=Object.fromEntries(src.comp.holes.map((h,i)=>[h.id,copy.comp.holes[i].id]));
+ const modules=[{id:'M1',name:'原板'},{id:'M2',name:'副本板',designInstance:{sourceId:'M1',map}}];
+ const comps=[src.comp,copy.comp],params={...src.params,...copy.params};
+ const drilled=machinedComps(comps,modules,params);
+ const rel=buildRelations({comps,modules,params});
+ check('共享實例未用格孔不因 designInstance.map 誤鑽開',drilled[0].holes.length===0&&drilled[1].holes.length===0&&undrilledIds(comps,modules,params).has(copy.comp.holes[0].id));
+ check('relations.holeRoles 與 used-holes 對共享實例未用格孔判定一致',!rel.holeRoles(copy.comp.id,copy.comp.holes[0].id).machining);
+ // 3D 選面組立：底座與子模組標準板的未用固定角點 p1/p2（含 module.base）及 face-part-* 輸出索引 at 僅為定位參考，不應鑽孔；有接零件才開孔。
+ const rotor=makeStandardBlank({kind:'plate',columns:6,rows:4,n:3,origin:{x:160,y:0}});
+ rotor.comp.moduleId='M1';
+ const faceMod=[
+  {id:'M1',name:'底座',base:src.comp.p1.id,outputs:[{id:`face-part-${rotor.comp.id}`,name:'旋轉台',at:rotor.comp.p1.id,body:{kind:'triangle',id:rotor.comp.id}}]},
+  {id:'M2',name:'選面立板',base:copy.comp.p1.id,mount:{to:{module:'M1',output:`face-part-${rotor.comp.id}`},face:{version:2,childPart:copy.comp.id}}}
+ ];
+ const faceComps=[src.comp,copy.comp,rotor.comp],faceParams={...params,...rotor.params};
+ const faceDrilled=machinedComps(faceComps,faceMod,faceParams);
+ const faceRel=buildRelations({comps:faceComps,modules:faceMod,params:faceParams});
+ check('3D 選面組立的底座與子標準板未用固定角點 p1/p2 均不鑽孔',faceDrilled[0].undrilled.includes('p1')&&faceDrilled[0].undrilled.includes('p2')&&faceDrilled[1].undrilled.includes('p1')&&faceDrilled[1].undrilled.includes('p2')&&!faceRel.holeRoles(src.comp.id,src.comp.p1.id).machining&&!faceRel.holeRoles(copy.comp.id,copy.comp.p1.id).machining);
+ check('3D 選面輸出 face-part-* 的 output.at 不誤鑽浮動標準板角點 p1',faceDrilled[2].undrilled.includes('p1')&&!faceRel.holeRoles(rotor.comp.id,rotor.comp.p1.id).machining);
+ const pinMod=[{id:'M1',name:'2D底座',outputs:[{id:'out1',at:rotor.comp.p1.id,body:{kind:'triangle',id:rotor.comp.id}}]},{id:'M2',name:'2D掛載',base:copy.comp.p1.id,mount:{to:{module:'M1',output:'out1'}}}];
+ check('傳統 2D 銷軸安裝的 output.at 仍維持鑽孔',!machinedComps(faceComps,pinMod,faceParams)[2].undrilled.includes('p1'));
+ const joinedBar={id:'JoinBar',type:'bar',moduleId:'M2',p1:{id:copy.comp.p1.id,type:'fixed',x:80,y:0},p2:{id:'JB2',type:'floating',x:120,y:0},lenParam:'LJB'};
+ const faceJoined=machinedComps([...faceComps,joinedBar],faceMod,{...faceParams,LJB:40});
+ check('3D 選面組立子標準板若角點真的有接連桿仍正常鑽孔',!faceJoined[1].undrilled.includes('p1')&&faceJoined[1].undrilled.includes('p2'));
 }
 report('used-holes');

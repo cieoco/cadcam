@@ -323,6 +323,19 @@ function holeKey(comp, col, row) {
   check(okRes.check?.material?.status === 'pass', `moving plate tab-nut 3D material interference pass across -60/0/+60 (got ${okRes.check?.material?.status})`);
   check(okRes.check?.export?.svg?.ok && okRes.check?.export?.dxf?.ok, 'moving plate tab-nut SVG & DXF export ok');
 
+  // Standalone standard-plate corner reference points (p1/p2/p3) must not emit fake 3D pins
+  {
+    const { faceCandidateModel } = await import('../js/blocks/face-candidate.js');
+    const { buildWorkFromRecipe } = await import('../tools/blocks-agent-api.mjs').catch(() => ({}));
+    const { readFileSync } = await import('node:fs');
+    const raw = JSON.parse(readFileSync(new URL('../examples/amb82-pan-tilt-gimbal.json', import.meta.url), 'utf8'));
+    await prepareMotorParts(raw);
+    const snap = normalizeSnapshot(readStoredProject(raw));
+    const scene = faceCandidateModel({ work: { ...snap, topo: snap, fabrication: snap.fabrication || structuredClone(FABRICATION_DEFAULTS) } }, { theta: 0, motorAngles: {} });
+    const allPins = [...(scene.model.pins || []), ...(scene.model.orthogonal || []).flatMap(o => o.model?.pins || [])];
+    check(allPins.length === 0, `standard plates with no corner pin joints emit 0 fake 3D corner pins (got ${allPins.length})`);
+  }
+
   // Negative case: placing tab-nut right over the center MG995 horn holes must be rejected
   const clashRes = await buildRecipe({
     recipe: {
