@@ -5,7 +5,7 @@
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { makeStandardBlank, convertStandardOutput } from '../js/blocks/standard-blank.js';
+import { makeStandardBlank, convertStandardOutput, standardGearHoles } from '../js/blocks/standard-blank.js';
 import '../js/blocks/arm-blank.js';
 import { holeWorld, localHoles } from '../js/core/local-holes.js';
 import { pointKeysFor } from '../js/blocks/part-types.js';
@@ -160,6 +160,11 @@ export function resolveHole(comp, spec) {
     if (uTarget === 0) return points.find(p => p.key === 'p1') || null;
     if (Math.abs(uTarget - L) < 1e-4) return points.find(p => p.key === 'p2') || null;
     return points.find(p => Math.abs((p.u ?? -999) - uTarget) < 1e-4 && Math.abs(p.v ?? 0) < 1e-4) || null;
+  }
+  if (comp.type === 'gear' && Array.isArray(spec) && spec.length === 2 && spec.every(Number.isFinite)) {
+    const [uTarget, vTarget] = spec;
+    if (Math.abs(uTarget) < 1e-4 && Math.abs(vTarget) < 1e-4) return points.find(p => p.key === 'p1') || null;
+    return points.find(p => Math.abs((p.u ?? -999) - uTarget) < 1e-4 && Math.abs((p.v ?? -999) - vTarget) < 1e-4) || null;
   }
   if (Array.isArray(spec) && spec.length === 2 && spec.every(n => Number.isInteger(n) && n >= 1)) {
     const [col, row] = spec;
@@ -390,6 +395,7 @@ export function addPart({
   phase = 0,
   mesh,
   mountHoles,
+  standard = true,
   pinion,
   length = 128,
   axisDeg = 90,
@@ -438,7 +444,9 @@ export function addPart({
     const t = Math.max(6, Math.round(Number(teeth) || 16));
     const mod = Math.max(1, Number(gearModule) || 4);
     const R = (t * mod) / 2;
-    const pR = Number.isFinite(Number(pinRadius)) ? Number(pinRadius) : Math.round(R * 0.6);
+    const useStandard = mountHoles === undefined && standard !== false;
+    const pR = Number.isFinite(Number(pinRadius)) ? Number(pinRadius)
+      : (useStandard ? Math.max(8, Math.round((R * 0.5) / 8) * 8) : Math.round(R * 0.6));
     let cx = Number(origin.x) || 0, cy = Number(origin.y) || 0, centerId = `GC${n}`, centerType = 'floating';
     if (on) {
       const hostOrig = resolveComp(tempSession, design, on);
@@ -447,12 +455,18 @@ export function addPart({
       if (!hostHole) return fail('hole_not_found', `在 "${on}" 上找不到齒輪軸心孔 ${JSON.stringify(hole)}。`);
       cx = hostHole.x; cy = hostHole.y; centerId = hostHole.id; centerType = hostComp.p1.type === 'fixed' && hostComp.p2.type === 'fixed' ? 'fixed' : hostHole.type || 'floating';
     }
+    if (mountHoles !== undefined && (!Array.isArray(mountHoles) || mountHoles.some(h =>
+      !Array.isArray(h) || h.length !== 2 || !h.every(Number.isFinite) || Math.hypot(...h)+1.6 >= R-1.25*mod)))
+      return fail('invalid_gear_holes', '齒輪固定孔須位於齒根圓內。');
     const driver = mesh ? resolveComp(tempSession, design, mesh) : null;
     if (mesh && (driver?.type !== 'gear' || driver.module !== mod ||
         Math.abs(Math.hypot(cx-driver.p1.x,cy-driver.p1.y)-R-driver.teeth*mod/2)>0.01))
       return fail('invalid_mesh', '嚙合齒輪須使用相同模數，軸距須等於兩個節圓半徑之和。');
     const radians = (Number(phase) || 0) * Math.PI / 180;
     const radiusParam = `GR${n}`;
+    const gearHoles = mountHoles
+      ? mountHoles.map(([u, v], i) => ({ id: `Gear${n}_mount${i}`, u, v, diameter: 3.2, type: 'floating' }))
+      : (useStandard ? standardGearHoles({ id: `Gear${n}`, teeth: t, module: mod }) : []);
     createdComp = {
       type: 'gear',
       id: `Gear${n}`,
@@ -462,7 +476,8 @@ export function addPart({
       p1: { id: centerId, type: centerType, x: cx, y: cy },
       p2: { id: `GP${n}`, type: 'floating', x: cx + pR*Math.cos(radians), y: cy + pR*Math.sin(radians) },
       ...(driver ? {mesh:driver.id} : {}),
-      ...(mountHoles ? {holes:mountHoles.map(([u,v],i)=>({id:`Gear${n}_mount${i}`,u,v,diameter:3.2,type:'floating'}))} : {}),
+      ...(useStandard ? { standardBlank: { kind: 'gear', ...(drill === 'all' ? { drill: 'all' } : {}) } } : {}),
+      ...(gearHoles.length ? { holes: gearHoles } : {}),
       radiusParam,
       pinRadius: pR,
       teeth: t,

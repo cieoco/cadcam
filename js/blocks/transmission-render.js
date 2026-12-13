@@ -53,10 +53,11 @@ export function drawGear({ component, points, svg, scale, project, params, gearB
   const title = svgEl('title'); title.textContent = '拖曳旋轉齒輪輸出孔'; bolt.appendChild(title);
   svg.appendChild(bolt);
 
+  const hideBolt = component.standardBlank?.kind === 'gear';
   const update = current => {
     const center = current[component.p1.id], pin = current[component.p2.id];
     const valid = center && pin && Number.isFinite(center.x) && Number.isFinite(pin.x);
-    group.style.display = valid ? '' : 'none'; bolt.style.display = valid ? '' : 'none';
+    group.style.display = valid ? '' : 'none'; bolt.style.display = valid && !hideBolt ? '' : 'none';
     if (!valid) return;
     const angle = Math.atan2(pin.y - center.y, pin.x - center.x) * 180 / Math.PI;
     const centerPx = project(center), pinPx = project(pin);

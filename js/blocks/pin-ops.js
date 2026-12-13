@@ -68,9 +68,10 @@ export function planInsertPin(work,{ownerId,otherId,from,to}){
   const rotation=gearPivotRotation(comps,work.params,from,positions);
   if(rotation){
    const target=positions[to]||pinPoints(other).find(p=>p.id===to),moved=rotateGearPinnedMember(comps,work.params,from,target,{positions,snapDistance:.001});
-   if(!moved?.candidate||moved.candidate.from!==from||moved.candidate.to!==to)return fail('兩孔距不合，無法在保持第一插銷與尺寸下插入。');
+   const candidate=moved?.candidate||moved?.candidates?.find(c=>c.from===from&&c.to===to);
+   if(!candidate||candidate.from!==from||candidate.to!==to)return fail('兩孔距不合，無法在保持第一插銷與尺寸下插入。');
    const shown={...pointCoords(comps)};for(const c of comps.filter(c=>c.type==='gear'))for(const p of pinPoints(c))if(positions[p.id])shown[p.id]=positions[p.id];
-   return planGearPinConnection(work,{...drop,points:shown},moved.candidate);
+   return planGearPinConnection(work,{...drop,points:shown},candidate);
   }
   return planFirstGearPin(work,drop,from,to,other.id);
  }

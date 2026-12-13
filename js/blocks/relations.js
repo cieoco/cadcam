@@ -245,7 +245,7 @@ export function buildRelations(work) {
     // machining：需要加工成真正的孔（見 3.2；不與運動角色混用）。規則只有 used-holes.js 一份，這裡只決定「哪一種孔要問它」。
     if (!c.standardBlank) reasons.machining.push('非標準孔格件：整件依外形加工');
     else if (kind === 'mount') { if (p.manufactured === true) reasons.machining.push('manufactured'); }
-    else if (c.drilled || c.standardBlank.drill === 'all') reasons.machining.push(c.drilled ? '已鑽孔 (drilled)' : 'standardBlank.drill=all');
+    else if ((c.drilled || c.standardBlank.drill === 'all') && !(c.type === 'gear' && c.standardBlank?.kind === 'gear' && decl === 'p2.id')) reasons.machining.push(c.drilled ? '已鑽孔 (drilled)' : 'standardBlank.drill=all');
     else if (isHoleUsed(c, p, comps, {modules, params, use: once('use', () => idCounts(comps, physicalModules(modules)))})) reasons.machining.push('孔被使用（used-holes 規則：manufactured／接地／馬達／被引用／針筒接合）');
     return {found: true, kind, machining: reasons.machining.length > 0, mountOccupied: reasons.mountOccupied.length > 0, constraint: reasons.constraint.length > 0, reasons};
   };

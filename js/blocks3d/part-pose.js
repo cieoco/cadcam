@@ -13,7 +13,7 @@ export function attachPartMaterials(model,catalog,{comps=[],modules=[],params={}
   const materialParts=[],diagnostics=[...catalog.diagnostics];
   const fixedIds=new Set(comps.flatMap(c=>[c.p1,c.p2,c.p3].filter(p=>p&&['fixed','motor'].includes(p.type)).map(p=>p.id)));
   const usedElsewhere=(owner,id)=>comps.some(o=>o!==owner&&(['p1','p2','p3','m1','m2'].some(k=>o[k]?.id===id)||(o.holes||[]).some(h=>h?.id===id)||(o.standardBlank?.mountHoles||[]).some(h=>h?.id===id)||o.motorMount?.center===id));
-  const boxReferences=new Set(comps.flatMap(c=>c.boxPanel?[c.p1.id,c.p2.id]:c.wheelWidthMm!==undefined?[c.p2.id]:c.type==='triangle'&&c.standardBlank?.kind==='plate'?['p1','p2','p3'].map(k=>c[k]).filter(p=>p?.id&&!p.physicalMotor&&c.motorMount?.center!==p.id&&!usedElsewhere(c,p.id)).map(p=>p.id):[]));
+  const boxReferences=new Set(comps.flatMap(c=>c.boxPanel?[c.p1.id,c.p2.id]:c.wheelWidthMm!==undefined?[c.p2.id]:c.type==='gear'&&c.standardBlank?.kind==='gear'?[c.p2,...(c.holes||[])].filter(p=>p?.id&&!usedElsewhere(c,p.id)).map(p=>p.id):c.type==='triangle'&&c.standardBlank?.kind==='plate'?['p1','p2','p3'].map(k=>c[k]).filter(p=>p?.id&&!p.physicalMotor&&c.motorMount?.center!==p.id&&!usedElsewhere(c,p.id)).map(p=>p.id):[]));
   const add=(id,localMatrix,parent,pickKey,color)=>{
     const geometry=catalog.parts[id];
     if(!geometry||!localMatrix||!localMatrix.every(Number.isFinite)){diagnostics.push({status:'not_supported',code:'material_pose_or_geometry_missing',sourceIds:[id],pickKey});return false;}

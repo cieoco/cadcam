@@ -127,7 +127,7 @@ export function exportableGears(comps, params, settings, extras=null) {
     const f=inspectFusion(comps,plate,params,settings);
     if(!f.ok)throw Error(`合成零件 ${plate.id}：${f.reason}`);
   }
-  return comps
+  return machinedComps(comps)
     .filter(c => c && c.type === 'gear' && c.p1 && c.p2)
     .map(c => {
       const plate=comps.find(p=>p.fusedWith===c.id);
@@ -348,13 +348,20 @@ function gearGeometry(comp, params = {}, settings = {}, comps = []) {
   } else if (driven) {
     driveHoles.push(...servoHornHoles(settings, 0, angle).map(({ kind, ...hole }) => hole));
   }
+  const holesLocal = localHoles(comp).map(h => ({id:h.id, layer:'MOUNT_HOLE', r:h.diameter/2,
+    x:h.u*Math.cos(angle)-h.v*Math.sin(angle), y:h.u*Math.sin(angle)+h.v*Math.cos(angle)}));
+  const px = pinR * Math.cos(angle), py = pinR * Math.sin(angle);
+  const p2Shared = Boolean(comp.p2?.id && comps.some(o => o !== comp && (
+    [o.p1, o.p2, o.p3, o.m1, o.m2].some(p => p?.id === comp.p2.id)
+    || (o.holes || []).some(h => h?.id === comp.p2.id))));
+  const skipPin = (comp.undrilled || []).includes('p2')
+    || (comp.standardBlank?.kind === 'gear' && (!p2Shared || holesLocal.some(h => Math.hypot(h.x - px, h.y - py) < 0.1)));
   return {
     outline,
     holes: [
       ...(driven ? driveHoles : [{ x: 0, y: 0, r: centerR, layer: 'CENTER_HOLE' }]),
-      { x: pinR * Math.cos(angle), y: pinR * Math.sin(angle), r: outputR, layer: 'PIN_HOLE' },
-      ...localHoles(comp).map(h => ({id:h.id, layer:'MOUNT_HOLE', r:h.diameter/2,
-        x:h.u*Math.cos(angle)-h.v*Math.sin(angle), y:h.u*Math.sin(angle)+h.v*Math.cos(angle)}))
+      ...(skipPin ? [] : [{ x: px, y: py, r: outputR, layer: 'PIN_HOLE' }]),
+      ...holesLocal
     ],
     cutouts: []
   };

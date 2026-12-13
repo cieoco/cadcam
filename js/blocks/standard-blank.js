@@ -8,6 +8,17 @@ export const ARMS={};
 export const armsValid=a=>Array.isArray(a)&&a.length>1&&a.length<4&&a.every((r,i)=>Number.isInteger(r?.holes)&&r.holes>0&&r.holes<65&&(i?Number.isFinite(r.angleDeg)&&r.angleDeg>0&&r.angleDeg<360:r.angleDeg===0)&&a.every((s,j)=>j>=i||Math.abs(180-Math.abs(r.angleDeg-s.angleDeg))<=165))&&a[1].angleDeg!==180;
 export const isStandardBar=c=>c?.type==='bar'&&c.standardBlank?.kind==='bar'&&c.shape!=='disk';
 export const isOutputBlank=c=>c?.type==='bar'&&c.standardBlank?.kind==='bar'&&Number.isFinite(c.standardBlank.rearMm);
+/** Fixed 8 mm symmetric hole pattern inside a standard gear's safe annular ring (16T m=4 -> 12 holes). */
+export function standardGearHoles({id='Gear1',teeth=16,module=4}={}){
+ const R=Number(teeth)*Number(module)/2,root=R-1.25*Number(module),maxR=root-5,minR=14;
+ if(!(maxR>=minR))return [];
+ const n=Math.floor(maxR/8),tag=v=>v<0?`m${-v}`:String(v),holes=[];
+ for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){
+  const u=i*8,v=j*8,r=Math.hypot(u,v);
+  if(r>=minR-1e-6&&r<=maxR+1e-6)holes.push({id:`${id}_H${tag(u)}_${tag(v)}`,u,v,diameter:3.2,type:'floating'});
+ }
+ return holes;
+}
 const span=n=>(n-1)*8,range=L=>{const a=Array.from({length:Math.floor(L/8)+1},(_,i)=>i*8);if(L-a.at(-1)>.00001){if(L-a.at(-1)<4)a.pop();a.push(L);}return a;};
 // Fillet the existing right-angle perimeter without changing its bounding box or hole grid.
 // Concave L corners add a small inside radius; thin edges cap adjacent tangencies.

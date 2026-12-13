@@ -9,9 +9,12 @@ import {machinedComps} from './used-holes.js';
 
 const CHOICES = [['used', '只開用到的孔（預設）'], ['all', '全部格孔']];
 
-/** 目前會開的孔數／全部格位數（含桿端與板角的求解點）。 */
+/** 目前會開的孔數／全部格位數（含桿端與板角的求解點；標準齒輪僅計標準腹板格孔）。 */
 export function drillCounts(S, comp) {
   const machined = machinedComps(S.comps, S.modules, S.topo?.params).find(c => c.id === comp.id) || comp;
+  if (comp?.type === 'gear' && comp.standardBlank?.kind === 'gear') {
+    return { drilled: (machined.holes || []).length, total: (comp.holes || []).length };
+  }
   const ends = ['p1', 'p2', 'p3'].filter(k => comp[k]).length;
   return { drilled: (machined.holes || []).length + ends - (machined.undrilled || []).length, total: (comp.holes || []).length + ends };
 }
@@ -23,8 +26,8 @@ export function setStandardDrill(comp, value) {
 
 export function syncDrillSwitch(S, blocks = globalThis.window?.blocks) {
   if (typeof document === 'undefined') return;
-  const comp = S.comps.find(c => c.id === (S.selectedTriangleId || S.selectedLinkId));
-  const anchor = document.getElementById('standardBlankEdit');
+  const comp = S.comps.find(c => c.id === (S.selectedTriangleId || S.selectedLinkId || S.selectedGearId));
+  const anchor = comp?.type === 'gear' ? document.getElementById('gearEditor') : document.getElementById('standardBlankEdit');
   let row = document.getElementById('standardBlankDrillRow');
   if (!comp?.standardBlank || !anchor) { if (row) row.hidden = true; return; }
   if (!row) {
@@ -40,7 +43,8 @@ export function syncDrillSwitch(S, blocks = globalThis.window?.blocks) {
     note.id = 'standardBlankDrillNote';
     row.append(select, note);
   }
-  if (anchor.nextElementSibling !== row) anchor.after(row);
+  if (comp.type === 'gear') { if (row.parentElement !== anchor) anchor.append(row); }
+  else if (anchor.nextElementSibling !== row) anchor.after(row);
   row.hidden = false;
   const select = row.querySelector('select'), note = row.querySelector('small'), { drilled, total } = drillCounts(S, comp);
   select.value = comp.standardBlank.drill === 'all' ? 'all' : 'used';

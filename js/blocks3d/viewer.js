@@ -925,6 +925,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
       addPart(group, 'gear:' + g.id);
       }
 
+      if (g.partGeometry && !(g.partGeometry.holes || []).some(h => h.layer === 'PIN_HOLE')) return;
       const boltH = Math.max(1, g.thickness * 0.35);
       const pinR = Math.max(0.5, Number(g.pinHoleDiameter || 5) / 2);
       const bolt = new THREE.Mesh(new THREE.CylinderGeometry(pinR, pinR, boltH, 20), gearBoltMat);

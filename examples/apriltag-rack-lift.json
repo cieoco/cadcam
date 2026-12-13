@@ -3293,6 +3293,95 @@
         "teeth": 16,
         "module": 4,
         "phase": 0,
+        "holes": [
+          {
+            "id": "Gear5_Hm16_m8",
+            "u": -16,
+            "v": -8,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear5_Hm16_0",
+            "u": -16,
+            "v": 0,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear5_Hm16_8",
+            "u": -16,
+            "v": 8,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear5_Hm8_m16",
+            "u": -8,
+            "v": -16,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear5_Hm8_16",
+            "u": -8,
+            "v": 16,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear5_H0_m16",
+            "u": 0,
+            "v": -16,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear5_H0_16",
+            "u": 0,
+            "v": 16,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear5_H8_m16",
+            "u": 8,
+            "v": -16,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear5_H8_16",
+            "u": 8,
+            "v": 16,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear5_H16_m8",
+            "u": 16,
+            "v": -8,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear5_H16_0",
+            "u": 16,
+            "v": 0,
+            "diameter": 3.2,
+            "type": "floating"
+          },
+          {
+            "id": "Gear5_H16_8",
+            "u": 16,
+            "v": 8,
+            "diameter": 3.2,
+            "type": "floating"
+          }
+        ],
+        "standardBlank": {
+          "kind": "gear"
+        },
         "pinRadius": 16,
         "name": "16齒驅動小齒輪",
         "moduleId": "Mod3"
