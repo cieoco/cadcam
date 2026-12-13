@@ -33,3 +33,54 @@ let commits=0;const tx=createFaceCandidateTransaction({readSource:()=>work,commi
 const tx2=createFaceCandidateTransaction({readSource:()=>work,commit:()=>commits++});const shown2=await tx2.preview(request);assert.ok((await tx2.confirm(shown2)).ok);assert.equal(commits,1);assert.equal((await tx2.confirm(shown2)).ok,false);
 assert.equal(JSON.stringify(work),before,'preview/cancel/confirm never write the input snapshot');
 console.log('parallel assembly pins: point identities, diameter, axis, material, v1 reopen, refresh, invalid data, isolated preview and once-only confirmation');
+
+// Cross-design axles must survive reopening and fail closed on a displaced seat.
+import {readFileSync} from 'node:fs';
+import {prepareMotorParts} from '../js/blocks/project-envelope.js';
+import {faceCandidateModel} from '../js/blocks/face-candidate.js';
+import {checkMaterialInterference} from '../js/blocks/material-interference.js';
+const raw=JSON.parse(readFileSync(new URL('../examples/vex-iq-armbot-desktop-3d.json',import.meta.url)));
+await prepareMotorParts(raw);
+const arm=normalizeSnapshot(readStoredProject(raw));
+assert.ok(storedProject(arm).requires.includes('axles-v1'));
+const axles=arm.modules.flatMap(m=>m.mount?.face?.selection?.axles||[]);
+assert.equal(axles.length,10);
+const bom=hardwareList(buildPlan(arm));
+assert.equal(bom.filter(r=>r.spec==='M3 穿孔鎖固組').length,6);
+assert.equal(bom.filter(r=>r.spec==='Ø3 轉軸銷').length,4);
+const testPose=()=>faceCandidateModel({work:{...arm,topo:{params:arm.params,assemblyMembers:arm.assemblyMembers}}},{theta:0,motorAngles:{}}).model;
+const material=checkMaterialInterference(testPose());
+assert.equal(material.status,'pass');
+assert.equal(material.coverage.checkedPartIds.length,219);
+axles[0].gap++;
+assert.ok(testPose().geometryDiagnostics.some(d=>d.code==='axle_invalid'));
+axles[0].gap--;
+axles[0].a[1]+=1;
+assert.ok(testPose().geometryDiagnostics.some(d=>d.code==='axle_invalid'));
+axles[0].gap=-1;
+assert.equal(normalizeSnapshot(readStoredProject(storedProject(arm))),null);
+
+import {createRockStepper} from '../js/blocks/rock-motion.js';
+import {extrapolateSeed} from '../js/blocks/motion.js';
+import {compileAssembly,solveAssembly} from '../js/blocks/assembly.js';
+const original=normalizeSnapshot(readStoredProject(raw));
+const asm=compileAssembly(original.comps,original.modules,{params:original.params});
+for(const sign of [-1,1]){
+  const step=createRockStepper();
+  let last={},prev={},angle=0,dir=sign;
+  for(let i=0;i<12;i++){
+    const input={thetaDeg:0,motorAngles:{1:0,2:angle,3:0,4:0}};
+    const cold=solveAssembly(asm,input);
+    const live=solveAssembly(asm,{...input,_prevPoints:extrapolateSeed(last,prev)});
+    assert.ok(cold.isValid&&live.isValid);
+    for(const [id,p] of Object.entries(cold.points)){
+      const q=live.points[id];
+      assert.ok(Math.hypot(p.x-q.x,p.y-q.y)<0.01,'M2 crossed linkage at '+angle+'° '+id);
+    }
+    const next=step(angle,dir,i===0?2:12,-15,20);
+    prev=next.resetSeed?live.points:last;
+    last=live.points;
+    angle=next.theta;
+    dir=next.direction;
+  }
+}

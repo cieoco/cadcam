@@ -4,13 +4,17 @@ import { normalizeBracketSelection } from './face-bracket-geometry.js?v=20261008
 import { solveFaceMate } from './face-mate.js';
 import {applyEdgeRelations,normalizeEdgeRelations,faceBoundaryEdges} from './face-edge-relations.js';
 import {normalizeFaceRelations,solveFaceRelations} from './face-relations.js';
-import {normalizeAssemblyPin,alignAssemblyPin} from './assembly-pin-contract.js';
+import {normalizeAxles,normalizeAssemblyPin,alignAssemblyPin} from './assembly-pin-contract.js';
 
 export function buildFacePlacement({ host, child, selection } = {}) {
   if (!host?.surface || !child?.surface || !selection) return { ok: false, reason: '缺少接合板或選面資料' };
   const keys = ['hostFace', 'childFace', 'alignU', 'alignV', 'offsetU', 'offsetV', 'gap', 'quarterTurns'];
   const chosen = Object.fromEntries(keys.map(k => [k, selection[k]]));
   if (selection.rotationDeg !== undefined) chosen.rotationDeg = selection.rotationDeg;
+  if(selection.axles!==undefined){
+    chosen.axles=normalizeAxles(selection.axles);
+    if(!chosen.axles||selection.pin||selection.fastener||selection.brackets)return {ok:false,reason:'跨板轉軸設定無效。'};
+  }
   if(selection.pin!==undefined){chosen.pin=normalizeAssemblyPin(selection.pin);if(!chosen.pin||selection.brackets||selection.fastener||selection.edgeRelations?.length||selection.faceRelations?.length)return {ok:false,reason:'插銷不能與榫接、角碼或選面關係重複設定。'};}
   if(selection.faceRelations!==undefined){chosen.faceRelations=normalizeFaceRelations(selection.faceRelations);if(!chosen.faceRelations)return {ok:false,reason:'面關係格式無效。'};}
   if(selection.edgeRelations!==undefined){chosen.edgeRelations=normalizeEdgeRelations(selection.edgeRelations);if(!chosen.edgeRelations)return {ok:false,reason:'接合邊關係無效。'};}

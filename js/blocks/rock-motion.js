@@ -33,3 +33,15 @@ export function advanceRock(theta, direction, step, lo, hi) {
   if (phase < span) return { theta: lo + phase, direction: 1 };
   return { theta: hi - (phase - span), direction: -1 };
 }
+
+// A reflected step straddles two directions. Discard incoming momentum on
+// that frame and the following one to avoid flipping a four-bar on slow frames.
+export function createRockStepper() {
+  let reversed = false;
+  return (theta, direction, step, lo, hi) => {
+    const next = advanceRock(theta, direction, step, lo, hi);
+    const resetSeed = reversed || next.direction !== direction;
+    reversed = next.direction !== direction;
+    return { ...next, resetSeed };
+  };
+}

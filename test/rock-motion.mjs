@@ -1,4 +1,4 @@
-import { advanceRock } from '../js/blocks/rock-motion.js';
+import { advanceRock, createRockStepper } from '../js/blocks/rock-motion.js';
 import { check, report } from './_harness.mjs';
 
 const near = (actual, expected) => Math.abs(actual - expected) < 1e-10;
@@ -57,4 +57,11 @@ check('invalid inputs return the documented neutral fallback', (() => {
     && reversedRange.theta === 8 && reversedRange.direction === 1;
 })());
 
+check('slow frames drop stale momentum at both ends of the Armbot elbow range', (() => {
+  const step = createRockStepper();
+  const frames = [[0,-1,2],[-2,-1,12],[-14,-1,12],[-4,1,12],[8,1,12],[20,-1,12],[8,-1,12]];
+  const result = frames.map(args => step(...args,-15,20));
+  return result.map(r => r.theta).join() === '-2,-14,-4,8,20,8,-4' &&
+    result.map(r => Number(r.resetSeed)).join() === '0,0,1,1,1,1,0';
+})());
 report('rock-motion');

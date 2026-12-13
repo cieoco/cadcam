@@ -85,7 +85,7 @@ import { refreshFaceMounts } from './face-mount-refresh.js';
 import { designTabs, resolveFocus, compsInFocus, assignNewComps, pointIdsOf, focusInputs, ROOT_TAB } from './design-focus.js';   // H1：設計模式一次只看一個設計（分頁）
 import { createDesignTabs } from './design-tabs-ui.js?v=20261005_tabclose';
 import { createMateTool } from './mate-tool.js?v=20261007_facecolor';   // M2：設計分頁的「接合面」工具
-import { advanceRock } from './rock-motion.js';
+import { createRockStepper } from './rock-motion.js';
 import { createMemberEditor, resizeRefusal } from './member-editor.js';
 import { SHEET_QUERY, messagePlacement, setSheet, sheetMode, settleInside, visibleUserRect } from './mobile-workspace.js';   // 手機工作區：抽屜狀態、訊息位置、看得到的區域
 import { drawMemberDimensions } from './member-dimension-render.js';
@@ -2673,6 +2673,7 @@ function play() {
   if (playPlan.mode === 'rock' && playDir < 0 && S.theta <= playPlan.lo) playDir = 1;
   draw();   // 先完整重建一次以建立場景與更新器，之後每幀走 renderFrame() 只更新幾何（不拆 DOM）
   let lastTs = null;
+  const advanceRock = createRockStepper();
   const step = (ts) => {
     const measuring=playbackProbe?.active(),cpuStart=measuring?performance.now():0;
     const dt = lastTs == null ? NOMINAL_FRAME_DT_MS : ts - lastTs; // 第一幀用名目幀長，按下播放立即有反應
@@ -2681,6 +2682,7 @@ function play() {
     if (playPlan.mode === 'rock') {
       // 搖桿：在 lo..hi 間來回擺，到極限就反向（真實的搖桿物理）
       const next = advanceRock(S.theta, playDir, playStepDeg(dt), playPlan.lo, playPlan.hi);
+      if (next.resetSeed) prevSolved = lastSolved;
       S.theta = next.theta; playDir = next.direction;
     } else {
       // 曲柄／平行四邊形：順向整圈轉
@@ -3310,6 +3312,7 @@ async function exportVideo(lessonId = null) {
       const range = inputRockRange();
       const plan = range || planMotion();
       let directionNow = direction;
+      const advanceRock = createRockStepper();
       draw();
       return {
         evidence,
@@ -3317,6 +3320,7 @@ async function exportVideo(lessonId = null) {
           if (JSON.stringify({ comps: viewComps(), params: S.topo.params }) !== evidenceSource) throw new Error('作品已變更，請重新驗證並錄影。');
           if (range || plan.mode === 'rock') {
             const next = advanceRock(S.theta, directionNow, playStepDeg(dt), plan.lo, plan.hi);
+            if (next.resetSeed) prevSolved = lastSolved;
             S.theta = next.theta; directionNow = next.direction;
           } else S.theta = advanceByTime(S.theta, dt, PLAY_SPEED_DEG_PER_SEC, directionNow);
           renderFrame();

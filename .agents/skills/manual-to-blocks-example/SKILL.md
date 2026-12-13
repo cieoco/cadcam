@@ -104,5 +104,6 @@ Node passing does NOT replace browser verification:
    - Play/Pause across full stroke in 2D; verify smooth motion and 0 console errors.
    - Switch to **3D**, inspect both **`頂` (top-down)** and **`立體` (oblique)** views to confirm **zero Z-fighting or coplanar collisions** and clean pins/servo seating.
    - Select a part, test a reversible edit + **復原 (Undo)**, and check mobile viewport (`390×844`).
-3. Update [references/vex-catalog.md](./references/vex-catalog.md) with the newly completed or screened manual status.
-4. Commit only task files locally; do **not** push until the user confirms locally.
+3. For geared examples, compare the motor-to-finger transmission in the exploded view. Label any direct-drive substitution. For cross-design shafts, use existing drilled holes, check coaxiality and plate spacing after reopening, and test a displaced seat. Count unverified geometry separately from collisions. Sweep joint combinations and check servo housings, spacers and stops before reporting sampled clearance.
+4. Update [references/vex-catalog.md](./references/vex-catalog.md) with the newly completed or screened manual status.
+5. Commit only task files locally; do **not** push until the user confirms locally.

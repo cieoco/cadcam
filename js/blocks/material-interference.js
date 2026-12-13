@@ -161,9 +161,9 @@ function legitimateBend(a,b){
  return true;
 }
 /** Report covers cross-module material plus all connection hardware neighbors. */
-export function checkMaterialInterference({materialParts=[],geometryDiagnostics=[],geometryKey='',poseRevision=0}={}){
+export function checkMaterialInterference({materialParts=[],collisionParts=[],geometryDiagnostics=[],geometryKey='',poseRevision=0}={}){
  const pairs=[],findings=[],unsupported=geometryDiagnostics.map(d=>({...d,status:'not_supported'})),ready=[];
- for(const part of materialParts)try{ready.push(prepared(part));}catch(e){unsupported.push({status:'not_supported',partId:part.partId,pickKey:part.pickKey,reason:e.message});}
+ for(const part of [...materialParts,...collisionParts])try{ready.push(prepared(part));}catch(e){unsupported.push({status:'not_supported',partId:part.partId,pickKey:part.pickKey,reason:e.message});}
  for(let i=0;i<ready.length;i++)for(let j=i+1;j<ready.length;j++){
   const a=ready[i],b=ready[j],pa=a.part,pb=b.part;
   if(pa.moduleId===pb.moduleId&&!hardware(pa)&&!hardware(pb))continue; // Existing in-plane checker remains responsible.

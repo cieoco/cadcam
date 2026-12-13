@@ -13,3 +13,14 @@ export function alignAssemblyPin(mate,host,child,pin){
  const hc=center(host.surface),cc=center(child.surface),local=[c.x-cc.x,c.y-cc.y,0];
  return {...mate,translation:{...mate.translation,x:h.x-hc.x-mate.rotation[0].reduce((n,v,i)=>n+v*local[i],0),y:h.y-hc.y-mate.rotation[1].reduce((n,v,i)=>n+v*local[i],0)}};
 }
+
+// Additional coaxial hardware on an already constrained assembly. Coordinates
+// refer to existing fabrication holes in each part's local XY frame (mm).
+export function normalizeAxles(rows) {
+  const site = v => Array.isArray(v) && v.length === 3 && typeof v[0] === 'string' &&
+    /^[\w.-]{1,120}$/.test(v[0]) && v.slice(1).every(Number.isFinite);
+  if (!Array.isArray(rows) || !rows.length || rows.length > 32 ||
+      !rows.every(r => site(r?.a) && site(r.b) && r.a[0] !== r.b[0] &&
+        typeof r.locked === 'boolean' && Number.isFinite(r.gap) && r.gap >= 0 && r.gap <= 500)) return null;
+  return rows.map(({a,b,locked,gap}) => ({a:[...a],b:[...b],locked,gap}));
+}

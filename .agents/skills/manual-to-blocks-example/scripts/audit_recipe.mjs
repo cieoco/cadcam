@@ -117,15 +117,20 @@ function inspect(motorAngles) {
   const key = JSON.stringify(motorAngles);
   if (!poses.has(key)) {
     const scene = faceCandidateModel({ work }, { theta, motorAngles });
-    if (!scene.model) throw Error('No solved model at ' + key);
-    const shells = recipeMod.auditServoCount ? servoBodies(scene.model) : [];
-    const materialParts = [...scene.model.materialParts, ...shells];
-    const report = checkMaterialInterference({ ...scene.model, materialParts, poseRevision: key });
+    if (!scene.model || scene.solveValidity?.valid === false) throw Error('No solved model at ' + key);
+    const shells = scene.model.collisionParts ?? (recipeMod.auditServoCount ? servoBodies(scene.model) : []);
+    // Also compare parts within the same module for recipes with through axles.
+    const parts = [...scene.model.materialParts, ...shells];
+    const materialParts = recipe.axles ? parts.map(p => ({...p, moduleId:p.partId})) : parts;
+    const report = checkMaterialInterference({ ...scene.model, collisionParts: [], materialParts, poseRevision: key });
     if (shells.length !== (recipeMod.auditServoCount ?? 0) ||
         shells.some(p => !report.coverage.checkedPartIds.includes(p.partId))) throw Error('Missing MG995 body');
     if (report.findings.length) throw Error(key + ' material collision ' + JSON.stringify(report.findings.map(f => f.partIds)));
+    if (recipe.axles && (report.status !== 'pass' || (recipeMod.auditPartCount && report.coverage.checkedPartIds.length !== recipeMod.auditPartCount)))
+      throw Error(key + ' incomplete coverage ' + JSON.stringify(report.coverage));
     if (report.status !== 'pass') console.warn(key, report.status, 'checked parts:', report.coverage.checkedPartIds.length);
-    poses.set(key, scene);
+    // Keep just the geometry and points used by auditMotion, not the full catalog per pose.
+    poses.set(key, {points:scene.points, model:{materialParts:scene.model.materialParts}});
   }
   return poses.get(key);
 }

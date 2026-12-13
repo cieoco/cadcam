@@ -1,3 +1,4 @@
+import {attachJointHardware} from './joint-hardware.js';
 import {applyMatrix4} from './orthogonal-3d.js';
 /** Uses existing drilled holes; adds hardware only, never cuts either board. */
 export function attachAssemblyPins(model,modules){
@@ -16,5 +17,6 @@ export function attachAssemblyPins(model,modules){
   const geometry={id,partId:id,kind:'pin',geometryVersion:1,thicknessMm:hi-lo,outlines:[Array.from({length:64},(_,i)=>({x:pin.diameterMm/2*Math.cos(i*Math.PI/32),y:pin.diameterMm/2*Math.sin(i*Math.PI/32)}))],holes:[],cutouts:[]};
   parts.push({partId:id,moduleId:mod.id,pickKey:id,geometry,holePairId:pair,pose:{partId:id,matrix},color:pin.locked?'#d89421':'#e2e8ee'});
  }
+ if(modules.some(m=>m.mount?.face?.selection?.axles))attachJointHardware(model,modules);
  return model;
 }

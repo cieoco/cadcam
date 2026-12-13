@@ -1127,6 +1127,19 @@ export async function buildRecipe({ recipe, outPath, check = true } = {}) {
     }
   }
 
+  if (recipe.axles) {
+    const session = getSession(workId);
+    session.work.modules = clone(session.work.modules);
+    for (const [owner, rows] of Object.entries(recipe.axles)) {
+      const mod = session.work.modules.find(m => m.id === resolveModuleId(session, owner));
+      const site = ([design, part, x, y]) => [resolveComp(session, design, part)?.id, x, y];
+      const {normalizeAxles} = await import('../js/blocks/assembly-pin-contract.js');
+      const axles = normalizeAxles(rows.map(([a,b,locked,gap=0]) => ({a:site(a),b:site(b),locked,gap})));
+      if (!axles || !mod?.mount?.face) return fail('invalid_axles', '找不到轉軸接合板件');
+      mod.mount.face.selection.axles = axles;
+    }
+    await prepareMotorParts(session.work);
+  }
   const checkResult = check ? await checkWork({ workId, sampleAngles: recipe.sampleAngles || [] }) : null;
   const saved = outPath ? saveWork({ workId, outPath }) : null;
   return {
