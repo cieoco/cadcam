@@ -131,6 +131,7 @@ export function resolveHole(comp, spec) {
   if (!comp) return null;
   const points = actuatorHostPoints(comp);
   if (typeof spec === 'string') {
+    if (comp.type==='gear' && /^mount[0-9]+$/.test(spec)) return points.find(p=>p.id===comp.id+'_'+spec);
     const direct = points.find(p => p.id === spec || p.key === spec);
     if (direct) return direct;
     if (spec === 'center' || spec === 'A') return points.find(p => p.key === 'p1') || null;
@@ -381,14 +382,36 @@ export function addPart({
   angleDeg = 0,
   drill,
   manufacturedHoles,
+  on,
+  hole,
+  teeth = 16,
+  module: gearModule = 4,
+  pinRadius,
+  phase = 0,
+  mesh,
+  mountHoles,
+  pinion,
+  length = 128,
+  axisDeg = 90,
+  sign = 1,
+  bodyHeight = 22,
+  slot,
+  framePins,
+  rackHoles,
+  m1,
+  m2,
+  railOffset = 8,
+  carriageLen = 32,
+  p3,
+  zlift,
   ground = false,
   color,
   name
 } = {}) {
   const session = getSession(workId);
   if (!session) return fail('work_not_found', `找不到工作階段 ${workId}。`);
-  if (!['plate', 'bar', 'lshape', 'arms', 'wheel'].includes(kind)) {
-    return fail('invalid_kind', `不支援的零件種類 "${kind}"，請用 plate / bar / lshape / arms / wheel。`);
+  if (!['plate', 'bar', 'lshape', 'arms', 'wheel', 'gear', 'rack', 'slider'].includes(kind)) {
+    return fail('invalid_kind', `不支援的零件種類 "${kind}"，請用 plate / bar / lshape / arms / wheel / gear / rack / slider。`);
   }
   const draft = clone(session.work);
   const tempSession = { ...session, work: draft, designs: new Map(session.designs), parts: new Map([...session.parts].map(([k, v]) => [k, new Map(v)])), instances: new Map(session.instances) };
@@ -410,6 +433,131 @@ export function addPart({
     draft.params = r.params;
     createdComp = draft.comps.find(c => c.id === r.wheelId);
     if (name) createdComp.name = name;
+  } else if (kind === 'gear') {
+    const n = nextCounter(draft);
+    const t = Math.max(6, Math.round(Number(teeth) || 16));
+    const mod = Math.max(1, Number(gearModule) || 4);
+    const R = (t * mod) / 2;
+    const pR = Number.isFinite(Number(pinRadius)) ? Number(pinRadius) : Math.round(R * 0.6);
+    let cx = Number(origin.x) || 0, cy = Number(origin.y) || 0, centerId = `GC${n}`, centerType = 'floating';
+    if (on) {
+      const hostOrig = resolveComp(tempSession, design, on);
+      const hostComp = hostOrig ? draft.comps.find(c => c.id === hostOrig.id) : null;
+      const hostHole = hostComp ? resolveHole(hostComp, hole) : null;
+      if (!hostHole) return fail('hole_not_found', `在 "${on}" 上找不到齒輪軸心孔 ${JSON.stringify(hole)}。`);
+      cx = hostHole.x; cy = hostHole.y; centerId = hostHole.id; centerType = hostComp.p1.type === 'fixed' && hostComp.p2.type === 'fixed' ? 'fixed' : hostHole.type || 'floating';
+    }
+    const driver = mesh ? resolveComp(tempSession, design, mesh) : null;
+    if (mesh && (driver?.type !== 'gear' || driver.module !== mod ||
+        Math.abs(Math.hypot(cx-driver.p1.x,cy-driver.p1.y)-R-driver.teeth*mod/2)>0.01))
+      return fail('invalid_mesh', '嚙合齒輪須使用相同模數，軸距須等於兩個節圓半徑之和。');
+    const radians = (Number(phase) || 0) * Math.PI / 180;
+    const radiusParam = `GR${n}`;
+    createdComp = {
+      type: 'gear',
+      id: `Gear${n}`,
+      moduleId: modId,
+      color: (color && /^#[0-9a-fA-F]{6}$/.test(color)) ? color : '#e74c3c',
+      ...(name ? { name } : {}),
+      p1: { id: centerId, type: centerType, x: cx, y: cy },
+      p2: { id: `GP${n}`, type: 'floating', x: cx + pR*Math.cos(radians), y: cy + pR*Math.sin(radians) },
+      ...(driver ? {mesh:driver.id} : {}),
+      ...(mountHoles ? {holes:mountHoles.map(([u,v],i)=>({id:`Gear${n}_mount${i}`,u,v,diameter:3.2,type:'floating'}))} : {}),
+      radiusParam,
+      pinRadius: pR,
+      teeth: t,
+      module: mod,
+      phase: Number(phase) || 0,
+      ...(Number.isFinite(Number(zlift)) ? { zlift: Math.round(Number(zlift)) } : {})
+    };
+    draft.comps.push(createdComp);
+    draft.params[radiusParam] = R;
+  } else if (kind === 'rack') {
+    const n = nextCounter(draft);
+    const pinOrig = pinion ? resolveComp(tempSession, design, pinion) : null;
+    const pinComp = pinOrig ? draft.comps.find(c => c.id === pinOrig.id && c.type === 'gear') : null;
+    if (!pinComp) return fail('pinion_not_found', `在設計 "${design}" 找不到小齒輪 "${pinion}"。`);
+    const R = Number(draft.params[pinComp.radiusParam]) || (pinComp.teeth * pinComp.module) / 2;
+    const aDeg = Math.round(Number(axisDeg) || 0);
+    const aRad = aDeg * DEG;
+    const nx = -Math.sin(aRad), ny = Math.cos(aRad);
+    const rx = Number.isFinite(Number(origin?.x)) && origin?.x !== undefined && pinion == null ? Number(origin.x) : pinComp.p1.x - R * nx;
+    const ry = Number.isFinite(Number(origin?.y)) && origin?.y !== undefined && pinion == null ? Number(origin.y) : pinComp.p1.y - R * ny;
+    const lenParam = `RKL${n}`;
+    const resolvedPins = [];
+    for (const fp of Array.isArray(framePins) ? framePins : []) {
+      if (typeof fp === 'string') { resolvedPins.push(fp); continue; }
+      const hostOrig = resolveComp(tempSession, design, fp.on);
+      const hostComp = hostOrig ? draft.comps.find(c => c.id === hostOrig.id) : null;
+      const hostHole = hostComp ? resolveHole(hostComp, fp.hole) : null;
+      if (!hostHole) return fail('hole_not_found', `在 "${fp.on}" 找不到齒條導銷孔 ${JSON.stringify(fp.hole)}。`);
+      resolvedPins.push(hostHole.id);
+    }
+    createdComp = {
+      type: 'rack',
+      id: `Rack${n}`,
+      moduleId: modId,
+      color: (color && /^#[0-9a-fA-F]{6}$/.test(color)) ? color : '#16a085',
+      ...(name ? { name } : {}),
+      p1: { id: `RK${n}`, type: 'floating', x: rx, y: ry },
+      pinion: pinComp.id,
+      lenParam,
+      axisDeg: aDeg,
+      sign: Number(sign) < 0 ? -1 : 1,
+      bodyHeight: Number(bodyHeight) || 22,
+      ...(slot ? { slot } : {}),
+      ...(resolvedPins.length ? { framePins: resolvedPins } : {}),
+      ...(Array.isArray(rackHoles) && rackHoles.length ? { holes: rackHoles.map(h => ({ id: h.id, type: 'floating', u: Number(h.u) || 0, v: Number(h.v) || 0, diameter: Number(h.diameter) || 3.2, ...(h.role ? { role: h.role } : {}) })) } : {})
+    };
+    draft.comps.push(createdComp);
+    draft.params[lenParam] = Number(length) || 128;
+  } else if (kind === 'slider') {
+    const n = nextCounter(draft);
+    const resolveMount = spec => {
+      if (!spec || typeof spec !== 'object') return null;
+      if (spec.on) {
+        const hostOrig = resolveComp(tempSession, design, spec.on);
+        const hostComp = hostOrig ? draft.comps.find(c => c.id === hostOrig.id) : null;
+        const h = hostComp ? resolveHole(hostComp, spec.hole) : null;
+        return h ? { id: h.id, type: 'fixed', x: h.x, y: h.y } : null;
+      }
+      return { id: spec.id || `SM${n}`, type: 'fixed', x: Number(spec.x) || 0, y: Number(spec.y) || 0 };
+    };
+    const ptM1 = resolveMount(m1);
+    const ptM2 = resolveMount(m2);
+    if (!ptM1 || !ptM2) return fail('slider_mount_missing', '滑軌需要有效的 m1 與 m2 固定孔位。');
+    const carrierLen = Math.hypot(ptM2.x - ptM1.x, ptM2.y - ptM1.y);
+    if (carrierLen <= 2 * Number(railOffset || 0)) return fail('slider_too_short', '滑軌兩端固定距過短。');
+    const ux = (ptM2.x - ptM1.x) / carrierLen, uy = (ptM2.y - ptM1.y) / carrierLen;
+    const off = Math.max(0, Number(railOffset) || 8);
+    const trackLen = carrierLen - 2 * off;
+    const sa = { id: `Sa${n}`, type: 'fixed', x: ptM1.x + ux * off, y: ptM1.y + uy * off };
+    const sb = { id: `Sb${n}`, type: 'fixed', x: ptM2.x - ux * off, y: ptM2.y - uy * off };
+    const sp3 = p3 && Number.isFinite(Number(p3.x)) && Number.isFinite(Number(p3.y))
+      ? { id: p3.id || `SP${n}`, type: 'floating', x: Number(p3.x), y: Number(p3.y) }
+      : { id: `SP${n}`, type: 'floating', x: (sa.x + sb.x) / 2, y: (sa.y + sb.y) / 2 };
+    const lenParam = `SL${n}`;
+    createdComp = {
+      type: 'slider',
+      id: `Slider${n}`,
+      moduleId: modId,
+      color: (color && /^#[0-9a-fA-F]{6}$/.test(color)) ? color : '#16a085',
+      ...(name ? { name } : {}),
+      m1: ptM1,
+      m2: ptM2,
+      p1: sa,
+      p2: sb,
+      p3: sp3,
+      lenParam,
+      carrierLen,
+      railOffset: off,
+      carriageLen: Number(carriageLen) || 32,
+      travelStart: 0,
+      travelEnd: trackLen,
+      sign: Number(sign) < 0 ? -1 : 1
+    };
+    draft.comps.push(createdComp);
+    draft.params[lenParam] = trackLen;
   } else {
     const n = nextCounter(draft);
     const blankKind = kind === 'lshape' ? 'l' : kind;
@@ -776,6 +924,11 @@ export async function mateDesigns({
   childPart,
   hostPart,
   relations = [],
+  hostFace: explicitHostFace,
+  childFace: explicitChildFace,
+  gap: explicitGap = 0,
+  quarterTurns = 0,
+  rotationDeg,
   offsetU = 0, offsetV = 0,
   fastener = null,
   reselect = false
@@ -786,7 +939,8 @@ export async function mateDesigns({
   const hostId = resolveModuleId(session, host);
   if (!childId) return fail('child_not_found', `找不到安裝件 "${child}"。`);
   if (!hostId) return fail('host_not_found', `找不到承接件 "${host}"。`);
-  if (!Array.isArray(relations) || !relations.length) return fail('invalid_relations', '請至少提供一組面關係 relations。');
+  const isPinMate = fastener?.kind === 'pin';
+  if (!isPinMate && (!Array.isArray(relations) || !relations.length)) return fail('invalid_relations', '請至少提供一組面關係 relations。');
 
   const draft = clone(session.work);
   const stockMm = Number(draft.fabrication?.cnc?.stockThicknessMm) || FABRICATION_DEFAULTS.cnc.stockThicknessMm;
@@ -807,11 +961,11 @@ export async function mateDesigns({
 
   const resolvedHostPart = pickPart(hostId, hostPart);
   const resolvedChildPart = pickPart(childId, childPart);
-  const faceRelations = relations.map(normalizeRelationInput);
-  const primaryMate = faceRelations.find(r => r.kind === 'mate') || faceRelations[0];
-  const hostFace = primaryMate.hostFaces[0];
-  const childFace = primaryMate.childFaces[0];
-  const gap = primaryMate.kind === 'mate' && primaryMate.offsetMm >= 0 ? primaryMate.offsetMm : 0;
+  const faceRelations = isPinMate ? undefined : relations.map(normalizeRelationInput);
+  const primaryMate = faceRelations ? (faceRelations.find(r => r.kind === 'mate') || faceRelations[0]) : null;
+  const hostFace = explicitHostFace || primaryMate?.hostFaces?.[0] || 'top';
+  const childFace = explicitChildFace || primaryMate?.childFaces?.[0] || 'bottom';
+  const gap = isPinMate ? Number(explicitGap) || 0 : (primaryMate.kind === 'mate' && primaryMate.offsetMm >= 0 ? primaryMate.offsetMm : 0);
 
   const selection = {
     hostFace,
@@ -821,12 +975,27 @@ export async function mateDesigns({
     offsetU,
     offsetV,
     gap,
-    quarterTurns: 0,
-    faceRelations
+    quarterTurns: Number.isInteger(quarterTurns) ? quarterTurns : 0,
+    ...(Number.isFinite(Number(rotationDeg)) ? { rotationDeg: Number(rotationDeg) } : {}),
+    ...(faceRelations ? { faceRelations } : {})
   };
 
   if (fastener) {
-    if (fastener.kind === 'tab-nut' || fastener.kind === 'tab-nut-m3') {
+    if (fastener.kind === 'pin') {
+      const hostComp = active.comps.find(c => c.id === resolvedHostPart);
+      const childComp = active.comps.find(c => c.id === resolvedChildPart);
+      const hostHoleId = typeof fastener.hostHole === 'string' && hostComp?.type === 'rack'
+        ? fastener.hostHole
+        : (resolveHole(hostComp, fastener.hostHole)?.id || fastener.hostHole);
+      const childHoleId = resolveHole(childComp, fastener.childHole)?.id || fastener.childHole;
+      if (!hostHoleId || !childHoleId) return fail('invalid_pin', '插銷接合需要有效的 hostHole 與 childHole。');
+      selection.pin = {
+        hostHole: hostHoleId,
+        childHole: childHoleId,
+        diameterMm: Number(fastener.diameterMm) || 3,
+        locked: fastener.locked !== false
+      };
+    } else if (fastener.kind === 'tab-nut' || fastener.kind === 'tab-nut-m3') {
       const tabSettings = {
         ...TAB_NUT_DEFAULTS,
         contactMode: 'actual',
@@ -1119,6 +1288,11 @@ export async function buildRecipe({ recipe, outPath, check = true } = {}) {
         childPart: step.childPart,
         hostPart: step.hostPart,
         relations: step.relations,
+        hostFace: step.hostFace,
+        childFace: step.childFace,
+        gap: step.gap,
+        quarterTurns: step.quarterTurns,
+        rotationDeg: step.rotationDeg,
         offsetU: step.offsetU, offsetV: step.offsetV,
         fastener: step.fastener
       });
