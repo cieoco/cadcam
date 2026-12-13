@@ -1,109 +1,55 @@
 ---
 name: manual-to-blocks-example
 description: >-
-  Convert VEX IQ, VEX V5, VEX GO, FTC, or LEGO build instruction PDFs and reference mechanisms
-  into verified, editable 8 mm standard-block pure-JSON examples under recipes/ and examples/.
-  Use when the user asks to recreate, adapt, or batch-build mechanism examples from build manuals
-  or reference diagrams into Blocks examples.
+  將 VEX IQ、V5、GO、FTC 或 LEGO 組裝手冊、分解圖、影片截圖與現有機構轉譯為本專案可編輯的 8 mm Blocks 積木配方和 JSON 範例。適用於核對原機相似度、修正傳動或裝配、驗證運動與加工輸出。Use for manual-to-Blocks conversion and fidelity audits in cadcam.
 ---
 
-# Manual-to-Blocks Example Pipeline
+# VEX 機構轉譯成積木
 
-Convert an official build manual (PDF) into a verified, editable 8 mm standard-block pure-JSON example (`recipes/<id>.mjs` + `examples/<id>.json` + `examples/index.json`) without creating per-example JS modules or duplicating solver logic.
+以「快速原型＋數位樂高」為目標。讓學生看得懂動力怎麼傳、能換孔與改尺寸、能試動和復原。沿用現有編輯器與共用幾何，不新增專用畫面或另一套求解器。下列指令從專案根目錄執行。
 
-## Prerequisites & Scope
+## 1. 確認範圍與來源
 
-- **Native 8 mm recipe primitives** ([tools/blocks-agent-api.mjs](../../../tools/blocks-agent-api.mjs)): `plate`, `bar`, `lshape`, `arms` (2–3 arms, 1°–359°), `wheel`; actuators `mg995` (rocking servo), `tt`, `n20` with `outputPlate: true`; `pins` (revolute or `locked: true`); 3D assembly `place` + `mate` (`tab-nut` / `bracket`).
-- **Screen out or explicitly adapt** mechanisms relying on rubber bands, bevel gears, unmodeled contact/friction, or multi-DOF chassis drivetrains. Prefer single-actuator planar linkages (or cleanly isolatable sub-mechanisms like lifts, scoops, claws, sweepers, walkers).
-- **Never commit downloaded PDFs or extracted JPEGs** into the workspace; keep them under the conversation scratch directory.
+- 先讀 AGENTS.md 與適用的 SDD。使用者只要比較時，回覆差異和證據即可。要修改指定作品時保留 ID、原有接口與可工作的部分。先看 git status，避免覆蓋其他助手的工作。
+- 查 [手冊目錄](references/vex-catalog.md)、recipes 和 examples/index.json。優先採用使用者指定的版本。查不到來源時分清楚哪些是畫面觀察、哪些是推論。不要虛構頁碼、齒數或外購件尺寸。
+- 對照完成圖、分解圖與反面，追到每個馬達、傳動級、支點、末端與支承。多軸新設計先沿用已確認的配置，若關鍵自由度或傳動有多種解讀且會改變教學目標，列出差異請使用者確認。已明確的部分繼續做。
+- 依 [轉譯工作表](references/translation.md) 寫短摘要。簡單案例可放配方註解。記下預期量測、反例、驗收範圍及尚缺能力。原廠是齒輪時，換成曲柄會改變教學內容，不要默默替換。
 
-## Workflow
+## 2. 取得可核對的圖
 
-### Step 1: Pick Source & Extract Step Sheets
+使用已有 PDF 或從已確認的官方來源取得手冊，資料放在專案外。圖片可直接檢視。以下 PowerShell 需要 Python、Pillow，Node 腳本需 Node 22 以上。
 
-1. If working from the VEX Academy catalog, check [references/vex-catalog.md](./references/vex-catalog.md) first so you do not re-scrape the site or re-screen already-checked manuals.
-2. Download the target PDF to `<scratch>/<name>.pdf`.
-3. Extract embedded JPEG build steps and tiled contact sheets (no `fitz` or Poppler needed; requires only Python + PIL):
-   ```powershell
-   python .agents/skills/manual-to-blocks-example/scripts/extract_pdf_sheets.py "<scratch>/<name>.pdf" "<scratch>/<name>_imgs"
-   ```
-4. Inspect the generated `sheet_00.jpg`, `sheet_01.jpg`, … via `read_file` to locate the core mechanism steps, then read the specific full-res `img_NNN.jpg` frames to count exact hole pitches.
+~~~powershell
+$skill = '.agents/skills/manual-to-blocks-example'
+$tmp = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+New-Item -ItemType Directory -Path $tmp | Out-Null
+# 將 $pdf 指向本機原廠手冊
+python "$skill/scripts/extract_pdf_sheets.py" $pdf "$tmp/sheets"
+~~~
 
-### Step 2: Map Geometry & Record Honest Boundaries
+先看 sheet_XX.jpg 再放大 img_NNN.jpg。檔號是內嵌 JPEG 的抽取順序，不能當頁碼。向量、JPX、遮罩、低解析圖或未抽到關鍵步驟時，直接檢視實際 PDF 頁面並核對印刷步驟。不要將手冊、抽圖或測試暫存加入版本庫。
 
-Before writing code, write down four things:
-- **Source structure**: exact hole counts, pivot spacings, and actuator role from the manual.
-- **8 mm plate adaptation**: how beams/gears map to 3 mm 8 mm-grid `plate` / `bar` / `arms` and `mg995` / `tt` / `n20` with `outputPlate: true`.
-- **Expected motion & edge cases**: target stroke (`[lo, hi]`), vertical/angular travel, and dead-center margins (keep parallelograms well clear of `±90°`).
-- **Unverified boundaries**: omitted gear stages, dual-sided frames, chassis, payload/torque margin, contact, and real-world machining tolerances.
+## 3. 分段施工 LOOP
 
-### Step 3: Author Declarative Recipe (`recipes/<id>.mjs`)
+1. 固定座 → 一個驅動 → 一個輸出 → 負載件。優先重用可用的標準件和已驗證範例。先讓一軸可量測，再接下一個模組。
+2. 編寫 recipes/<id>.mjs，以 [buildRecipe](../../../tools/blocks-agent-api.mjs) 建立作品。依 [轉譯工作表](references/translation.md) 選擇孔格、馬達、齒輪、銷與五金。保留可編輯的 comps、params、modules。避免手改生成 JSON。
+3. 依 [驗收與除錯](references/verification.md) 跑定向測試。失敗時記錄軸角、零件、孔及預期值，每次改一個原因，先重現反例，再重跑受影響範圍。缺少實體幾何時記為部分驗證。不能移除零件、隱藏診斷或擅自縮小目標行程來取得通過。
+4. 簡單單軸可參考 [Linq](../../../recipes/vex-iq-linq-scoop-lift.mjs)。整機參考 [Armbot](../../../recipes/vex-iq-armbot-desktop-3d.mjs) 的 auditMotion、跨軸姿態、支承及夾爪檢查。配方會執行 JavaScript，外來檔案先審查，僅執行可信的本機程式。
 
-Model after [recipes/vex-iq-linq-scoop-lift.mjs](../../../recipes/vex-iq-linq-scoop-lift.mjs) or [recipes/block-servo-sweeper.mjs](../../../recipes/block-servo-sweeper.mjs):
-- `thicknessMm: 3`
-- `sampleAngles`: sample every 5°–10° across the full stroke.
-- **MG995 clearances & direct plate drive**: mount on a grounded `plate` (`face: 'back'`), orient `angleDeg` so the servo body points away from moving links, and leave margin for the cutout + 4 ear screws (validated automatically by `planActuatorPlateHoles`). When rotating a carrier/turntable plate directly, drive a standard `plate` grid hole directly (MG995 / TT hub or shaft / N20 spec=1) instead of inserting a redundant intermediate output bar.
-- **90° orthogonal joints (`tab-nut`)**: both fixed and moving standard plates support M3 `tab-nut` joints (`contactMode: 'actual'`). Every load-bearing 90° mating interface must have real hardware (no floating face-only placement); use at least `setCount: 2` to resist twisting whenever the mating straight edge is ≥ 83.15 mm (e.g., odd symmetric 11-hole / 93 mm width lets central MG995 horn screws sit cleanly between twin tab-nut sets).
-- **Bent links / scoops / jaws**: use `kind: 'arms'` (e.g. `arms: [{ holes: 7, angleDeg: 0 }, { holes: 8, angleDeg: 270 }]`).
-- **Zero-wheel-reinvention rule**: always build via `tools/blocks-agent-api.mjs` (`buildRecipe`); never hand-edit raw snapshot JSON or bypass normalization.
+## 4. 驗收、收錄與交接
 
-### Before accepting a whole machine
+~~~powershell
+$id = 'vex-iq-linq-scoop-lift'
+node "$skill/scripts/audit_recipe.mjs" "recipes/$id.mjs" --dof 1 --parts 4 --report "$tmp/$id.audit.json" --out "$tmp/$id.raw.json"
+~~~
 
-- Compare the final manual image and subassemblies with the same oblique and side views. Record the base footprint, arm segments, paired supports, end-tool orientation, and which axis carries each child. Document substitutions and omitted transmissions. A moving subassembly alone does not demonstrate the whole machine.
-- For paired arms, verify the actual exported holes on both sides at home and combined extremes. Compare world-space hole axes and face clearance. A collision-free gap can still be a disconnected joint. Distinguish aligned holes from installed pins.
-- Try the built-in 90° metal brackets on perpendicular seams. Verify both wings, screw heads and actual holes after reload. Reserve lattice points unless a joint needs them. For assemblies using only rear-mounted MG995s, export `auditServoCount` with their number to include the preview housing boxes in the recipe audit. Sample combined extremes as well as individual axes. This does not verify cabling, ears or shaft hardware.
-- Freeze other motors at home. Measure a downstream point in world coordinates, jaw spacing, and clearance at combined extremes. For repeatability export a synchronous `auditMotion({ pose, comps })` from the recipe. See `recipes/vex-iq-armbot-desktop-3d.mjs`. Keep assertions out of the runtime.
-- For multiple motors the audit also compares sequential and cold solves in both directions at up to 12° per frame, and runs a combined cross-axis 3D interference grid (e.g., `M1 × M2`) rather than single-axis sweeps alone. Check actual playback and pause after switching motors on desktop and mobile. Inspect warnings after base rotation. State which joints only have face placement and which have hardware.
-- Close-up 3D & 2D hole audit: verify that standard plates drill only physical holes (motor/horn/pin/fastener) with zero stray corner holes or unshared 3D corner pins, matching the 2D side-panel drill count and exported DXF circle counts.
+上例是已存在的單軸案例，數值要依新案例重訂。先看報告中的 gaps 和 coverage。只在符合約定範圍後收錄。完整材料驗收請加 --strict。未通過時不要使用先前產生的舊檔。已有 ID 會被更新，先確認要更新的項目，保留原教學資料。
 
-### Step 4: Run Full Recipe Audit (Kinematics, Machining, 3D Layers, Export)
+~~~powershell
+node tools/add-example.mjs "$tmp/$id.raw.json" --id $id --title $title --mode motion --capability '可試動' --use $sourceAndLimits --learn $lesson --try $observe --try $editAndUndo
+node test/json-examples.mjs
+~~~
 
-Run the bundled audit script to verify everything in one pass and export the raw work JSON:
+上列文字變數由工作表填入繁體中文。固定組立用 static，練習檔用 practice，勿藉切換模式跳過失敗。修改 js/ 後執行 node tools/load-graph.mjs、node tools/load-graph.mjs --check、node test/load-graph.mjs。新增測試要同步 test/manifest.json。依影響執行 node tools/test-runner.mjs。
 
-```powershell
-node .agents/skills/manual-to-blocks-example/scripts/audit_recipe.mjs recipes/<id>.mjs --out "<scratch>/<id>.raw.json"
-```
-
-Confirm ALL checks pass before ingesting:
-1. Expected DOF (one for a single linkage, verify each independent input for a full machine), `motion.initialValid = true`, motor range `ok = true`.
-2. **Cold-start & sequential branch stability** across `[lo..hi]` (no unexpected branch flip).
-3. **Strict machining** (`planActuatorPlateHoles` 1 mm web & hole clearance) = `ok`.
-4. **3D Z-layer separation**: inspect the printed root layer table and pin holes. Nested faces can leave this table empty. Use world-space material checks and record unsupported hardware separately. Parts sharing any primary or local pin hole MUST have distinct layers (no coplanar Z-fighting).
-5. **SVG & DXF export**: `ok = true`, expected plate count, 0 notices/NaN.
-
-### Step 5: Ingest into Pure-JSON Catalog & Run Tests
-
-1. Ingest using the official CLI:
-   ```powershell
-   node tools/add-example.mjs "<scratch>/<id>.raw.json" `
-     --id <id> `
-     --title "<中文標題>" `
-     --capability "可試動" `
-     --mode motion `
-     --use "<來源對照＋8 mm 改製說明＋未納入範圍>" `
-     --learn "<核心機構概念與可量測數值>" `
-     --try "<觀察播放步驟>" `
-     --try "<改一個變數比較、復原並存檔重開>"
-   ```
-2. Run the data-driven acceptance test (requires zero test edits):
-   ```powershell
-   node test/json-examples.mjs
-   ```
-3. Only if you also modified any JS module under `js/` (rare for pure-JSON examples), regenerate and check the import map:
-   ```powershell
-   node tools/load-graph.mjs
-   node test/load-graph.mjs
-   ```
-
-### Step 6: Browser UI Verification (Desktop 2D + 3D + Mobile)
-
-Node passing does NOT replace browser verification:
-1. Serve the repo root over HTTP (`python -m http.server 8000 --bind 127.0.0.1`, outside sandbox if the browser pane or user will connect).
-2. Open `http://127.0.0.1:8000/blocks.html?example=<id>`:
-   - Confirm entry appears under `專案 → 範例… → 積木範例` with badge `可試動`.
-   - Play/Pause across full stroke in 2D; verify smooth motion and 0 console errors.
-   - Switch to **3D**, inspect both **`頂` (top-down)** and **`立體` (oblique)** views to confirm **zero Z-fighting or coplanar collisions** and clean pins/servo seating.
-   - Select a part, test a reversible edit + **復原 (Undo)**, and check mobile viewport (`390×844`).
-3. For geared examples, use **standard 8 mm modular gears** (`module: 4`, tooth count multiple of 4 so pitch center spacing lands cleanly on the 8 mm grid; `16T` is the default standard gear with **12 fixed symmetric 8 mm web holes** at `(±16, 0), (0, ±16), (±16, ±8), (±8, ±16)` via `standardGearHoles`, Option 2: drills only used holes by default with 0 unused `PIN_HOLE` and supports the side-panel `全部格孔` switch). Do NOT define ad-hoc `mountHoles` unless reproducing a special legacy layout—pin jaws/arms directly to standard `[u, v]` gear holes (e.g. `[-16, 8]` & `[-16, -8]`). Compare the motor-to-finger transmission in the exploded view, confirm fixed centers, opposite rotation, mirrored tips, positive clearance at the closed limit after reopening, and sweep the exported tooth outlines between full-assembly samples. A 5° step missed tooth crossings on the first Armbot pair. For the 64 mm Armbot wrist the verified alternative is 20T × module 3.2 with the same 8 mm grid and 16 candidate web holes per gear. Keep both mating modules equal. Label any direct-drive substitution. For cross-design shafts, use existing drilled holes, check coaxiality and plate spacing after reopening, and test a displaced seat. Count unverified geometry separately from collisions. Sweep joint combinations and check servo housings, spacers and stops before reporting sampled clearance.
-4. Update [references/vex-catalog.md](./references/vex-catalog.md) with the newly completed or screened manual status.
-5. Commit only task files locally; do **not** push until the user confirms locally.
+透過 HTTP 驗收桌機與手機，更新手冊目錄及相關 SDD。交接附本地試用連結、配方與作品、原機差異、通過與未檢項目、實物待測事項及下一個具體缺口。依當次授權處理提交與發布。

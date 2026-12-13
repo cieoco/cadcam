@@ -1,0 +1,4 @@
+interface:
+  display_name: "VEX 機構轉譯成積木"
+  short_description: "從 VEX 手冊辨識傳動與固定方式，建立可編輯的 8 mm 積木範例並驗收"
+  default_prompt: "請用 $manual-to-blocks-example 把這份 VEX 組裝手冊轉成可編輯的積木作品，列出改製差異並以 LOOP 驗證。"

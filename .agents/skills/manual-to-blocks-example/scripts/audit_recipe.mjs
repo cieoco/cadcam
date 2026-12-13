@@ -7,9 +7,10 @@
  *   4. Optionally writes the verified blocks-envelope JSON via --out <path>
  *
  * Usage:
- *   node .agents/skills/manual-to-blocks-example/scripts/audit_recipe.mjs recipes/<id>.mjs [--out <raw.json>]
+ *   node .agents/skills/manual-to-blocks-example/scripts/audit_recipe.mjs recipes/<id>.mjs [--out <raw.json>] [--report <audit.json>] [--strict] [--dof N] [--parts N]
  */
 import { checkMaterialInterference } from '../../../../js/blocks/material-interference.js';
+import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { buildRecipe, saveWork } from '../../../../tools/blocks-agent-api.mjs';
@@ -22,8 +23,14 @@ import { FABRICATION_DEFAULTS } from '../../../../js/blocks/fabrication-profile.
 function parseArgs(argv) {
   const out = { recipePath: null, outPath: null };
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--out') out.outPath = argv[++i];
+    if (['--out','--report','--dof','--parts'].includes(argv[i])) {
+      const flag = argv[i].slice(2), value = argv[++i];
+      if (!value || value.startsWith('--')) throw Error('Missing value for --'+flag);
+      out[flag==='out'?'outPath':flag] = value;
+    }
+    else if (argv[i] === '--strict') out.strict = true;
     else if (!argv[i].startsWith('--') && !out.recipePath) out.recipePath = argv[i];
+    else throw Error('Unexpected argument: '+argv[i]);
   }
   return out;
 }
@@ -34,6 +41,8 @@ if (!args.recipePath) {
   process.exit(1);
 }
 
+const paths = [args.recipePath,args.outPath,args.report].filter(Boolean).map(p=>resolve(p).toLowerCase());
+if (new Set(paths).size !== paths.length) throw Error('Use distinct recipe, report and output paths');
 const recipeMod = await import(pathToFileURL(resolve(args.recipePath)).href);
 const recipe = recipeMod.default || recipeMod.recipe;
 if (!recipe) {
@@ -48,6 +57,13 @@ if (!built.ok) {
   process.exit(1);
 }
 
+const check = built.check;
+const counts = [check.export.svg, check.export.dxf].map(x=>x.fileCount);
+if (args.dof !== undefined && Number(args.dof)!==check.dof.mobility) throw Error('Unexpected DOF '+check.dof.mobility);
+if (args.parts !== undefined && counts.some(n=>n!==Number(args.parts))) throw Error('Unexpected SVG/DXF counts '+counts);
+if (!check.shareRoundtrip || !check.machining.ok || !check.motion.initialValid ||
+    check.motion.motors.some(m=>!m.ok) || !check.export.svg.ok || !check.export.dxf.ok)
+  throw Error('Motion, machining, export or share round trip failed');
 const saved = saveWork({ workId: built.workId });
 await prepareMotorParts(saved.payload);
 const snap = normalizeSnapshot(readStoredProject(saved.payload));
@@ -94,7 +110,7 @@ const angles = (recipe.sampleAngles && recipe.sampleAngles.length) ? recipe.samp
 const motors = built.check.motion.motors || [];
 const zero = Object.fromEntries(motors.map(m => [m.motor, 0]));
 const invalidAngles = [];
-const poses = new Map();
+const poses = new Map(), coverage = [];
 // Optional check against the mounted MG995 body shown in blocks3d/viewer.js.
 // Separate module ids also test each shell against the plates in its own design.
 function servoBodies(model) {
@@ -128,7 +144,8 @@ function inspect(motorAngles) {
     if (report.findings.length) throw Error(key + ' material collision ' + JSON.stringify(report.findings.map(f => f.partIds)));
     if (recipe.axles && (report.status !== 'pass' || (recipeMod.auditPartCount && report.coverage.checkedPartIds.length !== recipeMod.auditPartCount)))
       throw Error(key + ' incomplete coverage ' + JSON.stringify(report.coverage));
-    if (report.status !== 'pass') console.warn(key, report.status, 'checked parts:', report.coverage.checkedPartIds.length);
+    coverage.push({ motorAngles, status:report.status, checked:report.coverage.checkedPartIds.length,
+      unsupported:report.coverage.notSupported });
     // Keep just the geometry and points used by auditMotion, not the full catalog per pose.
     poses.set(key, {points:scene.points, model:{materialParts:scene.model.materialParts}});
   }
@@ -137,9 +154,10 @@ function inspect(motorAngles) {
 for (const { motor, lo, hi } of motors.length ? motors : [{ motor: '1' }]) {
   const endpoints = [lo, 0, hi].filter(Number.isFinite);
   if (lo > hi) throw Error("Invalid motor limits");
-  const samples = motors.length > 1 ? endpoints : angles;
+  const samples = [...new Set([...endpoints,...(motors.length>1 ? [] : angles)])].sort((a,b)=>a-b);
+  if (!samples.every(Number.isFinite)) throw Error('Invalid sample angle');
   // A long link can flip branch on a slow frame even though both solutions are valid.
-  if (motors.length > 1 && Number.isFinite(lo) && Number.isFinite(hi)) {
+  if (Number.isFinite(lo) && Number.isFinite(hi)) {
     for (const dir of [1, -1]) {
       let previous;
       for (let a = dir > 0 ? lo : hi; ; a += dir * Math.min(12, dir > 0 ? hi - a : a - lo)) {
@@ -165,7 +183,7 @@ for (const { motor, lo, hi } of motors.length ? motors : [{ motor: '1' }]) {
     if (seq.isValid === false) invalidAngles.push({ mode: 'seq', motor, ang });
     prev = seq.points;
     if (solveAssembly(asm, input).isValid === false) invalidAngles.push({ mode: 'cold', motor, ang });
-    if (motors.length > 1) inspect(motorAngles);
+    inspect(motorAngles);
   }
 }
 recipeMod.auditMotion?.({ pose: angles => inspect({ ...zero, ...angles }), comps: snap.comps });
@@ -188,5 +206,20 @@ if (invalidAngles.length) {
   console.error('FAIL: Invalid solve poses detected:', JSON.stringify(invalidAngles));
   process.exit(1);
 }
+const incomplete = coverage.filter(p=>p.status!=='pass'||p.unsupported.length||!p.checked);
+const notices = [...check.export.svg.notices||[], ...check.export.dxf.notices||[]];
+const gaps = [];
+if (incomplete.length) gaps.push('incomplete material coverage at '+incomplete.length+' poses');
+if (motors.length>1 && !coverage.some(p=>motors.filter(m=>Math.abs(p.motorAngles[m.motor] || 0)>1e-8).length>1))
+  gaps.push('no combined-axis pose sampled');
+if (check.material.status!=='pass') gaps.push('material check: '+check.material.status);
+if (counts[0]!==counts[1]) gaps.push('SVG/DXF file counts differ');
+if (notices.length) gaps.push('export notices: '+notices.length);
+if (args.report) writeFileSync(args.report,JSON.stringify({recipe:recipe.name,dof:check.dof.mobility,
+  motors,svg:counts[0],dxf:counts[1],notices,gaps,coverage},null,2)+'\n');
+if (gaps.length) {
+  console.warn('PARTIAL:',gaps.join(', '), JSON.stringify(incomplete[0]?.unsupported.slice(0,2)||[]));
+  if (args.strict) process.exit(1);
+}
 if (args.outPath) console.log(saveWork({ workId: built.workId, outPath: args.outPath }));
-console.log('AUDIT PASS: sampled sequential and cold-start solves valid.');
+console.log(gaps.length ? 'Sampled solves valid. See coverage limits above.' : 'AUDIT PASS: sampled sequential and cold-start solves valid.');

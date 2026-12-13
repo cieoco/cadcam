@@ -24,6 +24,8 @@ def main() -> None:
     with open(args.pdf, "rb") as f:
         data = f.read()
 
+    if b'%PDF-' not in data[:1024]:
+        parser.error('Not a PDF. Check for a sign-in or error page.')
     pages_approx = len(re.findall(rb"/Type\s*/Page\b", data))
     count = 0
     big = []
@@ -69,6 +71,8 @@ def main() -> None:
         sheets.append(out_sheet)
 
     print(f"pdf_bytes={len(data)} pages_approx={pages_approx} extracted_jpegs={count} sheet_images={len(big)} sheets={len(sheets)}")
+    if not sheets:
+        parser.error('No matching JPEG images. Render actual PDF pages for vector or JPX manuals.')
     for s in sheets:
         print(f"  {s}")
 
