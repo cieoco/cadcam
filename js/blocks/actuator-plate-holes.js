@@ -3,7 +3,7 @@ import {ringDistance} from './tab-nut-geometry.js';
 import {attachmentPoint} from '../core/syringe.js';
 /** Restore/repartition real standard-board holes for one existing mounting candidate. No mutation.
  * The 1 mm web is a geometric prototype check, not a strength/manufacturing claim. */
-import {deriveMotorMounts} from './build-plan.js';
+import {deriveMotorMounts} from './build-plan-core.js';
 import {inspectLinkExport,inspectPlateExport,motorMountFeatures} from './exporters.js';
 import {holeWorld,idCounts} from '../core/local-holes.js';
 import {pointKeysFor} from './part-types.js';

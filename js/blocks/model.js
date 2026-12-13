@@ -229,6 +229,7 @@ export function previewPointConnection(comps, topo, fromId, toId) {
   if(free)for(const k of pointKeysFor(free)){const p=free[k];p.x+=target.x-source.x;p.y+=target.y-source.y;}
   const merged=mergePoints(candidate,fromId,toId);
   if(!solvePinnedConstraints(merged,topo,toId,target,{iterations:1200,tolerance:1e-6,allowFree:true})) return fail('無法在保持設定桿長與固定孔位置下接合；請調整姿態或明確修改尺寸');
+  if (affected.some(c => c.standardBlank && c.p3 && holeSide(c) !== holeSide(merged.find(m => m.id === c.id) || c))) return fail('接合會讓板件翻面，請先調整姿態或固定孔。');
   return {ok:true,comps:merged};
 }
 

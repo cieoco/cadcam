@@ -37,6 +37,7 @@
     "test/used-holes.mjs",
     "test/actuator-standard-plates.mjs",
     "test/servo-output-plate.mjs",
+    "test/motor-plate-drive.mjs",
     "test/motor-plates.mjs",
     "test/tt-direct-output.mjs",
     "test/example-actuator-plates.mjs",

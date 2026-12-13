@@ -1,5 +1,5 @@
 import {actuatorMountSettings} from './fabrication-profile.js';
-import {deriveMotorMounts} from './build-plan.js';
+import {deriveMotorMounts} from './build-plan-core.js';
 import {inspectPlateExport,inspectLinkExport,splitMountsByHost} from './exporters.js';
 import {memberStock} from './member-stock.js';
 import {machinedComps} from './used-holes.js';

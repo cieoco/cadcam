@@ -1,0 +1,12 @@
+{
+ "work": "servo-plate-fourbar",
+ "seed": 20261161,
+ "signature": "integrity:I3",
+ "detail": "split: dangling 「標準舵機座板」(ServoPlate) 記錄的馬達座孔 FourbarAxis 已不在這個零件上；請重新設定馬達安裝。",
+ "steps": [
+  {
+   "op": "split",
+   "pid": "FourbarAxis"
+  }
+ ]
+}

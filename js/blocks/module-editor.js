@@ -1,4 +1,4 @@
-import {deriveMotorMounts} from './build-plan.js';
+import {deriveMotorMounts} from './build-plan-core.js';
 import {planActuatorPlateHoles} from './actuator-plate-holes.js';
 import {editableNumber} from './numeric-input.js';
 /**

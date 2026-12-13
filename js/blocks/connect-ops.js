@@ -30,6 +30,9 @@ const tally = (names, alike = false) => list([...new Set(names)].map(n => {
 export function planSplit(work, id) {
   if (!id) return {ok: false, message: '請先點選要分開的接點。'};
   if(work.comps.some(c=>c.pinLocks?.some(r=>r.at===id)))return {ok:false,message:'此孔有鎖固插銷，請在插銷區拔除指定零件。'};
+  // A generic split would rename the parked seat hole independently of its motor.
+  if(work.comps.some(c=>c.motorMountPoint===id || c.motorMount?.center===id))
+    return {ok:false,message:'這是馬達安裝孔，請先從馬達設定解除安裝。'};
   const gearPin=planReleaseGearPin(work,id);if(gearPin)return gearPin;
   if (fusionAtPoint(work.comps, id)) return {ok: false, message: '請先解除合成，再修改孔位。'};
   const comps = structuredClone(work.comps), refs = Model.pointRefs(comps, id);

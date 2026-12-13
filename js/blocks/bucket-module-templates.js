@@ -64,7 +64,12 @@ export function blockifyTippingBucket(src,offsets=TIPPING_PANEL_OFFSETS){
   if(m.mount.to.frame!==undefined)m.mount.to={module:m.mount.to.module,output:'top'};
   m.mount.face.childPart=m.id+'Plate';m.mount.face.selection={...m.mount.face.selection,...offsets[m.id],brackets:{...m.mount.face.selection.brackets,childPart:m.id+'Plate'}};
  }
- return planHoles(refreshAll(t));
+ // Resolve the motor's frame body exactly as on reopen before parking seat holes.
+ refreshAll(t);
+ const normalized=normalizeSnapshot({kind:'blocks',v:1,comps:t.comps,modules:t.modules,params:t.params});
+ if(!normalized)throw Error('無法確認翻斗座板與馬達安裝關係');
+ t.comps=normalized.comps;
+ return planHoles(t);
 }
 function refreshAll(t){
  // 依接合樹順序（底板先、側板與背板後）逐一重算，讓子板接在已更新的宿主上。

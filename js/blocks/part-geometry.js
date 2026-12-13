@@ -8,7 +8,7 @@ import { frameStockOf } from './frame-stock.js';
 import { memberStock } from './member-stock.js';
 import { FABRICATION_DEFAULTS,actuatorMountSettings } from './fabrication-profile.js';
 import { compileAssembly, solveAssembly, machineFrameComps, machineMounts, outputPose, splitFrameMounts } from './assembly.js';
-import { deriveMotorMounts } from './build-plan.js';
+import { deriveMotorMounts } from './build-plan-core.js';
 import { framePlateHomes } from './module-plates.js';
 import {identifiedHoles} from './part-hole-trace.js';
 import {syringeClampFrameNodes} from './syringe-shape.js';

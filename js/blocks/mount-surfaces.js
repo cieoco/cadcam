@@ -1,6 +1,6 @@
 import { isFixedMountPart } from './part-types.js';
 import { transformFusion } from './part-fusion.js';
-import { deriveMotorMounts } from './build-plan.js?v=20261007_7';
+import { deriveMotorMounts } from './build-plan-core.js?v=20261007_7';
 /**
  * Read-only, bounded mounting-surface descriptors derived from the same geometry
  * used by the blocks part exporters. These descriptors describe stock in the

@@ -1,6 +1,6 @@
 /** Manufacturing checks include the exact same pivot solids as the 3D preview. Loaded on export only. */
 import {validateFaceCandidate,freezeData} from './face-candidate.js';
-import {buildPlan} from './build-plan.js';
+import {buildPlan} from './build-plan-core.js';
 import {withPivotHardware,pivotPlan} from '../blocks3d/pivot-hardware.js';
 import {partLabel} from './part-labels.js';
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');

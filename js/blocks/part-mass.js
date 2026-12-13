@@ -1,4 +1,4 @@
-import {deriveMotorMounts} from './build-plan.js';
+import {deriveMotorMounts} from './build-plan-core.js';
 // 零件質量與重心（動力扭力估算 Q1）：外形面積（扣孔、扣切口）× 板厚 × 密度。
 // 外形取自匯出幾何（inspectLinkExport／inspectPlateExport），所以與實際切出來的零件一致。
 // 純函式，不改作品、不依賴 DOM。重心為零件局部座標：原點 p1、+u 朝 p2、+v 為其逆時針垂直方向（mm）。

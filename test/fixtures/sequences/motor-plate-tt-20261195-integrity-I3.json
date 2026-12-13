@@ -1,0 +1,12 @@
+{
+ "work": "motor-plate-tt",
+ "seed": 20261195,
+ "signature": "integrity:I3",
+ "detail": "split: dangling 「標準馬達座板」(ServoPlate) 記錄的馬達座孔 ServoAxis 已不在這個零件上；請重新設定馬達安裝。",
+ "steps": [
+  {
+   "op": "split",
+   "pid": "ServoAxis"
+  }
+ ]
+}

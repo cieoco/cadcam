@@ -1,0 +1,12 @@
+{
+ "work": "connected-resize",
+ "seed": 20261110,
+ "signature": "integrity:I3",
+ "detail": "split: dangling 「矩形板材」(Blank133) 記錄的馬達座孔 Blank133_H24_32 已不在這個零件上；請重新設定馬達安裝。",
+ "steps": [
+  {
+   "op": "split",
+   "pid": "Blank133_H24_32"
+  }
+ ]
+}

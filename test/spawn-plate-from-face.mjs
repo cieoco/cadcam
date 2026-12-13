@@ -83,7 +83,16 @@ assert.equal(checkedFront.validation.material.findings.length,0);
 const scenePart=id=>modelPart(checkedFront.model,id);
 for(const [role,id] of [['host',surface.compId],['child',front.partId]]){
   const omitted=fitted.bracket.omittedHoles[role];
-  assert.ok(omitted.length>0);
+  // The chassis carries legacy grid holes. New plates already exclude unused
+  // grid points before bracket clearance is computed.
+  if(role==='host') assert.ok(omitted.length>0);
+  else {
+    assert.deepEqual(omitted,[]);
+    const grid=frontWork.comps.find(c=>c.id===id).holes;
+    assert.ok(grid.length>0 && grid.every(p=>!scenePart(id).geometry.holes.some(h=>h.id===p.id)));
+  }
+  for(const expected of fitted.bracket[role+'Holes'])
+    assert.ok(scenePart(id).geometry.holes.some(h=>h.id===expected.id && Math.abs(h.r-expected.r)<1e-5));
   assert.ok(omitted.every(hole=>!scenePart(id).geometry.holes.some(h=>h.id===hole)));
   assert.equal(fitted.bracket[role+'Holes'].length,3);
 }

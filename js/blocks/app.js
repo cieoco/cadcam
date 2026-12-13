@@ -25,7 +25,7 @@ import {createDesignGuide,guideFrameCandidate} from './design-guide.js';
 import {validateSupports} from './support-validation.js';
 import {prepareConnectionWork} from './connection-work.js';
 import {createCanvasRulers} from './canvas-rulers.js';
-import {usesFaceExport,faceFileExportData,createFaceExportCoordinator,faceBuildPackHtml} from './face-export.js';
+import {usesFaceExport,faceFileExportData,createFaceExportCoordinator} from './face-export-core.js';
 import {materialSolveValidity} from './material-pose-status.js';
 import {createPlaybackProbe} from './playback-probe.js';
 import {createAsyncResource} from '../blocks3d/scene-reuse.js';
@@ -131,7 +131,7 @@ import * as Settings from './settings.js';   // 作品級加工設定 + 舊 loca
 import { normalizeFabricationProfile, FABRICATION_DEFAULTS } from './fabrication-profile.js';
 import { cncWarnings } from './cnc-check.js';   // L4：依刀徑檢查匯出特徵
 import { orthogonalExportExtras, withAdapterNodes, withWorldAdapterNodes } from './orthogonal-joint.js';   // O4a：直角安裝轉接座孔位
-import { buildPlan, buildPackHtml, deriveMotorMounts } from './build-plan.js?v=20261007_7';   // L5b：製作包（板件＋五金＋組裝步驟）
+import { buildPlan, deriveMotorMounts } from './build-plan-core.js?v=20261007_7';   // L5b：製作包（板件＋五金＋組裝步驟）
 import { PLUGINS } from '../plugins/registry.js';
 import { frameStockOf } from './frame-stock.js';
 import { pointKeysFor } from './part-types.js';
@@ -3382,11 +3382,15 @@ async function saveBuildPack(html,title,partCount,work=machineNow()) {
 const facePackSource=()=>({...representationWork(),topo:S.topo,fabrication:S.fabrication,exportSettings:Settings.exportSettings(),stockMm:S.fabrication?.cnc?.stockThicknessMm || FABRICATION_DEFAULTS.cnc.stockThicknessMm,joint:S.fabrication?.joint || FABRICATION_DEFAULTS.joint});
 const facePackDownload=createFaceExportCoordinator({readSource:facePackSource,readPose:()=>({theta:S.theta,motorAngles:motorAnglesNow(),_prevPoints:lastFullPts}),isPlaying:()=>playbackActive,pause,notify:transient,download:async result=>{
   const title=result.work.modules.map(m=>m.name).filter(Boolean).join('＋') || '機構作品';
+  const {faceBuildPackHtml}=await import('./face-export.js');
   let html=faceBuildPackHtml(result);
   try{if(result.work.comps.some(c=>c.kind==='chain')){const {addChainToBuildPack}=await import('./chain-manufacturing.js');html=addChainToBuildPack(html,result.work.comps,result.work.params,{holeDiameterMm:result.work.exportSettings?.frameHoleDiameterMm});}}catch(e){transient(`鏈條購買清單未加入：${e.message}`);}
   saveBuildPack(html,title,result.plan.parts.length,result.work);
 }});
 async function downloadBuildPack() {
+  let buildPackHtml;
+  try { ({buildPackHtml} = await import('./build-plan.js')); }
+  catch (e) { transient('無法載入製作包：' + e.message); return; }
   const seats=planActuatorPlateHoles({comps:representationWork().comps,params:S.topo.params,modules:S.modules,fabrication:S.fabrication});
   if(!seats.ok){transient(`尚未產生製作包：加工待修正，${seats.message}`);return;}
   if(hydraulic?.active())return hydraulic.exportWork('pack');

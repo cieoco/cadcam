@@ -2,7 +2,7 @@ import * as View from './view.js';
 import {actuatorMountSettings,normalizeFabricationProfile,planFabricationProfile} from './fabrication-profile.js';
 import {makeStandardBlank,isOutputBlank,isStandardBar} from './standard-blank.js';
 import {inspectLinkExport,inspectPlateExport} from './exporters.js';
-import {deriveMotorMounts} from './build-plan.js';
+import {deriveMotorMounts} from './build-plan-core.js';
 import {pointDisplayName} from './display-labels.js';
 import {actuatorChoices,actuatorHostPoints,actuatorPoint,planMotorInstallation,quickMotorChoices} from './actuator-installation.js';
 import {signedNumberInput,showNumber,readNumber} from './numeric-input.js';

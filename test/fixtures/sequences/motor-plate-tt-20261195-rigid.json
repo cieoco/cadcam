@@ -1,0 +1,56 @@
+{
+ "work": "motor-plate-tt",
+ "seed": 20261195,
+ "signature": "rigid",
+ "detail": "merge: ServoPlate hole Blank1_H0_8 off its (u,v) by 16.000; ServoPlate hole Blank1_H8_8 off its (u,v) by 16.000; ServoPlate hole Blank1_H16_8 off its (u,v) by 16.000",
+ "steps": [
+  {
+   "op": "resize",
+   "id": "ServoPlate",
+   "axis": "r1",
+   "delta": -16
+  },
+  {
+   "op": "theta",
+   "motor": "1",
+   "deg": 144
+  },
+  {
+   "op": "release",
+   "id": "ServoArm"
+  },
+  {
+   "op": "resize",
+   "id": "ServoPlate",
+   "axis": "r1",
+   "delta": 16
+  },
+  {
+   "op": "delete",
+   "id": "Motor.ServoAxis"
+  },
+  {
+   "op": "move",
+   "pid": "ServoArm.released",
+   "dx": -8,
+   "dy": 6
+  },
+  {
+   "op": "fix",
+   "pid": "ServoPlate_H8_32"
+  },
+  {
+   "op": "unfix",
+   "pid": "Blank1.B"
+  },
+  {
+   "op": "unfix",
+   "pid": "Blank1.A"
+  },
+  {
+   "op": "merge",
+   "from": "Blank1.A",
+   "to": "ServoArm_H8_-8"
+  }
+ ]
+}
