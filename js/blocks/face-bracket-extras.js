@@ -6,11 +6,11 @@ import { readConnectionDescriptor } from './connection-descriptor.js';
 import { buildMountSurfaces, findMountSurface } from './mount-surfaces.js';
 import { planFaceBrackets } from './face-bracket-geometry.js?v=20261008_bracket3d';
 
-function rawPlan(comps, modules, params, mod, opts={}) {
+function rawPlan(comps, modules, params, mod, opts={}, drilledNow=()=>machinedComps(comps,modules,params)) {
   if (!mod?.mount?.face?.selection?.brackets?.enabled) return null;
   const descriptor=readConnectionDescriptor({comps,modules,childId:mod.id,mount:mod.mount});
   if(!descriptor.capabilities.drilling)return {ok:false,reason:descriptor.diagnostics[0]?.message || '找不到支援開孔的接合板',diagnostics:descriptor.diagnostics};
-  const drilled=machinedComps(comps,modules,params);
+  const drilled=drilledNow();
   const surfacesOf=(id,partId)=>buildMountSurfaces({comps:drilled,modules,params,moduleId:id,partId,exportSettings:opts.exportSettings || {},thicknessMm:opts.stockMm || 3,drilling:true}).surfaces || [];
   const host=findMountSurface(surfacesOf(mod.mount.to.module),mod.mount.to);
   const part=descriptor.child.partId, own=surfacesOf(mod.id,part);
@@ -60,12 +60,26 @@ function rawPlan(comps, modules, params, mod, opts={}) {
   return {...result,host,child};
 }
 
+// 同一份作品的角碼規劃：每個模組的原始規劃與開孔判定只算一次。faceBracketPlan 要和其他每組比對孔距，
+// 原本每組都重算所有其他組（模組多時呈平方成長，例如四軸機械臂載入要數秒）；一次規劃多組時請共用 planner。
+function bracketPlanner(comps, modules, params, opts={}) {
+  let drilled;const raw=new Map(),drilledNow=()=>drilled ??= machinedComps(comps,modules,params);
+  const get=m=>{if(!raw.has(m))raw.set(m,rawPlan(comps,modules,params,m,opts,drilledNow));return raw.get(m);};
+  return mod=>checkPeers(get(mod),mod,modules,get);
+}
 export function faceBracketPlan(comps, modules, params, mod, opts={}) {
-  const plan=rawPlan(comps,modules,params,mod,opts);
+  return bracketPlanner(comps,modules,params,opts)(mod);
+}
+/** 一次規劃全部模組（Map：模組 id → 規劃；未啟用角碼的模組為 null）。 */
+export function faceBracketPlans(comps, modules, params, opts={}) {
+  const plan=bracketPlanner(comps,modules,params,opts);
+  return new Map((modules || []).map(m=>[m.id,plan(m)]));
+}
+function checkPeers(plan, mod, modules, get) {
   if(!plan?.ok) return plan;
   for(const other of modules) {
     if(other.id===mod.id) continue;
-    const p=rawPlan(comps,modules,params,other,opts);
+    const p=get(other);
     if(!p?.ok) continue;
     for(const [surface,holes] of [[plan.host,plan.hostHoles],[plan.child,plan.childHoles]]) {
       for(const [target,existing] of [[p.host,p.hostHoles],[p.child,p.childHoles]]) {
@@ -79,8 +93,9 @@ export function faceBracketPlan(comps, modules, params, mod, opts={}) {
 
 export function appendFaceBracketHoles(extras, comps, modules, params, opts={}) {
   extras.adapters ||= [];
+  const planOf=bracketPlanner(comps,modules,params,opts);
   for(const mod of modules || []) {
-    const plan=faceBracketPlan(comps,modules,params,mod,opts);
+    const plan=planOf(mod);
     if (!plan?.ok) {if(plan)(extras.diagnostics ||= []).push({status:'fail',code:'face_fastener_invalid',moduleId:mod.id,reason:plan.reason});continue;}
     extras.adapters.push({moduleId:mod.id,connectionId:`connection:${mod.id}`,kind:'bracket-m3',
       hostCompId:plan.host.compId,hostPartName:plan.host.kind==='frame'?plan.host.framePartId:null,

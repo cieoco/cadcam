@@ -19,6 +19,8 @@ export function createExampleController({ applySnapshot, insertModule, notify, c
     if (!example && !lazyLoaded) return loadUnitStarts().then(() => requestLoad(id, true)), true;
     if (!example && lazyLoaded) { notify('找不到範例'); return false; }
     if (!example || pendingDialog) return false;
+    // 範例含彎桿時，趁使用者看說明先載入彎桿外形，按「載入」後不必再重建一次。
+    if (example.snapshot?.comps?.some(c => c?.standardBlank?.kind === 'arms')) import('./arm-blank.js').catch(() => {});
     pendingDialog = offerExample({ example, loadExample: load, insertModule: moduleId => { closeExamples(); return insertModule(moduleId); }, onDismiss: () => { pendingDialog = null; } });
     return true;
   }

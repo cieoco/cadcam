@@ -1,5 +1,15 @@
 # 教學與操作更新紀錄
 
+## 2026-12-14 — 加快大型範例載入（2026.12.14.2）
+
+- 使用者回報載入 Armbot 很慢。雲端 Chromium（兩核心）量測「載入此範例」到畫面可操作：四軸 Armbot（16 模組、31 零件）由 5.1 秒降為 1.8 秒；畫面與改前逐像素相同（只有提示訊息時機不同）。
+- 原因與修正：
+  - `face-bracket-extras.js`：每組角碼規劃都會重算其他所有組的原始規劃（含整份開孔判定），模組多時呈平方成長。新增 `bracketPlanner`／`faceBracketPlans`，同一份作品每組只算一次；`appendFaceBracketHoles` 與 `planActuatorPlateHoles` 的角碼特徵改用共用規劃。
+  - `used-holes.js`：`isHoleUsed` 對每個孔、每個零件都先換算孔的世界座標，即使沒有針筒接點掛在該零件上；改為先列出接點，只在接點掛在此零件時才換算。判定結果不變。
+  - 含彎桿的範例：開啟範例說明時先預載 `arm-blank.js`；載入時若已預載就不再整個重建第二次（原本載入後會再重建約 1 秒）。
+- 未處理：`refreshFaceMounts` 每個面接合各編一次組立（Armbot 約 0.5 秒），留待之後。
+- 驗收：全套 Node 372／372 通過；未在實體手機或學生電腦上量測。
+
 ## 2026-12-14 — 同步主線與補齊版本標示（2026.12.14.1）
 
 - 本地 main 工作區由 3b0b1f7a 快轉至已部署的 6b2d52f8，補齊59筆提交；原 C:/project/cadcam 的 connection-integrity-delivery 分支與未提交修改保留。

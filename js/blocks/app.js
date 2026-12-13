@@ -52,6 +52,7 @@ let benchmarkCoverage=null,benchmarkShapeKey=null;
 import { compileTopology } from '../core/topology.js';
 import { initClassroomBridge } from './classroom-bridge.js';
 import { initCommandUi, commandActions, setCommandState } from './command-ui.js';
+import { ARMS } from './standard-blank.js';
 import { APP_VERSION } from '../version.js?v=20261008_bracketalign';
 import { solveTopology } from '../multilink/solver.js';
 import { camFollowerState, camRadius } from '../utils/cam-profile.js';
@@ -287,7 +288,8 @@ function applySnapshot(norm, { recordUndo = true, fit = true, source = 'external
   Store.alignSavedInputPhase(norm);   // 開啟即為存檔姿勢（θ 回到 0°）
   setTimeout(()=>{integrityHints('check');loadIntegrity();loadDrive();},0);   // 套用後再檢查（lazy），不拖慢開檔
   S.comps = norm.comps;
-  if(S.comps.some(c=>c.standardBlank?.kind==='arms'))import('./arm-blank.js').then(()=>{rebuild({save:false});draw();});
+  // 彎桿外形在 arm-blank.js；已載入（例如範例對話框先預載）就不必再整個重建一次。
+  if(S.comps.some(c=>c.standardBlank?.kind==='arms')&&!ARMS.ring)import('./arm-blank.js').then(()=>{rebuild({save:false});draw();});
   S.modules = Array.isArray(norm.modules) ? norm.modules : [];
   knownCompIds = null;   // 載入／復原的零件不是「新畫的」，不要歸給焦點模組
   gq=1;

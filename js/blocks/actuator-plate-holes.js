@@ -9,7 +9,7 @@ import {holeWorld,idCounts} from '../core/local-holes.js';
 import {pointKeysFor} from './part-types.js';
 import {blankGeometry,isOutputBlank} from './standard-blank.js';
 import {FABRICATION_DEFAULTS,actuatorMountSettings} from './fabrication-profile.js';
-import {faceBracketPlan} from './face-bracket-extras.js';
+import {faceBracketPlans} from './face-bracket-extras.js';
 import {FACE_BRACKET_SPEC} from './face-bracket-geometry.js?v=20261008_bracket3d';
 const distance=(p,a,b)=>{const x=b.x-a.x,y=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*x+(p.y-a.y)*y)/(x*x+y*y||1)));return Math.hypot(p.x-a.x-t*x,p.y-a.y-t*y);};
 const edge=(p,r)=>Math.min(...r.map((a,i)=>distance(p,a,r[(i+1)%r.length])));
@@ -21,8 +21,9 @@ function bracketFeatures(source,comps,fabrication){
  const std=new Set(comps.filter(c=>c.standardBlank&&c.type==='triangle').map(c=>c.id));
  if(!mods.length||!std.size)return out;
  const bare=comps.map(c=>std.has(c.id)?{...c,holes:(c.holes||[]).filter(h=>!lattice(h))}:c),K=FACE_BRACKET_SPEC;
+ const plans=faceBracketPlans(bare,source.modules,source.params,{stockMm:fabrication.cnc?.stockThicknessMm,joint:fabrication.joint,exportSettings:fabrication.export});
  for(const m of mods){
-  const r=faceBracketPlan(bare,source.modules,source.params,m,{stockMm:fabrication.cnc?.stockThicknessMm,joint:fabrication.joint,exportSettings:fabrication.export});
+  const r=plans.get(m.id);
   if(!r?.ok)continue;
   for(const [s,hs] of [[r.host,r.hostHoles],[r.child,r.childHoles]])if(std.has(s?.compId))out.set(s.compId,[...(out.get(s.compId)||[]),...hs.map(h=>({x:h.x,y:h.y,r:(h.r||K.diameter/2)+K.web-1}))]);
  }
