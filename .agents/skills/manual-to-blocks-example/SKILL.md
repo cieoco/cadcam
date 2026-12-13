@@ -42,7 +42,8 @@ Before writing code, write down four things:
 Model after [recipes/vex-iq-linq-scoop-lift.mjs](../../../recipes/vex-iq-linq-scoop-lift.mjs) or [recipes/block-servo-sweeper.mjs](../../../recipes/block-servo-sweeper.mjs):
 - `thicknessMm: 3`
 - `sampleAngles`: sample every 5°–10° across the full stroke.
-- **MG995 clearances**: mount on a grounded `plate` (`face: 'back'`), orient `angleDeg` so the servo body points away from moving links, and leave margin for the cutout + 4 ear screws (validated automatically by `planActuatorPlateHoles`).
+- **MG995 clearances & direct plate drive**: mount on a grounded `plate` (`face: 'back'`), orient `angleDeg` so the servo body points away from moving links, and leave margin for the cutout + 4 ear screws (validated automatically by `planActuatorPlateHoles`). When rotating a carrier/turntable plate directly, drive a standard `plate` grid hole directly (MG995 / TT hub or shaft / N20 spec=1) instead of inserting a redundant intermediate output bar.
+- **90° orthogonal joints (`tab-nut`)**: both fixed and moving standard plates support M3 `tab-nut` joints (`contactMode: 'actual'`). Every load-bearing 90° mating interface must have real hardware (no floating face-only placement); use at least `setCount: 2` to resist twisting whenever the mating straight edge is ≥ 83.15 mm (e.g., odd symmetric 11-hole / 93 mm width lets central MG995 horn screws sit cleanly between twin tab-nut sets).
 - **Bent links / scoops / jaws**: use `kind: 'arms'` (e.g. `arms: [{ holes: 7, angleDeg: 0 }, { holes: 8, angleDeg: 270 }]`).
 - **Zero-wheel-reinvention rule**: always build via `tools/blocks-agent-api.mjs` (`buildRecipe`); never hand-edit raw snapshot JSON or bypass normalization.
 
@@ -51,7 +52,8 @@ Model after [recipes/vex-iq-linq-scoop-lift.mjs](../../../recipes/vex-iq-linq-sc
 - Compare the final manual image and subassemblies with the same oblique and side views. Record the base footprint, arm segments, paired supports, end-tool orientation, and which axis carries each child. Document substitutions and omitted transmissions. A moving subassembly alone does not demonstrate the whole machine.
 - For paired arms, verify the actual exported holes on both sides at home and combined extremes. Compare world-space hole axes and face clearance. A collision-free gap can still be a disconnected joint. Distinguish aligned holes from installed pins.
 - Freeze other motors at home. Measure a downstream point in world coordinates, jaw spacing, and clearance at combined extremes. For repeatability export a synchronous `auditMotion({ pose, comps })` from the recipe. See `recipes/vex-iq-armbot-desktop-3d.mjs`. Keep assertions out of the runtime.
-- For multiple motors the audit also compares sequential and cold solves in both directions at up to 12° per frame. Check actual playback and pause after switching motors on desktop and mobile. Inspect warnings after base rotation. State which joints only have face placement and which have hardware.
+- For multiple motors the audit also compares sequential and cold solves in both directions at up to 12° per frame, and runs a combined cross-axis 3D interference grid (e.g., `M1 × M2`) rather than single-axis sweeps alone. Check actual playback and pause after switching motors on desktop and mobile. Inspect warnings after base rotation. State which joints only have face placement and which have hardware.
+- Close-up 3D & 2D hole audit: verify that standard plates drill only physical holes (motor/horn/pin/fastener) with zero stray corner holes or unshared 3D corner pins, matching the 2D side-panel drill count and exported DXF circle counts.
 
 ### Step 4: Run Full Recipe Audit (Kinematics, Machining, 3D Layers, Export)
 
