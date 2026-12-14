@@ -2,6 +2,40 @@
   "version": 1,
   "examples": [
     {
+      "id": "lifting-claw-car",
+      "title": "四輪升降夾爪車",
+      "file": "examples/lifting-claw-car.json",
+      "catalog": "blocks",
+      "capability": "組立試作",
+      "note": "左右雙軸座、2 倍減速升降臂與短指夾爪。夾爪隨臂傾斜，車體行進、承載及抓持力未模擬。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "先降臂，再合爪，最後抬起。",
+        "learn": "觀察升降角度和夾爪離地高度的關係。",
+        "try": [
+          "切到組立，M5 調至 59° 降臂，M6 調整開口，再將 M5 轉回 0°"
+        ]
+      }
+    },
+    {
+      "id": "compact-claw-car",
+      "title": "短臂四輪夾爪車",
+      "file": "examples/compact-claw-car.json",
+      "catalog": "blocks",
+      "capability": "組立試作",
+      "note": "雙層底盤搭配 96 mm 短臂，M5 控制夾爪。未模擬車體行進或抓持力。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "比較車身與夾爪的比例",
+        "learn": "觀察縮短力臂對開口的影響",
+        "try": [
+          "切換到組立，選 M5 播放夾爪開合"
+        ]
+      }
+    },
+    {
       "id": "block-servo-sweeper",
       "title": "單伺服四連桿撥桿",
       "file": "examples/block-servo-sweeper.json",
