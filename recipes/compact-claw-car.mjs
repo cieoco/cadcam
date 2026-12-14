@@ -31,6 +31,29 @@ for(const c of arms){
  w.params[c.r2Param]=Math.hypot(c.p2.x-c.p3.x,c.p2.y-c.p3.y);
  assert.equal(c.holes.find(h=>h.id.includes('mount1')).u,64);
 }
+// Smaller claw gears: m2 28T (tip Ø60, centres 56 mm = 7 grid pitches) replace m4 18T (tip Ø80, centres 72 mm).
+// Mount holes stay at ±16 mm inside the root circle (25.5 mm); 48 mm centres would push the driven gear's
+// support frame into the MG995 body.
+const gears=w.comps.filter(c=>c.type==='gear'&&c.moduleId==='Mod143');
+assert.equal(gears.length,2);
+const driven=gears.find(g=>g.mesh), shift=-16;
+for(const g of gears){
+ g.module=2; g.teeth=28;
+ w.params[g.radiusParam]=28; w.params[g.pinRadiusParam]=16;
+}
+driven.p1.x+=shift;
+driven.p2.x=driven.p1.x+16; driven.p2.y=driven.p1.y;
+for(const c of arms){
+ if(c.p2.id.startsWith('Gear66'))for(const p of [c.p1,c.p2,c.p3])p.x+=shift;
+ // Shorten the inward tip from 5 to 3 holes so the closer jaws still leave a gap at 0°.
+ const old=w.params[c.r1Param], tip=24;
+ c.p3.x=c.p1.x+(c.p3.x-c.p1.x)*tip/old;
+ c.p3.y=c.p1.y+(c.p3.y-c.p1.y)*tip/old;
+ c.holes=c.holes.filter(h=>!/_A1_[34]_/.test(h.id));
+ c.standardBlank.arms[1].holes=3;
+ w.params[c.r1Param]=tip;
+ w.params[c.r2Param]=Math.hypot(c.p2.x-c.p3.x,c.p2.y-c.p3.y);
+}
 const file=storedProject(toSnapshot(w.comps,w,w.counter,w));
 await prepareMotorParts(file);
 const saved=normalizeSnapshot(structuredClone(file));
