@@ -10,6 +10,9 @@ import {loadAssemblyPinScene} from '../js/blocks3d/assembly-pin-runtime.js';
 import {withPivotHardware} from '../js/blocks3d/pivot-hardware.js';
 import {motorCollisionParts} from '../js/blocks3d/motor-collision.js';
 import {checkMaterialInterference} from '../js/blocks/material-interference.js';
+import {inspectFusion} from '../js/blocks/exporters.js';
+import {findInterference} from '../js/blocks/interference.js';
+import {buildPlan} from '../js/blocks/build-plan.js';
 import {checkWork} from '../js/blocks/integrity.js';
 import {FABRICATION_DEFAULTS} from '../js/blocks/fabrication-profile.js';
 import {storedProject,prepareMotorParts} from '../js/blocks/project-envelope.js';
@@ -21,27 +24,75 @@ const ex=[];
 await register(ex,{});
 const w=normalizeSnapshot(structuredClone(ex[0].snapshot));
 
-// Reuse the standard-plate dual-gear gripper (Mod143) with 88 mm short jaws, driven by M6.
-const jawArms=w.comps.filter(c=>c.standardBlank?.kind==='arms');
-assert.equal(jawArms.length,2);
-for(const c of jawArms){
-  const old=w.params[c.gParam],trim=48;
-  for(const p of [c.p3,c.p1]){
-    p.x+=(c.p2.x-c.p1.x)*trim/old;
-    p.y+=(c.p2.y-c.p1.y)*trim/old;
-  }
-  c.holes=c.holes.filter(h=>h.u<0||h.u>trim);
-  for(const h of c.holes)if(h.u>0)h.u-=trim;
-  c.standardBlank.arms[0].holes=(old-trim)/8;
-  w.params[c.gParam]=old-trim;
-  w.params[c.r2Param]=Math.hypot(c.p2.x-c.p3.x,c.p2.y-c.p3.y);
+// Remove legacy oversized Mod143 (m=4, 18T:18T) gripper and replace with a compact 3 mm laser-cut
+// fused one-piece dual-gear claw (m=2.5, 16T:16T, center distance 40 mm, overall width 85 mm), driven by M6.
+w.comps=w.comps.filter(c=>c.moduleId!=='Mod143');
+w.modules=w.modules.filter(m=>m.id!=='Mod143');
+w.assemblyMembers=(w.assemblyMembers||[]).filter(id=>id!=='Mod143');
+if(w.designs)w.designs=w.designs.filter(d=>!String(d.id||'').includes('143'));
+
+const {comp:gripPlate,params:gripPlateParams}=makeStandardBlank({kind:'plate',columns:10,rows:8,n:203,origin:{x:0,y:0}});
+gripPlate.moduleId='Grip1';
+gripPlate.name='夾爪座板';
+gripPlate.color='#27ae60';
+gripPlate.p1.type=gripPlate.p2.type='fixed';
+gripPlate.standardBlank.drill='used';
+const gearAU=16,gearBU=56,gearV=40,pinR=12,jawReach=52,tipLen=26,tipX=10;
+Object.assign(gripPlate.holes.find(h=>h.u===gearAU&&h.v===gearV),{id:'GripMotorA',type:'motor'});
+Object.assign(gripPlate.holes.find(h=>h.u===gearBU&&h.v===gearV),{id:'GripPivotB',type:'fixed'});
+const gripGearA={
+  type:'gear',id:'GripGearA',name:'主動 16 齒輪',moduleId:'Grip1',color:'#e74c3c',
+  p1:{id:'GripMotorA',type:'motor',x:gearAU,y:gearV},
+  p2:{id:'GripPinA',type:'floating',x:gearAU,y:gearV-pinR},
+  radiusParam:'GripGearAR',pinRadiusParam:'GripPinRA',pinHoleDiameter:3.2,
+  module:2.5,teeth:16,phase:270,stock:{widthMm:12,thicknessMm:3}
+};
+const gripGearB={
+  type:'gear',id:'GripGearB',name:'從動 16 齒輪',moduleId:'Grip1',color:'#3498db',
+  p1:{id:'GripPivotB',type:'fixed',x:gearBU,y:gearV},
+  p2:{id:'GripPinB',type:'floating',x:gearBU,y:gearV-pinR},
+  radiusParam:'GripGearBR',pinRadiusParam:'GripPinRB',pinHoleDiameter:3.2,
+  module:2.5,teeth:16,phase:270,mesh:'GripGearA',stock:{widthMm:12,thicknessMm:3}
+};
+const dxL=tipX-gearAU,dxR=(72-tipX)-gearBU;
+const gripLeftJaw={
+  type:'triangle',id:'GripLeftJaw',name:'左一體夾指',moduleId:'Grip1',color:'#e67e22',
+  shape:'jaw',shapeMode:'polyline',fusedWith:'GripGearA',jawTurnSign:-1,jawTipLength:tipLen,sign:-1,
+  p1:{id:'GripMotorA',type:'motor',x:gearAU,y:gearV},
+  p2:{id:'GripPinA',type:'floating',x:gearAU,y:gearV-pinR},
+  p3:{id:'GripLeftTip',type:'floating',x:tipX,y:gearV+jawReach},
+  gParam:'GripPinRA',r1Param:'GripL_R1',r2Param:'GripL_R2',
+  stock:{widthMm:11,thicknessMm:3},
+  vertices:[{solve:true,ref:'p1'},{solve:true,ref:'p2'},{solve:true,ref:'p3'}]
+};
+const gripRightJaw={
+  type:'triangle',id:'GripRightJaw',name:'右一體夾指',moduleId:'Grip1',color:'#f39c12',
+  shape:'jaw',shapeMode:'polyline',fusedWith:'GripGearB',jawTurnSign:1,jawTipLength:tipLen,sign:1,
+  p1:{id:'GripPivotB',type:'fixed',x:gearBU,y:gearV},
+  p2:{id:'GripPinB',type:'floating',x:gearBU,y:gearV-pinR},
+  p3:{id:'GripRightTip',type:'floating',x:72-tipX,y:gearV+jawReach},
+  gParam:'GripPinRB',r1Param:'GripR_R1',r2Param:'GripR_R2',
+  stock:{widthMm:11,thicknessMm:3},
+  vertices:[{solve:true,ref:'p1'},{solve:true,ref:'p2'},{solve:true,ref:'p3'}]
+};
+const gripComps=[gripPlate,gripGearA,gripGearB,gripLeftJaw,gripRightJaw];
+const gripParams={
+  ...gripPlateParams,GripGearAR:20,GripGearBR:20,GripPinRA:pinR,GripPinRB:pinR,
+  GripL_R1:Math.hypot(dxL,jawReach),GripL_R2:Math.hypot(dxL,jawReach+pinR),
+  GripR_R1:Math.hypot(dxR,jawReach),GripR_R2:Math.hypot(dxR,jawReach+pinR)
+};
+const gripMod={id:'Grip1',name:'m2.5 一體齒輪夾爪',base:gripPlate.p1.id,outputs:[],mount:null};
+const gPlan=planMotorInstallation(
+  {comps:gripComps,params:gripParams,modules:[gripMod],fabrication:FABRICATION_DEFAULTS,counter:230,moduleId:'Grip1'},
+  {type:'mg995',motorId:'6',hostId:gripPlate.id,hostEnd:'GripMotorA',position:{x:gearAU,y:gearV},face:'back',orientation:'horizontal',angleDeg:0,reversed:false,outputId:'GripGearA',outputEnd:'p1',start:0,end:50},
+  pointCoords(gripComps),{}
+);
+assert.ok(gPlan.ok,gPlan.message);
+for(const c of gPlan.comps){
+  if(c.physicalMotor==='1')c.physicalMotor='6';
+  if(c.motorMount?.motor==='1')c.motorMount.motor='6';
+  for(const p of [c.p1,c.p2,c.p3,...(c.holes||[])])if(p?.physicalMotor==='1')p.physicalMotor='6';
 }
-for(const c of w.comps.filter(c=>c.moduleId==='Mod143')){
-  if(c.physicalMotor==='5')c.physicalMotor='6';
-  if(c.motorMount?.motor==='5')c.motorMount.motor='6';
-  for(const p of [c.p1,c.p2,c.p3,...(c.holes||[])])if(p?.physicalMotor==='5')p.physicalMotor='6';
-}
-w.modules.find(m=>m.id==='Mod143').mount=null;
 
 // Build the 2:1 geared lifting arm (16T -> 32T, M5) with a real front-mounted MG995 on the left tower
 // and a single 21-hole (160 mm) standard bar so the arm and claw share one exact reference frame.
@@ -99,15 +150,16 @@ for(const [c,y,x] of [[other.comp,80,32],[sleeve.comp,8,16]]){
   for(const h of c.holes)if(h.v===y&&[x-8,x,x+8].includes(h.u))h.manufactured=true;
 }
 
-w.comps.push(...mPlan.comps,other.comp,sleeve.comp);
-Object.assign(w.params,mPlan.params,other.params,sleeve.params);
+w.comps.push(...mPlan.comps,other.comp,sleeve.comp,...gPlan.comps);
+Object.assign(w.params,mPlan.params,other.params,sleeve.params,gPlan.params);
 w.modules.push(
   liftMod,
   {id:'Bearing',name:'右軸座',base:other.comp.p1.id,outputs:[],mount:null},
-  {id:'Sleeve',name:'軸承補強板',base:sleeve.comp.p1.id,outputs:[],mount:null}
+  {id:'Sleeve',name:'軸承補強板',base:sleeve.comp.p1.id,outputs:[],mount:null},
+  gripMod
 );
-w.assemblyMembers.push('ClawLift','Bearing','Sleeve');
-w.counter=220;
+w.assemblyMembers.push('ClawLift','Bearing','Sleeve','Grip1');
+w.counter=250;
 w.projectName='四輪升降夾爪車';
 w.motorAngles={'1':0,'2':0,'3':0,'4':0,'5':0,'6':15};
 w.activeMotor='5';
@@ -124,7 +176,7 @@ const support=buildFaceCandidate(second.work,{childId:'Sleeve',hostEndpoint:{mod
   {a:['ClawLiftArm',0,0],b:['Blank202',16,8],locked:false,gap:9}
 ]}});
 assert.ok(support.ok,support.reason);
-const claw=buildFaceCandidate(support.work,{childId:'Mod143',hostEndpoint:{moduleId:'ClawLift',outputId:'tool',partId:'ClawLiftArm'},childEndpoint:{partId:'Blank1_143'},selection:{brackets:{enabled:true,offsets:{L1:0,R1:0,L2:0},childPart:'Blank1_143'},hostFace:'front',childFace:'bottom',alignU:0,alignV:0,offsetU:-100,offsetV:-3,gap:0,quarterTurns:1}});
+const claw=buildFaceCandidate(support.work,{childId:'Grip1',hostEndpoint:{moduleId:'ClawLift',outputId:'tool',partId:'ClawLiftArm'},childEndpoint:{partId:'Blank203'},selection:{brackets:{enabled:true,offsets:{L1:0,R1:0,L2:0},childPart:'Blank203'},hostFace:'front',childFace:'bottom',alignU:0,alignV:0,offsetU:-88,offsetV:-3,gap:0,quarterTurns:1}});
 assert.ok(claw.ok,claw.reason);
 
 const work=claw.work;
@@ -135,8 +187,22 @@ assert.deepEqual(checkWork(saved),[]);
 const plateHoles=planActuatorPlateHoles({comps:saved.comps,params:saved.params,modules:saved.modules,fabrication:saved.fabrication},{assembly:false});
 assert.ok(plateHoles.ok,plateHoles.message);
 
+// Verify fused one-piece gear-jaws export & 2D same-layer non-interference across M6 = 0..50 deg.
+const gripOnly=saved.comps.filter(c=>c.moduleId==='Grip1');
+for(const jawId of ['GripLeftJaw','GripRightJaw']){
+  const f=inspectFusion(gripOnly,gripOnly.find(c=>c.id===jawId),saved.params,saved.exportSettings||{});
+  assert.ok(f.ok,`${jawId}: ${f.reason}`);
+}
+const grip2dPlan=buildPlan({comps:gripOnly,modules:[saved.modules.find(m=>m.id==='Grip1')],params:saved.params,exportSettings:saved.exportSettings||{}});
+const grip2dHits=findInterference({comps:gripOnly,modules:[saved.modules.find(m=>m.id==='Grip1')],params:saved.params,plan:grip2dPlan,ranges:{'6':{lo:0,hi:50}},samplesPerMotor:15});
+assert.deepEqual(grip2dHits,[],`2D fused jaw interference: ${grip2dHits.map(h=>h.parts.join('+')).join(', ')}`);
+
 console.log(saved.projectName,saved.activeMotor,saved.assemblyMembers);
-for(const grip of [0,30,60,90])for(const angle of [59,40,20,0,-20,-40,-60]){
+const partLow=p=>{
+  const {geometry:g,pose:{matrix:m}}=p;
+  return Math.min(...g.outlines.flat().map(pt=>m[2]*pt.x+m[6]*pt.y+m[14]))-Math.abs(m[10])*g.thicknessMm/2;
+};
+for(const grip of [0,15,30,50])for(const angle of [59,40,20,0,-20,-40,-60]){
   const scene=faceCandidateModel({ok:true,work:saved,validation:{checks:[]}},{theta:angle,motorAngles:{...w.motorAngles,5:angle,6:grip}});
   assert.ok(scene.solveValidity.valid,scene.solveValidity.reason);
   const part=id=>scene.model.materialParts.find(p=>p.partId===id);
@@ -147,19 +213,18 @@ for(const grip of [0,30,60,90])for(const angle of [59,40,20,0,-20,-40,-60]){
   const collisionParts=[...(decorated.collisionParts||[]),...motorCollisionParts(decorated,saved.fabrication).filter(p=>!existingCols.has(p.partId))];
   const report=checkMaterialInterference({...decorated,collisionParts});
   assert.deepEqual(report.findings,[],`angle=${angle},grip=${grip}: ${report.findings.map(f=>f.pairId).join(', ')}`);
-  const low=id=>{
-    const {geometry:g,pose:{matrix:m}}=part(id);
-    return Math.min(...g.outlines.flat().map(p=>m[2]*p.x+m[6]*p.y+m[14]))-Math.abs(m[10])*g.thicknessMm/2;
-  };
   for(const id of ['ClawLiftDrive','ClawLiftGear']){
     const gear=saved.comps.find(c=>c.id===id);
     for(const h of part(id).geometry.holes)assert.ok(Math.hypot(h.x,h.y)+h.r<gear.module*(gear.teeth/2-1.25));
   }
   const center=id=>part(id).pose.matrix[13]+1.5*part(id).pose.matrix[9];
   const mid=(center('Blank200')+center('Blank201'))/2;
-  assert.ok(Math.abs((center('Gear65_143')+center('Gear66_143'))/2-mid)<0.05);
-  const clearance=Math.min(low('Blank68_143'),low('Blank68_70_143'))-low('Wheel1');
+  assert.ok(Math.abs((center('GripGearA')+center('GripGearB'))/2-mid)<0.05);
+  const m6Servo=collisionParts.find(p=>p.partId==='servo-body:GripMotorA');
+  assert.ok(m6Servo,'M6 servo collision envelope missing');
+  const wLow=partLow(part('Wheel1'));
+  const clearance=Math.min(partLow(part('GripGearA')),partLow(part('GripGearB')),partLow(part('Blank203')),partLow(m6Servo))-wLow;
   assert.ok(clearance>0,`clearance=${clearance}`);
-  if(grip===0||grip===90)console.log(`M5=${angle}, M6=${grip}, clearance=${clearance.toFixed(1)}mm`);
+  if(grip===0||grip===50)console.log(`M5=${angle}, M6=${grip}, clearance=${clearance.toFixed(1)}mm`);
 }
 writeFileSync(new URL('../examples/lifting-claw-car.json',import.meta.url),JSON.stringify(file));

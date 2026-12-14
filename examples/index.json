@@ -7,7 +7,7 @@
       "file": "examples/lifting-claw-car.json",
       "catalog": "blocks",
       "capability": "組立試作",
-      "note": "左右雙軸座、2 倍減速升降臂與短指夾爪。夾爪隨臂傾斜，車體行進、承載及抓持力未模擬。",
+      "note": "左右雙軸座、2 倍減速升降臂與 m=2.5 一體雷切 16T:16T 齒輪夾爪（爪寬約 85 mm）。夾爪隨臂傾斜，車體行進、承載及抓持力未模擬。",
       "lesson": {
         "group": "challenge",
         "level": "積木範例",
