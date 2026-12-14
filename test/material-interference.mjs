@@ -172,3 +172,15 @@ const nullable=part('nullable',rect(0,0,10,10));nullable.geometry.outlines[0][0]
 assert.equal(run([nullable]).status,'pass');
 const nonfinite=structuredClone(nullable);nonfinite.geometry.outlines[0][0].x=NaN;
 assert.equal(run([nonfinite]).status,'not_supported','NaN cannot hit the cache entry for a JSON-null coordinate');
+
+import {motorCollisionParts} from '../js/blocks3d/motor-collision.js';
+const gearDisk=part('drive-gear',rect(-16,-16,32,32),pose(0,0,-6),{kind:'gear',thicknessMm:3});
+const unmountedServo={motors:[{id:'M1',x:0,y:0,dir:{x:0,y:1},type:'mg995',mountZ:null}]};
+assert.equal(checkMaterialInterference({materialParts:[gearDisk],collisionParts:motorCollisionParts(unmountedServo)}).status,'fail','unmounted MG995 piercing gear must fail');
+const frontHost=part('tower',rect(-30,-30,60,60),pose(0,0,0),{kind:'triangle',thicknessMm:3});
+const frontServo={motors:[{id:'M2',x:0,y:0,dir:{x:0,y:1},type:'mg995',mountZ:3,face:'front',shaftDirection:-1}]};
+assert.equal(checkMaterialInterference({materialParts:[frontHost,gearDisk],collisionParts:motorCollisionParts(frontServo)}).status,'pass','front-mounted MG995 clears host plate and gear');
+const ttPlate=part('side-plate',rect(-40,-20,100,40),pose(0,0,0),{kind:'triangle',thicknessMm:3});
+const ttMotor={motors:[{id:'TT1',x:0,y:0,dir:{x:1,y:0},type:'tt',mountZ:0,face:'back',shaftDirection:1}]};
+assert.equal(checkMaterialInterference({materialParts:[ttPlate],collisionParts:motorCollisionParts(ttMotor)}).status,'pass','flat-sided TT motor clears back-mounted plate');
+console.log('motorCollisionParts: unmounted MG995 fail, front MG995 pass, TT motor pass');

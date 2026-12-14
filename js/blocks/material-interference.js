@@ -33,7 +33,7 @@ function triangles(ring,holes){
 const localCache=new WeakMap();
 // Preview candidates clone their geometry. Reuse identical validated material,
 // but bound both entry count and mesh size; pose/pair checks always run anew.
-const materialCache=new Map(),MAX_MATERIALS=16,MAX_SLABS=125000;let cachedSlabs=0;
+const materialCache=new Map(),MAX_MATERIALS=64,MAX_SLABS=250000;let cachedSlabs=0;
 // Slabs contain coordinates only. Hole/connection IDs remain on each current
 // part for named fastener checks and must never be read from this cache.
 const materialKey=g=>JSON.stringify([g.kind,g.thicknessMm,g.outlines,g.cutouts?.map(c=>c.points),g.holes?.map(h=>[h.x,h.y,h.r]),g.solid]);
@@ -75,6 +75,8 @@ function localMaterial(g){
   return slabs;
  };
  const result={outer:bound(false),inner:bound(true),curved:holes.length>0||g.kind==='pin'||g.kind.startsWith('screw')};
+ const localBox=boxOf((function*(){for(const s of result.outer)for(const p of s.triangle){yield {x:p.x,y:p.y,z:s.z0};yield {x:p.x,y:p.y,z:s.z1};}})());
+ result.localBox=localBox;
  const size=result.outer.length+result.inner.length;
  if(key&&size<=MAX_SLABS){while(materialCache.size>=MAX_MATERIALS||cachedSlabs+size>MAX_SLABS){const first=materialCache.keys().next().value,old=materialCache.get(first);cachedSlabs-=old.outer.length+old.inner.length;materialCache.delete(first);}materialCache.set(key,result);cachedSlabs+=size;}
  localCache.set(g,result);return result;
@@ -127,10 +129,14 @@ function prepared(p){
  if(!Array.isArray(m)||m.length!==16||!m.every(Number.isFinite))throw Error('invalid_world_pose');
  const axes=[{x:m[0],y:m[1],z:m[2]},{x:m[4],y:m[5],z:m[6]},axis(m)];
  if(axes.some(n=>Math.abs(dot(n,n)-1)>1e-6)||Math.abs(dot(axes[0],axes[1]))>1e-6||Math.abs(dot(axes[0],axes[2]))>1e-6||Math.abs(dot(axes[1],axes[2]))>1e-6)throw Error('non_rigid_world_pose');
- const l=localMaterial(p.geometry),outer=l.outer.map(s=>prism(s,m));let inner;
- return {part:p,outer,get inner(){return inner ||= l.inner.map(s=>prism(s,m));},box:boxOf((function*(){for(const prism of outer){yield prism.box.min;yield prism.box.max;}})())};
+ const l=localMaterial(p.geometry),lb=l.localBox;
+ // Transform the 8 corners of the cached local AABB first; only build world prisms on broad-phase overlap.
+ const xs=[lb.min.x,lb.max.x],ys=[lb.min.y,lb.max.y],zs=[lb.min.z,lb.max.z];
+ const box=boxOf((function*(){for(const x of xs)for(const y of ys)for(const z of zs)yield applyMatrix4(m,{x,y,z});})());
+ let outer,inner;
+ return {part:p,get outer(){return outer ||= l.outer.map(s=>prism(s,m));},get inner(){return inner ||= l.inner.map(s=>prism(s,m));},box};
 }
-const hardware=p=>['bracket-wing','screw','screw-head','nut','washer','pin'].includes(p.geometry.kind);
+const hardware=p=>['bracket-wing','screw','screw-head','nut','washer','pin','motor-body','servo-body-envelope','motor-horn'].includes(p.geometry.kind);
 const pairedId=p=>p.holePairId || p.geometry.holePairId;
 function namedShaft(a,b){
  const screw=['screw','pin'].includes(a.geometry.kind)?a:['screw','pin'].includes(b.geometry.kind)?b:null,stock=screw===a?b:a;

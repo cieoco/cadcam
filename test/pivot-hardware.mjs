@@ -15,3 +15,10 @@ const incidental=structuredClone(model);incidental.materialParts.push(make('near
 console.log('pivot hardware: real faces, gap, local thickness, retention clearance, BOM replacement, source isolation and idempotence passed');
 
 const legacy=withPivotHardware(bad);assert.ok(legacy.geometryDiagnostics.some(d=>d.code==='material_representation_not_supported'&&d.kind==='pins'&&d.reason==='pivot_hole_or_axis_not_supported'),'unsupported legacy pin sizes remain explicit unknown hardware, without newly blocking board exports');
+
+const withAxle=structuredClone(model);
+withAxle.materialParts.push(make('bearing',24),{partId:'connection:Sleeve/axle:2',moduleId:'Sleeve',geometry:{kind:'pin',thicknessMm:12,outlines:[Array.from({length:16},(_,i)=>({x:1.5*Math.cos(i*Math.PI/8),y:1.5*Math.sin(i*Math.PI/8)}))],holes:[],cutouts:[]},pose:{matrix:IDENTITY_4.map((x,i)=>i===14?16:x)}},{partId:'connection:Sleeve/axle:2/spacer',moduleId:'Sleeve',geometry:{kind:'washer',thicknessMm:6,outlines:[Array.from({length:16},(_,i)=>({x:3*Math.cos(i*Math.PI/8),y:3*Math.sin(i*Math.PI/8)}))],holes:[{x:0,y:0,r:1.6}],cutouts:[]},pose:{matrix:IDENTITY_4.map((x,i)=>i===14?18:x)}});
+const mergedPlan=pivotHardwarePlan(withAxle);assert.equal(mergedPlan.joints[0].stack.length,3,'coaxial unlocked axle merges bearing board into one continuous pivot stack');
+assert.deepEqual(mergedPlan.replacedAxles,['connection:Sleeve/axle:2']);
+const mergedModel=withPivotHardware(withAxle);assert.ok(!mergedModel.materialParts.some(p=>p.partId.startsWith('connection:Sleeve/axle:2')),'superseded overlapping half-axle is replaced by unified through-bolt');
+console.log('pivot hardware: coaxial cross-module axle merges cleanly into one shaft');

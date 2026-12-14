@@ -1,4 +1,4 @@
-import {multiply4} from './orthogonal-3d.js';
+import {motorCollisionParts} from './motor-collision.js';
 
 const ring = radius => Array.from({length:32}, (_,i) => ({
   x:radius*Math.cos(i*Math.PI/16), y:radius*Math.sin(i*Math.PI/16)
@@ -83,16 +83,11 @@ export function attachJointHardware(model,modules) {
       return false;
     });
     child.grounds=child.grounds.filter(g=>!represented.has('grounds:'+g.id));
-    for(const m of child.motors){
-      if(m.type!=='mg995'||m.shaftDirection!==1)continue;
-      const {x,y}=m.dir,key='servo:'+m.id;
-      const pose=multiply4(matrix,[x,y,0,0,-y,x,0,0,0,0,1,0,m.x,m.y,m.mountZ-38,1]);
-      // The viewer already draws this case. Only add its solid to the collision pass.
-      (model.collisionParts ||= []).push({partId:key,moduleId:key,pickKey:key,pose:{matrix:pose},
-        geometry:{kind:'servo-body',thicknessMm:38,holes:[],cutouts:[],
-          outlines:[[[-10,-10],[30,-10],[30,10],[-10,10]].map(([x,y])=>({x,y}))]}});
-      mark('motors',m.id);
-    }
+  }
+  const existing=new Set((model.collisionParts||[]).map(p=>p.partId));
+  for(const part of motorCollisionParts(model,model.holeDisplaySource?.fabrication)){
+    if(!existing.has(part.partId))(model.collisionParts ||= []).push(part);
+    if(part.pickKey?.startsWith('motor:'))mark('motors',part.pickKey.slice(6));
   }
   model.geometryDiagnostics=model.geometryDiagnostics.filter(d=>d.code!=='material_representation_not_supported'||
     !represented.has(d.kind+':'+d.sourceIds[0]));

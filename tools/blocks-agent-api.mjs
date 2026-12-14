@@ -1088,7 +1088,7 @@ export async function mateDesigns({
   };
 }
 
-export async function checkWork({ workId, checkExport = true, checkMaterial = true, sampleAngles = [] } = {}) {
+export async function checkWork({ workId, checkExport = true, checkMaterial = true, checkPivotHardware = false, sampleAngles = [] } = {}) {
   const session = getSession(workId);
   if (!session) return fail('work_not_found', `找不到工作階段 ${workId}。`);
   const issues = [];
@@ -1192,18 +1192,25 @@ export async function checkWork({ workId, checkExport = true, checkMaterial = tr
         joint: (s.fabrication || FABRICATION_DEFAULTS).joint
       };
       const { checkMaterialInterference } = await import('../js/blocks/material-interference.js');
+      const { motorCollisionParts } = await import('../js/blocks3d/motor-collision.js');
+      const { withPivotHardware } = await import('../js/blocks3d/pivot-hardware.js');
       const poses = [0, ...sampleAngles].filter((v, i, a) => Number.isFinite(v) && a.indexOf(v) === i);
       materialReport.checked = true;
       materialReport.status = 'pass';
       for (const theta of poses) {
         const scene = faceCandidateModel({ work: workForScene }, { theta, motorAngles: {} });
         if (!scene?.solveValidity?.valid) continue;
-        const mat = checkMaterialInterference({ ...scene.model, poseRevision: String(theta) });
+        const decorated = checkPivotHardware ? withPivotHardware(scene.model) : scene.model;
+        const existingCols = new Set((decorated.collisionParts || []).map(p => p.partId));
+        const collisionParts = [...(decorated.collisionParts || []), ...motorCollisionParts(decorated, workForScene.fabrication).filter(p => !existingCols.has(p.partId))];
+        const mat = checkMaterialInterference({ ...decorated, collisionParts, poseRevision: String(theta) });
         if (mat.status === 'fail') {
           materialReport.status = 'fail';
           for (const f of mat.findings || []) {
-            materialReport.findings.push({ theta, kind: f.kind, parts: f.parts, message: f.message, point: f.point });
-            issues.push({ area: 'material', severity: 'error', theta, parts: f.parts, message: f.message });
+            const parts = f.parts || f.partIds;
+            const message = f.message || `${(parts || []).join(' ↔ ')} 發生 3D 材料干涉（${f.reason || 'material_penetration'}）`;
+            materialReport.findings.push({ theta, kind: f.kind || f.reason, parts, message, point: f.point || f.position });
+            issues.push({ area: 'material', severity: 'error', theta, parts, message });
           }
         }
       }

@@ -2,6 +2,8 @@ import {register} from '../js/blocks/four-wheel-gripper-car-example.js';
 import {storedProject,prepareMotorParts} from '../js/blocks/project-envelope.js';
 import {normalizeSnapshot,toSnapshot} from '../js/blocks/schema.js';
 import {faceCandidateModel} from '../js/blocks/face-candidate.js';
+import {withPivotHardware} from '../js/blocks3d/pivot-hardware.js';
+import {motorCollisionParts} from '../js/blocks3d/motor-collision.js';
 import {checkMaterialInterference} from '../js/blocks/material-interference.js';
 import {checkWork} from '../js/blocks/integrity.js';
 import {encodeSnapshot} from '../js/share-codec.js';
@@ -36,7 +38,8 @@ assert.deepEqual(checkWork(saved),[]);
 for(let angle=0;angle<=90;angle+=5){
  const scene=faceCandidateModel({ok:true,work:saved,validation:{checks:[]}},{theta:angle,motorAngles:{...w.motorAngles,5:angle}});
  assert.ok(scene.solveValidity.valid,JSON.stringify(scene.solveValidity));
- const report=checkMaterialInterference(scene.model);
+ const decorated=withPivotHardware(scene.model);
+ const report=checkMaterialInterference({...decorated,collisionParts:motorCollisionParts(decorated,saved.fabrication)});
  assert.deepEqual(report.findings,[],String(angle));
 }
 console.log(saved.projectName,saved.activeMotor,encodeSnapshot(file).length);

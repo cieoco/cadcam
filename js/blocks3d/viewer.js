@@ -1144,10 +1144,11 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
       box.position.set(MOTOR.boxLen / 2 - MOTOR.shaftInset, 0, bodyCz);
       g.add(box);
 
-      // DC 罐：軸沿馬達長軸（local x），接在齒輪箱遠端再往外凸
+      // DC 罐：軸沿馬達長軸（local x），接在齒輪箱遠端再往外凸；130 馬達兩側扁平（15.4 mm），不超出齒輪箱厚度
       const can = new THREE.Mesh(
         new THREE.CylinderGeometry(MOTOR.canD / 2, MOTOR.canD / 2, MOTOR.canLen, 20), motorCanMat);
       can.rotation.z = Math.PI / 2;   // 預設沿 y → 轉成沿 x（長軸）
+      can.scale.z = 15.4 / MOTOR.canD;
       can.position.set(MOTOR.boxLen - MOTOR.shaftInset + MOTOR.canLen / 2 - 2, 0, bodyCz);
       g.add(can);
 

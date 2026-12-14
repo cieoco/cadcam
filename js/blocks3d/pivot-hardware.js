@@ -8,14 +8,33 @@ function nearRing(p,ring,r){return inside(p,ring)||ring.some((a,i)=>{const b=rin
 function sideSpace(parts,owners,origin,n,lo,hi){let low=Infinity,high=Infinity;for(const part of parts){if(owners.includes(part.partId)||part.pivotId)continue;const P=part.pose.matrix,axis={x:P[8],y:P[9],z:P[10]},d=sub(origin,{x:P[12],y:P[13],z:P[14]});if(Math.abs(dot(axis,n))<.999999)continue;const q={x:d.x*P[0]+d.y*P[1]+d.z*P[2],y:d.x*P[4]+d.y*P[5]+d.z*P[6]};if(!part.geometry.outlines.some(r=>nearRing(q,r,3.3))||part.geometry.holes.some(h=>Math.hypot(q.x-h.x,q.y-h.y)+3.3<=h.r))continue;const a=-dot(d,n),b=a+dot(axis,n)*part.geometry.thicknessMm,start=Math.min(a,b),end=Math.max(a,b);if(end<=lo+.001)low=Math.min(low,lo-end);if(start>=hi-.001)high=Math.min(high,start-hi);}return {low,high};}
 const keys=c=>[c.p1,c.p2,c.p3,...(c.holes||[])].map(p=>p?.id).filter(Boolean);
 export function pivotHardwarePlan(model){
- const comps=model.holeDisplaySource?.comps||[],parts=model.materialParts||[],byId=new Map(parts.map(p=>[p.partId,p])),joints=[],materialParts=[],diagnostics=[];
+ const comps=model.holeDisplaySource?.comps||[],parts=model.materialParts||[],byId=new Map(parts.map(p=>[p.partId,p])),joints=[],materialParts=[],diagnostics=[],replacedAxles=new Set();
+ const unlockedAxles=parts.filter(p=>p.geometry?.kind==='pin'&&/^connection:[^/]+\/axle:\d+$/.test(p.partId)&&!parts.some(q=>q.partId===`${p.partId}/nut`));
  for(const scope of [{id:'',model,matrix:IDENTITY_4},...(model.orthogonal||[])]){
   const M=scope.matrix,n={x:M[8],y:M[9],z:M[10]};
   for(const pin of scope.model.pins||[]){
    const owners=comps.filter(c=>['bar','triangle','gear'].includes(c.type)&&keys(c).includes(pin.id)&&byId.has(c.id));
    if(owners.length<2)continue;
-   const primary=new Set(owners.map(c=>c.id)),candidates=owners;
+   const primary=new Set(owners.map(c=>c.id)),candidates=[...owners];
    const origin=applyMatrix4(M,{x:pin.x,y:pin.y,z:0}),stack=[];let unsupported=false;
+   // Merge any coaxial unlocked cross-module axle (e.g. dual-tower bearing support) into one continuous M3 shaft.
+   for(const ax of unlockedAxles){
+    const A=ax.pose.matrix,axN={x:A[8],y:A[9],z:A[10]};
+    if(Math.abs(dot(axN,n))<.999999)continue;
+    const d=sub({x:A[12],y:A[13],z:A[14]},origin),z0=dot(d,n),lat=Math.hypot(d.x-z0*n.x,d.y-z0*n.y,d.z-z0*n.z);
+    if(lat>.02)continue;
+    const z1=z0+dot(axN,n)*ax.geometry.thicknessMm,axLo=Math.min(z0,z1),axHi=Math.max(z0,z1);
+    replacedAxles.add(ax.partId);
+    for(const part of parts){
+     if(primary.has(part.partId)||candidates.some(c=>c.id===part.partId)||!['bar','triangle','gear'].includes(part.geometry?.kind))continue;
+     const P=part.pose.matrix,axis={x:P[8],y:P[9],z:P[10]};
+     if(Math.abs(dot(axis,n))<.999999)continue;
+     const holes=part.geometry.holes.filter(h=>{const hd=sub(applyMatrix4(P,{x:h.x,y:h.y,z:0}),origin),hz=dot(hd,n);return Math.hypot(hd.x-hz*n.x,hd.y-hz*n.y,hd.z-hz*n.z)<.01&&h.r*2>=3&&h.r*2<=3.6;});
+     if(!holes.length)continue;
+     const a=dot(sub(applyMatrix4(P,{x:0,y:0,z:0}),origin),n),b=a+dot(axis,n)*part.geometry.thicknessMm,lo=Math.min(a,b),hi=Math.max(a,b);
+     if(hi>=axLo-.1&&lo<=axHi+.1)candidates.push({id:part.partId});
+    }
+   }
    for(const c of candidates){const part=byId.get(c.id),P=part.pose.matrix,axis={x:P[8],y:P[9],z:P[10]};
     if(Math.abs(dot(axis,n))<.999999){if(primary.has(c.id))unsupported=true;continue;}
     const holes=part.geometry.holes.filter(h=>{const d=sub(applyMatrix4(P,{x:h.x,y:h.y,z:0}),origin),z=dot(d,n);return Math.hypot(d.x-z*n.x,d.y-z*n.y,d.z-z*n.z)<.001;});
@@ -43,11 +62,12 @@ export function pivotHardwarePlan(model){
  }
  const rows=new Map(),add=(spec,n,note)=>{if(!rows.has(spec))rows.set(spec,{spec,qty:0,note});rows.get(spec).qty+=n;};
  for(const j of joints){add(`M3×${j.screwLengthMm}`,1,j.kind==='pivot'?'樞軸；光桿覆蓋活動板，端部雙螺母互鎖，不夾死板件':'兩孔對鎖；隔套撐板後鎖緊');add('M3 平墊片 Ø6×0.5',2,'樞軸兩端');if(j.kind==='pivot')add('M3 六角螺帽 2.4 mm',1,'與防鬆螺帽互鎖，保留0.2 mm軸向遊隙');add('M3 防鬆螺帽 4 mm',1,'活動軸防脫；兩孔對鎖則鎖緊隔套與板件');for(const s of j.spacers)add(`隔套 Ø5／Ø3.2 × ${s.mm} mm`,1,'長度取兩板實際淨間距');}
- return {joints,materialParts,hardware:[...rows.values()],diagnostics};
+ return {joints,materialParts,hardware:[...rows.values()],diagnostics,replacedAxles:[...replacedAxles]};
 }
 export function withPivotHardware(model){
  if(!model?.materialParts||model.pivotHardware)return model;const plan=pivotHardwarePlan(model),hide=(m,id)=>({...m,pins:(m.pins||[]).filter(p=>!plan.joints.some(j=>j.plane===id&&j.id===p.id))});
- return {...hide(model,''),orthogonal:(model.orthogonal||[]).map(e=>({...e,model:hide(e.model,e.id)})),materialParts:[...model.materialParts,...plan.materialParts],pivotHardware:plan,geometryDiagnostics:[...(model.geometryDiagnostics||[]).filter(d=>!(d.kind==='pins'&&plan.joints.some(j=>d.sourceIds?.includes(j.id)))),...plan.diagnostics.map(d=>({...d,status:'not_supported',code:'material_representation_not_supported',kind:'pins',sourceIds:[d.id]}))]};
+ const replaced=plan.replacedAxles||[],keepPart=p=>!replaced.some(id=>p.partId===id||p.partId.startsWith(id+'/'));
+ return {...hide(model,''),orthogonal:(model.orthogonal||[]).map(e=>({...e,model:hide(e.model,e.id)})),materialParts:[...model.materialParts.filter(keepPart),...plan.materialParts],pivotHardware:plan,geometryDiagnostics:[...(model.geometryDiagnostics||[]).filter(d=>!(d.kind==='pins'&&plan.joints.some(j=>d.sourceIds?.includes(j.id)))),...plan.diagnostics.map(d=>({...d,status:'not_supported',code:'material_representation_not_supported',kind:'pins',sourceIds:[d.id]}))]};
 }
 /** Replace nominal-layer pivot BOM only where real-face hardware was resolved. */
 export function pivotPlan(plan,model){
