@@ -1,0 +1,23 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>垂直滾筒輸送｜機構積木</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf3f7;color:#193650;font:16px system-ui}main{display:grid;grid-template-columns:1fr 330px;max-width:1300px;margin:auto}section{position:relative;height:100dvh;min-width:0;background:radial-gradient(white,#dae7ef)}canvas{display:block;width:100%;height:100%}aside{padding:24px;background:white}h1{font-size:23px;margin:6px 0}small,p{font-size:14px;color:#48637b;line-height:1.65}label{display:flex;align-items:center;justify-content:space-between;margin:12px 0}input,button{font:inherit;padding:9px;border:1px solid #bbcedb;border-radius:8px;background:white;color:inherit}input{width:94px}button{cursor:pointer}#play{background:#087781;color:white;flex:1}nav{display:flex;gap:6px}#scrub{width:100%;padding:0;accent-color:#087781}output{display:block;background:#eef7f7;border-radius:12px;padding:14px;line-height:1.9;margin:16px 0}#status{position:absolute;top:12px;left:14px;background:#ffffffdf;padding:8px;border-radius:8px;font-weight:600;pointer-events:none}a{color:#096477}@media(max-width:740px){main{display:block}section{height:52dvh}aside{padding:12px 18px}h1{font-size:19px}label{margin:5px 0}input{padding:6px}}
+#feedback{font-size:14px;color:#087781}#feedback button{color:#ac3223;padding:5px}label{margin:6px 0}output{margin:8px 0;padding:8px 12px}</style>
+<main><section><canvas></canvas><div id="status"></div></section><aside>
+<small>機構積木　／　動態試算</small><h1>垂直滾筒輸送</h1>
+<nav><button id="play">暫停</button><button id="side">側視</button><button id="iso">立體</button></nav>
+<input type="range" id="scrub" aria-label="球心高度" min="0" max="1000" value="0">
+<label>球徑 mm<input type="number" id="diam" value="42" min="36" max="70" required></label>
+<label>球心上升 mm<input type="number" id="rise" value="250" min="50" max="600" required></label>
+<label>輸出轉速 RPM<input type="number" id="rpm" value="300" min="10" max="600" required></label>
+<div id="feedback" role="status"></div>
+<label>滾筒組數<input id="rows" type="number" min="2" max="16" value="4" required></label>
+<label>滾筒外徑 mm<input id="drum" type="number" min="28" max="100" value="64" required></label>
+<label>每軸橡皮筋條數<input id="bands" type="number" min="3" max="24" value="16" required></label>
+<label>滾筒至背板淨寬 mm<input id="gap" type="number" min="10" max="80" step="0.1" value="29" required></label>
+<label>慢動作 × 0.25<input type="checkbox" id="slow" checked></label>
+<output></output><p>JGA25-370 直驅下軸，Ø8 mm 軸、橡皮筋只跨同一軸的兩片圓盤。兩側交錯使用 11T 等速鏈傳動。拖曳旋轉視角，拉時間軸檢查交接。</p>
+<p>球沿理想路徑移動。按等相位、未變形筋線每 0.1 mm 檢查一次，紅色代表失接，後續軌跡僅供比較。橡皮筋撓曲、鏈條張緊、馬達外形和承載未實測。回到起點代表重新送球。</p>
+<a href="../blocks.html">回機構積木</a></aside></main>
+<script type="importmap">{"imports":{"three":"../js/vendor/three.module.js"}}</script>
+<script type="module" src="./roller-view.js"></script></html>

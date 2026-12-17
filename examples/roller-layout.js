@@ -1,0 +1,38 @@
+export function layout(d=42,h=250,rpm=300,count=4,diameter=64,strands=12,gap=29){
+  const values=[d,h,rpm,count,diameter,strands,gap];
+  const limits=[[36,70],[50,600],[10,600],[2,16],[28,100],[3,24],[10,80]];
+  if(values.some((v,i)=>!Number.isFinite(v)||v<limits[i][0]||v>limits[i][1])||
+     !Number.isInteger(count)||!Number.isInteger(strands))throw RangeError('請檢查尺寸或轉速範圍');
+  const pitch=6.35,radius=diameter/2,r=d/2;
+  // Two equal 11T sprockets, whole pairs of links, at least 1 mm between rims.
+  const links=2*Math.ceil(5.5+Math.max(diameter+1,h/count)/pitch-1e-9);
+  const step=(links-11)*pitch/2,first=(h-(count-1)*step)/2;
+  const x=radius+gap-r,omega=rpm*Math.PI/30,speed=omega*radius/2;
+  if(x<=r+4)throw RangeError('球會碰到 Ø8 軸，請增加通道淨寬或滾筒直徑');
+  if(first<0)throw RangeError('軸列超出升程，請減少組數或縮小滾筒');
+  return {d,h,rpm,count,diameter,strands,gap,r,radius,step,first,x,omega,speed,
+    time:h/speed,guide:radius+gap,squeeze:Math.max(0,d-gap),links,pitchRadius:pitch/(2*Math.sin(Math.PI/11))};
+}
+// A strand runs across one shaft, through the ball's median plane.
+export function contact(g,height,row,j){
+  const phase=j*2*Math.PI/g.strands+height*g.omega/g.speed;
+  const dx=g.x-(g.radius-1)*Math.cos(phase);
+  const dy=height-g.first-row*g.step-(g.radius-1)*Math.sin(phase);
+  return Math.hypot(dx,dy);
+}
+export function scan(g){
+  const gaps=[];
+  let start=null;
+  const n=Math.ceil(g.h*10);
+  for(let k=0;k<=n;k++){
+    const y=k*g.h/n;
+    let hit=false;
+    for(let i=0;i<g.count&&!hit;i++){
+      if(Math.abs(y-g.first-i*g.step)>g.r+g.radius)continue;
+      for(let j=0;j<g.strands;j++)if(contact(g,y,i,j)<=g.r+1){hit=true;break}
+    }
+    if(!hit&&start===null)start=y;
+    if(start!==null&&(hit||k===n)){gaps.push([start,y]);start=null}
+  }
+  return gaps;
+}
