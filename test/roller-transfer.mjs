@@ -25,8 +25,13 @@ for(const g of [layout(),layout(42,250,300,5,50,12,32),layout(42,250,300,7,36,12
  assert.ok(scene.solveValidity.valid);
  assert.deepEqual(checkMaterialInterference(scene.model).findings,[]);
  const sides=['Blank2','Blank3'].map(id=>scene.model.materialParts.find(p=>p.partId===id));
+ assert.equal(reopened.params.roller_rear,64);
  assert.equal(sides[1].pose.matrix[13]-sides[0].pose.matrix[13],178);
  for(const p of sides){
+   const slots=p.geometry.cutouts.filter(c=>c.layer==='TAB_NUT_SLOT');
+   assert.equal(slots.length,4);
+   for(const slot of slots)assert.ok(Math.abs(slot.points.reduce((s,q)=>s+q.y,0)/4+p.pose.matrix[14]-7.5)<.001);
+   assert.ok(Math.abs(Math.min(...p.geometry.outlines[0].map(q=>q.y))+p.pose.matrix[14]-6+64)<.001);
    const centers=p.geometry.holes.filter(h=>h.r===6).sort((a,b)=>a.x-b.x);
    assert.equal(centers.length,g.count);
    centers.forEach((c,i)=>{
@@ -46,7 +51,14 @@ for(const g of [layout(),layout(42,250,300,5,50,12,32),layout(42,250,300,7,36,12
  sides[0].pose.matrix[13]+=1;
  assert.throws(()=>rollerPlacement(scene.model),/軸孔/);
  sides[0].pose.matrix[13]-=1;
+ const guide=scene.model.materialParts.find(p=>p.partId==='Blank1');
+ const edge=guide.geometry.outlines[0];
+ for(const tip of [-9.5,171.5])assert.equal(edge.filter(q=>Math.abs(q.y-tip)<.001).length,8);
  const cut=readDxf(plates(file)).entities;
+ assert.ok(!cut.some(e=>e.layer==='undefined'));
+ assert.equal(cut.filter(e=>e.layer==='TAB_NUT_SLOT').length,8);
+ assert.equal(cut.filter(e=>e.layer==='TAB_NUT_BOLT').length,4);
+ assert.equal(cut.filter(e=>e.layer==='HOLE').length,6*g.count);
  assert.equal(cut.filter(e=>e.r===6).length,g.count*2);
  assert.equal(readDxf(drumDxf(g)).entities.filter(e=>e.r===4.05).length,g.count*2);
  console.log(g.count,'rows verified');

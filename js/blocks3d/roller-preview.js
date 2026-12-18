@@ -12,7 +12,9 @@ export function rollerPlacement(model){
   if(!back||!left||!right||g.step<32)fail();
   const base=new T.Matrix4().fromArray(back.pose.matrix);
   const inv=base.clone().invert();
-  for(const [part,y] of [[left,20.5],[right,198.5]]){
+  // Earlier files used a 229 mm guide spanning both cheeks.
+  const center=p.roller_rear===undefined?108:81;
+  for(const [part,y] of [[left,center-87.5],[right,center+90.5]]){
     const local=new T.Matrix4().multiplyMatrices(inv,new T.Matrix4().fromArray(part.pose.matrix));
     const holes=part.geometry.holes;
     if(holes.filter(h=>h.r===6).length!==g.count||part.geometry.thicknessMm!==3)fail();
@@ -24,7 +26,7 @@ export function rollerPlacement(model){
     }
   }
   const matrix=base.multiply(new T.Matrix4().set(
-    0,1,0,20.5, 0,0,-1,108, -1,0,0,back.geometry.thicknessMm+g.guide, 0,0,0,1));
+    0,1,0,20.5, 0,0,-1,center, -1,0,0,back.geometry.thicknessMm+g.guide, 0,0,0,1));
   return {g,matrix,fixture:[p.roller_pitch,p.roller_bore,p.roller_pilot]};
 }
 

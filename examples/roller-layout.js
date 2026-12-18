@@ -1,3 +1,4 @@
+export const rearOverlap=8*8;
 export function layout(d=42,h=250,rpm=300,count=4,diameter=64,strands=16,gap=29){
   const values=[d,h,rpm,count,diameter,strands,gap];
   const limits=[[36,70],[50,600],[10,600],[2,16],[28,100],[3,24],[10,80]];

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {fixture,stl,drumDxf} from './roller-fixtures.js';
 import {OrbitControls} from '../js/vendor/OrbitControls.js';
-import {layout,scan} from './roller-layout.js';
+import {layout,scan,rearOverlap} from './roller-layout.js';
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas');
 const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -21,7 +21,7 @@ function guideBox(parent,w,h,d,color,x,y,z=0,opacity=1){
 function view(){
   const {clientWidth:w,clientHeight:h}=canvas;
   renderer.setSize(w,h,false);
-  const half=Math.max((cfg.h+165)/2,(profile?cfg.guide/2+cfg.radius+12:185)*h/w);
+  const half=Math.max((cfg.h+165)/2,(profile?cfg.guide/2+rearOverlap+14:185)*h/w);
   Object.assign(camera,{top:half,bottom:-half,left:-half*w/h,right:half*w/h,zoom:1});
   camera.position.set(profile?0:470,profile?0:160,750);
   camera.updateProjectionMatrix();controls.target.set(0,0,0);controls.update();
@@ -54,8 +54,8 @@ function build(){
   root.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry?.dispose();o.material?.dispose()});
   root.clear();root.position.set(-guide/2,-h/2,0);
   elapsed=0;
-  for(const s of [-1,1])guideBox(root,guide+30,h+52,3,steel,guide/2-9,h/2,s*89,.14);
-  guideBox(root,3,h+d,130,teal,guide+1.5,h/2,0,.35);
+  for(const s of [-1,1])guideBox(root,guide+31+rearOverlap,h+54,3,steel,(guide+3+rearOverlap-28)/2,h/2,s*89,.14);
+  guideBox(root,3,h+54,175,teal,guide+1.5,h/2,0,.35);
   for(const y of [0,h])guideBox(root,12,1,130,teal,guide+6,y);
   advance=rollerMotion(root,cfg,pitch,bore,pilot);
   document.querySelector('output').innerHTML='<b>'+count+' 組滾筒　理想 '+time.toFixed(2)+' 秒</b><br>球速約 '+speed.toFixed(1)+' mm/s<br>軸距 '+step+' mm · 每段 '+links+' 節<br>通道淨寬 '+(d-squeeze).toFixed(1)+' mm<br>幾何預壓 '+squeeze+' mm';
