@@ -283,6 +283,7 @@
     "test/reduction-gear-train.mjs",
     "test/render-pipeline.mjs",
     "test/rock-motion.mjs",
+    "test/roller-transfer.mjs",
     "test/runner-contract.mjs",
     "test/servo-crank-holes.mjs",
     "test/iq-mechanisms.mjs",
