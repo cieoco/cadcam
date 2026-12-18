@@ -42,11 +42,11 @@ export function scan(g){
 
 // Free end of the upper shaft, opposite the final vertical chain.
 // Use the closest even link count to centre the motor in the rear bay.
-export function upperDrive(g,motorPitch=17){
+export function upperDrive(g,motorPitch=17,double=true){
   const pitch=6.35,links=2*Math.round(5.5+(g.guide+3+rearOverlap/2)/pitch);
   const x=(links-11)*pitch/2,y=g.first+(g.count-1)*g.step;
   const side=g.count%2?-1:1;
-  const holes=[-16,0,16].map(dy=>({x,y:y+dy,diameter:dy?3.4:8}));
+  const holes=(double?[0]:[-16,0,16]).map(dy=>({x,y:y+dy,diameter:dy?3.4:8}));
   for(const sign of [-1,1])holes.push({x:x+sign*motorPitch/2,y,diameter:3.4});
   return {x,y,side,links,holes};
 }
@@ -54,8 +54,12 @@ export function upperDrive(g,motorPitch=17){
 // Conservative cylinder enclosing the housing and gearbox. The shaft, mount
 // and chain are farther outboard. Both straight segments include the elbow.
 export const motorBody={radius:12.7,length:53,face:84.5};
-export function motorClearance(g){
+export function motorClearance(g,double=true){
   const {x,y}=upperDrive(g);
   const radial=Math.min(x-g.x,Math.hypot(Math.max(0,x-g.x-g.travel),g.h-y));
-  return Math.hypot(Math.max(0,radial-motorBody.radius),motorBody.face-motorBody.length)-g.r;
+  return Math.hypot(Math.max(0,radial-motorBody.radius),motorBody.face+(double?3:0)-motorBody.length)-g.r;
+}
+
+export function layerBolts(g){
+  return [-14.5,g.h+14.5].flatMap(y=>[-20,g.guide+rearOverlap+3-8.5].map(x=>({x,y})));
 }

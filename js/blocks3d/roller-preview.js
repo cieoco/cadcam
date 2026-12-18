@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.js';
-import {layout,upperDrive,motorClearance} from '../../examples/roller-layout.js';
+import {layout,upperDrive,motorClearance,layerBolts} from '../../examples/roller-layout.js';
 import {rollerMotion} from '../../examples/roller-motion.js';
 
 // The backplate's local X runs up the conveyor. Its top face guides the ball.
@@ -14,33 +14,36 @@ export function rollerPlacement(model){
   const inv=base.clone().invert();
   // Earlier files used a 229 mm guide spanning both cheeks.
   const center=p.roller_rear===undefined?108:81;
-  for(const [part,y] of [[left,center-87.5],[right,center+90.5]]){
+  const double=p.roller_layers===2;
+  const drive=upperDrive(g,p.roller_pitch,double);
+  for(const side of [1,-1])for(let layer=0;layer<(double?2:1);layer++){
+    const id='Blank'+((side>0?2:3)+layer*2);
+    const part=model.materialParts.find(a=>a.partId===id);
+    if(!part||part.geometry.thicknessMm!==3)fail();
     const local=new T.Matrix4().multiplyMatrices(inv,new T.Matrix4().fromArray(part.pose.matrix));
-    const holes=part.geometry.holes;
-    if(holes.filter(h=>h.r===6).length!==g.count||part.geometry.thicknessMm!==3)fail();
-    for(let i=0;i<g.count;i++){
-      for(const dy of [-16,0,16]){
-        const target=new T.Vector3(20.5+g.first+i*g.step,y,back.geometry.thicknessMm+g.guide+dy);
-        if(!holes.some(h=>h.r===(dy?1.7:6)&&new T.Vector3(h.x,h.y,0).applyMatrix4(local).distanceTo(target)<.01))fail();
-      }
+    const plane=center+(side>0?-87.5:90.5)-side*3*layer;
+    function check(x,y,diameter){
+      const target=new T.Vector3(20.5+y,plane,back.geometry.thicknessMm+g.guide-x);
+      if(!part.geometry.holes.some(h=>Math.abs(h.r-diameter/2)<.0001&&new T.Vector3(h.x,h.y,0).applyMatrix4(local).distanceTo(target)<.01))fail();
     }
-  }
-  if(p.roller_upper===1){
-    const drive=upperDrive(g,p.roller_pitch),part=drive.side>0?left:right;
-    const local=new T.Matrix4().multiplyMatrices(inv,new T.Matrix4().fromArray(part.pose.matrix));
-    for(const {x,y,diameter} of drive.holes){
-      const target=new T.Vector3(20.5+y,drive.side>0?center-87.5:center+90.5,back.geometry.thicknessMm+g.guide-x);
-      if(!part.geometry.holes.some(h=>h.r===diameter/2&&new T.Vector3(h.x,h.y,0).applyMatrix4(local).distanceTo(target)<.01))fail();
+    for(let i=0;i<g.count;i++){
+      const y=g.first+i*g.step;
+      check(0,y,double?p.roller_bore:12);
+      if(!double)for(const dx of [-16,16])check(dx,y,3.4);
+    }
+    if(double)for(const bolt of layerBolts(g))check(bolt.x,bolt.y,3.4);
+    if(p.roller_upper===1&&drive.side===side)for(const {x,y,diameter} of drive.holes){
+      check(x,y,double&&!layer&&diameter===8?p.roller_pilot:diameter);
     }
   }
   const exit=p.roller_exit===1;
   if(exit){
     const top=Math.max(...back.geometry.outlines.flat().map(q=>q.x))-20.5;
-    if(top+g.r>g.h||motorClearance(g)<=0)throw Error('後送空間不足，請核對背板高度與馬達位置');
+    if(top+g.r>g.h||motorClearance(g,double)<=0)throw Error('後送空間不足，請核對背板高度與馬達位置');
   }else g.cycle=g.time;
   const matrix=base.multiply(new T.Matrix4().set(
     0,1,0,20.5, 0,0,-1,center, -1,0,0,back.geometry.thicknessMm+g.guide, 0,0,0,1));
-  return {g,matrix,fixture:[p.roller_pitch,p.roller_bore,p.roller_pilot,p.roller_upper===1,exit]};
+  return {g,matrix,fixture:[p.roller_pitch,p.roller_bore,p.roller_pilot,p.roller_upper===1,exit,double]};
 }
 
 export function rollerPreview(scene,container){

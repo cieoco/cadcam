@@ -1,7 +1,7 @@
 import * as T from 'three';
-import {fixture,stl,drumDxf} from './roller-fixtures.js';
+import {fixture,drumDxf} from './roller-fixtures.js';
 import {OrbitControls} from '../js/vendor/OrbitControls.js';
-import {layout,scan,rearOverlap,upperDrive,motorClearance} from './roller-layout.js';
+import {layout,scan,rearOverlap,upperDrive,motorClearance,layerBolts} from './roller-layout.js';
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas');
 const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -55,7 +55,20 @@ function build(){
   root.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry?.dispose();o.material?.dispose()});
   root.clear();root.position.set(-guide/2,-h/2,0);
   elapsed=0;
-  for(const s of [-1,1])guideBox(root,guide+31+rearOverlap,h+54,3,steel,(guide+3+rearOverlap-28)/2,h/2,s*89,.14);
+  const drive=upperDrive(cfg,pitch);
+  for(const s of [-1,1])for(const z of [89,92]){
+    const edge=guide+3+rearOverlap,shape=new T.Shape();
+    shape.moveTo(-28,-27);shape.lineTo(edge,-27);shape.lineTo(edge,h+27);shape.lineTo(-28,h+27);shape.closePath();
+    function hole(x,y,r){
+      const path=new T.Path();path.absarc(x,y,r,0,2*Math.PI,true);shape.holes.push(path);
+    }
+    for(let j=0;j<count;j++)hole(0,first+j*step,bore/2);
+    for(const bolt of layerBolts(cfg))hole(bolt.x,bolt.y,1.7);
+    if(s===drive.side)for(const m of drive.holes)hole(m.x,m.y,z===89&&m.diameter===8?pilot/2:m.diameter/2);
+    for(const y of [0,cfg.guideLength-54])hole(guide+1.5,y,z===89?1.7:4.5);
+    const panel=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:3,bevelEnabled:false}),new T.MeshStandardMaterial({color:steel,transparent:true,opacity:.09,depthWrite:false}));
+    panel.position.z=s*z-1.5;root.add(panel);
+  }
   guideBox(root,3,cfg.guideLength,175,teal,guide+1.5,cfg.guideLength/2-27,0,.35);
   guideBox(root,12,1,130,teal,guide+6,0);
   advance=rollerMotion(root,cfg,pitch,bore,pilot);
@@ -84,7 +97,7 @@ renderer.setAnimationLoop(now=>{
   if(playing)elapsed=(elapsed+(now-last)/1000*($('slow').checked?.25:1))%(cfg.cycle+.18);
   last=now;draw();
 });
-for(const id of ['blocks','plates','discs','seat','motor'])$(id).onclick=async()=>{
+for(const id of ['blocks','plates','discs'])$(id).onclick=async()=>{
   if(!valid)return;
   const current=cfg;
   try{
@@ -94,8 +107,7 @@ for(const id of ['blocks','plates','discs','seat','motor'])$(id).onclick=async()
       const file=api.frame(current,...['pitch','bore','pilot'].map(k=>$(k).valueAsNumber));
       text=id==='blocks'?JSON.stringify(file):api.plates(file);
       ext=id==='blocks'?'json':'dxf';
-    }else if(id==='discs'){text=drumDxf(current);ext='dxf'}
-    else{text=stl(id,...['pitch','bore','pilot'].map(k=>$(k).valueAsNumber));ext='stl'}
+    }else{text=drumDxf(current);ext='dxf'}
     if(current!==cfg||!valid)return;
     const a=document.createElement('a');
     a.download='roller-'+id+'.'+ext;

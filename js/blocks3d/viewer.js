@@ -751,7 +751,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
         for(const v of voids){const path=new THREE.Path();if(v.circle){const h=v.circle;path.absarc(h.x,h.y,h.r,0,Math.PI*2,true);}else{path.moveTo(v.points[0].x,v.points[0].y);v.points.slice(1).forEach(p=>path.lineTo(p.x,p.y));path.closePath();}shape.holes.push(path);}
         const geo=new THREE.ExtrudeGeometry(shape,{depth:g.thicknessMm,bevelEnabled:false,curveSegments:24});
         const material=diagnostic?unsupportedMaterial:g.kind==='bracket-wing'?bracketMat:g.kind.startsWith('screw')?gearBoltMat:plateMaterial(part.color || '#8799aa');
-        const seeThrough=conveyor.active&&!diagnostic&&['Blank2','Blank3'].includes(part.partId);
+        const seeThrough=conveyor.active&&!diagnostic&&['Blank2','Blank3','Blank4','Blank5'].includes(part.partId);
         const mesh=new THREE.Mesh(geo,seeThrough?ghostMaterialFor(material):material);mesh.matrixAutoUpdate=false;mesh.matrix.fromArray(part.pose.matrix);mesh.matrixWorldNeedsUpdate=true;
         mesh.userData.partId=part.partId;mesh.userData.geometryVersion=g.geometryVersion;
         if(diagnostic)mesh.userData.geometryDiagnostic=diagnostic;

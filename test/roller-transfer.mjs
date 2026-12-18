@@ -13,6 +13,9 @@ import {checkMaterialInterference} from '../js/blocks/material-interference.js';
 import assert from 'node:assert/strict';
 assert.equal(scan(layout()).length,0);
 assert.equal(layout().guideLength,252);
+assert.throws(()=>frame(layout(),17,20),/608ZZ/);
+const custom=frame(layout(),17,22.1);
+assert.equal(readDxf(plates(custom)).entities.filter(e=>e.r===11.05).length,16);
 assert.ok(motorClearance(layout())>12);
 const collision=layout(70,206,300,4,64,16,50);
 assert.ok(motorClearance(collision)<0);
@@ -25,7 +28,7 @@ for(const g of [layout(),layout(42,250,300,5,50,12,32),layout(42,250,300,7,36,12
  assert.ok(registerJsonEntry({id:'lift'},file,examples,{}));
  const reopened=normalizeSnapshot(examples[0].snapshot);
  assert.equal(reopened.params.roller_strands,g.strands);
- assert.equal(reopened.modules.length,3);
+ assert.equal(reopened.modules.length,5);
  const scene=faceCandidateModel({ok:true,work:w,validation:{checks:[]}},{theta:0});
  assert.ok(scene.solveValidity.valid);
  assert.deepEqual(checkMaterialInterference(scene.model).findings,[]);
@@ -37,13 +40,18 @@ for(const g of [layout(),layout(42,250,300,5,50,12,32),layout(42,250,300,7,36,12
    assert.equal(slots.length,4);
    for(const slot of slots)assert.ok(Math.abs(slot.points.reduce((s,q)=>s+q.y,0)/4+p.pose.matrix[14]-7.5)<.001);
    assert.ok(Math.abs(Math.min(...p.geometry.outlines[0].map(q=>q.y))+p.pose.matrix[14]-6+64)<.001);
-   const centers=p.geometry.holes.filter(h=>h.r===6).sort((a,b)=>a.x-b.x);
+   const centers=p.geometry.holes.filter(h=>h.r===11).sort((a,b)=>a.x-b.x);
    assert.equal(centers.length,g.count);
    centers.forEach((c,i)=>{
      assert.ok(Math.abs(c.x-20.5-g.first-i*g.step)<.001);
      assert.ok(Math.abs(c.y+p.pose.matrix[14]-9-g.guide)<.001);
-     for(const dy of [-16,16])assert.ok(p.geometry.holes.some(h=>h.r===1.7&&Math.hypot(h.x-c.x,h.y-c.y-dy)<.001));
    });
+   const outer=scene.model.materialParts.find(q=>q.partId==='Blank'+(4+sides.indexOf(p)));
+   assert.equal(Math.abs(outer.pose.matrix[13]-p.pose.matrix[13]),3);
+   assert.equal(outer.geometry.holes.filter(h=>h.r===11).length,g.count);
+   for(const hole of p.geometry.holes.filter(h=>h.r===11||h.id.includes('_layer')||h.purpose==='TAB_NUT_BOLT')){
+     assert.ok(outer.geometry.holes.some(q=>q.r===(hole.purpose==='TAB_NUT_BOLT'?4.5:hole.r)&&Math.hypot(q.x-hole.x,q.y-hole.y)<.001));
+   }
  }
  const placement=rollerPlacement(scene.model);
  assert.deepEqual(placement.g,g);
@@ -74,15 +82,15 @@ for(const g of [layout(),layout(42,250,300,5,50,12,32),layout(42,250,300,7,36,12
  assert.ok(Math.abs((drive.links-11)*6.35/2-drive.x)<1e-6);
  assert.ok(drive.x-15>g.guide+3&&drive.x+15<g.guide+67);
  assert.equal(drive.y,g.first+(g.count-1)*g.step);
- assert.equal(root.children.filter(c=>c.isInstancedMesh).at(-1).position.z,97*drive.side);
+ assert.equal(root.children.filter(c=>c.isInstancedMesh).at(-1).position.z,100*drive.side);
  const driven=sides[drive.side>0?0:1];
  const motorHoles=driven.geometry.holes.filter(h=>h.id?.includes('_drive'));
- assert.equal(motorHoles.length,5);
+ assert.equal(motorHoles.length,3);
  motorHoles[0].x++;
  assert.throws(()=>rollerPlacement(scene.model),/軸孔/);
  motorHoles[0].x--;
  const old=new Group();
- rollerMotion(old,g,17,22.1,11.5,false)(0);
+ rollerMotion(old,g,17,22.1,11.5,false,false,false)(0);
  assert.equal(old.children.filter(c=>c.isInstancedMesh).length,g.count-1);
  const pos=new Vector3(0,g.first,0).applyMatrix4(placement.matrix);
  assert.ok(Math.abs(pos.x-20.5-g.first)<.01&&Math.abs(pos.z-g.guide-9)<.01);
@@ -101,11 +109,12 @@ for(const g of [layout(),layout(42,250,300,5,50,12,32),layout(42,250,300,7,36,12
  assert.ok(!cut.some(e=>e.layer==='undefined'));
  assert.equal(cut.filter(e=>e.layer==='TAB_NUT_SLOT').length,8);
  assert.equal(cut.filter(e=>e.layer==='TAB_NUT_BOLT').length,4);
- assert.equal(cut.filter(e=>e.layer==='HOLE').length,6*g.count+5);
+ assert.equal(cut.filter(e=>e.layer==='HOLE').length,4*g.count+26);
+ assert.equal(cut.filter(e=>e.r===11).length,4*g.count);
  const centers=cut.filter(e=>e.r===4);
  assert.equal(centers.length,1);
- for(const distance of [8.5,16])assert.equal(cut.filter(e=>e.r===1.7&&Math.abs(Math.hypot(e.x-centers[0].x,e.y-centers[0].y)-distance)<.01).length,2);
- assert.equal(cut.filter(e=>e.r===6).length,g.count*2);
+ for(const distance of [8.5])assert.equal(cut.filter(e=>e.r===1.7&&Math.abs(Math.hypot(e.x-centers[0].x,e.y-centers[0].y)-distance)<.01).length,2);
+ assert.equal(cut.filter(e=>e.r===6).length,0);
  assert.equal(readDxf(drumDxf(g)).entities.filter(e=>e.r===4.05).length,g.count*2);
  console.log(g.count,'rows verified');
 }

@@ -1,6 +1,6 @@
 import * as T from '../js/vendor/three.module.js';
 import {fixture,bearing608ZZ} from './roller-fixtures.js';
-import {contact,upperDrive,motorBody} from './roller-layout.js';
+import {contact,upperDrive,motorBody,layerBolts} from './roller-layout.js';
 function mesh(parent,geometry,color,x=0,y=0,z=0,opacity=1){
   const m=new T.Mesh(geometry,new T.MeshStandardMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity===1}));
   parent.add(m);m.position.set(x,y,z);return m;
@@ -25,7 +25,8 @@ function bearing(root,shaft,y,z){
   ring(shaft,bore/2,6,width,steel);
 }
 
-export function rollerMotion(root,cfg,pitch=17,bore=22.1,pilot=11.5,upper=true,exit=true){
+export function rollerMotion(root,cfg,pitch=17,bore=22.1,pilot=11.5,upper=true,exit=true,double=true){
+  const plane=double?100:97,shift=double?3:0;
   const {radius,strands,h,d,count,first,step,pitchRadius:R,links}=cfg;
   const shafts=[],bands=[],chains=[];
   let ball;
@@ -34,8 +35,8 @@ export function rollerMotion(root,cfg,pitch=17,bore=22.1,pilot=11.5,upper=true,e
     g.position.y=y;root.add(g);shafts.push(g);
     disc(g,4,205,steel);
     for(const s of [-1,1]){
-      mesh(root,fixture('seat',pitch,bore,pilot),steel,0,y,s>0?80.5:-87.5);
-      bearing(root,g,y,s*84);
+      if(!double)mesh(root,fixture('seat',pitch,bore,pilot),steel,0,y,s>0?80.5:-87.5);
+      bearing(root,g,y,s*(double?90:84));
       disc(g,radius,3,teal,0,0,s*46);
       disc(g,2,5,gold,radius-5,0,s*46);
     }
@@ -45,7 +46,7 @@ export function rollerMotion(root,cfg,pitch=17,bore=22.1,pilot=11.5,upper=true,e
       bands.push({band,a,i,j,rest:band.geometry.attributes.position.array.slice()});
     }
     if(i===count-1)continue;
-    const z=i%2?97:-97;
+    const z=i%2?plane:-plane;
 
     addChain(y,z,step,links,0);
   }
@@ -56,7 +57,7 @@ export function rollerMotion(root,cfg,pitch=17,bore=22.1,pilot=11.5,upper=true,e
     chain.plates.frustumCulled=false;chain.add(chain.plates);
   }
   for(const [i,g] of shafts.entries()){
-    for(const z of [i>0?(i%2?-97:97):null,i<count-1?(i%2?97:-97):null]){
+    for(const z of [i>0?(i%2?-plane:plane):null,i<count-1?(i%2?plane:-plane):null]){
       if(z===null)continue;
       sprocket(g,z);
     }
@@ -70,16 +71,21 @@ export function rollerMotion(root,cfg,pitch=17,bore=22.1,pilot=11.5,upper=true,e
   }
   let rotor;
   if(upper){
-    const {x,y,side,links,holes}=upperDrive(cfg,pitch),z=side*97;
-    mesh(root,fixture('motor',pitch,bore,pilot),teal,x,y,side>0?84.5:-87.5);
-    for(const hole of holes.filter(h=>h.diameter===3.4)){
-      disc(root,1.5,6,steel,hole.x,hole.y,side*87.5);
-      disc(root,2.75,2,steel,hole.x,hole.y,side*91.5);
+    const {x,y,side,links,holes}=upperDrive(cfg,pitch,double),z=side*plane;
+    if(double)for(const s of [-1,1])for(const bolt of layerBolts(cfg)){
+      disc(root,1.5,6,steel,bolt.x,bolt.y,s*90.5);
+      disc(root,2.75,2,steel,bolt.x,bolt.y,s*94.5);
+      disc(root,3.2,2.4,ink,bolt.x,bolt.y,s*86.3);
     }
-    disc(root,12.5,motorBody.length,steel,x,y,side*(motorBody.face-motorBody.length/2));
-    disc(root,motorBody.radius,18,ink,x,y,side*(motorBody.face-9));
+    if(!double)mesh(root,fixture('motor',pitch,bore,pilot),teal,x,y,side>0?84.5:-87.5);
+    for(const hole of holes.filter(h=>h.diameter===3.4)){
+      disc(root,1.5,6,steel,hole.x,hole.y,side*(87.5+shift));
+      disc(root,2.75,2,steel,hole.x,hole.y,side*(91.5+shift));
+    }
+    disc(root,12.5,motorBody.length,steel,x,y,side*(motorBody.face+shift-motorBody.length/2));
+    disc(root,motorBody.radius,18,ink,x,y,side*(motorBody.face+shift-9));
     rotor=new T.Group();rotor.position.set(x,y,0);root.add(rotor);
-    disc(rotor,2,15,steel,0,0,side*92);
+    disc(rotor,2,15,steel,0,0,side*(92+shift));
     sprocket(rotor,z);
     sprocket(shafts[count-1],z);
     addChain(y,z,x,links,-Math.PI/2);

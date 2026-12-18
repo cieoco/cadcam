@@ -49,6 +49,15 @@ export function prepareScopedExport(source,options,format) {
   if(!seats.ok)throw Error(seats.message);
   const blocked=new Set((seats.issues||[]).map(i=>i.hostId));
   context.comps=seats.comps;
+  // Keep the assembly context for drilled plates. Their two fixed datum
+  // points locate the face and do not by themselves request machining.
+  if(context.modules.some(m=>m.mount?.face)){
+    const drilled=c=>c.standardBlank?.kind==='plate'&&c.holes?.some(h=>h.manufactured);
+    if(context.comps.some(drilled)){
+      const parts=Ex.machinedComps(context.comps,context.modules,work.topo.params);
+      context.comps=context.comps.map((c,i)=>drilled(c)?parts[i]:c);
+    }
+  }
   for(const i of seats.issues||[])if(targetIds.has(i.hostId)){const label=targets.find(c=>c.id===i.hostId)?.name||i.hostId;const message=`未輸出 ${label}：加工待修正，${i.message}`;warnings.push(message);notices.push(message);}
   const emit=(text,name,mime,ids=[])=>{if(scope!=='selected'||ids.some(id=>targetIds.has(id)))files.push({text,name,mime,sourceIds:ids});};
   if(context.comps.some(c=>c.motorType==='n20')){const note=work.fabrication?.drive?.n20Spec===1?'N20特定前端雙孔座與3 mm軸輪轂試作：小孔需另鑽；螺絲牙深、軸向間隙及實物待核對。':'N20 僅通用模擬：固定支架、軸接頭與配對孔尚未提供；中心孔為一般參考孔，製作前須核對。';warnings.push(note);notices.push(note);}
