@@ -1,4 +1,4 @@
-import {rearOverlap as rear} from './roller-layout.js';
+import {rearOverlap as rear,upperDrive} from './roller-layout.js';
 import {makeStandardBlank} from '../js/blocks/standard-blank.js';
 import {buildFaceCandidate} from '../js/blocks/face-candidate.js';
 import {TAB_NUT_DEFAULTS} from '../js/blocks/tab-nut-geometry.js';
@@ -11,7 +11,7 @@ export function frame(g,pitch=17,bore=22.1,pilot=11.5){
   // Rear chassis overlap is measured from the outer face of the 3 mm guide.
   const stock=3,shoulder=rear+stock;
   const length=g.h+54,depth=shoulder+g.guide+28;
-  const w={kind:'blocks',v:1,counter:3,projectName:'垂直輸送架',comps:[],modules:[],assemblyMembers:[],params:{theta:0,roller_rear:rear}};
+  const w={kind:'blocks',v:1,counter:3,projectName:'垂直輸送架',comps:[],modules:[],assemblyMembers:[],params:{theta:0,roller_rear:rear,roller_upper:1}};
   for(let i=0;i<3;i++){
     const id='Mod'+(i+1),name=['導引背板','左軸板','右軸板'][i];
     const b=makeStandardBlank({kind:'plate',lengthMm:length-13,heightMm:(i?depth:175)-13,n:i+1});
@@ -22,11 +22,17 @@ export function frame(g,pitch=17,bore=22.1,pilot=11.5){
     if(!i)c.holes=c.holes.filter(h=>h.v%8===0);
     if(i){
       const v=shoulder+g.guide-6.5;
-      for(let j=0;j<g.count;j++)for(const dy of [-16,0,16]){
-        const u=27+g.first+j*g.step-6.5,diameter=dy?3.4:12;
-        c.holes=c.holes.filter(h=>Math.hypot(h.u-u,h.v-v-dy)>diameter/2+2.6);
-        c.holes.push({id:c.id+'_shaft'+j+'_'+(dy+16),u,v:v+dy,diameter,manufactured:true,type:'floating'});
+      function drill(id,u,v,diameter){
+        c.holes=c.holes.filter(h=>Math.hypot(h.u-u,h.v-v)>diameter/2+2.6);
+        c.holes.push({id:c.id+id,u,v,diameter,manufactured:true,type:'floating'});
       }
+      for(let j=0;j<g.count;j++)for(const dy of [-16,0,16]){
+        drill('_shaft'+j+'_'+(dy+16),20.5+g.first+j*g.step,v+dy,dy?3.4:12);
+      }
+      const drive=upperDrive(g,pitch);
+      if(i===(drive.side>0?1:2))drive.holes.forEach((hole,k)=>{
+        drill('_drive'+k,20.5+hole.y,v-hole.x,hole.diameter);
+      });
     }
     w.comps.push(c);Object.assign(w.params,b.params);
     w.modules.push({id,name,base:c.p1.id,outputs:[],mount:null});

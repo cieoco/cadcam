@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {fixture,stl,drumDxf} from './roller-fixtures.js';
 import {OrbitControls} from '../js/vendor/OrbitControls.js';
-import {layout,scan,rearOverlap} from './roller-layout.js';
+import {layout,scan,rearOverlap,upperDrive} from './roller-layout.js';
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas');
 const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -58,7 +58,7 @@ function build(){
   guideBox(root,3,h+54,175,teal,guide+1.5,h/2,0,.35);
   for(const y of [0,h])guideBox(root,12,1,130,teal,guide+6,y);
   advance=rollerMotion(root,cfg,pitch,bore,pilot);
-  document.querySelector('output').innerHTML='<b>'+count+' 組滾筒　理想 '+time.toFixed(2)+' 秒</b><br>球速約 '+speed.toFixed(1)+' mm/s<br>軸距 '+step+' mm · 每段 '+links+' 節<br>通道淨寬 '+(d-squeeze).toFixed(1)+' mm<br>幾何預壓 '+squeeze+' mm';
+  document.querySelector('output').innerHTML='<b>'+count+' 組滾筒　理想 '+time.toFixed(2)+' 秒</b><br>球速約 '+speed.toFixed(1)+' mm/s<br>軸距 '+step+' mm · 軸間各 '+links+' 節<br>上置馬達中心距 '+upperDrive(cfg).x.toFixed(3)+' mm · '+upperDrive(cfg).links+' 節<br>通道淨寬 '+(d-squeeze).toFixed(1)+' mm<br>幾何預壓 '+squeeze+' mm';
   view();
 }
 

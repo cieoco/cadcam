@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.js';
-import {layout} from '../../examples/roller-layout.js';
+import {layout,upperDrive} from '../../examples/roller-layout.js';
 import {rollerMotion} from '../../examples/roller-motion.js';
 
 // The backplate's local X runs up the conveyor. Its top face guides the ball.
@@ -25,9 +25,17 @@ export function rollerPlacement(model){
       }
     }
   }
+  if(p.roller_upper===1){
+    const drive=upperDrive(g,p.roller_pitch),part=drive.side>0?left:right;
+    const local=new T.Matrix4().multiplyMatrices(inv,new T.Matrix4().fromArray(part.pose.matrix));
+    for(const {x,y,diameter} of drive.holes){
+      const target=new T.Vector3(20.5+y,drive.side>0?center-87.5:center+90.5,back.geometry.thicknessMm+g.guide-x);
+      if(!part.geometry.holes.some(h=>h.r===diameter/2&&new T.Vector3(h.x,h.y,0).applyMatrix4(local).distanceTo(target)<.01))fail();
+    }
+  }
   const matrix=base.multiply(new T.Matrix4().set(
     0,1,0,20.5, 0,0,-1,center, -1,0,0,back.geometry.thicknessMm+g.guide, 0,0,0,1));
-  return {g,matrix,fixture:[p.roller_pitch,p.roller_bore,p.roller_pilot]};
+  return {g,matrix,fixture:[p.roller_pitch,p.roller_bore,p.roller_pilot,p.roller_upper===1]};
 }
 
 export function rollerPreview(scene,container){

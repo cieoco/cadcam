@@ -37,3 +37,14 @@ export function scan(g){
   }
   return gaps;
 }
+
+// Free end of the upper shaft, opposite the final vertical chain.
+// Use the closest even link count to centre the motor in the rear bay.
+export function upperDrive(g,motorPitch=17){
+  const pitch=6.35,links=2*Math.round(5.5+(g.guide+3+rearOverlap/2)/pitch);
+  const x=(links-11)*pitch/2,y=g.first+(g.count-1)*g.step;
+  const side=g.count%2?-1:1;
+  const holes=[-16,0,16].map(dy=>({x,y:y+dy,diameter:dy?3.4:8}));
+  for(const sign of [-1,1])holes.push({x:x+sign*motorPitch/2,y,diameter:3.4});
+  return {x,y,side,links,holes};
+}
