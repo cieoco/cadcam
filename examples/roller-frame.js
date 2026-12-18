@@ -24,6 +24,10 @@ export function frame(g,pitch=17,bore=22,pilot=11.5){
     if(!i)c.holes=c.holes.filter(h=>h.v%8===0);
     if(i){
       const v=shoulder+g.guide-6.5;
+      // Keep the sprocket and chain corridor free of optional assembly pins.
+      // Real bearing, motor and joining holes are drilled separately below.
+      const keepout=g.pitchRadius+4;
+      c.holes=c.holes.filter(h=>Math.abs(h.v-v)>keepout);
       function drill(id,u,v,diameter){
         c.holes=c.holes.filter(h=>Math.hypot(h.u-u,h.v-v)>diameter/2+2.6);
         c.holes.push({id:c.id+id,u,v,diameter,manufactured:true,type:'floating'});
