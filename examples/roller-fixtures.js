@@ -1,5 +1,6 @@
 import * as T from '../js/vendor/three.module.js';
 import {meshToStl} from '../js/blocks/adapter-stl.js';
+export const bearing608ZZ=Object.freeze({bore:8,diameter:22,width:7});
 export function fixture(kind,pitch=17,bore=22.1,pilot=11.5){
   if(!(pitch>=15&&pitch<=20&&bore>=22&&bore<=22.5&&pilot>=6&&pilot<=14&&pitch-pilot>=5.4))throw Error('請核對馬達止口與螺絲孔，孔邊至少留 1 mm');
   const seat=kind==='seat',plate=new T.Shape();
@@ -12,7 +13,7 @@ export function fixture(kind,pitch=17,bore=22.1,pilot=11.5){
     hole(0,sign*16,1.7);
     if(!seat)hole(sign*pitch/2,0,1.7);
   }
-  return new T.ExtrudeGeometry(plate,{depth:seat?7:3,bevelEnabled:false,curveSegments:48});
+  return new T.ExtrudeGeometry(plate,{depth:seat?bearing608ZZ.width:3,bevelEnabled:false,curveSegments:48});
 }
 export function stl(kind,...args){
   const geo=fixture(kind,...args),v=geo.attributes.position;

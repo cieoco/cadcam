@@ -1,5 +1,5 @@
 import * as T from '../js/vendor/three.module.js';
-import {fixture} from './roller-fixtures.js';
+import {fixture,bearing608ZZ} from './roller-fixtures.js';
 import {contact,upperDrive,motorBody} from './roller-layout.js';
 function mesh(parent,geometry,color,x=0,y=0,z=0,opacity=1){
   const m=new T.Mesh(geometry,new T.MeshStandardMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity===1}));
@@ -11,6 +11,20 @@ function disc(p,r,d,...args){
 }
 const steel=0x698195,ink=0x203c51,teal=0x057e87,gold=0xf29934;
 
+// Nominal envelope; race widths and metal shields are illustrative.
+function bearing(root,shaft,y,z){
+  const {bore,diameter,width}=bearing608ZZ;
+  function ring(parent,inner,outer,depth,color){
+    const h=depth/2;
+    const contour=[[inner,-h],[outer,-h],[outer,h],[inner,h],[inner,-h]].map(([r,a])=>new T.Vector2(r,a));
+    const geometry=new T.LatheGeometry(contour,48).rotateX(Math.PI/2);
+    return mesh(parent,geometry,color,0,parent===root?y:0,z);
+  }
+  ring(root,9.5,diameter/2,width,steel).name='608ZZ';
+  ring(root,6,9.5,width-.6,0xb8c6cd);
+  ring(shaft,bore/2,6,width,steel);
+}
+
 export function rollerMotion(root,cfg,pitch=17,bore=22.1,pilot=11.5,upper=true,exit=true){
   const {radius,strands,h,d,count,first,step,pitchRadius:R,links}=cfg;
   const shafts=[],bands=[],chains=[];
@@ -21,8 +35,7 @@ export function rollerMotion(root,cfg,pitch=17,bore=22.1,pilot=11.5,upper=true,e
     disc(g,4,205,steel);
     for(const s of [-1,1]){
       mesh(root,fixture('seat',pitch,bore,pilot),steel,0,y,s>0?80.5:-87.5);
-      disc(g,11,7,ink,0,0,s*84);
-      disc(g,7,7.2,steel,0,0,s*84);
+      bearing(root,g,y,s*84);
       disc(g,radius,3,teal,0,0,s*46);
       disc(g,2,5,gold,radius-5,0,s*46);
     }

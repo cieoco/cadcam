@@ -48,6 +48,12 @@ for(const g of [layout(),layout(42,250,300,5,50,12,32),layout(42,250,300,7,36,12
  const placement=rollerPlacement(scene.model);
  assert.deepEqual(placement.g,g);
  const root=new Group(),advance=rollerMotion(root,g);
+ const bearings=root.children.filter(c=>c.name==='608ZZ');
+ assert.equal(bearings.length,2*g.count);
+ bearings[0].geometry.computeBoundingBox();
+ const bounds=bearings[0].geometry.boundingBox;
+ assert.equal(bounds.max.x-bounds.min.x,22);
+ assert.equal(bounds.max.z-bounds.min.z,7);
  assert.equal(advance(0).height,0);
  assert.equal(advance(g.time).height,g.h);
  assert.equal(advance(g.time).rear,0);
