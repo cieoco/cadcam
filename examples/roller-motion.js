@@ -1,6 +1,6 @@
 import * as T from '../js/vendor/three.module.js';
 import {fixture} from './roller-fixtures.js';
-import {contact,upperDrive} from './roller-layout.js';
+import {contact,upperDrive,motorBody} from './roller-layout.js';
 function mesh(parent,geometry,color,x=0,y=0,z=0,opacity=1){
   const m=new T.Mesh(geometry,new T.MeshStandardMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity===1}));
   parent.add(m);m.position.set(x,y,z);return m;
@@ -11,7 +11,7 @@ function disc(p,r,d,...args){
 }
 const steel=0x698195,ink=0x203c51,teal=0x057e87,gold=0xf29934;
 
-export function rollerMotion(root,cfg,pitch=17,bore=22.1,pilot=11.5,upper=true){
+export function rollerMotion(root,cfg,pitch=17,bore=22.1,pilot=11.5,upper=true,exit=true){
   const {radius,strands,h,d,count,first,step,pitchRadius:R,links}=cfg;
   const shafts=[],bands=[],chains=[];
   let ball;
@@ -63,8 +63,8 @@ export function rollerMotion(root,cfg,pitch=17,bore=22.1,pilot=11.5,upper=true){
       disc(root,1.5,6,steel,hole.x,hole.y,side*87.5);
       disc(root,2.75,2,steel,hole.x,hole.y,side*91.5);
     }
-    disc(root,12.5,53,steel,x,y,side*58);
-    disc(root,12.7,18,ink,x,y,side*75.5);
+    disc(root,12.5,motorBody.length,steel,x,y,side*(motorBody.face-motorBody.length/2));
+    disc(root,motorBody.radius,18,ink,x,y,side*(motorBody.face-9));
     rotor=new T.Group();rotor.position.set(x,y,0);root.add(rotor);
     disc(rotor,2,15,steel,0,0,side*92);
     sprocket(rotor,z);
@@ -84,14 +84,16 @@ export function rollerMotion(root,cfg,pitch=17,bore=22.1,pilot=11.5,upper=true){
   const matrix=new T.Matrix4();
   return function advance(elapsed){
     const {time,h,omega,r,pitchRadius:R}=cfg;
-    const t=Math.min(time,elapsed),height=t/time*h;
-    ball.position.y=height;ball.rotation.z=-height/r;
+    const t=Math.min(exit?cfg.cycle:time,elapsed),height=Math.min(t/time,1)*h;
+    const rear=exit?Math.max(0,t-time)*cfg.speed:0;
+    ball.position.x=cfg.x+rear;
+    ball.position.y=height;ball.rotation.z=-(height+rear)/r;
     for(const g of shafts)g.rotation.z=t*omega;
     if(rotor)rotor.rotation.z=t*omega;
     // Illustrate the local indentation around the sphere, without estimating forces.
     let hits=0;
     for(const {band,a,i,j,rest} of bands){
-      const distance=contact(cfg,height,i,j),pos=band.geometry.attributes.position;
+      const distance=contact(cfg,height,i,j,rear),pos=band.geometry.attributes.position;
       const hit=distance<=r+1;
       if(hit)hits++;
       band.material.color.setHex(hit?0x00d8ac:j%3?ink:gold);
@@ -124,7 +126,7 @@ export function rollerMotion(root,cfg,pitch=17,bore=22.1,pilot=11.5,upper=true){
       }
       chain.instanceMatrix.needsUpdate=chain.plates.instanceMatrix.needsUpdate=true;
     }
-    ball.material.color.setHex(hits?0xff9d22:0xe23d33);
-    return {height,hits,t};
+    ball.material.color.setHex(hits||rear?0xff9d22:0xe23d33);
+    return {height,hits,t,rear};
   };
 }

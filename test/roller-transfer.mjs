@@ -3,7 +3,7 @@ import {rollerMotion} from '../examples/roller-motion.js';
 import {Group,Vector3} from '../js/vendor/three.module.js';
 import {registerJsonEntry} from '../js/blocks/json-examples.js';
 import {frame,plates} from '../examples/roller-frame.js';
-import {layout,scan,upperDrive} from '../examples/roller-layout.js';
+import {layout,scan,upperDrive,motorClearance} from '../examples/roller-layout.js';
 import {drumDxf,stl} from '../examples/roller-fixtures.js';
 import {readDxf} from '../js/blocks/dxf-nest.js';
 import {normalizeSnapshot} from '../js/blocks/schema.js';
@@ -12,6 +12,11 @@ import {checkWork} from '../js/blocks/integrity.js';
 import {checkMaterialInterference} from '../js/blocks/material-interference.js';
 import assert from 'node:assert/strict';
 assert.equal(scan(layout()).length,0);
+assert.equal(layout().guideLength,252);
+assert.ok(motorClearance(layout())>12);
+const collision=layout(70,206,300,4,64,16,50);
+assert.ok(motorClearance(collision)<0);
+assert.throws(()=>frame(collision),/馬達/);
 assert.equal(scan(layout(42,250,300,4,64,12)).length,4);
 for(const g of [layout(),layout(42,250,300,5,50,12,32),layout(42,250,300,7,36,12,35)]){
  const file=frame(g),w=normalizeSnapshot(JSON.parse(JSON.stringify(file)));
@@ -45,6 +50,17 @@ for(const g of [layout(),layout(42,250,300,5,50,12,32),layout(42,250,300,7,36,12
  const root=new Group(),advance=rollerMotion(root,g);
  assert.equal(advance(0).height,0);
  assert.equal(advance(g.time).height,g.h);
+ assert.equal(advance(g.time).rear,0);
+ const ball=root.children.find(c=>c.geometry?.type==='SphereGeometry');
+ for(let k=0;k<=20;k++){
+   const state=advance(g.time+(g.cycle-g.time)*k/20);
+   assert.equal(state.height,g.h);
+   assert.ok(Math.abs(ball.position.x-g.x-k*g.travel/20)<1e-6);
+ }
+ assert.ok(ball.position.x-g.r>g.guide+3+64);
+ assert.equal(advance(0).rear,0);
+ assert.equal(ball.position.x,g.x);
+ assert.ok(motorClearance(g)>0);
  const drive=upperDrive(g);
  assert.equal(root.children.filter(c=>c.isGroup).length,g.count+1);
  assert.equal(root.children.filter(c=>c.isInstancedMesh).length,g.count);
@@ -69,6 +85,11 @@ for(const g of [layout(),layout(42,250,300,5,50,12,32),layout(42,250,300,7,36,12
  sides[0].pose.matrix[13]-=1;
  const guide=scene.model.materialParts.find(p=>p.partId==='Blank1');
  const edge=guide.geometry.outlines[0];
+ assert.equal(Math.max(...edge.map(q=>q.x))+6.5,g.guideLength);
+ assert.ok(g.h-g.r-(g.guideLength-27)>=3);
+ const legacy=structuredClone(scene.model.holeDisplaySource.params);
+ delete legacy.roller_exit;
+ assert.equal(rollerPlacement({...scene.model,holeDisplaySource:{params:legacy}}).g.cycle,g.time);
  for(const tip of [-9.5,171.5])assert.equal(edge.filter(q=>Math.abs(q.y-tip)<.001).length,8);
  const cut=readDxf(plates(file)).entities;
  assert.ok(!cut.some(e=>e.layer==='undefined'));

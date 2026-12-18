@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.js';
-import {layout,upperDrive} from '../../examples/roller-layout.js';
+import {layout,upperDrive,motorClearance} from '../../examples/roller-layout.js';
 import {rollerMotion} from '../../examples/roller-motion.js';
 
 // The backplate's local X runs up the conveyor. Its top face guides the ball.
@@ -33,9 +33,14 @@ export function rollerPlacement(model){
       if(!part.geometry.holes.some(h=>h.r===diameter/2&&new T.Vector3(h.x,h.y,0).applyMatrix4(local).distanceTo(target)<.01))fail();
     }
   }
+  const exit=p.roller_exit===1;
+  if(exit){
+    const top=Math.max(...back.geometry.outlines.flat().map(q=>q.x))-20.5;
+    if(top+g.r>g.h||motorClearance(g)<=0)throw Error('後送空間不足，請核對背板高度與馬達位置');
+  }else g.cycle=g.time;
   const matrix=base.multiply(new T.Matrix4().set(
     0,1,0,20.5, 0,0,-1,center, -1,0,0,back.geometry.thicknessMm+g.guide, 0,0,0,1));
-  return {g,matrix,fixture:[p.roller_pitch,p.roller_bore,p.roller_pilot,p.roller_upper===1]};
+  return {g,matrix,fixture:[p.roller_pitch,p.roller_bore,p.roller_pilot,p.roller_upper===1,exit]};
 }
 
 export function rollerPreview(scene,container){
@@ -70,17 +75,17 @@ export function rollerPreview(scene,container){
     bar.append(btn,slider,label);
     function play(on){playing=on;last=performance.now();btn.textContent=on?'暫停':'送球'}
     function draw(){
-      const {height,hits}=advance(elapsed);
-      slider.value=height/g.h*1000;
-      label.textContent=height.toFixed(1)+' mm · '+(hits?'¼ 速示意':'失接');
-      label.style.color=hits?'#174964':'#ac3223';
+      const {height,hits,t,rear}=advance(elapsed);
+      slider.value=t/g.cycle*1000;
+      label.textContent=rear?'後送示意 '+rear.toFixed(1)+' mm':height.toFixed(1)+' mm · '+(hits?'¼ 速示意':'失接');
+      label.style.color=hits||rear?'#174964':'#ac3223';
     }
     btn.onclick=()=>play(!playing);
-    slider.oninput=()=>{play(false);elapsed=g.time*slider.value/1000;draw()};
+    slider.oninput=()=>{play(false);elapsed=g.cycle*slider.value/1000;draw()};
     play(false);draw();
     advanceFrame=()=>{
       const now=performance.now();
-      elapsed=(elapsed+Math.min(100,now-last)/4000)%(g.time+.16);
+      elapsed=(elapsed+Math.min(100,now-last)/4000)%(g.cycle+.16);
       last=now;draw();
     };
     btn.title='以 ¼ 速播放理想送球，未計摩擦與負載';

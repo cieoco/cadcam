@@ -6,7 +6,7 @@
 <main><section><canvas></canvas><div id="status"></div></section><aside>
 <small>機構積木　／　動態試算</small><h1>垂直滾筒輸送</h1>
 <nav><button id="play">暫停</button><button id="side">側視</button><button id="iso">立體</button></nav>
-<input type="range" id="scrub" aria-label="球心高度" min="0" max="1000" value="0">
+<input type="range" id="scrub" aria-label="上升與後送進度" min="0" max="1000" value="0">
 <label>球徑 mm<input type="number" id="diam" value="42" min="36" max="70" required></label>
 <label>球心上升 mm<input type="number" id="rise" value="250" min="50" max="600" required></label>
 <label>輸出轉速 RPM<input type="number" id="rpm" value="300" min="10" max="600" required></label>
@@ -25,7 +25,7 @@
 <label>馬達中心孔 mm<input id="pilot" type="number" min="6" max="14" value="11.5" step=".1"></label>
 <button id="seat">軸承座 STL</button> <button id="motor">馬達板 STL</button>
 <p id="err" role="alert"></p></details><p>JGA25-370 內藏於背板後方上端，外側 11T 鏈輪等速帶動上軸，Ø8 mm 軸、橡皮筋只跨同一軸的兩片圓盤。兩側交錯使用 11T 等速鏈傳動。拖曳旋轉視角，拉時間軸檢查交接。</p>
-<p>球沿理想路徑移動。按等相位、未變形筋線每 0.1 mm 檢查一次，紅色代表失接，後續軌跡僅供比較。橡皮筋撓曲、鏈條張緊、馬達外形和承載未實測。回到起點代表重新送球。</p>
+<p>球到頂後沿中央水平後送，僅示意所需空間。實際後送仍需導向或推送機構。按等相位、未變形筋線每 0.1 mm 檢查一次，紅色代表失接，後續軌跡僅供比較。橡皮筋撓曲、鏈條張緊、馬達外形和承載未實測。回到起點代表重新送球。</p>
 <a href="../blocks.html">回機構積木</a></aside></main>
 <script type="importmap">{"imports":{"three":"../js/vendor/three.module.js"}}</script>
 <script type="module" src="./roller-view.js"></script></html>

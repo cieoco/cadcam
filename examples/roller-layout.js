@@ -11,13 +11,15 @@ export function layout(d=42,h=250,rpm=300,count=4,diameter=64,strands=16,gap=29)
   const x=radius+gap-r,omega=rpm*Math.PI/30,speed=omega*radius/2;
   if(x<=r+4)throw RangeError('球會碰到 Ø8 軸，請增加通道淨寬或滾筒直徑');
   if(first<0)throw RangeError('軸列超出升程，請減少組數或縮小滾筒');
-  return {d,h,rpm,count,diameter,strands,gap,r,radius,step,first,x,omega,speed,
+  const guideLength=h+54-Math.ceil(27+Math.max(first,r+3));
+  const travel=gap-r+3+rearOverlap+2*r+2;
+  return {guideLength,travel,cycle:(h+travel)/speed,d,h,rpm,count,diameter,strands,gap,r,radius,step,first,x,omega,speed,
     time:h/speed,guide:radius+gap,squeeze:Math.max(0,d-gap),links,pitchRadius:pitch/(2*Math.sin(Math.PI/11))};
 }
 // A strand runs across one shaft, through the ball's median plane.
-export function contact(g,height,row,j){
-  const phase=j*2*Math.PI/g.strands+height*g.omega/g.speed;
-  const dx=g.x-(g.radius-1)*Math.cos(phase);
+export function contact(g,height,row,j,rear=0){
+  const phase=j*2*Math.PI/g.strands+(height+rear)*g.omega/g.speed;
+  const dx=g.x+rear-(g.radius-1)*Math.cos(phase);
   const dy=height-g.first-row*g.step-(g.radius-1)*Math.sin(phase);
   return Math.hypot(dx,dy);
 }
@@ -47,4 +49,13 @@ export function upperDrive(g,motorPitch=17){
   const holes=[-16,0,16].map(dy=>({x,y:y+dy,diameter:dy?3.4:8}));
   for(const sign of [-1,1])holes.push({x:x+sign*motorPitch/2,y,diameter:3.4});
   return {x,y,side,links,holes};
+}
+
+// Conservative cylinder enclosing the housing and gearbox. The shaft, mount
+// and chain are farther outboard. Both straight segments include the elbow.
+export const motorBody={radius:12.7,length:53,face:84.5};
+export function motorClearance(g){
+  const {x,y}=upperDrive(g);
+  const radial=Math.min(x-g.x,Math.hypot(Math.max(0,x-g.x-g.travel),g.h-y));
+  return Math.hypot(Math.max(0,radial-motorBody.radius),motorBody.face-motorBody.length)-g.r;
 }
