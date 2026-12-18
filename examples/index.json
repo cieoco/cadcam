@@ -2,6 +2,23 @@
   "version": 1,
   "examples": [
     {
+      "id": "roller-frame",
+      "title": "四軸垂直輸送架",
+      "file": "examples/roller-frame.json",
+      "catalog": "blocks",
+      "capability": "組立試作",
+      "note": "175 mm 內寬，四組 Ø8 軸用 608 軸承座。此處可修改三片機架板件，請從功能範例的垂直滾筒輸送試算查看送球。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "核對兩側轉軸與背板的距離。",
+        "learn": "孔位、軸承座與板件榫接",
+        "try": [
+          "切到組立檢查左右軸板及固定孔"
+        ]
+      }
+    },
+    {
       "id": "lifting-claw-car",
       "title": "四輪升降夾爪車",
       "file": "examples/lifting-claw-car.json",

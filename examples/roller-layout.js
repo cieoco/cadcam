@@ -1,4 +1,4 @@
-export function layout(d=42,h=250,rpm=300,count=4,diameter=64,strands=12,gap=29){
+export function layout(d=42,h=250,rpm=300,count=4,diameter=64,strands=16,gap=29){
   const values=[d,h,rpm,count,diameter,strands,gap];
   const limits=[[36,70],[50,600],[10,600],[2,16],[28,100],[3,24],[10,80]];
   if(values.some((v,i)=>!Number.isFinite(v)||v<limits[i][0]||v>limits[i][1])||

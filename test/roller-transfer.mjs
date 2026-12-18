@@ -1,0 +1,42 @@
+import {frame,plates} from '../examples/roller-frame.js';
+import {layout,scan} from '../examples/roller-layout.js';
+import {drumDxf,stl} from '../examples/roller-fixtures.js';
+import {readDxf} from '../js/blocks/dxf-nest.js';
+import {normalizeSnapshot} from '../js/blocks/schema.js';
+import {faceCandidateModel} from '../js/blocks/face-candidate.js';
+import {checkWork} from '../js/blocks/integrity.js';
+import {checkMaterialInterference} from '../js/blocks/material-interference.js';
+import assert from 'node:assert/strict';
+assert.equal(scan(layout()).length,0);
+assert.equal(scan(layout(42,250,300,4,64,12)).length,4);
+for(const g of [layout(),layout(42,250,300,5,50,12,32),layout(42,250,300,7,36,12,35)]){
+ const file=frame(g),w=normalizeSnapshot(JSON.parse(JSON.stringify(file)));
+ assert.deepEqual(checkWork(w),[]);
+ const scene=faceCandidateModel({ok:true,work:w,validation:{checks:[]}},{theta:0});
+ assert.ok(scene.solveValidity.valid);
+ assert.deepEqual(checkMaterialInterference(scene.model).findings,[]);
+ const sides=['Blank2','Blank3'].map(id=>scene.model.materialParts.find(p=>p.partId===id));
+ assert.equal(sides[1].pose.matrix[13]-sides[0].pose.matrix[13],178);
+ for(const p of sides){
+   const centers=p.geometry.holes.filter(h=>h.r===6).sort((a,b)=>a.x-b.x);
+   assert.equal(centers.length,g.count);
+   centers.forEach((c,i)=>{
+     assert.ok(Math.abs(c.x-20.5-g.first-i*g.step)<.001);
+     assert.ok(Math.abs(c.y+p.pose.matrix[14]-9-g.guide)<.001);
+     for(const dy of [-16,16])assert.ok(p.geometry.holes.some(h=>h.r===1.7&&Math.hypot(h.x-c.x,h.y-c.y-dy)<.001));
+   });
+ }
+ const cut=readDxf(plates(file)).entities;
+ assert.equal(cut.filter(e=>e.r===6).length,g.count*2);
+ assert.equal(readDxf(drumDxf(g)).entities.filter(e=>e.r===4.05).length,g.count*2);
+ console.log(g.count,'rows verified');
+}
+for(const kind of ['seat','motor']){
+ const edges=new Map(),points=[...stl(kind,17,22.1,11.5).matchAll(/vertex (.*)/g)].map(m=>m[1]);
+ assert.ok(points.length>100);
+ for(let i=0;i<points.length;i++){
+  const key=[points[i],points[i%3===2?i-2:i+1]].sort().join('|');
+  edges.set(key,(edges.get(key)||0)+1);
+ }
+ assert.ok([...edges.values()].every(n=>n===2));
+}
