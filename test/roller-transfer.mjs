@@ -1,3 +1,7 @@
+import {rollerPlacement} from '../js/blocks3d/roller-preview.js';
+import {rollerMotion} from '../examples/roller-motion.js';
+import {Group,Vector3} from '../js/vendor/three.module.js';
+import {registerJsonEntry} from '../js/blocks/json-examples.js';
 import {frame,plates} from '../examples/roller-frame.js';
 import {layout,scan} from '../examples/roller-layout.js';
 import {drumDxf,stl} from '../examples/roller-fixtures.js';
@@ -12,6 +16,11 @@ assert.equal(scan(layout(42,250,300,4,64,12)).length,4);
 for(const g of [layout(),layout(42,250,300,5,50,12,32),layout(42,250,300,7,36,12,35)]){
  const file=frame(g),w=normalizeSnapshot(JSON.parse(JSON.stringify(file)));
  assert.deepEqual(checkWork(w),[]);
+ const examples=[];
+ assert.ok(registerJsonEntry({id:'lift'},file,examples,{}));
+ const reopened=normalizeSnapshot(examples[0].snapshot);
+ assert.equal(reopened.params.roller_strands,g.strands);
+ assert.equal(reopened.modules.length,3);
  const scene=faceCandidateModel({ok:true,work:w,validation:{checks:[]}},{theta:0});
  assert.ok(scene.solveValidity.valid);
  assert.deepEqual(checkMaterialInterference(scene.model).findings,[]);
@@ -26,6 +35,17 @@ for(const g of [layout(),layout(42,250,300,5,50,12,32),layout(42,250,300,7,36,12
      for(const dy of [-16,16])assert.ok(p.geometry.holes.some(h=>h.r===1.7&&Math.hypot(h.x-c.x,h.y-c.y-dy)<.001));
    });
  }
+ const placement=rollerPlacement(scene.model);
+ assert.deepEqual(placement.g,g);
+ const root=new Group(),advance=rollerMotion(root,g);
+ assert.equal(advance(0).height,0);
+ assert.equal(advance(g.time).height,g.h);
+ assert.equal(root.children.filter(c=>c.isGroup).length,g.count);
+ const pos=new Vector3(0,g.first,0).applyMatrix4(placement.matrix);
+ assert.ok(Math.abs(pos.x-20.5-g.first)<.01&&Math.abs(pos.z-g.guide-9)<.01);
+ sides[0].pose.matrix[13]+=1;
+ assert.throws(()=>rollerPlacement(scene.model),/軸孔/);
+ sides[0].pose.matrix[13]-=1;
  const cut=readDxf(plates(file)).entities;
  assert.equal(cut.filter(e=>e.r===6).length,g.count*2);
  assert.equal(readDxf(drumDxf(g)).entities.filter(e=>e.r===4.05).length,g.count*2);

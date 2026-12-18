@@ -63,9 +63,12 @@ export function openStartGallery({ requestExample, hasWork, startBar, auto = fal
     item.append(button); list.append(item);
   }
   const go = Object.assign(el('button', 'sg-go', '開始設計'), { type: 'button' }); go.onclick = close;
-  const lift = el('a', 'sg-note', '垂直滾筒輸送試算 ↗');
+  const frame = el('button','sg-go','四軸輸送架');
+  frame.type='button';
+  frame.onclick=()=>{close();requestExample('roller-frame')};
+  const lift = el('a', 'sg-note', '滾筒尺寸試算 ↗');
   lift.href = 'examples/roller-lift.html'; lift.target = '_blank'; lift.rel = 'noopener';
-  const foot = el('footer'); foot.append(lift, el('p', 'sg-note', '之後也能從「說明 → 功能範例」再打開。'), go);
+  const foot = el('footer'); foot.append(frame, lift, el('p', 'sg-note', '之後也能從「說明 → 功能範例」再打開。'), go);
   dialog.addEventListener('cancel', e => { e.preventDefault(); close(); });
   dialog.append(style, head, el('p', 'sg-sub', '挑一張卡，載入一個會動的機構；或從空白畫布自己畫。'), list, foot);
   doc.body.append(dialog); dialog.showModal(); go.focus();

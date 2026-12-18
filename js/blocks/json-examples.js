@@ -4,7 +4,7 @@
  * without creating per-example JS modules or regenerating load-graph HTML files.
  */
 import { prepareMotorParts, readStoredProject } from './project-envelope.js';
-import { normalizeSnapshot } from './schema.js';
+import { normalizeSnapshot, toSnapshot } from './schema.js';
 
 export function registerJsonEntry(entry, rawSnapshot, examples, lessons) {
   if (!entry?.id || !rawSnapshot) return false;
@@ -19,7 +19,7 @@ export function registerJsonEntry(entry, rawSnapshot, examples, lessons) {
     note: entry.note || entry.lesson?.use || '',
     catalog: entry.catalog || 'blocks',
     capability: entry.capability || '可試動',
-    snapshot
+    snapshot: rawSnapshot.kind === 'blocks-envelope' ? toSnapshot(snapshot.comps, snapshot, snapshot.counter, snapshot) : snapshot
   });
   if (entry.lesson) {
     lessons[entry.id] = {

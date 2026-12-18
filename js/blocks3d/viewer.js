@@ -1,3 +1,4 @@
+import {rollerPreview} from './roller-preview.js';
 import {createCollisionOverlay} from './collision-overlay.js';
 import {withPivotHardware} from './pivot-hardware.js';
 import {partHoleDisplay} from './hole-display.js';
@@ -596,23 +597,26 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
   let initialized = false;
   let viewUp='y';
 
+  const conveyor=rollerPreview(scene,container);
   function update(model) {
+    conveyor.update(model);
     model=withPivotHardware(model);
     poseRevision++;
     if(model!==lastModel)setCollisionLocations(model?.collisionFindings || []);
     if(!model){clearDynamic();lifetime.retire();lastModel=null;return;}
-    const nextUp=model.viewUp==='z'?'z':'y';
+    const nextUp=conveyor.active?'x':model.viewUp==='z'?'z':'y';
     if(nextUp!==viewUp){
-      viewUp=nextUp;camera.up.set(0,viewUp==='y'?1:0,viewUp==='z'?1:0);
+      viewUp=nextUp;camera.up.set(viewUp==='x'?1:0,viewUp==='y'?1:0,viewUp==='z'?1:0);
       // OrbitControls captures its up-axis quaternion in the constructor.
       // Recreate on basis changes so touch orbit/pan uses the same floor as the camera.
       const target=controls.target.clone();controls.dispose();
       controls=controlsFactory(camera,renderer.domElement);controls.target.copy(target);
       controls.enableDamping=true;controls.dampingFactor=.08;
       controls.addEventListener('start',beginInteraction);controls.addEventListener('end',endInteraction);
+      grid.visible=viewUp!=='x';
       grid.rotation.x=viewUp==='z'?Math.PI/2:0;
-      hemisphere.position.set(0,viewUp==='y'?1:0,viewUp==='z'?1:0);
-      key.position.set(.5,viewUp==='z'?-1:.8,viewUp==='z'?.8:1);
+      hemisphere.position.set(viewUp==='x'?1:0,viewUp==='y'?1:0,viewUp==='z'?1:0);
+      key.position.set(.5,viewUp!=='y'?-1:.8,viewUp==='z'?.8:1);
       fill.position.set(-.6,viewUp==='z'?.8:-.3,viewUp==='z'?-.3:-.8);
       initialized=false;fitHeld=false;
     }
@@ -747,7 +751,8 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
         for(const v of voids){const path=new THREE.Path();if(v.circle){const h=v.circle;path.absarc(h.x,h.y,h.r,0,Math.PI*2,true);}else{path.moveTo(v.points[0].x,v.points[0].y);v.points.slice(1).forEach(p=>path.lineTo(p.x,p.y));path.closePath();}shape.holes.push(path);}
         const geo=new THREE.ExtrudeGeometry(shape,{depth:g.thicknessMm,bevelEnabled:false,curveSegments:24});
         const material=diagnostic?unsupportedMaterial:g.kind==='bracket-wing'?bracketMat:g.kind.startsWith('screw')?gearBoltMat:plateMaterial(part.color || '#8799aa');
-        const mesh=new THREE.Mesh(geo,material);mesh.matrixAutoUpdate=false;mesh.matrix.fromArray(part.pose.matrix);mesh.matrixWorldNeedsUpdate=true;
+        const seeThrough=conveyor.active&&!diagnostic&&['Blank2','Blank3'].includes(part.partId);
+        const mesh=new THREE.Mesh(geo,seeThrough?ghostMaterialFor(material):material);mesh.matrixAutoUpdate=false;mesh.matrix.fromArray(part.pose.matrix);mesh.matrixWorldNeedsUpdate=true;
         mesh.userData.partId=part.partId;mesh.userData.geometryVersion=g.geometryVersion;
         if(diagnostic)mesh.userData.geometryDiagnostic=diagnostic;
         if(full&&display.reserved.length){
@@ -1269,7 +1274,8 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
         }
         // 直向手機的水平視角較窄，初始距離需補償寬高比，否則兩側零件會被裁掉。
         const dist = Math.max(300, span * 2.2) / Math.min(1, camera.aspect);
-        if(viewUp==='z')camera.position.set(f.x+dist*.45,f.y-dist*.8,(f.z||0)+dist*.55);
+        if(viewUp==='x')camera.position.set(f.x+.2*dist,f.y-.9*dist,f.z+.5*dist);
+        else if(viewUp==='z')camera.position.set(f.x+dist*.45,f.y-dist*.8,(f.z||0)+dist*.55);
         else camera.position.set(f.x, f.y, dist);
         initialized = true;
         if(model.syringes?.length)fitTo(null,{fill:0.7,insetBottom:80});
@@ -1292,7 +1298,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
   let raf = null;
   const projectionListeners=new Set();let projectionSignature='';
   function notifyProjection(){if(!projectionListeners.size)return;camera.updateMatrixWorld();const signature=[...camera.matrixWorld.elements,...camera.projectionMatrix.elements,renderer.domElement.width,renderer.domElement.height].join(',');if(signature===projectionSignature)return;projectionSignature=signature;for(const fn of projectionListeners)fn();}
-  function renderNow(timestamp=null){const at=timestamp===null?0:performance.now();stepCamAnim();controls.update();renderer.render(scene,camera);notifyProjection();return timestamp===null?null:{cpuMs:performance.now()-at,poseRevision,rendererRafTimestamp:timestamp};}
+  function renderNow(timestamp=null){conveyor.tick();const at=timestamp===null?0:performance.now();stepCamAnim();controls.update();renderer.render(scene,camera);notifyProjection();return timestamp===null?null:{cpuMs:performance.now()-at,poseRevision,rendererRafTimestamp:timestamp};}
   function loop() {
     renderNow();
     raf = requestAnimationFrame(loop);
@@ -1504,8 +1510,9 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
     const t = controls.target;
     const off = camera.position.clone().sub(t);
     const r = off.length() * 0.75;   // 順便拉近一點，組立台的 3D 才是主角
-    const az = azimuthDeg * Math.PI / 180, el = elevationDeg * Math.PI / 180;
-    if(viewUp==='z')camera.position.set(t.x+r*Math.cos(el)*Math.sin(az),t.y-r*Math.cos(el)*Math.cos(az),t.z+r*Math.sin(el));
+    const az = (viewUp==='x'?-8:azimuthDeg) * Math.PI / 180, el = (viewUp==='x'?6:elevationDeg) * Math.PI / 180;
+    if(viewUp==='x')camera.position.set(t.x+r*Math.sin(el),t.y-r*Math.cos(el)*Math.cos(az),t.z-r*Math.cos(el)*Math.sin(az));
+    else if(viewUp==='z')camera.position.set(t.x+r*Math.cos(el)*Math.sin(az),t.y-r*Math.cos(el)*Math.cos(az),t.z+r*Math.sin(el));
     else camera.position.set(t.x + r * Math.cos(el) * Math.sin(az), t.y + r * Math.sin(el), t.z + r * Math.cos(el) * Math.cos(az));
     camera.lookAt(t);
     controls.update();
@@ -1528,6 +1535,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
       if (!tmp.isEmpty()) { box.union(tmp); n++; }
     };
     dynamic.children.forEach(visit);
+    if(!filter&&conveyor.active){box.union(conveyor.bounds());n++;}
     if(!filter&&syringeGroup.children.length){tmp.setFromObject(syringeGroup);if(!tmp.isEmpty()){box.union(tmp);n++;}}
     return n ? box : null;
   }
@@ -1675,6 +1683,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
     explodeCache = { gap, groups: [...groups.values()] };
   }
   function applyExplode() {
+    conveyor.explode(explodeAmount);
     if (explodeAmount <= 0) {
       if (explodeApplied) { for (const p of partObjects) p.wrap.position.set(0, 0, 0); explodeApplied = false; }
       return;
@@ -1761,6 +1770,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
   if (resizeObserver) resizeObserver.observe(container);
 
   function dispose() {
+    conveyor.clear();
     collisionOverlay?.dispose();
     surfacePickFocus.dispose();
     projectionListeners.clear();

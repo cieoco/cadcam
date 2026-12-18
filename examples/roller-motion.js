@@ -1,0 +1,103 @@
+import * as T from '../js/vendor/three.module.js';
+import {fixture} from './roller-fixtures.js';
+import {contact} from './roller-layout.js';
+function mesh(parent,geometry,color,x=0,y=0,z=0,opacity=1){
+  const m=new T.Mesh(geometry,new T.MeshStandardMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity===1}));
+  parent.add(m);m.position.set(x,y,z);return m;
+}
+const box=(p,w,h,d,...args)=>mesh(p,new T.BoxGeometry(w,h,d),...args);
+function disc(p,r,d,...args){
+  return mesh(p,new T.CylinderGeometry(r,r,d,48).rotateX(Math.PI/2),...args);
+}
+const steel=0x698195,ink=0x203c51,teal=0x057e87,gold=0xf29934;
+
+export function rollerMotion(root,cfg,pitch=17,bore=22.1,pilot=11.5){
+  const {radius,strands,h,d,count,first,step,pitchRadius:R,links}=cfg;
+  const shafts=[],bands=[],chains=[];
+  let ball;
+  for(let i=0;i<count;i++){
+    const y=first+i*step,g=new T.Group();
+    g.position.y=y;root.add(g);shafts.push(g);
+    disc(g,4,205,steel);
+    for(const s of [-1,1]){
+      mesh(root,fixture('seat',pitch,bore,pilot),steel,0,y,s>0?80.5:-87.5);
+      disc(g,11,7,ink,0,0,s*84);
+      disc(g,7,7.2,steel,0,0,s*84);
+      disc(g,radius,3,teal,0,0,s*46);
+      disc(g,2,5,gold,radius-5,0,s*46);
+    }
+    for(let j=0;j<strands;j++){
+      const a=j*2*Math.PI/strands;
+      const band=mesh(g,new T.CylinderGeometry(1,1,92,6,32).rotateX(Math.PI/2),j%3?ink:gold,(radius-1)*Math.cos(a),(radius-1)*Math.sin(a));
+      bands.push({band,a,i,j,rest:band.geometry.attributes.position.array.slice()});
+    }
+    if(i===count-1)continue;
+    const z=i%2?97:-97;
+
+    const chain=new T.InstancedMesh(new T.CylinderGeometry(1.85,1.85,5,10).rotateX(Math.PI/2),new T.MeshStandardMaterial({color:ink}),links);
+    chain.position.set(0,y,z);chain.frustumCulled=false;root.add(chain);chains.push(chain);
+    chain.plates=new T.InstancedMesh(new T.BoxGeometry(1,3.5,.8),new T.MeshStandardMaterial({color:steel}),2*links);
+    chain.plates.frustumCulled=false;chain.add(chain.plates);
+  }
+  for(const [i,g] of shafts.entries()){
+    for(const z of [i>0?(i%2?-97:97):null,i<count-1?(i%2?97:-97):null]){
+      if(z===null)continue;
+      disc(g,R-1,4,steel,0,0,z);
+      for(let j=0;j<11;j++){
+        const a=j*2*Math.PI/11;
+        box(g,3,3,4,steel,R*Math.cos(a),R*Math.sin(a),z).rotation.z=a;
+      }
+    }
+  }
+  mesh(root,fixture('motor',pitch,bore,pilot),teal,0,first,128);
+  for(const dy of [-16,16])disc(root,3,37.5,steel,0,first+dy,109.25);
+  disc(root,8,22,ink,0,first,110);
+  disc(root,2,15,steel,0,first,124);
+  disc(root,12.5,53,steel,0,first,157.5);
+  disc(root,12.7,18,ink,0,first,140);
+  ball=mesh(root,new T.SphereGeometry(d/2,48,32),0xff9d22,cfg.x);
+  mesh(ball,new T.TorusGeometry(d/2,.7,8,64),0xfff3da).rotation.y=Math.PI/2;
+  disc(ball,d*.07,1,ink,d*.22,0,d*.445);
+  const matrix=new T.Matrix4();
+  return function advance(elapsed){
+    const {time,h,omega,r,step,pitchRadius:R,links}=cfg;
+    const t=Math.min(time,elapsed),height=t/time*h;
+    ball.position.y=height;ball.rotation.z=-height/r;
+    for(const g of shafts)g.rotation.z=t*omega;
+    // Illustrate the local indentation around the sphere, without estimating forces.
+    let hits=0;
+    for(const {band,a,i,j,rest} of bands){
+      const distance=contact(cfg,height,i,j),pos=band.geometry.attributes.position;
+      const hit=distance<=r+1;
+      if(hit)hits++;
+      band.material.color.setHex(hit?0x00d8ac:j%3?ink:gold);
+      for(let k=0;k<pos.count;k++){
+        const z=rest[3*k+2],bend=Math.max(0,Math.sqrt(Math.max(0,(r+1)**2-z*z))-distance);
+        pos.setXY(k,rest[3*k]-bend*Math.cos(a),rest[3*k+1]-bend*Math.sin(a));
+      }
+      pos.needsUpdate=true;
+    }
+    const arc=Math.PI*R,length=2*(step+arc);
+    const path=[];
+    for(let i=0;i<links;i++){
+      const u=((i+t*omega*11/(2*Math.PI))%links)*length/links;
+      const a=(u-step)/R,b=(u-2*step-arc)/R;
+      const [x,y]=u<step?[R,u]:u<step+arc?[R*Math.cos(a),step+R*Math.sin(a)]:u<2*step+arc?[-R,2*step+arc-u]:[-R*Math.cos(b),-R*Math.sin(b)];
+      path.push([x,y]);
+      matrix.makeTranslation(x,y,0);
+      for(const chain of chains)chain.setMatrixAt(i,matrix);
+    }
+    for(let i=0;i<links;i++){
+      const [x,y]=path[i],[u,v]=path[(i+1)%links];
+      matrix.makeRotationZ(Math.atan2(v-y,u-x));
+      matrix.elements[0]=u-x;matrix.elements[1]=v-y;
+      for(let side=0;side<2;side++){
+        matrix.setPosition((x+u)/2,(y+v)/2,(side?1:-1)*(2.4+.85*(i%2)));
+        for(const chain of chains)chain.plates.setMatrixAt(2*i+side,matrix);
+      }
+    }
+    for(const chain of chains)chain.instanceMatrix.needsUpdate=chain.plates.instanceMatrix.needsUpdate=true;
+    ball.material.color.setHex(hits?0xff9d22:0xe23d33);
+    return {height,hits,t};
+  };
+}

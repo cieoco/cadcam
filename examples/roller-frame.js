@@ -6,7 +6,7 @@ import {storedProject} from '../js/blocks/project-envelope.js';
 import {prepareScopedExport} from '../js/blocks/export-scope.js';
 import {buildNestedDxf} from '../js/blocks/dxf-nest.js';
 
-export function frame(g){
+export function frame(g,pitch=17,bore=22.1,pilot=11.5){
   const length=g.h+54,depth=g.guide+28;
   const w={kind:'blocks',v:1,counter:3,projectName:'垂直輸送架',comps:[],modules:[],assemblyMembers:[],params:{theta:0}};
   for(let i=0;i<3;i++){
@@ -26,6 +26,9 @@ export function frame(g){
     w.comps.push(c);Object.assign(w.params,b.params);
     w.modules.push({id,name,base:c.p1.id,outputs:[],mount:null});
     w.assemblyMembers.push(id);
+  }
+  for(const key of ['d','h','rpm','count','diameter','strands','gap','pitch','bore','pilot']){
+    w.params['roller_'+key]=({...g,pitch,bore,pilot})[key];
   }
   let work=normalizeSnapshot(w);
   for(let i=2;i<=3;i++){
