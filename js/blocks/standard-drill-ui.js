@@ -1,3 +1,4 @@
+import {drillEditor} from './plate-drill.js';
 /**
  * blocks / standard-drill-ui
  *
@@ -29,7 +30,7 @@ export function syncDrillSwitch(S, blocks = globalThis.window?.blocks) {
   const comp = S.comps.find(c => c.id === (S.selectedTriangleId || S.selectedLinkId || S.selectedGearId));
   const anchor = comp?.type === 'gear' ? document.getElementById('gearEditor') : document.getElementById('standardBlankEdit');
   let row = document.getElementById('standardBlankDrillRow');
-  if (!comp?.standardBlank || !anchor) { if (row) row.hidden = true; return; }
+  if (!comp?.standardBlank || !anchor) { if (row) row.hidden = true; drillEditor(row,S,blocks,comp); return; }
   if (!row) {
     row = document.createElement('label');
     row.id = 'standardBlankDrillRow';
@@ -46,6 +47,7 @@ export function syncDrillSwitch(S, blocks = globalThis.window?.blocks) {
   if (comp.type === 'gear') { if (row.parentElement !== anchor) anchor.append(row); }
   else if (anchor.nextElementSibling !== row) anchor.after(row);
   row.hidden = false;
+  drillEditor(row,S,blocks,comp);
   const select = row.querySelector('select'), note = row.querySelector('small'), { drilled, total } = drillCounts(S, comp);
   select.value = comp.standardBlank.drill === 'all' ? 'all' : 'used';
   note.textContent = ` 目前開 ${drilled}／${total} 孔${total>128?' · 密集格孔簡化顯示，放大可選細孔':''}`;

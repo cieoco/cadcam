@@ -134,3 +134,8 @@ for(let n=-1700;n<=3000;n++){
   assert.ok(!overlap,'gear tooth profiles cross at '+n/100+'°');
 }
 console.log('Armbot: symmetric tips at 48 angles and 4701 tooth-profile samples passed');
+const backPin=buildFaceCandidate(work,{...request,selection:{...selection,hostFace:'bottom',childFace:'top',gap:0}});
+assert.ok(backPin.ok,backPin.reason);
+const backCheck=await validateFaceCandidate(backPin);
+assert.ok(backCheck.saveable,backCheck.reason);
+assert.ok(backCheck.validation.material.pairs.some(p=>p.reason==='named_coaxial_fastener'));

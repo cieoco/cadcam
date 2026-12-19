@@ -127,3 +127,16 @@ for(const kind of ['seat','motor']){
  }
  assert.ok([...edges.values()].every(n=>n===2));
 }
+import {drillCandidate} from '../js/blocks/plate-drill.js';
+import {makeStandardBlank} from '../js/blocks/standard-blank.js';
+const blank=makeStandardBlank({kind:'plate',lengthMm:291,heightMm:143});
+const boreRow={x:51.9875,y:128,d:22,count:4,pitch:66.675};
+const raw={comps:[blank.comp],params:blank.params,modules:[]};
+const drill=(s,options={})=>drillCandidate(s,s.comps[0],{...boreRow,...options});
+const bored=drill(raw);
+assert.ok(bored.ok,bored.message);
+assert.equal(bored.comps[0].holes.filter(h=>h.manufactured).length,4);
+assert.ok(!blank.comp.holes.some(h=>h.manufactured));
+assert.ok(!drill(raw,{x:5}).ok);
+assert.ok(!drill(raw,{pitch:18}).ok);
+assert.ok(!drill({...raw,comps:bored.comps}).ok);

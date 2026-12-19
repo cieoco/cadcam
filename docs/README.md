@@ -27,6 +27,7 @@
 
 - [桿件／板材／同平面L型件](TEACHING-CHANGELOG.md#standard-structures) — 三類基本結構、真孔、凹角、數字／把手與保存驗收及限制；[新增前拖拉／精確參數](TEACHING-CHANGELOG.md#standard-structure-creation)。
 
+- [SDD-EXAMPLE-REBUILD.md](SDD-EXAMPLE-REBUILD.md) — 積木範例從空白作品反向驗收，首案為四軸輸送架。
 - [SDD-RAPID-MECHANISM-VALIDATION.md](SDD-RAPID-MECHANISM-VALIDATION.md) — 在原有流程做減法；現行[可拆裝積木工程準則與分包驗收](SDD-RAPID-MECHANISM-VALIDATION.md#reversible-assembly)：零件獨立、組裝不綁順序、解除與接回、保存／模擬／製作分開檢查；另含全操作族盤點與既有直接／數值規則。
 - [SDD-DESIGN-ASSEMBLY-FLOW.md](SDD-DESIGN-ASSEMBLY-FLOW.md) — 2D 設計與 3D 組立直覺轉換流程（P1–P4 已推送；驗收對照、直接選邊、新板固定重開與碰撞紅圈見第 10–13 節）：鑽入編輯與鄰居淡影、3D 現場落位、從組立面長出新板、定位後銜接固定。
 - [SDD-BLOCKS-AGENT-MCP.md](SDD-BLOCKS-AGENT-MCP.md) — 8 mm 積木配方起稿器、零依賴本地 MCP 接頭與純 JSON 範例資料夾管線（路線 A）。

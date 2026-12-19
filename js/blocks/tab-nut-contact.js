@@ -49,7 +49,7 @@ export function omittableGridHoles(surface,comps,modules,params){
  const special=new Set((c.standardBlank.mountHoles||[]).map(h=>h.id));
  // Identity maps describe a copy; they are not physical uses of every grid hole.
  const physicalModules=modules.map(({designInstance,...m})=>m),use=idCounts(comps,physicalModules);
- return new Set((c.holes||[]).filter(h=>/_H\d+_\d+(?:_|$)/.test(h.id)&&h.u%8===0&&h.v%8===0&&h.diameter===3.2&&!special.has(h.id)&&!isHoleUsed(c,h,comps,{modules:physicalModules,params,use})).map(h=>h.id));
+ return new Set((c.holes||[]).filter(h=>/_H\d+_\d+(?:_|$)/.test(h.id)&&!h.manufactured&&(h.u%8===0||c.standardBlank.kind==='plate'&&h.u===params[c.gParam])&&(h.v%8===0||c.standardBlank.kind==='plate'&&h.v===params[c.r1Param])&&h.diameter===3.2&&!special.has(h.id)&&!isHoleUsed(c,h,comps,{modules:physicalModules,params,use})).map(h=>h.id));
 }
 const near=(h,r,web)=>inside(h,r)||r.some((a,i)=>segmentDistance(h,a,r[(i+1)%r.length])<(h.r||h.diameterMm/2)+web-1e-6);
 /** Grid-hole suppression is derived machining data, not removal of editable points. */

@@ -55,7 +55,18 @@ export function downloadJson(snapshot, filename) {
 
 // ---- 分享連結 ----
 export function buildShareUrl(snapshot) {
-  const enc = encodeSnapshot(storedProject(snapshot));        // base64url，URL 安全
+  const file=storedProject(snapshot);
+  let enc;
+  try { enc=encodeSnapshot(file); }
+  catch(error){
+    // Omit only the schema default on dense grid plates. Keep the codec limits.
+    const copy=structuredClone(file),work=copy.project||copy;
+    if(!work.comps?.some(c=>c.standardBlank?.kind==='plate'))throw error;
+    for(const c of work.comps)if(c.standardBlank?.kind==='plate'){
+      for(const h of c.holes||[])if(h.type==='floating')delete h.type;
+    }
+    enc=encodeSnapshot(copy);
+  }        // base64url，URL 安全
   return location.origin + location.pathname + '#m=' + enc;
 }
 
