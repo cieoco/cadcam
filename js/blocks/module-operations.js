@@ -483,7 +483,21 @@ export function unmountModule(comps, modules, moduleId, params, motorState) {
   if (!mod.mount) return { ok: false, comps: list, modules: modList, reason: 'not-mounted' };
   // 直角安裝：零件座標本來就在自己的平面，拆下只清掉 mount。
   if (mod.mount.orient || mod.mount.face) {
-    return { ok: true, comps: list, modules: modList.map((m, i) => i === idx ? { ...m, mount: null } : m), reason: 'ok' };
+    // Remove only axles crossing the detached branch. Keep internal fasteners.
+    const branch=new Set(compositeModuleIds(modList,moduleId));
+    const parts=new Set(list.filter(c=>branch.has(c.moduleId)).map(c=>c.id));
+    const next=modList.map((m,i)=>{
+      if(i===idx)return {...m,mount:null};
+      const rows=m.mount?.face?.selection?.axles;
+      if(!rows)return m;
+      const keep=rows.filter(r=>parts.has(r.a[0])===parts.has(r.b[0]));
+      if(keep.length===rows.length)return m;
+      const copy=clone(m);
+      if(keep.length)copy.mount.face.selection.axles=keep;
+      else delete copy.mount.face.selection.axles;
+      return copy;
+    });
+    return {ok:true,comps:list,modules:next,reason:'ok'};
   }
 
   const motor = motorState || {};

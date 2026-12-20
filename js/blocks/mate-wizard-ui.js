@@ -310,6 +310,7 @@ export function createMateWizard(h) {
     const edit = btn(st.createdPlate===mod.id?'編輯這張板（2D）':'回設計修改', '', () => h.adjust('edit')); edit.id = 'mateEdit';
     row.appendChild(off); row.appendChild(edit); root.appendChild(row);
     if (mod.mount?.face) {
+      if(S.comps.some(c=>c.moduleId===mod.id&&c.type==='bar'))h.supportControls?.(root.appendChild(el('div','bench-row')),btn,mod.id);
       if(mod.mount.face.selection.pin){root.appendChild(el('p','',mod.mount.face.selection.pin.locked?'插銷已鎖固':'可轉插銷 · 可調整相對方向'));root.appendChild(btn('修改孔位與插銷','primary',()=>h.openFaces(mod,true,false,'parallel')));return;}
       const status = faceBracketStatus(S.comps,S.modules,params(),mod,{exportSettings:S.fabrication?.export || {},stockMm:S.fabrication?.cnc?.stockThicknessMm || 3,joint:S.fabrication?.joint});
       root.appendChild(el('div','bench-note',status.fixed?(mod.mount.face.selection.fastener?'榫槽與五金已生成（試作）':'角碼與固定孔已確認'):'已定位，尚未固定'));

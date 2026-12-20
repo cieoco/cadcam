@@ -142,6 +142,25 @@ if (!only) {
   const used = (x, ids) => ({ ...x, modules: x.modules.filter(m => ids.includes(m.id)), comps: x.comps.filter(c => ids.includes(c.moduleId)) });
   const car = ['Mod2', 'Mod1', 'Mod139', 'Mod141'];
   check('升降 −60°～59°、夾爪 0°～50° 沒有干涉（含馬達本體）', sweep(used(w, [...car, arm1.id, claw1.id]), armMotor, clawMotor, [59, 0, -60], [0, 50]).length === 0);
+
+  {
+    const { addSupport, crossPins, releasePin, supportPairs, addPin } = await import('../js/blocks/second-support.js');
+    const src=used(w,[...car,arm1.id,claw1.id]),before=JSON.stringify(src);
+    const result=await addSupport(src,arm1.id,full);
+    check('第二支點與兩片右支架一次接上，原作不變 · '+(result.reason||''),result.ok&&JSON.stringify(src)===before);
+    if(result.ok){
+      const dual=result.work, pin=crossPins(dual,arm1.id)[0];
+      check('雙側支撐升降臂與工具端六個姿態',pin&&sweep(dual,armMotor,clawMotor,[-60,0,59],[0,50]).length===0);
+      const free=releasePin(dual,pin), scene=faceCandidateModel({ok:true,work:free,validation:{checks:[]}},{theta:0});
+      const pairs=supportPairs(free,arm1.id,scene.model);
+      check('保留兩支鎖固軸，僅一組同軸孔可接回',pairs.length===1&&pairs[0].row.gap===9&&free.modules.find(m=>m.id===pin.module).mount.face.selection.axles.length===2);
+      const again=await addPin(free,pairs[0]);
+      check('接回既有軸座、不重複開孔',again.ok&&again.work.modules.length===dual.modules.length&&crossPins(again.work,arm1.id).length===1);
+      check('偏移轉軸拒絕',!(await addPin(free,{...pairs[0],row:{...pairs[0].row,gap:10}})).ok);
+      const detached=unmountModule(dual.comps,dual.modules,arm1.id,dual.params,{});
+      check('整臂拆下時解除跨接軸，右座兩顆螺絲仍保留',detached.ok&&detached.modules.find(m=>m.id===pin.module).mount.face.selection.axles.length===2);
+    }
+  }
   // 臂端抬升：夾爪跟著臂走，夾爪開合不影響臂。
   const at = (x, a) => faceCandidateModel({ ok: true, work: x, validation: { checks: [] } }, { theta: 0, motorAngles: { [armMotor]: a, [clawMotor]: 0 } }).model.materialParts, z = (list, id) => list.find(p => p.partId === id).pose.matrix;
   const low = at(w, 59), high = at(w, 0), plate1 = find(claw1, 'triangle');

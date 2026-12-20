@@ -1408,6 +1408,7 @@ export function createBench(deps) {
   }
   wiz = createMateWizard({
     el, bigBtn, st, deps, openFaces: openDefaultFaceWizard, modOf, displayName, statusOf, say, select, syncUI, drawMarkers, computeMarkers, viewer, listEl, panelEl, liveBox, liveCheck,
+    supportControls:(root,btn,id)=>import('./second-support.js').then(m=>m.supportControls(root,btn,id,{displayName,deps,workKey,S,isBench,isCand,st,say,pushUndo,rebuild,draw,syncUI,motorAnglesNow})).catch(e=>say(e.message)),
     liveCount: () => live.ready ? live.findings.length : 0,
     collisionActions,
     liveInfo: () => ({ ...currentLiveStatus(), ready: live.ready && !!live.plan && (live.plan.parts || []).length > 0, n: live.findings.length, hits: live.hits, labels: live.labels }), motorState, adjust, requestDetach, closeAssembly, reopenAssembly, adjustState, editModule, ghostFor,
