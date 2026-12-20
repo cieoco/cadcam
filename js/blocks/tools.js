@@ -478,6 +478,8 @@ export function finishPlateAsLinkEarly() {
  * 這一版求解仍沿用三點板；2 求解點的耦桿板留待 Phase 4（需改編譯層的 p3 前提）。 */
 let blankHooks=null,blankDrag=null;
 export function startStandardBlank(options,hooks={}){
+  // 改拿積木時結束未完成的馬達安裝，點畫布才不會放出馬達。
+  document.getElementById('motorInstallation')?.close();S.placingMotor=false;S.pickBars=null;svg.style.cursor='';
   exitDrawPolygon();startDrawPolygon();blankHooks=hooks;
   const origin=View.worldFromScreen(W*.4,H*.35);
   S.standardBlankDraft={...options,origin};blankHooks.changed?.(S.standardBlankDraft);

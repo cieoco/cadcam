@@ -315,7 +315,8 @@ export function createMateWizard(h) {
       const status = faceBracketStatus(S.comps,S.modules,params(),mod,{exportSettings:S.fabrication?.export || {},stockMm:S.fabrication?.cnc?.stockThicknessMm || 3,joint:S.fabrication?.joint});
       root.appendChild(el('div','bench-note',status.fixed?(mod.mount.face.selection.fastener?'榫槽與五金已生成（試作）':'角碼與固定孔已確認'):'已定位，尚未固定'));
       if(mod.mount.face.selection.fastener||mod.mount.face.selection.brackets)root.appendChild(el('div','bench-note',status.reason));
-      root.appendChild(btn(st.createdPlate===mod.id?'接著選固定方式':'設定固定方式：榫接／角碼…','primary',()=>h.openFaces(mod,true,true)));
+      if(status.fixed)root.appendChild(btn('改固定方式：榫接／角碼…','primary',()=>h.openFaces(mod,true,true)));
+      else if(h.deps.directOps)import('./mount-adjust.js').then(m=>m.renderMountAdjust(root,mod,{btn,el,say:h.say,open:h.openFaces,row},h.deps.directOps()));
       const change = btn('修改定位與組立關係', 'primary', () => h.openFaces(mod, true)); root.appendChild(change);
       const f = mod.mount.face.selection;
       root.appendChild(el('div', 'bench-note', f.faceRelations?.length
@@ -333,7 +334,7 @@ export function createMateWizard(h) {
     const root = h.panelEl();
     if (!root) return;
     const mod = sel(), s = state();
-    const sig = JSON.stringify([s, st.selected, cache.key, pv && [pv.mateId, pv.rev, pv.hits], st.msg, adv]);
+    const sig = JSON.stringify([s, st.selected, mod?.mount, cache.key, pv && [pv.mateId, pv.rev, pv.hits], st.msg, adv]);
     if (!force && sig === panelSig && root.contains(h.liveBox)) return;
     panelSig = sig;
     const at = s + '|' + st.selected;

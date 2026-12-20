@@ -397,6 +397,8 @@
     "test/mixed-fastener-drilling.mjs",
     "test/pivot-hardware.mjs",
     "test/pivot-pack.mjs",
+    "test/drop-mount.mjs",
+    "test/direct-manipulation.mjs",
     "test/preview-zlift.mjs",
     "test/blocks-agent-mcp.mjs",
     "test/json-examples.mjs",

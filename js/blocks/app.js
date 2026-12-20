@@ -571,6 +571,7 @@ function cancelPlacement(reason){
 function addDesignOccurrence(id,point){
   return startPlacement(id,point,false);
 }
+const directOps=()=>({S,bench,viewer:viewer3D,draw,pause,pushUndo,rebuild,say:transient,revision:snapshotStr,prev:()=>lastFullPts});
 async function startPlacement(id,point,fromFace){
   if(fromFace && S.modules.length>=16){transient('設計與組立用件已達 16 個上限');return;}
   if(bench.inCandidate())return;
@@ -610,7 +611,7 @@ async function startPlacement(id,point,fromFace){
   placementSession=session;session.open();designShelf.render();
 }
 let designShelf=null;
-async function ensureDesignShelf(){if(!designShelf){const {createDesignShelf}=await import('./design-shelf.js');designShelf=createDesignShelf({active:()=>!inDesign(),busy:()=>bench.inCandidate(),add:addDesignOccurrence,
+async function ensureDesignShelf(){if(!designShelf){const {createDesignShelf}=await import('./design-shelf.js');designShelf=createDesignShelf({active:()=>!inDesign(),busy:()=>bench.inCandidate(),add:addDesignOccurrence,hover:directOps,
   items:()=>{const joined=assemblyWork(S.comps,S.modules,S.topo);return designTabs(S.comps,S.modules,focusOpts()).filter(t=>t.id!==ROOT_TAB&&t.count).map(t=>({...t,count:joined.modules.filter(m=>(m.designInstance?.sourceId || m.id)===t.id).length}));}});}designShelf.render();}
 // 有組立引用時可明確選擇僅關閉編輯頁；一般「關閉」會卸載工作區資料。
 async function hideDesignEditor(id){
@@ -1312,6 +1313,7 @@ const bench = createBench({
     rebuild(); draw(); bench.select(r.moduleId);
     transient('已準備接合；原尺寸與動力設定保留，可按復原。接著選「接合預覽」。');
   },
+  directOps,
   deleteDesign, openDesignList, changeMembership:requestAssemblyMembership, pause, isPlaying:()=>playbackActive, setCandidate, spawnPlate:id=>startPlacement(id,null,true), placementActive:()=>!!placementSession, placementDebug:()=>placementSession?.debug() || null, cancelPlacement,
   inCandidate: () => !!placementSession || faceWizardActive || !!mateCandidate.snapshot(), candidateSnapshot:()=>mateCandidate.snapshot(), takeCandidate:()=>mateCandidate.take(),
   faceWizardState:(active,model=null)=>{faceWizardActive=active;faceWizardModel=model;if(active&&model)viewer3D?.update(model);},
@@ -3621,6 +3623,7 @@ init();
 // 手機直立才需要的抽屜與訊息帶（work-sheet.js）：第一次在手機版面才載入，桌機不下載。
 { const mq = matchMedia(SHEET_QUERY), load = () => import('./work-sheet.js'); mq.matches ? load() : mq.addEventListener('change', load, { once: true }); }
 window.blocks.toggleRulers = createCanvasRulers(svg);
+window.blocks.directOps=directOps;
 if(benchmarkSession){
  Object.assign(window.blocks,{benchmark:{identity:{source:'current',token:LOAD_GRAPH_TOKEN},async load(snapshot){playbackProbe.abort('work_changed');const norm=Store.normalizeSnapshot(snapshot);if(!norm)throw Error('無效量測作品');applySnapshot(norm,{recordUndo:false,source:'benchmark'});bench.setMode('bench');await set3D(true);viewer3D.stop();return benchmarkCoverage;},
   start(meta){pause();viewer3D.stop();benchmarkShapeKey=viewer3D?.cacheStats?.().key;playbackProbe.start({...meta,sourceToken:LOAD_GRAPH_TOKEN,userAgent:navigator.userAgent,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},renderer:{antialias:true,pixelRatio:Math.min(devicePixelRatio || 1,2),schedule:'app rAF calls the same renderNow as viewer rAF; one submission per pose'},cpuOnly:true});play();},

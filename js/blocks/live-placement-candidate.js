@@ -48,7 +48,7 @@ function placementBounds(comps,modules,materialParts,plane){
   return Number.isFinite(lo.x)?[{type:'bar',p1:lo,p2:hi}]:[];
 }
 
-export function buildLivePlacementCandidate(source,{id,plane,targetModuleId,pose}={}){
+export function buildLivePlacementCandidate(source,{id,plane,targetModuleId,pose,layout=true}={}){
   if(!PLACEMENT_PLANES.includes(plane))return {ok:false,reason:'請選擇放入方向'};
   const work=structuredClone(source);
   const sourceId=work.modules.find(m=>m.id===id)?.designInstance?.sourceId || id;
@@ -72,7 +72,8 @@ export function buildLivePlacementCandidate(source,{id,plane,targetModuleId,pose
   const membership=changeAssemblyMembership(placed.comps,placed.modules,placed.topo,moduleId,true);
   placed.topo={...placed.topo,assemblyMembers:membership.members};
   const candidate={ok:true,sourceId,moduleId,plane,work:placed,repeated};
-  if(!prior.comps.length)return candidate;
+  // 直接定位到板面時，接合位置由選面決定，不需要先排開。
+  if(!prior.comps.length||!layout)return candidate;
   // An existing mount defines the family's saved pose, including its host.
   if(!repeated&&original.mount)return candidate;
   // A free base carries everything mounted on it. It keeps its saved place unless that is taken.
