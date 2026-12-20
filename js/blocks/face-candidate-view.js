@@ -2,11 +2,12 @@
 import {applyMatrix4} from '../blocks3d/orthogonal-3d.js';
 import {materialCircleContour,normalizeMaterialVoids} from './material-voids.js';
 import {boxFaces} from './face-mate.js';
-import {machiningOutsideMaterial} from './face-material-coverage.js';
+import {machiningOutsideMaterial,nonBlockingMaterialCoverage} from './face-material-coverage.js';
 export function candidateCoverageText(candidate){
  const rows=candidate.validation?.coverage?.notSupported || [];
  const isSyringe=r=>r.code==='material_kind_not_supported'&&r.kind==='syringe',hasSyringe=rows.some(isSyringe);
- const hardwareOnly=rows.every(r=>isSyringe(r)||r.code==='material_representation_not_supported'&&['motors','pins','grounds'].includes(r.kind));
+ const hardwareOnly=rows.every(r=>nonBlockingMaterialCoverage(r,false,rows));
+ if(hardwareOnly&&rows.some(r=>r.kind==='slider'))return {hardwareOnly,summary:'滑軌、滑塊及部分配件的干涉未驗證。',title:'未檢查滑軌／五金 '+rows.length+' 項'};
  const machining=rows.filter(machiningOutsideMaterial).length;
  return {hardwareOnly,summary:machining?'加工孔超出材料；可保存定位，固定與加工仍待修正，干涉未完整驗證。':hardwareOnly?(hasSyringe?'板件已檢查；針筒／管夾與部分五金干涉未驗證。':'板件未發現穿入；部分五金未檢查。'):'部分板件材料或姿態尚未驗證。',title:machining?`加工待修正 ${machining} 件／未檢查 ${rows.length-machining} 項`:`未檢查${hardwareOnly?(hasSyringe?'針筒／五金':'五金'):'材料'} ${rows.length} 項`};
 }

@@ -21,6 +21,8 @@ export const BUILTIN_MODULES = [
   { id: 'geared-dual-gripper', name: '立座雙齒輪夾爪', source: 'geared-dual-gripper', root: 'Mod1', description: '底座、立板與雙齒輪夾爪整組加入；夾持力未驗證。' },
   { id: 'apriltag-rack-lift', name: '齒條標靶升降架', source: 'apriltag-rack-lift', root: 'Mod1', description: '底座、立塔、齒條與標靶板整組加入；承載未驗證。' },
   { id: 'amb82-pan-tilt-gimbal', name: '二軸雲台', source: 'amb82-pan-tilt-gimbal', root: 'Mod1', description: '左右與上下兩顆舵機，含支撐腳與相機背板；承載未驗證。' },
+  { id: 'scissor-lift', name: '雙層剪刀升降台', source: 'scissor-lift', part: 'Mod1', description: '底板固定，MG995 帶動滑塊升降。' },
+  { id: 'crank-slider-pusher', name: '曲柄滑塊推料', source: 'crank-slider-pusher', part: 'Mod1', description: '固定底板，曲柄帶動滑塊往復。' },
   { id: 'barrier-gate', name: '升降柵欄', source: 'barrier-gate', root: 'Mod1', description: '底座、立柱與四連桿柵欄臂整組加入；承載未驗證。' },
   { id: 'block-servo-sweeper', name: '四連桿撥桿', source: 'block-servo-sweeper', description: 'MG995 以四連桿帶動撥臂；接觸與推力未驗證。' },
   { id: 'vex-iq-linq-scoop-lift', name: '平行四連桿鏟斗', source: 'vex-iq-linq-scoop-lift', description: 'MG995 帶平行臂升降鏟斗；承載未驗證。' },

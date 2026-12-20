@@ -16,7 +16,7 @@ const { MODULE_SOURCES, isAcceptedModule } = await import('../js/blocks/module-s
 const { BUILTIN_MODULES, builtinTemplate, compositeToTemplate, instantiateComposite, instantiateTemplate, normalizeTemplate, unmountModule } = await import('../js/blocks/module-ops.js');
 const { normalizeSnapshot, toSnapshot } = await import('../js/blocks/schema.js');
 const { compileAssembly, solveAssembly } = await import('../js/blocks/assembly.js');
-const { buildFaceCandidate, faceCandidateModel } = await import('../js/blocks/face-candidate.js');
+const { buildFaceCandidate, validateFaceCandidate, faceCandidateModel } = await import('../js/blocks/face-candidate.js');
 const { checkMaterialInterference } = await import('../js/blocks/material-interference.js');
 const { buildLivePlacementCandidate, livePlacementCandidateModel } = await import('../js/blocks/live-placement-candidate.js');
 const { prepareScopedExport } = await import('../js/blocks/export-scope.js');
@@ -96,6 +96,28 @@ for (const entry of entries.filter(e => !only || only.includes(e.id))) {
   if (!check(`${label}：含軸端五金與馬達本體，行程取樣沒有干涉`, clash.length === 0)) console.log(clash.slice(0, 6));
   // 放進組立台時不落在底盤裡。
   const root = MA.find(m => !m.mount);
+  if (entry.id === 'scissor-lift' || entry.id === 'crank-slider-pusher') {
+    const rail = A.find(c => c.type === 'slider'), plate = A.find(c => c.type === 'triangle');
+    const fastener = { ...chassis.modules.find(m => m.id === 'Mod1').mount.face.selection.fastener, peers: [], setCount: 1 };
+    const mount = { childId: root.id, hostEndpoint: { moduleId: 'Mod141', partId: 'Blank137_141' }, childEndpoint: { partId: plate.id },
+      selection: { hostFace: 'top', childFace: 'back', alignU: 0, alignV: 0, gap: 0, offsetU: 0, offsetV: 0, quarterTurns: 0, fastener } };
+    const candidate = buildFaceCandidate(one, mount);
+    const ready = candidate.ok && await validateFaceCandidate(candidate);
+    check(label + '：缺少軌道安裝點不可接合', !buildFaceCandidate({ ...one, comps: one.comps.map(c => c === rail ? { ...c, m2: null } : c) }, mount).ok);
+    if (check(label + '：固定座板可接上底盤，保留滑軌未檢查提示', ready.saveable && ready.validation.coverage.notSupported.some(x => x.kind === 'rails'))) {
+      const [motor, [lo, hi]] = ma[0];
+      const poses = [lo, (lo + hi) / 2, hi].map(deg => {
+        const scene = faceCandidateModel(candidate, { motorAngles: { [motor]: deg } });
+        const model = scene.model.orthogonal.find(x => x.id === root.id).model;
+        const body = model.carriages.find(x => x.id === rail.id);
+        return { fixed: model.rails.find(x => x.id === rail.id), body, valid: scene.solveValidity.valid };
+      });
+      check(label + '：軌道不動，滑塊隨馬達移動且導螺絲間距正確', poses.every(({fixed, body, valid}) => valid && fixed && JSON.stringify(fixed) === JSON.stringify(poses[0].fixed) && Math.abs(Math.hypot(body.bodyA.x-body.bodyB.x,body.bodyA.y-body.bodyB.y) - rail.carriageLen) < .001) && new Set(poses.map(p => JSON.stringify(p.body.bodyA))).size > 1);
+      const saved = normalizeSnapshot(clone(snap(ready.work)));
+      const off = unmountModule(saved.comps, saved.modules, root.id, saved.params, {});
+      check(label + '：重開、拆下再接合', saved.modules.find(m => m.id === root.id).mount && off.ok !== false && !off.modules.find(m => m.id === root.id).mount && buildFaceCandidate({ ...one, ...off }, mount).ok);
+    }
+  }
   // 帶底座的平放，立板的直立；每項只跑實際會用的平面，避免單支測試逼近時限。
   for (const plane of [entry.root ? 'xy' : 'xz']) {
     const c = buildLivePlacementCandidate({ comps: one.comps, modules: one.modules, topo: { params: one.params, assemblyMembers: one.modules.slice(0, 4).map(m => m.id) }, counter: S.counter, fabrication: one.fabrication }, { id: root.id, plane, targetModuleId: 'Mod2', pose: { theta: 0 } });
@@ -103,9 +125,9 @@ for (const entry of entries.filter(e => !only || only.includes(e.id))) {
     check(`${label}：以 ${plane} 放進組立不與底盤重疊`, hits?.length === 0);
   }
 }
-// 組立接合只認得這些零件；含滑軌的範例加入後接不上，不能列入。
-const JOINABLE = ['anchor', 'bar', 'triangle', 'gear', 'rack', 'syringe'];
-check('列入的模組都能接合；含滑軌的來源維持受阻', entries.every(e => builtinTemplate(e.id).comps.every(c => JOINABLE.includes(c.type))) && ['scissor-lift', 'crank-slider-pusher'].every(id => MODULE_SOURCES[id].status === '受阻' && !BUILTIN_MODULES.some(m => m.source === id)));
+// 滑軌機構以固定座板接合，保留滑塊行程。
+const JOINABLE = ['anchor', 'bar', 'triangle', 'gear', 'rack', 'slider', 'syringe'];
+check('列入的模組都能接合；包含兩組滑軌來源', entries.every(e => builtinTemplate(e.id).comps.every(c => JOINABLE.includes(c.type))) && ['scissor-lift', 'crank-slider-pusher'].every(id => MODULE_SOURCES[id].status === '通過' && BUILTIN_MODULES.some(m => m.source === id)));
 
 // ---------- 子組件的邊界 ----------
 const full = normalizeSnapshot(clone(getExample('lifting-claw-car').snapshot));

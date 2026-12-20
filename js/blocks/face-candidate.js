@@ -25,7 +25,8 @@ export function centeredFaceSurface(surface){const center=Object.fromEntries(['x
 const failed=(code,reason,sourceRevision)=>freezeData({ok:false,reason,validation:{status:'fail',sourceRevision,checks:[{status:'fail',code,reason}],coverage:{scope:'face_candidate'}}});
 export function buildFaceCandidate(source,{childId,hostEndpoint,childEndpoint,selection,reselect=false}={}){
  const sourceRevision=faceSourceRevision(source),work=structuredClone(source);
- if(work.comps.some(c=>!['anchor','bar','triangle','gear','rack','syringe'].includes(c.type)))return failed('candidate_format_not_supported','此候選材料流程目前支援桿件、板件、齒輪、齒條及針筒機構；其他材料尚未接入。',sourceRevision);
+ if(work.comps.some(c=>c.type==='slider'&&(c.isInput||!c.m1||!c.m2)))return failed('slider_mount_missing','滑軌須有兩個安裝點並由連桿帶動，請先檢查滑軌。',sourceRevision);
+ if(work.comps.some(c=>!['anchor','bar','triangle','gear','rack','slider','syringe'].includes(c.type)))return failed('candidate_format_not_supported','接合支援桿件、板件、齒輪、齒條、被動滑軌及針筒。',sourceRevision);
  work.topo=work.topo || {params:work.params || {}};
  work.params=work.topo.params;
  const stockMm=work.stockMm || Number(work.fabrication?.cnc?.stockThicknessMm) || FABRICATION_DEFAULTS.cnc.stockThicknessMm;
@@ -81,7 +82,7 @@ export function faceCandidateModel(candidate,pose={}){
  const exportMounts=buildMotorExportMounts({comps:work.comps,pts:pointCoords(work.comps),motorCenterIds:ids,motorMounts:mounts,typeForCenter:id=>motorTypeAt(work.comps,id),ttSettings:work.fabrication?.ttMount || FABRICATION_DEFAULTS.ttMount,n20Settings:actuatorMountSettings(work.fabrication,'n20'),mg995Settings:work.fabrication?.mg995Mount || FABRICATION_DEFAULTS.mg995Mount});
  const catalog=buildPartGeometryCatalog({...work,mounts:exportMounts});
  const inputs=buildPreviewModelInputs({comps:work.comps,params:work.params,theta:pose.theta || 0,links:prepared.compiled.visualization.links,polygons:prepared.compiled.visualization.polygons || [],points:sol.points,groundIds,motorCenterIds:ids,motorTypes:new Map([...ids].map(id=>[id,motorTypeAt(work.comps,id)])),motorMounts:mounts,
-  sliderTravelStart:c=>c.travelStart || 0,sliderTravelEnd:c=>c.travelEnd || 100,sliderBodyLength:c=>c.bodyLen || 60,rackBodyHeight:c=>c.bodyHeight || 20,rackPhaseShift:()=>0,pulleyRadius:()=>32,pulleyPinRadius:()=>20});
+  sliderTravelStart:c=>c.travelStart || 0,sliderTravelEnd:c=>c.travelEnd ?? work.params[c.lenParam],sliderBodyLength:c=>c.carriageLen || 32,rackBodyHeight:c=>c.bodyHeight || 20,rackPhaseShift:()=>0,pulleyRadius:()=>32,pulleyPinRadius:()=>20});
  const model=buildMaterialScene({...work,catalog,inputs:planeInputs(inputs,work.comps,work.modules,null),allPlanes:inputs,points:sol.points,asm,hullR:DEFAULT_PLATE_RADIUS_WORLD,solveValidity:validity});
  const hostGeometry=catalog.parts[candidate.hostSurface?.framePartId || candidate.hostSurface?.compId],homeIds=hostGeometry?.binding.pointIds || [],[a,b]=homeIds.map(id=>catalog.homePoints[id]);
  const hostReference=candidate.hostSurface?.kind==='frame'?{origin:{x:0,y:0},angle:0}:hostGeometry?.binding.kind==='rack'&&a?{origin:a,angle:hostGeometry.binding.axisDeg*Math.PI/180}:a&&b?{origin:a,angle:Math.atan2(b.y-a.y,b.x-a.x)}:null;
@@ -101,7 +102,8 @@ export async function validateFaceCandidate(candidate,pose={},compute,sceneInput
  // Known poses may retain machining warnings; missing geometry still blocks.
  const {nonBlockingMaterialCoverage,spatialPlaneFindings}=await import('./face-material-coverage.js');
  const positioning=checks.some(c=>c.code==='fastener_not_requested');
- const materialUnsupported=(material.coverage?.notSupported || []).some(r=>!nonBlockingMaterialCoverage(r,positioning));
+ const rows=material.coverage?.notSupported || [];
+ const materialUnsupported=rows.some(r=>!nonBlockingMaterialCoverage(r,positioning,rows));
  const args={comps:scene.work.comps,modules:scene.work.modules,params:scene.work.params,exportSettings:{...scene.work.exportSettings,drive:scene.work.fabrication?.drive || FABRICATION_DEFAULTS.drive},cnc:scene.work.fabrication?.cnc,mounts:scene.mounts,joint:scene.work.joint};
  const {plan}=resolveSpacers(args),plane=spatialPlaneFindings(findInterference({...args,plan,pose:{...(pose.motorAngles || {}),'1':pose.motorAngles?.['1'] ?? pose.theta ?? 0}}),model);
  checks.push({status:plane.length?'fail':'pass',code:'in_plane_interference',findings:plane},{status:material.status,code:'material_interference',findings:material.findings});

@@ -1,7 +1,13 @@
 /** Bad machining does not invalidate a known pose; fastening remains strict. */
 import {hitLabels} from './part-labels.js';
 export const machiningOutsideMaterial = row => row?.reason === 'unassigned_machining_feature' && !!row.partId && !!row.pickKey;
-export const nonBlockingMaterialCoverage = (row,positioning=false) => positioning && machiningOutsideMaterial(row) || row?.code === 'material_kind_not_supported' && row.kind === 'syringe' || row?.code === 'material_representation_not_supported' && ['motors','pins','grounds'].includes(row.kind);
+// Only a complete rail + carriage pair may be deferred as unchecked hardware.
+function sliderHardware(row,rows){
+ const id=row.sourceIds?.[0];
+ const matches=(r,kind)=>r.kind===kind&&r.sourceIds?.[0]===id&&r.code===(kind==='slider'?'material_kind_not_supported':'material_representation_not_supported');
+ return !!id && matches(row,row.kind) && ['slider','rails','carriages'].every(kind=>rows.some(r=>matches(r,kind)));
+}
+export const nonBlockingMaterialCoverage = (row,positioning=false,rows=[]) => ['slider','rails','carriages'].includes(row?.kind) && sliderHardware(row,rows) || positioning && machiningOutsideMaterial(row) || row?.code === 'material_kind_not_supported' && row.kind === 'syringe' || row?.code === 'material_representation_not_supported' && ['motors','pins','grounds'].includes(row.kind);
 
 export function materialName(id,model,displayName,comps,modules,labelOpts){
  const part=model?.materialParts?.find(p=>p.partId===id);if(!part)return id;
