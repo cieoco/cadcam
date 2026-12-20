@@ -2,7 +2,7 @@
   "kind": "blocks-envelope",
   "v": 1,
   "requires": [
-    "assembly-pin-v1",
+    "axles-v1",
     "face-relations-v1",
     "placement-plane-v1",
     "design-instances-v1",
@@ -1093,7 +1093,8 @@
             "u": 184,
             "v": 40,
             "diameter": 3.2,
-            "type": "floating"
+            "type": "floating",
+            "manufactured": true
           },
           {
             "id": "Blank2_H192_40",
@@ -2143,7 +2144,8 @@
             "u": 184,
             "v": 88,
             "diameter": 3.2,
-            "type": "floating"
+            "type": "floating",
+            "manufactured": true
           },
           {
             "id": "Blank2_H192_88",
@@ -4641,7 +4643,8 @@
             "u": 8,
             "v": 24,
             "diameter": 3.2,
-            "type": "floating"
+            "type": "floating",
+            "manufactured": true
           },
           {
             "id": "Blank6_H16_24",
@@ -5054,7 +5057,8 @@
             "u": 8,
             "v": 72,
             "diameter": 3.2,
-            "type": "floating"
+            "type": "floating",
+            "manufactured": true
           },
           {
             "id": "Blank6_H16_72",
@@ -5576,7 +5580,7 @@
           "kind": "gear"
         },
         "pinRadius": 16,
-        "name": "主動 24T 小齒輪（Ø52, M5）",
+        "name": "主動 24T 小齒輪（Ø52, M3）",
         "moduleId": "Mod5"
       },
       {
@@ -5694,6 +5698,7 @@
           "thicknessMm": 3,
           "material": "unspecified"
         },
+        "zlift": 1,
         "shapeMode": "hull",
         "vertices": [
           {
@@ -5850,6 +5855,7 @@
           "thicknessMm": 3,
           "material": "unspecified"
         },
+        "zlift": 1,
         "shapeMode": "hull",
         "vertices": [
           {
@@ -8414,7 +8420,8 @@
             "u": 184,
             "v": 40,
             "diameter": 3.2,
-            "type": "floating"
+            "type": "floating",
+            "manufactured": true
           },
           {
             "id": "Blank2_H192_40_12",
@@ -9464,7 +9471,8 @@
             "u": 184,
             "v": 88,
             "diameter": 3.2,
-            "type": "floating"
+            "type": "floating",
+            "manufactured": true
           },
           {
             "id": "Blank2_H192_88_12",
@@ -10634,12 +10642,72 @@
               "z": 3
             },
             "selection": {
-              "pin": {
-                "hostHole": "Blank2_H184_64_12",
-                "childHole": "Blank6_H8_48",
-                "locked": true,
-                "diameterMm": 3
-              },
+              "axles": [
+                {
+                  "a": [
+                    "Blank2_12",
+                    184,
+                    40
+                  ],
+                  "b": [
+                    "Blank6",
+                    8,
+                    24
+                  ],
+                  "locked": true,
+                  "gap": 0
+                },
+                {
+                  "a": [
+                    "Blank2_12",
+                    184,
+                    88
+                  ],
+                  "b": [
+                    "Blank6",
+                    8,
+                    72
+                  ],
+                  "locked": true,
+                  "gap": 0
+                }
+              ],
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "bottom"
+                  ],
+                  "offsetMm": 0
+                },
+                {
+                  "kind": "center",
+                  "hostFaces": [
+                    "left",
+                    "right"
+                  ],
+                  "childFaces": [
+                    "left",
+                    "right"
+                  ],
+                  "offsetMm": -124
+                },
+                {
+                  "kind": "center",
+                  "hostFaces": [
+                    "front",
+                    "back"
+                  ],
+                  "childFaces": [
+                    "front",
+                    "back"
+                  ],
+                  "offsetMm": 0
+                }
+              ],
               "hostFace": "top",
               "childFace": "bottom",
               "alignU": 0,

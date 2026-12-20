@@ -6,6 +6,7 @@
  *   縮放改搭小巧標準 `24T m=2`（節圓 Ø48 mm、外徑 Ø52 mm，中心距 48 mm）對嚙齒輪與精簡座板（11×13＝85×101 mm）。
  * - 背面水平安裝 1 顆 MG995 舵機（行程 −30°～+12°，對應齒輪外展角 −45°～−3°）直驅左主動輪，
  *   雙齒輪嚴格 1:1 反向同步帶動左右 C 型蟹爪開合，無額外連桿疊加、結構最俐落。
+ * - 兩爪以隔套墊高一層（zlift），從動齒輪的軸頭才有空間；直接疊在齒輪上會壓到軸端螺帽。
  * - 開口範圍：末端中心距由 15.2 mm（淨開口 2.2 mm）展開至 153.2 mm（淨開口 140.2 mm）。
  *
  * 誠實界限：
@@ -33,6 +34,7 @@ export default {
           arms: [{ holes: 11, angleDeg: 0 }, { holes: 4, angleDeg: 222 }],
           origin: { x: 48 + 72 * PC, y: 24 + 72 * PS },
           angleDeg: 180 + PHASE_DEG,
+          zlift: 1,
           color: '#f59e0b',
           name: '左側 138° 內勾蟹爪'
         },
@@ -42,6 +44,7 @@ export default {
           arms: [{ holes: 11, angleDeg: 0 }, { holes: 4, angleDeg: 138 }],
           origin: { x: 48 + 72 * PC, y: 72 - 72 * PS },
           angleDeg: 180 - PHASE_DEG,
+          zlift: 1,
           color: '#d97706',
           name: '右側 138° 內勾蟹爪'
         }

@@ -27,7 +27,12 @@ export const MODULE_SOURCES = {
   'barrier-gate': { kind: 'composite', module: 'barrier-gate', status: '通過' },
   'scissor-lift': { kind: 'pending', status: '受阻', note: '含滑軌；組立接合目前不支援滑軌零件，加入後接不上其他設計。' },
   'geared-dual-gripper': { kind: 'composite', module: 'geared-dual-gripper', status: '通過' },
-  'geared-reduction-lift': { kind: 'composite', module: 'geared-reduction-lift', status: '通過' }
+  'geared-reduction-lift': { kind: 'composite', module: 'geared-reduction-lift', status: '通過' },
+  'four-wheel-box-chassis': { kind: 'composite', module: 'four-wheel-box-chassis', status: '通過' },
+  'compact-parallel-claw': { kind: 'single', module: 'compact-parallel-claw', status: '通過' },
+  'compact-crab-claw': { kind: 'single', module: 'compact-crab-claw', status: '通過' },
+  'four-wheel-claw-rover': { kind: 'open', status: '不適用', note: '整車；底盤與蟹爪已各自登記。' },
+  'vex-v5-clawbot-3d': { kind: 'open', status: '不適用', note: '整車；底盤與夾爪已各自登記，舉臂未單獨界定。' }
 };
 
 export const isAcceptedModule = entry => {

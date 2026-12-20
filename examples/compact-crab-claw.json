@@ -1221,6 +1221,7 @@
           "thicknessMm": 3,
           "material": "unspecified"
         },
+        "zlift": 1,
         "shapeMode": "hull",
         "vertices": [
           {
@@ -1377,6 +1378,7 @@
           "thicknessMm": 3,
           "material": "unspecified"
         },
+        "zlift": 1,
         "shapeMode": "hull",
         "vertices": [
           {

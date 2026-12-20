@@ -52,6 +52,10 @@ const drawing = text => { const L = text.split(/\r?\n/).map(s => s.trim()), ents
 const sameDrawing = (a, b) => a.length === b.length && a.every((e, i) => e[0] === b[i][0] && e[1].length === b[i][1].length && e[1].every((v, k) => typeof v === 'number' ? Math.abs(v - b[i][1][k]) < .003 : v === b[i][1][k]));
 const exported = (x, scope, extra = {}) => prepareScopedExport({ ...x, topo: { params: x.params }, exportSettings: x.fabrication.export }, { scope, ...extra }, 'dxf').files;
 
+// 來源範例本身的樞軸螺絲或螺帽碰到座板／桿件（板件不干涉），見 SDD-BLOCK-MODULE-CATALOG 第 4 輪；不得再增加。
+const PIVOT_PENDING = new Set(['barrier-gate', 'block-servo-sweeper', 'vex-v5-dual-jaw-claw', 'vex-iq-vrex-walking-leg', 'vex-iq-fling-catapult-arm']);
+// 板件、樞軸五金與馬達本體一起檢查；回傳干涉的零件對。
+const withHardware = (x, motorAngles) => { const s = faceCandidateModel({ ok: true, work: x, validation: { checks: [] } }, { theta: motorAngles['1'] || 0, motorAngles }); if (!s.solveValidity.valid) return ['無解']; const d = withPivotHardware(s.model), have = new Set((d.collisionParts || []).map(p => p.partId)); return checkMaterialInterference({ ...d, collisionParts: [...(d.collisionParts || []), ...motorCollisionParts(d, x.fabrication).filter(p => !have.has(p.partId))] }).findings.map(f => f.pairId); };
 const chassis = getExample('four-wheel-chassis').snapshot;
 const entries = BUILTIN_MODULES.filter(m => isAcceptedModule(m) && !['block-gear-gripper', 'four-wheel-chassis', 'roller-frame'].includes(m.id));
 const only = process.env.ONLY?.split(',');
@@ -88,6 +92,10 @@ for (const entry of entries.filter(e => !only || only.includes(e.id))) {
   } catch (e) { check(`${label}：DXF 與來源相同（${e.message}）`, false); }
   try { const shared = normalizeSnapshot(decodeShareString(buildShareUrl(snap(one)).split('#m=')[1])); check(`${label}：底盤加一組可分享並還原`, JSON.stringify(shared) === JSON.stringify(normalizeSnapshot(clone(snap(one))))); }
   catch (e) { check(`${label}：底盤加一組可分享（${e.message}）`, false); }
+  // 單獨一組連同樞軸螺絲、螺帽與馬達本體都要有空間；只查板件會漏掉壓在軸頭上的零件。
+  const solo = { comps: A, modules: MA, params: S.topo.params, fabrication: S.fabrication }, poses = [0, .5, 1].map(f => Object.fromEntries(ma.map(([id, [lo, hi]]) => [id, lo + (hi - lo) * f])));
+  const clash = [...new Set(poses.flatMap(angles => withHardware(solo, angles)))];
+  if (!check(PIVOT_PENDING.has(entry.id) ? `${label}：軸端五金干涉仍待來源範例修正（修好後移出清單）` : `${label}：含軸端五金與馬達本體，行程兩端與中間沒有干涉`, (clash.length > 0) === PIVOT_PENDING.has(entry.id))) console.log(clash.slice(0, 6));
   // 放進組立台時不落在底盤裡。
   const root = MA.find(m => !m.mount);
   for (const plane of ['xy', 'xz']) {
@@ -157,5 +165,14 @@ if (!only) {
   check('用面關係定位後可改用角碼固定，位置不變', contact.hostFace === 'front' && contact.childFace === 'bottom' && bracketed.ok && bracketed.bracket.brackets.length === 2 && sameFacePlacement(member.mount, bracketed.work.modules.find(m => m.id === claw1.id).mount));
   check('已有固定件或主接合面已對應時不改寫', contactFaceSelection(placed.work, { ...member, mount: { ...member.mount, face: { ...member.mount.face, selection: contact } } }) === contact && (f => contactFaceSelection(w, f) === f.mount.face.selection)(w.modules.find(m => m.id === arm1.id)));
   check('失去工具端時不能接夾爪', !buildFaceCandidate({ ...w, comps: w.comps.filter(c => c.id !== find(arm2, 'bar')), modules: w.modules.map(m => m.id === claw2.id ? { ...m, mount: null } : m) }, { childId: claw2.id, hostEndpoint: { moduleId: arm2.id, outputId: 'tool', partId: find(arm2, 'bar') }, childEndpoint: { partId: find(claw2, 'triangle') }, selection: { hostFace: 'front', childFace: 'bottom', alignU: 0, alignV: 0, offsetU: -88, offsetV: -3, gap: 0, quarterTurns: 1 } }).ok);
+}
+// ---------- 蟹爪車：兩支鎖固、馬達本體與軸端都有空間 ----------
+if (!only) {
+  const raw = JSON.parse(readFileSync(new URL('../examples/four-wheel-claw-rover.json', import.meta.url), 'utf8')); await prepareMotorParts(raw);
+  const rover = normalizeSnapshot(raw), claw = rover.modules.find(m => m.name === '精巧雙齒輪蟹爪'), axles = claw.mount.face.selection.axles || [];
+  check('蟹爪座以兩支相距 48 mm 的鎖固軸接上頂板', axles.length === 2 && axles.every(a => a.locked) && Math.abs(axles[0].b[2] - axles[1].b[2]) === 48 && !faceCandidateModel({ ok: true, work: rover, validation: { checks: [] } }, { theta: 0 }).model.geometryDiagnostics.some(d => d.code === 'axle_invalid'));
+  const motor = motors(rover.comps.filter(c => c.moduleId === claw.id))[0];
+  check('蟹爪車全行程沒有干涉', motor[1].concat(0).every(deg => withHardware(rover, { [motor[0]]: deg }).length === 0));
+  check('零件名稱標的馬達編號與實際相同', ['four-wheel-claw-rover', 'vex-v5-clawbot-3d', 'compact-crab-claw', 'compact-parallel-claw'].every(id => { const p = JSON.parse(readFileSync(new URL(`../examples/${id}.json`, import.meta.url), 'utf8')), x = p.project || p; return x.comps.every(c => { const label = /M(\d)）$/.exec(c.name || ''); return !label || x.comps.some(m => m.type === 'motor' && m.motor === label[1] && m.drives.body === c.id); }); }));
 }
 report('module-mechanisms');

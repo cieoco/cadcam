@@ -27,5 +27,8 @@ export const BUILTIN_MODULES = [
   { id: 'vex-v5-dual-jaw-claw', name: '連桿雙側夾爪', source: 'vex-v5-dual-jaw-claw', description: 'MG995 以曲柄連桿帶兩側夾指；夾持力未驗證。' },
   { id: 'vex-iq-armbot-sixbar-arm', name: '六連桿力臂', source: 'vex-iq-armbot-sixbar-arm', description: 'MG995 帶兩段平行四連桿；承載未驗證。' },
   { id: 'vex-iq-vrex-walking-leg', name: '步態連桿', source: 'vex-iq-vrex-walking-leg', description: 'TT 馬達帶單腿步態連桿，腿會低於座板，請裝在車側；行走未模擬。' },
-  { id: 'vex-iq-fling-catapult-arm', name: '急回投球臂', source: 'vex-iq-fling-catapult-arm', description: 'TT 馬達帶急回曲柄與投球臂；投擲未模擬。' }
+  { id: 'vex-iq-fling-catapult-arm', name: '急回投球臂', source: 'vex-iq-fling-catapult-arm', description: 'TT 馬達帶急回曲柄與投球臂；投擲未模擬。' },
+  { id: 'four-wheel-box-chassis', name: '外包側板底盤', source: 'four-wheel-box-chassis', root: 'Mod1', description: '四顆 TT 輪與封閉箱體整組加入，頂面平整；側板離地約 2 mm，承載未驗證。' },
+  { id: 'compact-parallel-claw', name: '平行內折夾爪', source: 'compact-parallel-claw', description: 'MG995 帶平行四連桿，開口約 5–57 mm；夾持力未驗證。' },
+  { id: 'compact-crab-claw', name: '雙齒輪蟹爪', source: 'compact-crab-claw', description: 'MG995 帶兩片內勾爪旋轉開合，開口約 2–140 mm；夾持力未驗證。' }
 ];

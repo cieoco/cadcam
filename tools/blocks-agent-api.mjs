@@ -598,6 +598,7 @@ export function addPart({
     const made = makeStandardBlank(req);
     if (!made.ok) return fail('blank_failed', made.message);
     createdComp = made.comp;
+    if (Number.isFinite(Number(zlift))) createdComp.zlift = Math.round(Number(zlift));
     createdComp.moduleId = modId;
     if (createdComp.stock) {
       createdComp.stock.thicknessMm = stockThick;

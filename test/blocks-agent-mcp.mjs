@@ -147,5 +147,13 @@ assert.deepEqual(saveWork({workId:pair.workId}).payload,beforePair);
 check('雙齒輪配方拒絕錯誤軸距、模數及齒根開孔後仍可加入正確從輪',
   addGearPart({...follower,mountHoles:[[16,16],[16,-16]]}).ok);
 
+// 彎臂與直桿可指定疊放層，讓出齒輪軸頭；沒指定時不寫入。
+{
+  const lift = createWork({name:'疊放'}), add = spec => addPart({workId:lift.workId,design:'D',...spec});
+  assert.ok(add({id:'座',kind:'plate',cols:6,rows:6,ground:true}).ok && add({id:'爪',kind:'arms',arms:[{holes:5,angleDeg:0},{holes:3,angleDeg:120}],zlift:1}).ok && add({id:'桿',kind:'bar',holes:4}).ok);
+  const payload = saveWork({workId:lift.workId}).payload, comps = (payload.project || payload).comps;
+  check('配方的疊放層套用到彎臂，未指定者不寫入', comps[1].zlift === 1 && comps[2].zlift === undefined);
+}
+
 await testMcpStdio();
 report('blocks-agent-mcp');
