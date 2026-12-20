@@ -66,9 +66,13 @@ export function pivotHardwarePlan(model){
    joints.push({id:pin.id,plane:scope.id,hardwareId:id,parts:stack.map(p=>p.partId),stack,spanMm:span,screwLengthMm:length,headMm,spacers,kind:rigid?'mount-bolt':'pivot',axialClearanceMm:gap,nutsLow,shaftDiameterMm:3,spacerOuterMm:5,spacerInnerMm:3.2});
   }
  }
+ return {joints,materialParts,hardware:pivotHardwareRows(joints),diagnostics,replacedAxles:[...replacedAxles]};
+}
+/** 採購列：由關節規格統計，3D、面接合製作包與單一設計製作包共用。 */
+export function pivotHardwareRows(joints){
  const rows=new Map(),add=(spec,n,note)=>{if(!rows.has(spec))rows.set(spec,{spec,qty:0,note});rows.get(spec).qty+=n;};
  for(const j of joints){add(`M3×${j.screwLengthMm}${j.headMm<3?' 圓頭（頭高 1.65 mm）':''}`,1,j.kind==='pivot'?'樞軸；光桿覆蓋活動板，端部雙螺母互鎖，不夾死板件':'兩孔對鎖；隔套撐板後鎖緊');add('M3 平墊片 Ø6×0.5',2,'樞軸兩端');if(j.kind==='pivot')add('M3 六角螺帽 2.4 mm',1,'與防鬆螺帽互鎖，保留0.2 mm軸向遊隙');add('M3 防鬆螺帽 4 mm',1,'活動軸防脫；兩孔對鎖則鎖緊隔套與板件');for(const s of j.spacers)add(`隔套 Ø5／Ø3.2 × ${s.mm} mm`,1,'長度取兩板實際淨間距');}
- return {joints,materialParts,hardware:[...rows.values()],diagnostics,replacedAxles:[...replacedAxles]};
+ return [...rows.values()];
 }
 export function withPivotHardware(model){
  if(!model?.materialParts||model.pivotHardware)return model;const plan=pivotHardwarePlan(model),hide=(m,id)=>({...m,pins:(m.pins||[]).filter(p=>!plan.joints.some(j=>j.plane===id&&j.id===p.id))});

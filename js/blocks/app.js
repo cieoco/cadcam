@@ -3411,15 +3411,19 @@ async function downloadBuildPack() {
   const cnc = S.fabrication?.cnc || FABRICATION_DEFAULTS.cnc;
   const homeMounts = homeMountsNow();
   try { Exporters.assertFusionFeatures(representationWork().comps,homeMounts,orthoExtrasNow()); } catch(e) { transient(e.message);return; }
-  const build = resolvedBuild(settings, homeMounts);
+  let build = resolvedBuild(settings, homeMounts);
+  if (build.plan.parts.length) {   // 樞軸螺絲、隔套與圓頭改用 3D 預覽的同一份資料（按製作包才載入）
+    try { build = (await import('./pivot-pack.js')).pivotPackBuild(facePackSource(), build); }
+    catch (e) { transient(`尚未產生製作包：樞軸五金無法核對，${e.message}`); return; }
+  }
   const { plan, interference } = build;
   if (!plan.parts.length) { transient('沒有可匯出的零件或機架'); return; }
   const suggestions = currentRackStopSuggestions(settings, homeMounts, build);
   const { cncParts, frameWarnings } = collectCncPartsAndFrameWarnings(settings);
-  const warnings = [...frameWarnings, ...cncWarningList(cncParts)];
+  const warnings = [...(build.warning ? [build.warning] : []), ...frameWarnings, ...cncWarningList(cncParts)];
   // 目前沒有作品名稱欄位：有模組就用模組名稱串起來，否則「機構作品」。
   const title = representationWork().modules.map(m => m && m.name).filter(Boolean).join('＋') || '機構作品';
-  let html = buildPackHtml(plan, { title, cnc, warnings, interference, suggestions, modules: representationWork().modules });
+  let html = buildPackHtml(plan, { title, cnc, warnings, interference, suggestions, modules: representationWork().modules }).replace('</body>', (build.instructionsHtml || '') + '</body>');
   if (representationWork().comps.some(c => c.kind === 'chain')) {   // 鏈傳動：購買清單與長孔說明（第一次用到才載入）
     const { addChainToBuildPack } = await import('./chain-manufacturing.js');
     html = addChainToBuildPack(html, representationWork().comps, S.topo.params, { holeDiameterMm: settings.frameHoleDiameterMm });
