@@ -438,6 +438,10 @@ export function addPart({
     draft.comps = r.comps;
     draft.params = r.params;
     createdComp = draft.comps.find(c => c.id === r.wheelId);
+    if (origin && Number.isFinite(Number(origin.x)) && Number.isFinite(Number(origin.y))) {
+      translateComp(createdComp, Number(origin.x) - createdComp.p1.x, Number(origin.y) - createdComp.p1.y);
+    }
+    if (Number.isFinite(Number(zlift))) createdComp.zlift = Math.round(Number(zlift));
     if (name) createdComp.name = name;
   } else if (kind === 'gear') {
     const n = nextCounter(draft);

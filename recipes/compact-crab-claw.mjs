@@ -1,0 +1,60 @@
+/**
+ * 標準 8 mm 積木獨立模組範例：方案 B — 精巧雙齒輪蟹爪（24T 小齒輪直驅 C 型彎臂）
+ *
+ * 結構配置與動作（1 模組、5 片 3 mm 雷切板材、1 顆 MG995、DOF＝1）：
+ * - 參考專案內建「積木夾爪（block-gear-gripper）」的經典「長臂前伸＋前端 138° 內折勾尖」造型，
+ *   縮放改搭小巧標準 `24T m=2`（節圓 Ø48 mm、外徑 Ø52 mm，中心距 48 mm）對嚙齒輪與精簡座板（11×13＝85×101 mm）。
+ * - 背面水平安裝 1 顆 MG995 舵機（行程 −30°～+12°，對應齒輪外展角 −45°～−3°）直驅左主動輪，
+ *   雙齒輪嚴格 1:1 反向同步帶動左右 C 型蟹爪開合，無額外連桿疊加、結構最俐落。
+ * - 開口範圍：末端中心距由 15.2 mm（淨開口 2.2 mm）展開至 153.2 mm（淨開口 140.2 mm）。
+ *
+ * 誠實界限：
+ * - 屬於旋轉式雙指開合（夾角隨開合改變，非平行夾持）；
+ * - 僅驗證幾何、全行程無分支翻轉、3D 材料干涉與 SVG／DXF 輸出；雷切公差、齒隙與夾持力待實測。
+ */
+const PHASE_DEG = -15;
+const PR = PHASE_DEG * Math.PI / 180;
+const PC = Math.cos(PR);
+const PS = Math.sin(PR);
+
+export default {
+  name: '精巧雙齒輪蟹爪（24T 小齒輪）',
+  thicknessMm: 3,
+  sampleAngles: [-30, -15, 0, 12],
+  designs: {
+    精巧雙齒輪蟹爪: {
+      parts: [
+        { id: '爪座', kind: 'plate', cols: 11, rows: 13, ground: true, color: '#475569', name: '精巧蟹爪座板（85×101）' },
+        { id: '左齒輪', kind: 'gear', on: '爪座', hole: [7, 4], teeth: 24, module: 2, phase: PHASE_DEG, color: '#dc2626', name: '主動 24T 小齒輪（Ø52, M1）' },
+        { id: '右齒輪', kind: 'gear', on: '爪座', hole: [7, 10], mesh: '左齒輪', teeth: 24, module: 2, phase: -PHASE_DEG, color: '#ef4444', name: '從動 24T 小齒輪（Ø52）' },
+        {
+          id: '左蟹爪',
+          kind: 'arms',
+          arms: [{ holes: 11, angleDeg: 0 }, { holes: 4, angleDeg: 222 }],
+          origin: { x: 48 + 72 * PC, y: 24 + 72 * PS },
+          angleDeg: 180 + PHASE_DEG,
+          color: '#f59e0b',
+          name: '左側 138° 內勾蟹爪'
+        },
+        {
+          id: '右蟹爪',
+          kind: 'arms',
+          arms: [{ holes: 11, angleDeg: 0 }, { holes: 4, angleDeg: 138 }],
+          origin: { x: 48 + 72 * PC, y: 72 - 72 * PS },
+          angleDeg: 180 - PHASE_DEG,
+          color: '#d97706',
+          name: '右側 138° 內勾蟹爪'
+        }
+      ],
+      motors: [
+        { id: 'M1', motorType: 'mg995', on: '爪座', hole: [7, 4], face: 'back', orientation: 'horizontal', angleDeg: 180, servo: [-30, 12], drives: '左齒輪' }
+      ],
+      pins: [
+        ['左齒輪', [-16, 0], '左蟹爪', 'arm1:11'],
+        ['左齒輪', [16, 0], '左蟹爪', 'arm1:7'],
+        ['右齒輪', [-16, 0], '右蟹爪', 'arm1:11'],
+        ['右齒輪', [16, 0], '右蟹爪', 'arm1:7']
+      ]
+    }
+  }
+};
