@@ -98,7 +98,8 @@ for (const entry of entries.filter(e => !only || only.includes(e.id))) {
   if (!check(PIVOT_PENDING.has(entry.id) ? `${label}：軸端五金干涉仍待來源範例修正（修好後移出清單）` : `${label}：含軸端五金與馬達本體，行程兩端與中間沒有干涉`, (clash.length > 0) === PIVOT_PENDING.has(entry.id))) console.log(clash.slice(0, 6));
   // 放進組立台時不落在底盤裡。
   const root = MA.find(m => !m.mount);
-  for (const plane of ['xy', 'xz']) {
+  // 帶底座的平放，立板的直立；每項只跑實際會用的平面，避免單支測試逼近時限。
+  for (const plane of [entry.root ? 'xy' : 'xz']) {
     const c = buildLivePlacementCandidate({ comps: one.comps, modules: one.modules, topo: { params: one.params, assemblyMembers: one.modules.slice(0, 4).map(m => m.id) }, counter: S.counter, fabrication: one.fabrication }, { id: root.id, plane, targetModuleId: 'Mod2', pose: { theta: 0 } });
     const hits = c.ok ? checkMaterialInterference(livePlacementCandidateModel(c, { theta: 0 }).model).findings : null;
     check(`${label}：以 ${plane} 放進組立不與底盤重疊`, hits?.length === 0);
