@@ -12,5 +12,7 @@ export const BUILTIN_MODULES = [
   { id: 'tipping-bucket', name: '單軸翻斗', source: 'tipping-bucket', root: 'Driver', blocks: true, description: '加入整組翻斗（標準積木），保留內部接合；可調傾倒角，物料流動與承載未驗證。' },
   { id: 'lift-bucket', name: '平行升降托斗', source: 'lift-bucket', root: 'Lift', blocks: true, description: '加入升降臂與托斗整組（標準積木），保留內部接合；姿態保持但沿圓弧升降，承載未驗證。' },
   { id: 'parallel-gripper', name: '雙側平行夾爪', source: 'parallel-gripper', description: '等齒輪帶兩組四連桿保持夾指平行；沿圓弧平移，接觸與承載未驗證。' },
-  { id:'block-gear-gripper',name:'積木夾爪',source:'block-gear-gripper' }
+  { id:'block-gear-gripper',name:'積木夾爪',source:'block-gear-gripper', description: 'MG995 帶兩顆齒輪與彎桿，雙側同步開合；夾持力與承載未驗證。' },
+  { id: 'four-wheel-chassis', name: '四輪雙層底盤', source: 'four-wheel-chassis', root: 'Mod2', description: '四顆 TT 輪、上下板與共用側板整組加入，上板可承接機構；承載未驗證。' },
+  { id: 'roller-frame', name: '四軸垂直輸送架', source: 'roller-frame', root: 'Mod1', description: '五板、四軸、鏈傳動與送球示意整組加入，可逐軸拆裝；負載與鏈張力未驗證。' }
 ];

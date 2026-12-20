@@ -2,7 +2,7 @@ import {assemblyWork,changeAssemblyMembership} from './assembly-membership.js';
 import {createDesignInstance} from './design-instances.js';
 import {prepareDesignPlacement} from './design-placement.js';
 import {faceCandidateModel} from './face-candidate.js';
-import {insertOffset,translateModule} from './module-operations.js';
+import {insertOffset,translateModule,translateComposite} from './module-operations.js';
 import {pointKeysFor} from './part-types.js';
 import {PLACEMENT_PLANES,placementFrame} from './placement-plane.js';
 import {applyMatrix4} from '../blocks3d/orthogonal-3d.js';
@@ -72,19 +72,26 @@ export function buildLivePlacementCandidate(source,{id,plane,targetModuleId,pose
   const membership=changeAssemblyMembership(placed.comps,placed.modules,placed.topo,moduleId,true);
   placed.topo={...placed.topo,assemblyMembers:membership.members};
   const candidate={ok:true,sourceId,moduleId,plane,work:placed,repeated};
-  const own=placed.comps.filter(c=>c.moduleId===moduleId);
   if(!prior.comps.length)return candidate;
   // An existing mount defines the family's saved pose, including its host.
-  // Only a free member can be relocated by shifting its own plane coordinates.
-  if(!repeated&&(original.mount||placed.modules.some(m=>m.mount?.to?.module===moduleId)))return candidate;
+  if(!repeated&&original.mount)return candidate;
+  // A free base carries everything mounted on it. It keeps its saved place unless that is taken.
+  const family=new Set([moduleId]);
+  if(!repeated)for(let n=0;n!==family.size;){n=family.size;for(const m of placed.modules)if(family.has(m.mount?.to?.module))family.add(m.id);}
+  const mine=m=>family.has(m),own=placed.comps.filter(c=>mine(c.moduleId));
   const {model}=livePlacementCandidateModel(candidate,pose);
   const material=model?.materialParts || [];
-  const existing=placementBounds(prior.comps,prior.modules,material.filter(p=>p.moduleId!==moduleId),plane);
-  const incoming=placementBounds(own,placed.modules,material.filter(p=>p.moduleId===moduleId),plane);
+  const existing=placementBounds(prior.comps,prior.modules,material.filter(p=>!mine(p.moduleId)),plane);
+  const incoming=placementBounds(own,placed.modules,material.filter(p=>mine(p.moduleId)),plane);
   const target=targetModuleId&&placementBounds(prior.comps.filter(c=>c.moduleId===targetModuleId),prior.modules,
     material.filter(p=>p.moduleId===targetModuleId),plane);
   const {dx,dy}=insertOffset(existing,incoming,MARGIN_MM,placed.topo.params,{sideBySide:true});
   const targetOffset=target?.length?insertOffset(target,incoming,MARGIN_MM,placed.topo.params,{sideBySide:true}).dy:dy;
-  placed.comps=translateModule(placed.comps,moduleId,dx,targetOffset);
+  if(family.size===1){placed.comps=translateModule(placed.comps,moduleId,dx,targetOffset);return candidate;}
+  const [a]=existing,[b]=incoming;
+  if(!a||!b||['x','y'].some(k=>a.p2[k]<=b.p1[k]||b.p2[k]<=a.p1[k]))return candidate;
+  const moved=translateComposite(own,placed.modules.filter(m=>mine(m.id)),dx,targetOffset);
+  placed.comps=placed.comps.map(c=>moved.comps.find(x=>x.id===c.id)||c);
+  placed.modules=placed.modules.map(m=>moved.modules.find(x=>x.id===m.id)||m);
   return candidate;
 }

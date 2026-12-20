@@ -167,7 +167,7 @@ const liftOut = S.modules[0].outputs[0];
 // 鍵盤加入與巢狀移除按鈕不應誤觸加入。
 {
   editor.sync();
-  const block = document.getElementById('moduleLibrary').children[0];
+  const block = document.getElementById('moduleLibrary').children.flatMap(group => group.children).find(el => el.attrs.role === 'button');
   check('加入入口說明保留現有作品且可聚焦', block.attrs.role === 'button' && block.attrs.tabindex === '0' && block.attrs['aria-label'].includes('保留現有作品'));
   const count = S.modules.length;
   const keydown = block.listeners.keydown[0];

@@ -2,14 +2,28 @@ import {stackPlacement} from './shaft-stack.js';
 import * as T from '../vendor/three.module.js';
 import {layout,upperDrive,motorClearance,layerBolts} from '../../examples/roller-layout.js';
 import {rollerMotion} from '../../examples/roller-motion.js';
+import {liftState,liftGuides} from '../blocks/lift-state.js';
+import {moduleLabels} from '../blocks/bench.js';
+
+// Files made by the example generator keep fixed part ids; a copy is found through its own joints.
+function rollerPlates(source,guide){
+  const at=id=>source?.comps?.find(c=>c.id===id);
+  const module=at(guide)?.moduleId,mods=source?.modules||[];
+  if(!module)return i=>'Blank'+i;
+  const on=(host,faces)=>mods.find(m=>m.mount?.to.module===host&&faces.includes(m.mount.face?.selection.hostFace))?.id;
+  const left=on(module,['back']),right=on(module,['front']);
+  const ids=[module,left,right,on(left,['top','bottom']),on(right,['top','bottom'])];
+  return i=>source.comps.find(c=>ids[i-1]&&c.moduleId===ids[i-1]&&c.standardBlank?.kind==='plate')?.id;
+}
 
 // The backplate's local X runs up the conveyor. Its top face guides the ball.
-export function rollerPlacement(model){
-  const p=model?.holeDisplaySource?.params;
-  if(p?.liftAxes)return stackPlacement(model);
+export function rollerPlacement(model,guide=liftGuides(model?.holeDisplaySource?.comps,model?.holeDisplaySource?.params)[0]){
+  const source=model?.holeDisplaySource,p=guide&&liftState(source.comps,source.params,guide);
+  if(p?.liftAxes)return stackPlacement(model,guide);
   if(!p || !Object.hasOwn(p,'roller_count'))return null;
+  const plate=rollerPlates(source,guide);
   const g=layout(...['d','h','rpm','count','diameter','strands','gap'].map(k=>p['roller_'+k]));
-  const [back,left,right]=[1,2,3].map(i=>model.materialParts?.find(a=>a.partId==='Blank'+i));
+  const [back,left,right]=[1,2,3].map(i=>model.materialParts?.find(a=>a.partId===plate(i)));
   const fail=()=>{throw Error('輸送預覽暫停，請核對背板、左右軸孔與固定孔')};
   if(!back||!left||!right||g.step<32)fail();
   const base=new T.Matrix4().fromArray(back.pose.matrix);
@@ -19,7 +33,7 @@ export function rollerPlacement(model){
   const double=p.roller_layers===2;
   const drive=upperDrive(g,p.roller_pitch,double);
   for(const side of [1,-1])for(let layer=0;layer<(double?2:1);layer++){
-    const id='Blank'+((side>0?2:3)+layer*2);
+    const id=plate((side>0?2:3)+layer*2);
     const part=model.materialParts.find(a=>a.partId===id);
     if(!part||part.geometry.thicknessMm!==3)fail();
     const local=new T.Matrix4().multiplyMatrices(inv,new T.Matrix4().fromArray(part.pose.matrix));
@@ -45,10 +59,38 @@ export function rollerPlacement(model){
   }else g.cycle=g.time;
   const matrix=base.multiply(new T.Matrix4().set(
     0,1,0,20.5, 0,0,-1,center, -1,0,0,back.geometry.thicknessMm+g.guide, 0,0,0,1));
-  return {g,matrix,fixture:[p.roller_pitch,p.roller_bore,p.roller_pilot,p.roller_upper===1,exit,double]};
+  return {g,matrix,ids:(double?[2,3,4,5]:[2,3]).map(plate),fixture:[p.roller_pitch,p.roller_bore,p.roller_pilot,p.roller_upper===1,exit,double]};
 }
 
+// Every conveyor in the work has its own hardware group, playback bar and clock.
 export function rollerPreview(scene,container){
+  const views=new Map();let dock=null,up=false;
+  function update(model){
+    const source=model?.holeDisplaySource,guides=source?liftGuides(source.comps,source.params):[];
+    const shown=guides.filter(id=>model.materialParts?.some(p=>p.partId===id));
+    for(const [id,view] of views)if(!shown.includes(id)){view.clear();views.delete(id);}
+    if(!shown.length){dock?.remove();dock=null;up=false;return;}
+    if(!dock){
+      dock=document.createElement('div');dock.dataset.conveyors='';
+      dock.style.cssText='position:absolute;left:8px;bottom:76px;max-width:94%;display:flex;flex-direction:column;align-items:flex-start;gap:6px;z-index:3;pointer-events:none';
+      container.append(dock);
+    }
+    const labels=moduleLabels(source.modules),moduleOf=id=>source.comps.find(c=>c.id===id)?.moduleId;
+    for(const id of shown){
+      if(!views.has(id))views.set(id,conveyorView(scene,dock));
+      views.get(id).update(model,id,shown.length>1?labels.get(moduleOf(id))||id:'');
+    }
+    // A conveyor standing on something else follows that assembly's floor, not its own.
+    const root=source.modules?.find(m=>!m.mount);
+    up=shown.some(id=>views.get(id).active&&(!root||moduleOf(id)===root.id));
+  }
+  const each=fn=>{for(const v of views.values())fn(v);};
+  return {update,clear(){each(v=>v.clear());views.clear();dock?.remove();dock=null;up=false;},explode:n=>each(v=>v.explode(n)),
+    isSide:id=>[...views.values()].some(v=>v.isSide(id)),get active(){return [...views.values()].some(v=>v.active)},get upright(){return up},
+    bounds(){const box=new T.Box3();each(v=>{if(v.active)box.union(v.bounds());});return box;},tick:()=>each(v=>v.tick())};
+}
+
+function conveyorView(scene,container){
   let sides,group,bar,advance,key,last,elapsed=0,playing=false;
   function clear(){
     group?.removeFromParent();
@@ -57,21 +99,21 @@ export function rollerPreview(scene,container){
     sides=null;group=bar=advance=key=null;
     playing=false;elapsed=0;advanceFrame=null;
   }
-  function update(model){
-    if(!model?.holeDisplaySource?.params?.roller_count&&!model?.holeDisplaySource?.params?.liftAxes){if(bar)clear();return;}
+  function update(model,guide,title){
     let placement,error;
-    try{placement=rollerPlacement(model)}catch(e){error=e.message}
-    const next=JSON.stringify(placement||error);
+    try{placement=rollerPlacement(model,guide)}catch(e){error=e.message}
+    const next=JSON.stringify([placement||error,title]);
     if(key===next)return;
     clear();key=next;
     bar=document.createElement('div');
-    bar.style.cssText='position:absolute;left:8px;bottom:76px;max-width:94%;display:flex;align-items:center;gap:6px;background:#fffffff2;border-radius:10px;padding:5px;color:#174964;font-size:13px;z-index:3';
+    bar.dataset.conveyor=guide;bar.style.cssText='pointer-events:auto;max-width:100%;box-sizing:border-box;display:flex;align-items:center;gap:6px;background:#fffffff2;border-radius:10px;padding:5px;color:#174964;font-size:13px';
     container.append(bar);
-    if(error){bar.textContent=error;return;}
+    if(title){const name=document.createElement('strong');name.textContent=title;bar.append(name);}
+    if(error){bar.append(error);return;}
     const {g,matrix,fixture}=placement;
-    sides=placement.ids||Array.from({length:fixture[5]?4:2},(_,i)=>'Blank'+(i+2));
+    sides=placement.ids;
     group=new T.Group();group.applyMatrix4(matrix);
-    try{advance=rollerMotion(group,g,...fixture)}catch(e){bar.textContent=e.message;return;}
+    try{advance=rollerMotion(group,g,...fixture)}catch(e){bar.append(e.message);return;}
     group.add(new T.AmbientLight(0xffffff,1.15));
     scene.add(group);
     const stage=fixture[6]?.stage??3;

@@ -29,7 +29,7 @@ export function builtinTemplate(id) {
   if (entry.root) {
     const composite = compositeToTemplate(example.snapshot.comps, example.snapshot.modules, example.snapshot.params, entry.root);
     if (composite && entry.blocks) { const build = LAZY_TEMPLATE_BUILDERS.get(id); return build ? { ...build(), name: entry.name } : null; }
-    return composite ? { ...composite, name: entry.name } : null;
+    return composite ? { ...composite, name: entry.name, ...(example.snapshot.fabrication ? { fabrication: clone(example.snapshot.fabrication) } : {}) } : null;
   }
   const comps = clone(example.snapshot.comps || []);
   const refKeys = referencedParamKeys(comps);

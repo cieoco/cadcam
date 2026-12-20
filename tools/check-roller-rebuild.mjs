@@ -12,6 +12,7 @@ import {buildShareUrl} from '../js/blocks/storage.js';
 import {decodeShareString} from '../js/share-codec.js';
 import {plates} from '../examples/roller-frame.js';
 import {readDxf} from '../js/blocks/dxf-nest.js';
+import {liftGuides,liftState,setLiftState} from '../js/blocks/lift-state.js';
 
 const file=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
 await loadAssemblyPinScene();
@@ -58,15 +59,19 @@ assert.deepEqual(normalizeSnapshot(decodeShareString(enc)),w);
 console.log('Five plates, world-space bores, joints, exports and share round trip passed');
 
 // Optional shaft hardware is installed through the assembly inspector.
-if(w.params.liftAxes){
+const guide=liftGuides(w.comps,w.params)[0];
+if(guide){
   const {rollerPlacement}=await import('../js/blocks3d/roller-preview.js');
   const {rollerMotion}=await import('../examples/roller-motion.js');
   const {Group}=await import('../js/vendor/three.module.js');
   const {motorClearance,scan}=await import('../examples/roller-layout.js');
-  const p=model.holeDisplaySource.params;
+  const p=liftState(w.comps,w.params,guide);
   assert.equal(p.liftAxes,15);
   assert.equal(p.liftDrive,3);
-  const variant=(liftAxes,liftDrive)=>({...model,holeDisplaySource:{...model.holeDisplaySource,params:{...p,liftAxes,liftDrive}}});
+  const variant=(mask,stage)=>{
+    const params={...w.params};setLiftState(w.comps,params,guide,mask,stage);
+    return {...model,holeDisplaySource:{...model.holeDisplaySource,params}};
+  };
   for(const [mask,stage,n,gears] of [[1,0,1,0],[15,0,4,0],[15,1,4,6],[15,2,4,8],[15,3,4,8]]){
     const {g,fixture}=rollerPlacement(variant(mask,stage));
     const root=new Group(),tick=rollerMotion(root,g,...fixture);

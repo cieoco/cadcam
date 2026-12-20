@@ -1,4 +1,4 @@
-import {rearOverlap as rear,upperDrive,motorClearance,layerBolts} from './roller-layout.js';
+import {layout,rearOverlap as rear,upperDrive,motorClearance,layerBolts} from './roller-layout.js';
 import {makeStandardBlank} from '../js/blocks/standard-blank.js';
 import {buildFaceCandidate} from '../js/blocks/face-candidate.js';
 import {TAB_NUT_DEFAULTS} from '../js/blocks/tab-nut-geometry.js';
@@ -6,8 +6,9 @@ import {normalizeSnapshot,toSnapshot} from '../js/blocks/schema.js';
 import {storedProject} from '../js/blocks/project-envelope.js';
 import {prepareScopedExport} from '../js/blocks/export-scope.js';
 import {buildNestedDxf} from '../js/blocks/dxf-nest.js';
+import {setLiftState} from '../js/blocks/lift-state.js';
 
-export function frame(g,pitch=17,bore=22,pilot=11.5){
+export function frame(g,pitch=17,bore=22,pilot=11.5,pins=false){
   // Rear chassis overlap is measured from the outer face of the 3 mm guide.
   const stock=3,shoulder=rear+stock;
   const length=g.h+54,depth=shoulder+g.guide+28;
@@ -59,12 +60,21 @@ export function frame(g,pitch=17,bore=22,pilot=11.5){
   }
   for(let i=4;i<=5;i++){
     const host=i-2;
-    const result=buildFaceCandidate(work,{childId:'Mod'+i,hostEndpoint:{moduleId:'Mod'+host,partId:'Blank'+host},childEndpoint:{partId:'Blank'+i},selection:{hostFace:i===4?'top':'bottom',childFace:i===4?'bottom':'top',alignU:0,alignV:0,offsetU:0,offsetV:0,gap:0,quarterTurns:0}});
+    const result=buildFaceCandidate(work,{childId:'Mod'+i,hostEndpoint:{moduleId:'Mod'+host,partId:'Blank'+host},childEndpoint:{partId:'Blank'+i},selection:{hostFace:i===4?'top':'bottom',childFace:i===4?'bottom':'top',alignU:0,alignV:0,offsetU:0,offsetV:0,gap:0,quarterTurns:0,
+      ...(pins?{pin:{hostHole:`Blank${host}_layer0`,childHole:`Blank${i}_layer0`,locked:true,diameterMm:3}}:{})}});
     if(!result.ok)throw Error(result.reason);
     work=result.work;
   }
   const file=storedProject(toSnapshot(work.comps,work,5,{...work,projectName:w.projectName}));
   return file;
+}
+// The built-in example: each outer plate is held by one locked layer pin, and the shafts,
+// drive and ball are installed through the same per-conveyor state as a hand-built one.
+export function exampleFrame(){
+  const work=normalizeSnapshot(frame(layout(),17,22,11.5,true));
+  for(const key of Object.keys(work.params))if(key.startsWith('roller_'))delete work.params[key];
+  setLiftState(work.comps,work.params,'Blank1',15,3);
+  return storedProject(toSnapshot(work.comps,work,5,work));
 }
 export function plates(file){
  const w=normalizeSnapshot(file);

@@ -605,7 +605,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
     poseRevision++;
     if(model!==lastModel)setCollisionLocations(model?.collisionFindings || []);
     if(!model){clearDynamic();lifetime.retire();lastModel=null;return;}
-    const nextUp=conveyor.active?'x':model.viewUp==='z'?'z':'y';
+    const nextUp=conveyor.upright?'x':model.viewUp==='z'?'z':'y';
     if(nextUp!==viewUp){
       viewUp=nextUp;camera.up.set(viewUp==='x'?1:0,viewUp==='y'?1:0,viewUp==='z'?1:0);
       // OrbitControls captures its up-axis quaternion in the constructor.

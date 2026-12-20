@@ -74,6 +74,7 @@ import * as Input from './input.js?v=20261007_m2b';     // 指標 / 手勢互動
 import * as Model from './model.js';
 import { invalidPoseStatus, isMechanismEdit } from './status-text.js';
 import { ownedParamKeys } from './part-types.js';   // 零件型別表：擁有的參數 key
+import { dropLiftState } from './lift-state.js';   // 輸送架軸組狀態跟著背板刪除
 import { unsolvedMovingPoints, motionPoseIssue, inspectMotionRange } from './solve-health.js';   // S3 漏解警示：找出 solver 沒解出的活動接點
 import { offerExampleFromUrl } from './example-entry.js?v=20261005_unit2';
 import * as Motion from './motion.js';
@@ -717,6 +718,7 @@ function unloadDesigns(ids) {
   const removed = new Set(ids.flatMap(id=>compsInFocus(S.comps, S.modules, id)));
   const remaining = S.comps.filter(c => !removed.has(c));
   const retainedParams = new Set(remaining.flatMap(c => ownedParamKeys(c)));
+  removed.forEach(c => dropLiftState(S.comps, S.topo.params, c.id));
   removed.forEach(c => ownedParamKeys(c).forEach(k => { if (!retainedParams.has(k)) delete S.topo.params[k]; }));
   S.comps = remaining;
   S.modules = S.modules.filter(m => !targets.has(m.id));

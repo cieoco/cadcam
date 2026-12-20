@@ -59,11 +59,14 @@ export function buildShareUrl(snapshot) {
   let enc;
   try { enc=encodeSnapshot(file); }
   catch(error){
-    // Omit only the schema default on dense grid plates. Keep the codec limits.
+    // Omit only schema defaults on dense grid plates. Keep the codec limits.
     const copy=structuredClone(file),work=copy.project||copy;
     if(!work.comps?.some(c=>c.standardBlank?.kind==='plate'))throw error;
     for(const c of work.comps)if(c.standardBlank?.kind==='plate'){
-      for(const h of c.holes||[])if(h.type==='floating')delete h.type;
+      for(const h of c.holes||[]){
+        if(h.type==='floating')delete h.type;
+        if(h.diameter===3.2)delete h.diameter;   // 讀回時同樣補 3.2，內容不變
+      }
     }
     enc=encodeSnapshot(copy);
   }        // base64url，URL 安全

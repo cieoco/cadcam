@@ -9,6 +9,8 @@ import {editableNumber} from './numeric-input.js';
  */
 import { S } from './state.js';
 import { BUILTIN_MODULES } from './builtin-module-list.js';
+import { isAcceptedModule } from './module-sources.js';
+import { prepareMotorParts } from './project-envelope.js';
 import { FABRICATION_DEFAULTS } from './fabrication-profile.js';
 import { pointKeysFor } from './part-types.js';
 import { selectionModule, compsInPlane } from './assembly.js';
@@ -16,7 +18,7 @@ import { mountPortName, moduleLabels } from './bench.js';
 import {
   createModule, addOutput, inferOutput, outputBodies, mountModule, mountOrthogonal, unmountModule, dissolveModule, setMountFlip,
   moduleToTemplate, normalizeTemplate, instantiateTemplate, insertOffset, translateModule,
-  compositeToTemplate, instantiateComposite, translateComposite, COMPOSITE_MAX_MODULES,
+  compositeToTemplate, instantiateComposite, translateComposite, COMPOSITE_MAX_MODULES, LIBRARY_MAX,
   parseLibrary, serializeLibrary
 } from './module-operations.js';
 
@@ -56,6 +58,13 @@ function isDescendant(modules, candidateId, ancestorId) {
   }
   return false;
 }
+
+// 「加入模組」由上而下的分組；收合狀態只在本次使用中記住，不寫進作品。
+const LIBRARY_GROUPS = [
+  { id: 'blocks', label: '積木模組', open: true, empty: '目前沒有已驗收的積木模組。' },
+  { id: 'local', label: '我的模組', open: true, empty: '還沒有收藏；選零件後展開「收藏／匯出此設計」即可存入。' },
+  { id: 'legacy', label: '舊模組', open: false, empty: '目前沒有舊模組。' }
+];
 
 const fileSafeName = (name, fallback) => {
   const cleaned = String(name || '').replace(/[\\/:*?"<>|\s]/g, '');
@@ -157,9 +166,9 @@ export function createModuleEditor(deps) {
   }
 
   function library() {
-    const builtins = BUILTIN_MODULES.map(m => ({ kind: 'builtin', id: m.id, name: m.name, description: m.description }));
+    const builtins = BUILTIN_MODULES.map(m => ({ kind: 'builtin', id: m.id, name: m.name, description: m.description, group: isAcceptedModule(m) ? 'blocks' : 'legacy' }));
     const locals = parseLibrary(loadLibraryText()).map((t, index) => {
-      const item = { kind: 'local', index, name: t.name };
+      const item = { kind: 'local', index, name: t.name, group: 'local' };
       if (t.kind === 'blocks-composite') { item.composite = true; item.moduleCount = t.modules.length; }
       return item;
     });
@@ -206,11 +215,37 @@ export function createModuleEditor(deps) {
     Object.keys(S.topo.params || {}).forEach(k => s.add(k));
     return s;
   }
+  // 加入前先算加入後的設計數；超過時讀檔會捨棄多出的設計，所以在這裡就擋下。
+  function roomFor(count, name) {
+    const total = S.modules.length + count;
+    if (total <= COMPOSITE_MAX_MODULES) return true;
+    transient(`「${name}」需要 ${count} 個設計，加入後共 ${total} 個，超過上限 ${COMPOSITE_MAX_MODULES} 個，尚未加入；請先刪除不用的設計。`);
+    return false;
+  }
+  // 新設計可帶入作品還沒用到的馬達型號規格；作品已在用的型號規格不同時不暗改，回 null。
+  function fabricationFor(template, comps) {
+    const fabrication = structuredClone(S.fabrication || FABRICATION_DEFAULTS);
+    if (!template.fabrication) return fabrication;
+    const used = new Set(deriveMotorMounts(S.comps).map(m => m.kind));
+    for (const kind of new Set(deriveMotorMounts(comps).map(m => m.kind))) {
+      const key = kind + 'Mount', settings = template.fabrication[key];
+      if (!settings) continue;
+      if (used.has(kind) && JSON.stringify(fabrication[key]) !== JSON.stringify(settings)) { transient('此設計的馬達加工規格與目前作品不同，尚未加入；請先核對加工設定。'); return null; }
+      fabrication[key] = structuredClone(settings);
+    }
+    return fabrication;
+  }
+  // 只替加入的零件重算孔位占用；新零件不與原作品共用任何孔，原作品的孔、尺寸與待修項目都不動。
+  function plannedParts(comps, params, modules, fabrication) {
+    const plan = planActuatorPlateHoles({ comps, params: { ...S.topo.params, ...params }, modules, fabrication });
+    if (!plan.ok) { transient(plan.message); return null; }
+    return plan.comps;
+  }
   // B7：插入組合積木——整組改名、整組挪開（只動主視圖零件），一次 pushUndo，選到根模組的第一個零件。
   function insertComposite(template) {
     if (!template) return false;
     const count = Array.isArray(template.modules) ? template.modules.length : 0;
-    if (S.modules.length + count > COMPOSITE_MAX_MODULES) { transient(`模組數量會超過 ${COMPOSITE_MAX_MODULES} 個，無法插入這個組合積木。`); return false; }
+    if (!roomFor(count, template.name)) return false;
     const existingTokens = existingTokensOfWork();
     S.modules.forEach(m => existingTokens.add(m.id));
     const r = instantiateComposite(template, {
@@ -221,14 +256,17 @@ export function createModuleEditor(deps) {
     });
     const off = insertOffset(compsInPlane(S.comps, S.modules, null), compsInPlane(r.comps, r.modules, null), 80, { ...S.topo.params, ...r.params }, { sideBySide: true });
     if (off.dx !== 0 || off.dy !== 0) { const moved = translateComposite(r.comps, r.modules, off.dx, off.dy); r.comps = moved.comps; r.modules = moved.modules; }
-    const platePlan=planActuatorPlateHoles({comps:[...S.comps,...r.comps],params:{...S.topo.params,...r.params},modules:[...S.modules,...r.modules],fabrication:S.fabrication});if(!platePlan.ok){transient(platePlan.message);return false;}
+    const fabrication = fabricationFor(template, r.comps);
+    const added = fabrication && plannedParts(r.comps, r.params, r.modules, fabrication);
+    if (!added) return false;
     pushUndo();
-    S.comps = platePlan.comps;
+    S.comps = [...S.comps, ...added];
+    S.fabrication = fabrication;
     Object.keys(r.params).forEach(k => { S.topo.params[k] = r.params[k]; });
     S.modules = [...S.modules, ...r.modules];
     S.counter = r.counter;
     const root = r.modules.find(m => !m.mount) || r.modules[0];
-    const target = root && r.comps.find(c => c.moduleId === root.id && (c.type === 'bar' || c.type === 'triangle' || c.type === 'gear' || c.type === 'slider'));
+    const target = root && added.find(c => c.moduleId === root.id && (c.type === 'bar' || c.type === 'triangle' || c.type === 'gear' || c.type === 'slider'));
     if (root) focusModule(root.id);   // H1：先切到新積木的分頁，上一個設計就從畫面消失
     if (target) select(target);
     rebuild(); draw();
@@ -239,6 +277,7 @@ export function createModuleEditor(deps) {
   function insertTemplate(template) {
     if (!template) return false;
     if (template.kind === 'blocks-composite') return insertComposite(template);
+    if (!roomFor(1, template.name)) return false;
     const ctx = {
       counter: S.counter,
       usedMotorIds: [...usedMotorIdsOfWork()],
@@ -246,21 +285,20 @@ export function createModuleEditor(deps) {
       place: viewCenter()
     };
     const r = instantiateTemplate(template, ctx);
-    // A new design may bring dimensions for a motor type not yet used here.
-    // Never alter an existing design's shared hardware settings implicitly.
-    const fabrication=structuredClone(S.fabrication||FABRICATION_DEFAULTS),used=new Set(deriveMotorMounts(S.comps).map(m=>m.kind));
-    if(template.fabrication)for(const kind of new Set(deriveMotorMounts(r.comps).map(m=>m.kind))){const key=kind+'Mount',settings=template.fabrication[key];if(!settings)continue;if(used.has(kind)&&JSON.stringify(fabrication[key])!==JSON.stringify(settings)){transient('此設計的馬達加工規格與目前作品不同，尚未加入；請先核對加工設定。');return false;}fabrication[key]=structuredClone(settings);}
+    const fabrication = fabricationFor(template, r.comps);
+    if (!fabrication) return false;
 
     const off = insertOffset(compsInPlane(S.comps, S.modules, null), r.comps, 80, { ...S.topo.params, ...r.params }, { sideBySide: true });
     if (off.dx !== 0 || off.dy !== 0) r.comps = translateModule(r.comps, r.module.id, off.dx, off.dy);
-    const platePlan=planActuatorPlateHoles({comps:[...S.comps,...r.comps],params:{...S.topo.params,...r.params},modules:[...S.modules,r.module],fabrication});if(!platePlan.ok){transient(platePlan.message);return false;}
+    const added = plannedParts(r.comps, r.params, [r.module], fabrication);
+    if (!added) return false;
     pushUndo();
-    S.comps = template.fabrication?[...S.comps,...platePlan.comps.filter(c=>c.moduleId===r.module.id)]:platePlan.comps;
+    S.comps = [...S.comps, ...added];
     S.fabrication=fabrication;
     Object.keys(r.params).forEach(k => { S.topo.params[k] = r.params[k]; });
     S.modules = [...S.modules, r.module];
     S.counter = r.counter;
-    const target = r.comps.find(c => c.type === 'bar' || c.type === 'triangle' || c.type === 'gear' || c.type === 'slider');
+    const target = added.find(c => c.type === 'bar' || c.type === 'triangle' || c.type === 'gear' || c.type === 'slider');
     focusModule(r.module.id);   // H1：先切到新模組的分頁，上一個設計就從畫面消失
     if (target) select(target);
     rebuild(); draw();
@@ -283,7 +321,9 @@ export function createModuleEditor(deps) {
         await Promise.all([examples.loadUnitStarts(), entry.blocks && templates.loadModuleTemplates()]);
         template = templates.builtinTemplate(id);
       }
-      if (work !== S.comps || previousUndo !== S.undoStack?.at(-1)) return false;
+      if (!template) { transient(`找不到「${entry.name}」的來源範例，尚未加入；請重新整理後再試。`); return false; }
+      await prepareMotorParts(template);   // 共用設計與插銷的處理程式按需載入，重建前要備妥
+      if (work !== S.comps || previousUndo !== S.undoStack?.at(-1)) { transient(`載入「${entry.name}」期間作品已變更，尚未加入；請再點一次。`); return false; }
       return insertTemplate(template);
     } catch (error) {
       transient('加入模組失敗：' + error.message);
@@ -292,7 +332,18 @@ export function createModuleEditor(deps) {
       inserting = false;
     }
   }
-  function insertLocal(index) { insertTemplate(parseLibrary(loadLibraryText())[index] || null); }
+  // 含共用設計或插銷接合的組合積木先載入處理程式；其他直接加入。
+  function insertLocal(index) {
+    const template = parseLibrary(loadLibraryText())[index] || null;
+    if (!template?.modules?.some(m => m.designInstance || m.mount?.face?.selection?.pin || m.mount?.face?.selection?.axles)) return insertTemplate(template);
+    if (inserting) return false;
+    inserting = true;
+    const work = S.comps, previousUndo = S.undoStack?.at(-1);
+    return prepareMotorParts(template).then(() => {
+      if (work === S.comps && previousUndo === S.undoStack?.at(-1)) return insertTemplate(template);
+      transient(`載入「${template.name}」期間作品已變更，尚未加入；請再點一次。`); return false;
+    }).catch(error => { transient('加入模組失敗：' + error.message); return false; }).finally(() => { inserting = false; });
+  }
 
   // ---- 存成模組／改名 ----
   function saveAsModule() {
@@ -355,29 +406,38 @@ export function createModuleEditor(deps) {
   }
 
   // ---- 我的模組庫：儲存 / 匯出 / 匯入 / 移除 ----
+  // 收藏帶著用到的馬達加工規格，放進別的作品才不會換成另一組孔槽。
+  function withFabrication(template) {
+    return template && S.fabrication && deriveMotorMounts(template.comps).length ? { ...template, fabrication: structuredClone(S.fabrication) } : template;
+  }
+  // 寫入後讀回核對；瀏覽器空間不足或格式讀不回來時保留原模組庫，不可顯示已存入。
+  function addToLibrary(templates) {
+    const before = loadLibraryText(), lib = parseLibrary(before);
+    const wanted = lib.length + templates.length;
+    saveLibraryText(serializeLibrary([...lib, ...templates]));
+    if (parseLibrary(loadLibraryText()).length === wanted) return true;
+    if (loadLibraryText() !== before) saveLibraryText(before || '[]');
+    transient(wanted > LIBRARY_MAX ? `我的模組最多 ${LIBRARY_MAX} 個，尚未存入；請先移除不用的模組。` : '這個瀏覽器無法保存這個模組，尚未存入；請改用匯出存成檔案。');
+    return false;
+  }
   function saveToLibrary() {
     const modId = currentModuleId();
     if (!modId) return;
-    const template = moduleToTemplate(S.comps, S.modules, S.topo.params, modId);
-    const lib = parseLibrary(loadLibraryText());
-    lib.push(template);
-    saveLibraryText(serializeLibrary(lib));
-    transient(`已存入我的模組庫「${template.name}」。`);
+    const template = withFabrication(moduleToTemplate(S.comps, S.modules, S.topo.params, modId));
+    if (addToLibrary([template])) transient(`已存入我的模組庫「${template.name}」。`);
   }
   // B7：把選到的模組（含所有裝在它上面的模組）存成組合積木，進同一個本機模組庫。
   function saveCompositeToLibrary(moduleId) {
-    const template = compositeToTemplate(S.comps, S.modules, S.topo.params, moduleId);
+    const template = withFabrication(compositeToTemplate(S.comps, S.modules, S.topo.params, moduleId));
     if (!template) { transient('找不到要存成組合積木的模組。'); return null; }
-    const lib = parseLibrary(loadLibraryText());
-    lib.push(template);
-    saveLibraryText(serializeLibrary(lib));
+    if (!addToLibrary([template])) return null;
     renderLibrary();
     transient(`已存成組合積木「${template.name}」`);
     return template;
   }
   // 組合積木匯出成 JSON 檔（可用「匯入模組」讀回，分享給別人）。
   function exportComposite(moduleId) {
-    const template = compositeToTemplate(S.comps, S.modules, S.topo.params, moduleId);
+    const template = withFabrication(compositeToTemplate(S.comps, S.modules, S.topo.params, moduleId));
     if (!template) { transient('找不到要匯出的組合積木。'); return null; }
     downloadJson(template, `${fileSafeName(template.name, moduleId)}.blocks-composite.json`);
     transient(`已匯出組合積木「${template.name}」`);
@@ -387,19 +447,16 @@ export function createModuleEditor(deps) {
     const modId = currentModuleId();
     if (!modId) return;
     const mod = S.modules.find(m => m.id === modId);
-    const template = moduleToTemplate(S.comps, S.modules, S.topo.params, modId);
+    const template = withFabrication(moduleToTemplate(S.comps, S.modules, S.topo.params, modId));
     downloadJson(template, `${fileSafeName(template.name, mod.id)}.blocks-module.json`);
   }
   function importLibraryText(text) {
     let data;
     try { data = JSON.parse(text); } catch { transient('模組檔案格式錯誤，未匯入。'); return; }
     const items = Array.isArray(data) ? data : [data];
-    const lib = parseLibrary(loadLibraryText());
-    let added = 0;
-    items.forEach(item => { const r = normalizeTemplate(item); if (r.ok) { lib.push(r.template); added++; } });
-    if (!added) { transient('沒有可匯入的模組。'); return; }
-    saveLibraryText(serializeLibrary(lib));
-    transient(`已匯入 ${added} 個模組。`);
+    const added = items.map(normalizeTemplate).filter(r => r.ok).map(r => r.template);
+    if (!added.length) { transient('沒有可匯入的模組。'); return; }
+    if (addToLibrary(added)) transient(`已匯入 ${added.length} 個模組。`);
   }
   function removeFromLibrary(index) {
     const lib = parseLibrary(loadLibraryText());
@@ -409,6 +466,7 @@ export function createModuleEditor(deps) {
   }
 
   // ---- DOM 呈現：零件盤的模組庫 + 檢查器旁的模組列 ----
+  const groupOpen = {};
   function clearEl(el) { while (el.firstChild) el.removeChild(el.firstChild); }
 
   function buildLibraryBlock(item) {
@@ -426,7 +484,7 @@ export function createModuleEditor(deps) {
     name.textContent = item.name;
     const role = document.createElement('span');
     role.setAttribute('class', 'role');
-    role.textContent = item.kind === 'builtin' ? '內建模組' : (item.composite ? `組合積木（${item.moduleCount} 個模組）` : '我的模組');
+    role.textContent = item.kind === 'builtin' ? (item.group === 'blocks' ? item.description : '內建模組') : (item.composite ? `組合積木（${item.moduleCount} 個模組）` : '我的模組');
     div.appendChild(ico); div.appendChild(name); div.appendChild(role);
     div.addEventListener('click', () => {
       if (item.kind === 'builtin') insertBuiltin(item.id);
@@ -493,8 +551,20 @@ export function createModuleEditor(deps) {
     const container = document.getElementById('moduleLibrary');
     if (!container) return;
     clearEl(container);
-    library().forEach(item => container.appendChild(buildLibraryBlock(item)));
-    container.appendChild(buildImportBlock());
+    const items = library();
+    for (const group of LIBRARY_GROUPS) {
+      const own = items.filter(item => item.group === group.id);
+      const details = document.createElement('details'), summary = document.createElement('summary');
+      details.setAttribute('class', 'module-group'); details.dataset.moduleGroup = group.id;
+      details.open = groupOpen[group.id] ?? group.open;
+      details.addEventListener('toggle', () => { groupOpen[group.id] = details.open; });
+      summary.textContent = `${group.label}（${own.length}）`;
+      details.appendChild(summary);
+      own.forEach(item => details.appendChild(buildLibraryBlock(item)));
+      if (!own.length) addTextSpan(details, 'module-group-empty', group.empty);
+      if (group.id === 'local') details.appendChild(buildImportBlock());
+      container.appendChild(details);
+    }
   }
 
   function findHostPanel() {

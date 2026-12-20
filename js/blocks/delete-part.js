@@ -2,6 +2,7 @@ import {planActuatorPlateHoles} from './actuator-plate-holes.js';
 import {frameHoleAxis} from './frame-holes.js';
 import {fusionRoot} from '../core/bar-fusion.js';
 import {ownedParamKeys,pointKeysFor} from './part-types.js';
+import {dropLiftState} from './lift-state.js';
 import {detachDeletedAttachments} from './detached-attachments.js';
 import {onParts,settlePlateHoles} from './plan-shape.js';
 import {isMotorPart} from './motor-part.js';
@@ -48,6 +49,7 @@ export function planDeleteParts(work,target){
   const candidate=detachDeletedAttachments(structuredClone(comps),new Set([id]),params,work.points).filter(c=>c.id!==id);
   for(const c of candidate)if(c.pinLocks){c.pinLocks=c.pinLocks.filter(r=>r.with!==id);if(!c.pinLocks.length)delete c.pinLocks;}
   if(isMotorPart(part))for(const c of candidate)if(c.motorMountPoint===part.p1.id)delete c.motorMountPoint;
+  dropLiftState(work.comps,params,id);
   ownedParamKeys(part).forEach(k=>delete params[k]);
   // 刪掉的零件連帶放開了什麼，要說出來（不能無聲無息）。
   if(comps.some(c=>isMotorPart(c)&&!c.drives&&c.mount?.frameBody===id)){notes.push('馬達改成獨立固定點，留在原位。');}

@@ -9,6 +9,8 @@ import { pointKeysFor } from './part-types.js';
 import {readStoredProject,storedProject} from './project-envelope.js';
 import { normalizeSnapshot } from './schema.js?v=20261007_singleface';
 import { normalizeModules, sanitizeName } from './module-schema.js?v=20261007_singleface';
+import { normalizeFabricationProfile } from './fabrication-profile.js';
+import { liftParams } from './lift-state.js';
 import { adapterSpanMm, gridOffsetMm } from './orthogonal-joint.js';
 
 const clone = v => JSON.parse(JSON.stringify(v));
@@ -576,6 +578,12 @@ export function moduleToTemplate(comps, modules, params, moduleId) {
   return template;
 }
 
+// 範本隨附的加工規格（例如舵機線槽）：收藏後再加入才不會改用別的孔槽；舊範本沒有就不補。
+function templateFabrication(raw) {
+  const r = raw.fabrication === undefined ? null : normalizeFabricationProfile(raw.fabrication);
+  return r && r.ok ? { fabrication: r.profile } : {};
+}
+
 // 走 normalizeSnapshot（零件）＋ normalizeModules（base／outputs，用暫時 moduleId）同一套檢查。
 export function normalizeTemplate(raw) {
   raw=readStoredProject(raw);
@@ -603,7 +611,7 @@ export function normalizeTemplate(raw) {
   const modNorm = modResult.modules.find(m => m.id === TEMPLATE_MODULE_ID);
   if (!modNorm) return { ok: false, template: null, warnings };
 
-  const template = { kind: 'blocks-module', v: 1, name: sanitizeName(raw.name, '模組'), comps: cleanComps, params: snap.params };
+  const template = { kind: 'blocks-module', v: 1, name: sanitizeName(raw.name, '模組'), comps: cleanComps, params: snap.params, ...templateFabrication(raw) };
   if (typeof raw.source === 'string' && /^[\w.-]+$/u.test(raw.source)) template.source = raw.source;
   if (modNorm.base) template.base = modNorm.base;
   template.outputs = modNorm.outputs || [];
@@ -692,6 +700,11 @@ function renameMates(mates, renameStr) {
   return m;
 }
 
+function renameFaceParts(f, renameStr, renameOutputId = id => id) {
+  const own = id => id && id !== 'frame' ? renameStr(id) : id;
+  return { ...f, ...(f.part ? { part: own(f.part) } : {}), ...(f.attach ? { attach: own(f.attach) } : {}), ...(f.receive ? { receive: renameOutputId(f.receive) } : {}) };
+}
+
 // 插入模板實例：自有 token／param key 加後綴 _N（N 從 counter+1 起，撞 existingTokens 就重試）；
 // 馬達重新編號成未用過的最小正整數；整組平移讓 base（沒有則第一個接點）落在 place。
 export function instantiateTemplate(template, ctx) {
@@ -770,7 +783,7 @@ export function instantiateTemplate(template, ctx) {
   if (typeof t.source === 'string' && t.source) mod.source = t.source;
   if (baseId) mod.base = baseId;
   if (t.mates) mod.mates = renameMates(t.mates, renameStr);
-  if (t.faceParts) mod.faceParts = { ...t.faceParts, ...(t.faceParts.part && t.faceParts.part !== 'frame' ? { part: renameStr(t.faceParts.part) } : {}), ...(t.faceParts.attach && t.faceParts.attach !== 'frame' ? { attach: renameStr(t.faceParts.attach) } : {}) };
+  if (t.faceParts) mod.faceParts = renameFaceParts(t.faceParts, renameStr);
 
   const newParams = {};
   Object.keys(srcParams).forEach(k => {
@@ -811,6 +824,8 @@ export function compositeToTemplate(comps, modules, params, rootModuleId) {
     const m = clone(byId.get(id));
     if (id === root.id) m.mount = null;
     else if (!m.mount) m.mount = null;
+    // 共用設計的來源不在這一組裡：零件已是實體，存成獨立設計；留著會因找不到來源而整組打不開。
+    if (m.designInstance && !idSet.has(m.designInstance.sourceId)) delete m.designInstance;
     return m;
   });
   const outComps = clone(list.filter(c => c && idSet.has(c.moduleId)));
@@ -818,6 +833,7 @@ export function compositeToTemplate(comps, modules, params, rootModuleId) {
   const srcParams = params || {};
   const outParams = {};
   refKeys.forEach(k => { if (k in srcParams) outParams[k] = srcParams[k]; });
+  Object.assign(outParams, liftParams(list, srcParams, outComps));   // 輸送架的軸組與傳動沒有零件引用，要跟著背板一起帶走
   return {
     kind: 'blocks-composite', v: 1,
     name: ids.map(id => byId.get(id).name || id).join('＋'),
@@ -856,24 +872,44 @@ function normalizeComposite(raw) {
   });
   modResult.modules.forEach(m => { if (!keep.has(m.id)) warnings.push(`組合積木的模組 ${m.id} 裝不回根模組，已捨棄。`); });
   const comps = modResult.comps.filter(c => c.moduleId && keep.has(c.moduleId));
-  const template = { kind: 'blocks-composite', v: 1, name: sanitizeName(raw.name, '組合積木'), modules, comps, params: snap.params };
+  const template = { kind: 'blocks-composite', v: 1, name: sanitizeName(raw.name, '組合積木'), modules, comps, params: snap.params, ...templateFabrication(raw) };
   return { ok: true, template, warnings };
 }
 
-// 整組（組合積木實例）平移：只動主視圖平面的零件（planeOf 為 null）；直角子模組在自己平面的零件不動。
+// 整組（組合積木實例）平移：只動主視圖平面（planeOf 為 null）與未安裝、指定了放置平面的底座零件；直角子模組在自己平面的零件不動。
 // mount.ref 是宿主輸出端／桿在宿主座標下的位姿，宿主在主視圖時 ref 要跟著平移（同平面安裝的 ref 不跟會被 rebake 當成位移）。
 export function translateComposite(comps, modules, dx, dy) {
   const list = Array.isArray(comps) ? comps : [];
   const modList = Array.isArray(modules) ? modules : [];
   if (!Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0)) return { comps: list, modules: modList };
   const move = { x: 0, y: 0, a: 0 }, to = { x: dx, y: dy, a: 0 };
-  const newComps = list.map(c => planeOf(list, modList, c) === null ? transformComp(c, move, to, 0) : c);
+  const movable = of => { const plane = planeOf(list, modList, of); return plane === null || !modList.find(m => m.id === plane)?.mount; };
+  const newComps = list.map(c => movable(c) ? transformComp(c, move, to, 0) : c);
   const newModules = modList.map(m => {
-    if (!m.mount || !m.mount.ref || planeOf(list, modList, m.mount.to.module) !== null) return m;
+    if (!m.mount || !m.mount.ref || !movable(m.mount.to.module)) return m;
     return { ...m, mount: { ...m.mount, ref: { ...m.mount.ref, x: m.mount.ref.x + dx, y: m.mount.ref.y + dy },
       ...(m.mount.face ? { face: { ...m.mount.face, translation: { ...m.mount.face.translation, x: m.mount.face.translation.x + dx, y: m.mount.face.translation.y + dy } } } : {}) } };
   });
   return { comps: newComps, modules: newModules };
+}
+
+// 接合選項裡指向零件／孔／模組的欄位（插銷孔、榫槽對接板、跨板轉軸、角碼立板）；面名稱等列舉值不碰。
+function renameFaceSelection(selection, renameStr, renameModule) {
+  if (!selection) return;
+  if (selection.pin) selection.pin = { ...selection.pin, hostHole: renameStr(selection.pin.hostHole), childHole: renameStr(selection.pin.childHole) };
+  if (Array.isArray(selection.fastener?.peers)) selection.fastener.peers = selection.fastener.peers.map(p => ({ ...p, moduleId: renameModule(p.moduleId), partId: renameStr(p.partId) }));
+  if (Array.isArray(selection.axles)) selection.axles = selection.axles.map(x => ({ ...x, a: [renameStr(x.a[0]), ...x.a.slice(1)], b: [renameStr(x.b[0]), ...x.b.slice(1)] }));
+  if (selection.brackets?.childPart && selection.brackets.childPart !== 'frame') selection.brackets.childPart = renameStr(selection.brackets.childPart);
+}
+
+// 共用設計的身分表：來源與實例的零件、馬達都換成這一組自己的編號，組內仍共用尺寸，組與組之間互不影響。
+function renameDesignInstance(d, renameStr, renameModule, motorMap) {
+  const motor = v => motorMap.get(String(v)) || v;
+  const pairs = (o, f) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [f(k), f(v)]));
+  return {
+    ...d, sourceId: renameModule(d.sourceId), tokens: pairs(d.tokens, renameStr), motors: pairs(d.motors, motor),
+    ...(d.reference ? { reference: { ...d.reference, a: renameStr(d.reference.a), ...(d.reference.b ? { b: renameStr(d.reference.b) } : {}) } } : {})
+  };
 }
 
 // 插入組合積木實例：整組用同一個後綴 _N 改名（模組 id 取 Mod{N}…Mod{N+K-1}、零件／接點／孔／param key、
@@ -907,6 +943,14 @@ export function instantiateComposite(template, ctx) {
   selfTokens.forEach(tok => renameMap.set(tok, `${tok}_${n}`));
   paramKeys.forEach(k => { if (!renameMap.has(k)) renameMap.set(k, `${k}_${n}`); });
   const renameStr = s => (typeof s === 'string' && renameMap.has(s)) ? renameMap.get(s) : s;
+  const renameModule = id => moduleMap.get(id) || id;
+  // 選面自動建立的輸出端以零件編號命名（face-part-零件[-n]），共用設計靠這個名稱保留端點，要跟著零件改。
+  const renameOutputId = id => {
+    const m = typeof id === 'string' && /^face-part-(.+?)(-\d+)?$/.exec(id);
+    if (!m) return id;
+    const whole = m[1] + (m[2] || '');
+    return renameMap.has(whole) ? `face-part-${renameMap.get(whole)}` : renameMap.has(m[1]) ? `face-part-${renameMap.get(m[1])}${m[2] || ''}` : id;
+  };
 
   // 馬達重新編號：整個組合依出現順序，取未用過的最小正整數。
   const seenMotors = new Set();
@@ -931,7 +975,10 @@ export function instantiateComposite(template, ctx) {
     const out = { id: moduleMap.get(m.id), name: (typeof m.name === 'string' && m.name) ? m.name : moduleMap.get(m.id) };
     if (typeof m.source === 'string' && m.source) out.source = m.source;
     if (typeof m.base === 'string' && m.base) out.base = renameStr(m.base);
-    out.outputs = renameOutputs(m.outputs, renameStr);
+    if (m.placementPlane) out.placementPlane = m.placementPlane;
+    if (m.designInstance) out.designInstance = renameDesignInstance(m.designInstance, renameStr, renameModule, motorMap);
+    if (m.faceParts) out.faceParts = renameFaceParts(m.faceParts, renameStr, renameOutputId);
+    out.outputs = renameOutputs(m.outputs, renameStr).map(o => ({ ...o, id: renameOutputId(o.id) }));
     if (Array.isArray(m.ports)) {
       out.ports = m.ports.map(p => {
         const q = { ...p };
@@ -945,22 +992,25 @@ export function instantiateComposite(template, ctx) {
     const sm = m.mount;
     if (sm && sm.to && moduleMap.has(sm.to.module)) {
       const to = { module: moduleMap.get(sm.to.module) };
-      if (sm.to.output !== undefined) to.output = sm.to.output;          // 輸出端 id 是每個模組自己的，不改
+      if (sm.to.output !== undefined) to.output = renameOutputId(sm.to.output);   // 輸出端 id 是每個模組自己的，只有依零件命名的跟著改
       if (sm.to.body !== undefined) to.body = renameStr(sm.to.body);
       if (sm.to.edge !== undefined) to.edge = sm.to.edge;                   // C1：三角板的邊序號
       if (sm.to.frame !== undefined) to.frame = { ...sm.to.frame };         // C1：機架板外框的邊序號
       mount = { ...clone(sm), to };
       // 面接合的安裝端與 comps 一起改號，避免複合模組再次加入後指向舊零件。
       if (mount.face?.childPart && mount.face.childPart !== 'frame') mount.face.childPart = renameStr(mount.face.childPart);
-      if (mount.face?.selection?.brackets?.childPart && mount.face.selection.brackets.childPart !== 'frame') mount.face.selection.brackets.childPart = renameStr(mount.face.selection.brackets.childPart);
+      renameFaceSelection(mount.face?.selection, renameStr, renameModule);
       const home = {};
       Object.keys(sm.home || {}).forEach(k => { if (motorMap.has(String(k))) home[motorMap.get(String(k))] = sm.home[k]; });
       mount.home = home;
     }
     out.mount = mount;
-    if (m.mates) out.mates = renameMates(m.mates, renameStr);
+    if (m.mates) {
+      out.mates = renameMates(m.mates, renameStr);
+      (Array.isArray(out.mates?.receive) ? out.mates.receive : []).forEach(r => { if (r?.ref?.kind === 'bolt') r.ref.output = renameOutputId(r.ref.output); });
+    }
     // 群組 id／output 屬於宿主；成員是作品層級模組 id，複製時必須一起改號。
-    if (m.rigidGroups) out.rigidGroups = m.rigidGroups.map(g => ({ ...g, members: g.members.map(id => moduleMap.get(id) || id) }));
+    if (m.rigidGroups) out.rigidGroups = m.rigidGroups.map(g => ({ ...g, output: renameOutputId(g.output), members: g.members.map(renameModule) }));
     return out;
   });
 
@@ -988,6 +1038,7 @@ export function instantiateComposite(template, ctx) {
 }
 
 // 本機模組庫：JSON 陣列，每筆走 normalizeTemplate，壞的略過，最多 32 筆。
+export const LIBRARY_MAX = 32;
 export function parseLibrary(jsonString) {
   if (typeof jsonString !== 'string') return [];
   let data;
@@ -995,7 +1046,7 @@ export function parseLibrary(jsonString) {
   if (!Array.isArray(data)) return [];
   const out = [];
   for (const item of data) {
-    if (out.length >= 32) break;
+    if (out.length >= LIBRARY_MAX) break;
     const r = normalizeTemplate(item);
     if (r.ok) out.push(r.template);
   }
