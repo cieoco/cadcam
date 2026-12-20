@@ -52,8 +52,6 @@ const drawing = text => { const L = text.split(/\r?\n/).map(s => s.trim()), ents
 const sameDrawing = (a, b) => a.length === b.length && a.every((e, i) => e[0] === b[i][0] && e[1].length === b[i][1].length && e[1].every((v, k) => typeof v === 'number' ? Math.abs(v - b[i][1][k]) < .003 : v === b[i][1][k]));
 const exported = (x, scope, extra = {}) => prepareScopedExport({ ...x, topo: { params: x.params }, exportSettings: x.fabrication.export }, { scope, ...extra }, 'dxf').files;
 
-// 來源範例本身的樞軸螺絲或螺帽碰到座板／桿件（板件不干涉），見 SDD-BLOCK-MODULE-CATALOG 第 4 輪；不得再增加。
-const PIVOT_PENDING = new Set(['barrier-gate', 'block-servo-sweeper', 'vex-v5-dual-jaw-claw', 'vex-iq-vrex-walking-leg', 'vex-iq-fling-catapult-arm']);
 // 板件、樞軸五金與馬達本體一起檢查；回傳干涉的零件對。
 const withHardware = (x, motorAngles) => { const s = faceCandidateModel({ ok: true, work: x, validation: { checks: [] } }, { theta: motorAngles['1'] || 0, motorAngles }); if (!s.solveValidity.valid) return ['無解']; const d = withPivotHardware(s.model), have = new Set((d.collisionParts || []).map(p => p.partId)); return checkMaterialInterference({ ...d, collisionParts: [...(d.collisionParts || []), ...motorCollisionParts(d, x.fabrication).filter(p => !have.has(p.partId))] }).findings.map(f => f.pairId); };
 const chassis = getExample('four-wheel-chassis').snapshot;
@@ -93,9 +91,9 @@ for (const entry of entries.filter(e => !only || only.includes(e.id))) {
   try { const shared = normalizeSnapshot(decodeShareString(buildShareUrl(snap(one)).split('#m=')[1])); check(`${label}：底盤加一組可分享並還原`, JSON.stringify(shared) === JSON.stringify(normalizeSnapshot(clone(snap(one))))); }
   catch (e) { check(`${label}：底盤加一組可分享（${e.message}）`, false); }
   // 單獨一組連同樞軸螺絲、螺帽與馬達本體都要有空間；只查板件會漏掉壓在軸頭上的零件。
-  const solo = { comps: A, modules: MA, params: S.topo.params, fabrication: S.fabrication }, poses = [0, .5, 1].map(f => Object.fromEntries(ma.map(([id, [lo, hi]]) => [id, lo + (hi - lo) * f])));
+  const solo = { comps: A, modules: MA, params: S.topo.params, fabrication: S.fabrication }, poses = (ma.some(([, [lo, hi]]) => hi - lo > 300) ? [0, .15, .3, .45, .6, .75, .9] : [0, .5, 1]).map(f => Object.fromEntries(ma.map(([id, [lo, hi]]) => [id, lo + (hi - lo) * f])));
   const clash = [...new Set(poses.flatMap(angles => withHardware(solo, angles)))];
-  if (!check(PIVOT_PENDING.has(entry.id) ? `${label}：軸端五金干涉仍待來源範例修正（修好後移出清單）` : `${label}：含軸端五金與馬達本體，行程兩端與中間沒有干涉`, (clash.length > 0) === PIVOT_PENDING.has(entry.id))) console.log(clash.slice(0, 6));
+  if (!check(`${label}：含軸端五金與馬達本體，行程取樣沒有干涉`, clash.length === 0)) console.log(clash.slice(0, 6));
   // 放進組立台時不落在底盤裡。
   const root = MA.find(m => !m.mount);
   // 帶底座的平放，立板的直立；每項只跑實際會用的平面，避免單支測試逼近時限。

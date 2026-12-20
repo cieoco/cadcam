@@ -22,3 +22,16 @@ const mergedPlan=pivotHardwarePlan(withAxle);assert.equal(mergedPlan.joints[0].s
 assert.deepEqual(mergedPlan.replacedAxles,['connection:Sleeve/axle:2']);
 const mergedModel=withPivotHardware(withAxle);assert.ok(!mergedModel.materialParts.some(p=>p.partId.startsWith('connection:Sleeve/axle:2')),'superseded overlapping half-axle is replaced by unified through-bolt');
 console.log('pivot hardware: coaxial cross-module axle merges cleanly into one shaft');
+
+// 螺絲尾端與螺絲頭也要有空間，不只看螺帽放不放得下。
+{
+ const stack=(a,b,...more)=>({...structuredClone(model),materialParts:[make('a',a),make('b',b),...more]}),aside=(id,z)=>{const p=make(id,z);p.pose.matrix=p.pose.matrix.map((x,i)=>i===12?200:x);return p;};
+ const tail=pivotHardwarePlan(stack(13,19,make('base',0))).joints[0];assert.equal(tail.screwLengthMm,20);assert.equal(tail.nutsLow,false,'螺帽放得下但尾端會戳進座板：反過來裝');
+ assert.equal(pivotHardwarePlan(stack(13,19,aside('base',0))).joints[0].nutsLow,false,'目前姿態沒蓋到座板也選同一側，方向不隨姿態改變');
+ assert.equal(pivotHardwarePlan(stack(13,19)).joints[0].nutsLow,true,'沒有座板時維持原方向');
+ assert.equal(pivotHardwarePlan(stack(13,19,make('base',0),make('top',26))).joints[0].nutsLow,true,'另一側也不夠時維持原選擇，交給干涉檢查提示');
+ const low=withPivotHardware(stack(6,12,make('base',0))),j=low.pivotHardware.joints[0],head=low.materialParts.find(p=>p.partId.endsWith('/head'));
+ assert.equal(j.headMm,1.65,'頭側只有 3 mm 時改用圓頭');assert.ok(head.pose.matrix[14]>3,'圓頭不碰座板');assert.ok(low.pivotHardware.hardware.some(r=>r.spec==='M3×20 圓頭（頭高 1.65 mm）'),'用料清單標明圓頭');
+ assert.equal(p.joints[0].headMm,3,'空間足夠時仍用標準頭');
+ console.log('pivot hardware: screw tail and head clearance choose a stable side and a low head');
+}
