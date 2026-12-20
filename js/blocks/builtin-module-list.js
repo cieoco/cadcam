@@ -14,5 +14,18 @@ export const BUILTIN_MODULES = [
   { id: 'parallel-gripper', name: '雙側平行夾爪', source: 'parallel-gripper', description: '等齒輪帶兩組四連桿保持夾指平行；沿圓弧平移，接觸與承載未驗證。' },
   { id:'block-gear-gripper',name:'積木夾爪',source:'block-gear-gripper', description: 'MG995 帶兩顆齒輪與彎桿，雙側同步開合；夾持力與承載未驗證。' },
   { id: 'four-wheel-chassis', name: '四輪雙層底盤', source: 'four-wheel-chassis', root: 'Mod2', description: '四顆 TT 輪、上下板與共用側板整組加入，上板可承接機構；承載未驗證。' },
-  { id: 'roller-frame', name: '四軸垂直輸送架', source: 'roller-frame', root: 'Mod1', description: '五板、四軸、鏈傳動與送球示意整組加入，可逐軸拆裝；負載與鏈張力未驗證。' }
+  { id: 'roller-frame', name: '四軸垂直輸送架', source: 'roller-frame', root: 'Mod1', description: '五板、四軸、鏈傳動與送球示意整組加入，可逐軸拆裝；負載與鏈張力未驗證。' },
+  { id: 'geared-lift-arm', name: '減速升降臂', source: 'lifting-claw-car', part: 'ClawLift', description: 'MG995 經 2:1 減速帶動 160 mm 臂，工具端可接夾爪；單側支承，承載未驗證。' },
+  { id: 'fused-gear-gripper', name: '一體齒輪小夾爪', source: 'lifting-claw-car', part: 'Grip1', description: 'MG995 帶兩片一體夾指同步開合；夾持力未驗證。' },
+  { id: 'geared-reduction-lift', name: '立座減速舉臂', source: 'geared-reduction-lift', root: 'Mod1', description: '底座、立板與 2:1 減速舉臂整組加入；承載未驗證。' },
+  { id: 'geared-dual-gripper', name: '立座雙齒輪夾爪', source: 'geared-dual-gripper', root: 'Mod1', description: '底座、立板與雙齒輪夾爪整組加入；夾持力未驗證。' },
+  { id: 'apriltag-rack-lift', name: '齒條標靶升降架', source: 'apriltag-rack-lift', root: 'Mod1', description: '底座、立塔、齒條與標靶板整組加入；承載未驗證。' },
+  { id: 'amb82-pan-tilt-gimbal', name: '二軸雲台', source: 'amb82-pan-tilt-gimbal', root: 'Mod1', description: '左右與上下兩顆舵機，含支撐腳與相機背板；承載未驗證。' },
+  { id: 'barrier-gate', name: '升降柵欄', source: 'barrier-gate', root: 'Mod1', description: '底座、立柱與四連桿柵欄臂整組加入；承載未驗證。' },
+  { id: 'block-servo-sweeper', name: '四連桿撥桿', source: 'block-servo-sweeper', description: 'MG995 以四連桿帶動撥臂；接觸與推力未驗證。' },
+  { id: 'vex-iq-linq-scoop-lift', name: '平行四連桿鏟斗', source: 'vex-iq-linq-scoop-lift', description: 'MG995 帶平行臂升降鏟斗；承載未驗證。' },
+  { id: 'vex-v5-dual-jaw-claw', name: '連桿雙側夾爪', source: 'vex-v5-dual-jaw-claw', description: 'MG995 以曲柄連桿帶兩側夾指；夾持力未驗證。' },
+  { id: 'vex-iq-armbot-sixbar-arm', name: '六連桿力臂', source: 'vex-iq-armbot-sixbar-arm', description: 'MG995 帶兩段平行四連桿；承載未驗證。' },
+  { id: 'vex-iq-vrex-walking-leg', name: '步態連桿', source: 'vex-iq-vrex-walking-leg', description: 'TT 馬達帶單腿步態連桿，腿會低於座板，請裝在車側；行走未模擬。' },
+  { id: 'vex-iq-fling-catapult-arm', name: '急回投球臂', source: 'vex-iq-fling-catapult-arm', description: 'TT 馬達帶急回曲柄與投球臂；投擲未模擬。' }
 ];

@@ -1,4 +1,4 @@
-import { referencedParamKeys, compositeToTemplate } from './module-operations.js';
+import { referencedParamKeys, compositeToTemplate, moduleToTemplate } from './module-operations.js';
 import { BUILTIN_MODULES } from './builtin-module-list.js';
 import { BLOCK_EXAMPLES } from './examples.js';
 import { blockifyFourbarLift, blockifyHydraulicLift, blockifyHydraulicGripper, blockifyHydraulicBase } from './module-block-recipes.js';
@@ -30,6 +30,10 @@ export function builtinTemplate(id) {
     const composite = compositeToTemplate(example.snapshot.comps, example.snapshot.modules, example.snapshot.params, entry.root);
     if (composite && entry.blocks) { const build = LAZY_TEMPLATE_BUILDERS.get(id); return build ? { ...build(), name: entry.name } : null; }
     return composite ? { ...composite, name: entry.name, ...(example.snapshot.fabrication ? { fabrication: clone(example.snapshot.fabrication) } : {}) } : null;
+  }
+  if (entry.part) {   // 整機裡可單獨取用的一個設計：幾何、輸出端與加工規格都取自範例，對外接合不帶走
+    const part = moduleToTemplate(example.snapshot.comps, example.snapshot.modules, example.snapshot.params, entry.part);
+    return part.comps.length ? { ...part, name: entry.name, source: entry.source, fabrication: clone(example.snapshot.fabrication) } : null;
   }
   const comps = clone(example.snapshot.comps || []);
   const refKeys = referencedParamKeys(comps);
@@ -102,7 +106,7 @@ export function builtinTemplate(id) {
     template.base = 'FRAME_BL';
     template.outputs = [{ id: 'tip', name: '取物端', at: 'INTAKE_TIP', body: { kind: 'triangle', id: 'IntakeArm' } }];
     template.fabrication = clone(example.snapshot.fabrication);   // MG995 線槽 6×2：標準座板上 8×4 會碰到相鄰格孔
-  } else if(id==='block-gear-gripper'){
+  } else if(example.catalog==='blocks'){
     template.outputs=[];template.fabrication=clone(example.snapshot.fabrication);
   } else if (id === 'parallel-gripper') {
     template.base = 'PGMount';

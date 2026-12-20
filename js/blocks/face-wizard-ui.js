@@ -35,6 +35,23 @@ export function sameFacePlacement(a,b){
  return ['x','y','z'].every(k=>Number.isFinite(a.face.translation?.[k])&&Number.isFinite(b.face.translation?.[k])&&Math.abs(a.face.translation[k]-b.face.translation[k])<1e-6)&&a.face.rotation.every((row,i)=>row.every((v,j)=>Number.isFinite(b.face.rotation?.[i]?.[j])&&Math.abs(v-b.face.rotation[i][j])<1e-6));
 }
 
+/** 用面對面／貼齊／置中定位後，主接合面欄位仍是預設的上面對下面；角碼要依實際相接的兩個面配置。
+ *  換成同一位置的等價寫法；找不到位置完全相同的寫法就沿用原設定。 */
+export function contactFaceSelection(source, member) {
+  const {to, face} = member.mount, selection = face.selection;
+  const mate = selection.faceRelations?.find(r => r.kind === 'mate');
+  if (!mate || mate.offsetMm < 0 || selection.brackets || selection.fastener || selection.pin) return selection;
+  const [hostFace] = mate.hostFaces, [childFace] = mate.childFaces;
+  if (selection.hostFace === hostFace && selection.childFace === childFace) return selection;
+  const {rotationDeg, ...rest} = selection;
+  for (const quarterTurns of [0, 1, 2, 3]) {
+    const next = {...rest, hostFace, childFace, gap: mate.offsetMm, quarterTurns};
+    const candidate = buildFaceCandidate(source, {childId: member.id, reselect: true, hostEndpoint: {...to, moduleId: to.module}, childEndpoint: {partId: face.childPart}, selection: next});
+    if (candidate.ok && sameFacePlacement(member.mount, candidate.work.modules.find(m => m.id === member.id)?.mount)) return next;
+  }
+  return selection;
+}
+
 /** Check the saved endpoints with the same geometry builder used by the fixing preview. */
 export function renderFixingPrompt(source, member, done, choose) {
   const panel = document.createElement('section');
@@ -58,7 +75,7 @@ export function renderFixingPrompt(source, member, done, choose) {
   addButton('先只定位就好', done);
   const {to, face} = member.mount;
   for (const [kind, label] of [['tab-nut', '雙榫＋M3（3 mm 板試作）'], ['bracket', '金屬角碼']]) {
-    const selection = faceFastenerSelection(face.selection, kind, {
+    const selection = faceFastenerSelection(kind === 'bracket' ? contactFaceSelection(source, member) : face.selection, kind, {
       offsets: {}, childPart: face.childPart, tabNut: {...TAB_NUT_DEFAULTS, contactMode: 'actual'}
     });
     const candidate = buildFaceCandidate(source, {
@@ -103,6 +120,7 @@ export function openFaceWizard({ comps, modules, params, childId, exportSettings
     }
     return result;
   };
+  const fixingSelection = phase === 'fixing' && initialFastener !== 'tab-nut' ? contactFaceSelection(readSource?.() || { comps, modules, params, fabrication, exportSettings, stockMm, joint }, { id: childId, mount: initialMount }) : null;
   const saved = initialMount?.face ? readConnectionDescriptor({ comps, modules, childId, mount: initialMount }) : null;
   // Reselect starts from the saved endpoints. Current design presets are only
   // defaults for a new connection; ambiguous legacy records require a choice.
@@ -225,7 +243,7 @@ export function openFaceWizard({ comps, modules, params, childId, exportSettings
       const childAxes=placedModuleAxes({comps,modules,params},childId);
       const oriented=hosts.map(h=>({...h,placementPlane:placedModuleAxes({comps,modules,params},h.surface.moduleId),defaultFace:matchesSaved(h.surface)?saved.host.face:connectionSelection(modules.find(m=>m.id===h.surface.moduleId),'host')?.face || 'top'}));
       const direction=placedFaceSelection(oriented[0].placementPlane,childAxes);
-      frame.contentWindow.postMessage({ type: 'face-wizard-init', assemblyKind, phase, initialFastener, sourceRevision:transaction.snapshot().sourceRevision, joint, loadGraph: LOAD_GRAPH_TOKEN, startAtPlacement: startAtPlacement && !needsChoice, hosts:oriented, children:children.map(c=>({...c,placementPlane:childAxes})), childConfirmed:!!saved, configured: !!childSelection && !needsChoice, mode: wizard || needsChoice || matchMedia('(max-width: 760px)').matches ? 'wizard' : 'work', selection: initialMount?.face?.selection || (modules.some(m=>m.placementPlane)?direction:{ hostFace: connectionSelection(modules.find(m => m.id === hosts[0].surface.moduleId), 'host')?.face || 'top', childFace: childSelection?.face || 'bottom' }), host: hosts.findIndex(h => h.surface.moduleId === initialMount?.to?.module && (initialMount?.to?.frame ? h.surface.frameEdge === initialMount.to.frame.edge : h.surface.outputId === initialMount?.to?.output && h.surface.kind === 'output')) }, location.origin);
+      frame.contentWindow.postMessage({ type: 'face-wizard-init', assemblyKind, phase, initialFastener, sourceRevision:transaction.snapshot().sourceRevision, joint, loadGraph: LOAD_GRAPH_TOKEN, startAtPlacement: startAtPlacement && !needsChoice, hosts:oriented, children:children.map(c=>({...c,placementPlane:childAxes})), childConfirmed:!!saved, configured: !!childSelection && !needsChoice, mode: wizard || needsChoice || matchMedia('(max-width: 760px)').matches ? 'wizard' : 'work', selection: fixingSelection || initialMount?.face?.selection || (modules.some(m=>m.placementPlane)?direction:{ hostFace: connectionSelection(modules.find(m => m.id === hosts[0].surface.moduleId), 'host')?.face || 'top', childFace: childSelection?.face || 'bottom' }), host: hosts.findIndex(h => h.surface.moduleId === initialMount?.to?.module && (initialMount?.to?.frame ? h.surface.frameEdge === initialMount.to.frame.edge : h.surface.outputId === initialMount?.to?.output && h.surface.kind === 'output')) }, location.origin);
     }
     if(!['face-wizard-preview','face-wizard-confirm'].includes(e.data?.type))return;
     if(!loadSession.allowConfirm(e.data.loadGraph)){rejectLoad();return;}

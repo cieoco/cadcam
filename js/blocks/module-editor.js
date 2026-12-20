@@ -428,19 +428,21 @@ export function createModuleEditor(deps) {
   }
   // B7：把選到的模組（含所有裝在它上面的模組）存成組合積木，進同一個本機模組庫。
   function saveCompositeToLibrary(moduleId) {
-    const template = withFabrication(compositeToTemplate(S.comps, S.modules, S.topo.params, moduleId));
+    let note = '';
+    const template = withFabrication(compositeToTemplate(S.comps, S.modules, S.topo.params, moduleId, n => { note = `；有 ${n} 處接合接到組外零件，未一併收藏`; }));
     if (!template) { transient('找不到要存成組合積木的模組。'); return null; }
     if (!addToLibrary([template])) return null;
     renderLibrary();
-    transient(`已存成組合積木「${template.name}」`);
+    transient(`已存成組合積木「${template.name}」${note}`);
     return template;
   }
   // 組合積木匯出成 JSON 檔（可用「匯入模組」讀回，分享給別人）。
   function exportComposite(moduleId) {
-    const template = withFabrication(compositeToTemplate(S.comps, S.modules, S.topo.params, moduleId));
+    let note = '';
+    const template = withFabrication(compositeToTemplate(S.comps, S.modules, S.topo.params, moduleId, n => { note = `；有 ${n} 處接合接到組外零件，未一併收藏`; }));
     if (!template) { transient('找不到要匯出的組合積木。'); return null; }
     downloadJson(template, `${fileSafeName(template.name, moduleId)}.blocks-composite.json`);
-    transient(`已匯出組合積木「${template.name}」`);
+    transient(`已匯出組合積木「${template.name}」${note}`);
     return template;
   }
   function exportTemplate() {

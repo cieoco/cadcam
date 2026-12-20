@@ -48,7 +48,7 @@ export function offerExample({ example, loadExample, insertModule, onDismiss = (
   cancel.onclick = dismiss;
   dialog.addEventListener('cancel', event => { event.preventDefault(); dismiss(); });
   dialog.append(heading, use, scope, message);
-  const module = typeof insertModule === 'function' && BUILTIN_MODULES.find(m => m.source === example.id);
+  const module = typeof insertModule === 'function' && BUILTIN_MODULES.find(m => m.source === example.id && !m.part);
   if (module) {
     message.textContent = example.catalog==='blocks'?'「加入為新設計」會保留目前所有設計與組立；「載入此範例」會替換整份作品。':'「載入此範例」會替換整份作品（所有設計分頁與組立），可按復原找回；「加入目前作品」則保留作品並加入下列模組。';
     const note = document.createElement('p');

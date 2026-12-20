@@ -244,6 +244,7 @@
     "test/module-blocks.mjs",
     "test/module-catalog.mjs",
     "test/conveyor-instances.mjs",
+    "test/module-mechanisms.mjs",
     "test/module-bolts.mjs",
     "test/module-drag.mjs",
     "test/module-editor.mjs",

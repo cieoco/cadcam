@@ -29,7 +29,7 @@ await loadUnitStarts();
 const { synchronizeDesignInstances } = await loadDesignInstances();
 // 瀏覽器由 json-examples.js 以 fetch 登記；Node 直接讀檔登記有加入資格的 JSON 範例。
 const { registerJsonEntry } = await import('../js/blocks/json-examples.js');
-for (const e of JSON.parse(readFileSync(new URL('../examples/index.json', import.meta.url), 'utf8')).examples) if (MODULE_SOURCES[e.id]?.module) registerJsonEntry(e, JSON.parse(readFileSync(new URL('../' + e.file, import.meta.url), 'utf8')), BLOCK_EXAMPLES, {});
+for (const e of JSON.parse(readFileSync(new URL('../examples/index.json', import.meta.url), 'utf8')).examples) if (MODULE_SOURCES[e.id]?.module || MODULE_SOURCES[e.id]?.parts) registerJsonEntry(e, JSON.parse(readFileSync(new URL('../' + e.file, import.meta.url), 'utf8')), BLOCK_EXAMPLES, {});
 
 const clone = v => JSON.parse(JSON.stringify(v));
 const toasts = []; let undo = 0, libraryText = null;
@@ -56,7 +56,8 @@ const reopen = () => normalizeSnapshot(clone(toSnapshot(S.comps, S.topo, S.count
   const sources = [...new Set([...BLOCK_EXAMPLES.filter(e => e.catalog === 'blocks').map(e => e.id), ...json])].sort();
   check('每個積木範例都登記模組資格，沒有多餘登記', JSON.stringify(Object.keys(MODULE_SOURCES).sort()) === JSON.stringify(sources));
   check('資格只用既定分類與狀態；受阻與不適用都寫原因', Object.values(MODULE_SOURCES).every(m => ['single', 'composite', 'open', 'pending'].includes(m.kind) && ['未測', '受阻', '部分', '通過', '不適用'].includes(m.status) && (!['受阻', '不適用'].includes(m.status) || m.note)));
-  check('僅供開啟與待核對的範例沒有加入按鈕', Object.entries(MODULE_SOURCES).every(([id, m]) => ['single', 'composite'].includes(m.kind) ? BUILTIN_MODULES.some(b => b.id === m.module && b.source === id) : !m.module && !BUILTIN_MODULES.some(b => b.source === id)));
+  check('僅供開啟與待核對的範例沒有加入按鈕', Object.entries(MODULE_SOURCES).every(([id, m]) => ['single', 'composite'].includes(m.kind) ? BUILTIN_MODULES.some(b => b.id === m.module && b.source === id) : !m.module && BUILTIN_MODULES.filter(b => b.source === id).every(b => b.part && m.parts?.[b.id])));
+  check('整機的子組件各有對應入口，且不以整機名義提供', Object.entries(MODULE_SOURCES).every(([id, m]) => Object.keys(m.parts || {}).every(k => BUILTIN_MODULES.some(b => b.id === k && b.source === id && b.part))));
   check('模組 ID 不重複', new Set(BUILTIN_MODULES.map(m => m.id)).size === BUILTIN_MODULES.length);
   await loadModuleTemplates();
   check('所有內建 ID（含舊 ID）都能解析出範本', BUILTIN_MODULES.every(m => builtinTemplate(m.id)?.comps?.length));

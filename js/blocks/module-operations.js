@@ -811,8 +811,29 @@ function compositeModuleIds(modList, rootId) {
   return ids;
 }
 
+// 解除指向組外的轉軸與榫槽對接（例如右軸座的軸接在沒一起收藏的升降臂上）。留著會在加回後遺失，
+// 或錯接到作品裡同編號的零件。只動傳入的模組；回傳解除了幾處，由介面說明。
+export function dropOutsideJoints(modules, comps) {
+  const ids = new Set(modules.map(m => m.id)), parts = new Set(comps.map(c => c.id));
+  let dropped = 0;
+  for (const m of modules) {
+    const s = m.mount?.face?.selection;
+    if (Array.isArray(s?.axles)) {
+      const keep = s.axles.filter(x => parts.has(x.a[0]) && parts.has(x.b[0]));
+      dropped += s.axles.length - keep.length;
+      if (keep.length) s.axles = keep; else delete s.axles;
+    }
+    if (Array.isArray(s?.fastener?.peers)) {
+      const keep = s.fastener.peers.filter(p => ids.has(p.moduleId) && parts.has(p.partId));
+      dropped += s.fastener.peers.length - keep.length;
+      s.fastener.peers = keep;
+    }
+  }
+  return dropped;
+}
+
 // 存成組合積木：根模組＋所有（遞迴）裝在它上面的模組；零件保留 moduleId；根自己的 mount 丟掉（範本裡根是未安裝）。
-export function compositeToTemplate(comps, modules, params, rootModuleId) {
+export function compositeToTemplate(comps, modules, params, rootModuleId, onDropped) {
   const list = Array.isArray(comps) ? comps : [];
   const modList = Array.isArray(modules) ? modules : [];
   const root = modList.find(m => m && m.id === rootModuleId);
@@ -829,6 +850,8 @@ export function compositeToTemplate(comps, modules, params, rootModuleId) {
     return m;
   });
   const outComps = clone(list.filter(c => c && idSet.has(c.moduleId)));
+  const dropped = dropOutsideJoints(outModules, outComps);
+  if (dropped) onDropped?.(dropped);
   const refKeys = referencedParamKeys(outComps);
   const srcParams = params || {};
   const outParams = {};
@@ -872,6 +895,7 @@ function normalizeComposite(raw) {
   });
   modResult.modules.forEach(m => { if (!keep.has(m.id)) warnings.push(`組合積木的模組 ${m.id} 裝不回根模組，已捨棄。`); });
   const comps = modResult.comps.filter(c => c.moduleId && keep.has(c.moduleId));
+  if (dropOutsideJoints(modules, comps)) warnings.push('組合積木有接合指向組外零件，已解除。');
   const template = { kind: 'blocks-composite', v: 1, name: sanitizeName(raw.name, '組合積木'), modules, comps, params: snap.params, ...templateFabrication(raw) };
   return { ok: true, template, warnings };
 }
