@@ -19,8 +19,8 @@ Source page: `https://course.vex-academy.com/course/index.php?categoryid=9` (pub
 | VEX V5 | **Lift** | `https://content.vex-academy.com/VEX-SUPPORT/Lift_BuildInstructions.pdf` | **DONE (Claw)** → `vex-v5-dual-jaw-claw`（步驟 70–78 單馬達雙側夾爪，改以單舵機＋雙 7 孔連桿同步開合）；主升降臂為高塔平行四連桿（與 Linq 同族群） |
 | VEX V5 | **Super Flip** | `https://content.vex-academy.com/VEX-SUPPORT/SuperFlip.pdf` | **Screened**: 主臂為鏈輪鏈條傳動（Chain-Bar）＋彈射機構 |
 | VEX V5 | **Crunch** | `https://content.vex-academy.com/VEX-SUPPORT/276-8001-755-web.pdf` | **Screened**: 單軸舉升臂＋鏈條滾輪進料機構 |
-| VEX V5 | Stack | `https://content.vex-academy.com/VEX-SUPPORT/276-8001-754_web%20Rev2.pdf` | Unchecked |
-| VEX V5 | V5 Clawbot | `https://content.vex-academy.com/VEX-SUPPORT/V5-Clawbot-BuildInstructions-0720.pdf` | Unchecked |
+| VEX V5 | **Stack** | `https://content.vex-academy.com/VEX-SUPPORT/276-8001-754_web%20Rev2.pdf` | **Screened**: Tower Takeover 傾斜滑槽＋雙側鏈條軟葉滾輪進料臂＋多條橘色橡皮筋張力回彈（含大量彈性／軟性件，不適合以純剛性 2.5D 板件完整還原） |
+| VEX V5 | **V5 Clawbot** | `https://content.vex-academy.com/VEX-SUPPORT/V5-Clawbot-BuildInstructions-0720.pdf` | **DONE (6-DOF 3D)** → `vex-v5-clawbot-3d`（沿用 `four-wheel-box-chassis` 外包立板雙層 TT 四驅箱型底盤＋門型 8×26 雙柱高塔＋M3 上下直疊 12T→24T 減速 −25° 前傾平行四連桿舉升 114.1 mm＋M4 套用方案 A `compact-parallel-claw` 精巧 24T m=2 雙齒輪平行四連桿＋前端鈍角 150° 單體內折爪，淨開口 5.0～56.9 mm 全程 0.000° 平行平移；通過 12 組跨軸 3D 干涉核對、25 件輸出；另獨立收錄方案 A `compact-parallel-claw`、方案 B `compact-crab-claw` 與套用方案 B 之 5 軸蟹爪車 `four-wheel-claw-rover`） |
 | VEX V5 | Speedbot | `https://content.vex-academy.com/VEX-SUPPORT/Speedbot-BI.pdf` | Drivetrain only |
 | VEX GO | 火星探險 | `https://content.vex-academy.com/VEX-SUPPORT/MarsMathCompleteRev9.pdf` | **Screened**: 場地道具手冊（JPXDecode 影像；靜態火星場地、降落艙、火箭與衛星天線道具） |
 | VEX GO | 城市建設 | `https://content.vex-academy.com/VEX-SUPPORT/CityTechnologyCompleteRev1.pdf` | Unchecked |
