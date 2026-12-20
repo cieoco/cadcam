@@ -398,7 +398,8 @@
     "test/pivot-hardware.mjs",
     "test/preview-zlift.mjs",
     "test/blocks-agent-mcp.mjs",
-    "test/json-examples.mjs"
+    "test/json-examples.mjs",
+    "test/json-examples-2.mjs"
   ],
   "version": 1
 }

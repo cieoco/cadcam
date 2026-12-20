@@ -1,6 +1,7 @@
 /**
  * Data-driven acceptance audit for pure-JSON examples under examples/index.json.
  * Adding a new JSON example requires zero edits to this test or legacy example tests.
+ * 依索引奇偶分成兩支（json-examples-2.mjs 跑另一半），避免大型整機讓單支測試超過時限。
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -13,13 +14,15 @@ import { registerJsonEntry } from '../js/blocks/json-examples.js';
 const manifest = JSON.parse(readFileSync(resolve('examples/index.json'), 'utf8'));
 check('examples/index.json 格式有效且至少含一個試點範例', manifest.version === 1 && Array.isArray(manifest.examples) && manifest.examples.length >= 1);
 
+const half = globalThis.JSON_EXAMPLES_HALF ?? 0;
 const ids = new Set();
 const registeredExamples = [];
 const registeredLessons = {};
 
-for (const entry of manifest.examples) {
+for (const [index, entry] of manifest.examples.entries()) {
   assert.ok(entry.id && !ids.has(entry.id), `duplicate or missing id: ${entry.id}`);
   ids.add(entry.id);
+  if (index % 2 !== half) continue;
   const abs = resolve(entry.file);
   const raw = JSON.parse(readFileSync(abs, 'utf8'));
   await prepareMotorParts(raw);
@@ -37,4 +40,4 @@ for (const entry of manifest.examples) {
   }
 }
 
-report('json-examples');
+report(half ? 'json-examples-2' : 'json-examples');
