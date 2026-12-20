@@ -25,21 +25,25 @@ function bearing(root,shaft,y,z){
   ring(shaft,bore/2,6,width,steel);
 }
 
-export function rollerMotion(root,cfg,pitch=17,bore=22.1,pilot=11.5,upper=true,exit=true,double=true){
+export function rollerMotion(root,cfg,pitch=17,bore=22.1,pilot=11.5,upper=true,exit=true,double=true,assembly=null){
+  const stage=assembly?.stage??3;
   const plane=double?100:97,shift=double?3:0;
   const {radius,strands,h,d,count,first,step,pitchRadius:R,links}=cfg;
   const shafts=[],bands=[],chains=[];
   let ball;
   for(let i=0;i<count;i++){
+    if(assembly&&!(assembly.mask&(1<<i)))continue;
     const y=first+i*step,g=new T.Group();
     g.position.y=y;root.add(g);shafts.push(g);
-    disc(g,4,205,steel);
+    disc(g,4,205,steel).name='Ø8';
     for(const s of [-1,1]){
       if(!double)mesh(root,fixture('seat',pitch,bore,pilot),steel,0,y,s>0?80.5:-87.5);
       bearing(root,g,y,s*(double?90:84));
+      if(!stage)continue;
       disc(g,radius,3,teal,0,0,s*46);
       disc(g,2,5,gold,radius-5,0,s*46);
     }
+    if(!stage)continue;
     for(let j=0;j<strands;j++){
       const a=j*2*Math.PI/strands;
       const band=mesh(g,new T.CylinderGeometry(1,1,92,6,32).rotateX(Math.PI/2),j%3?ink:gold,(radius-1)*Math.cos(a),(radius-1)*Math.sin(a));
@@ -56,23 +60,24 @@ export function rollerMotion(root,cfg,pitch=17,bore=22.1,pilot=11.5,upper=true,e
     chain.plates=new T.InstancedMesh(new T.BoxGeometry(1,3.5,.8),new T.MeshStandardMaterial({color:steel}),2*links);
     chain.plates.frustumCulled=false;chain.add(chain.plates);
   }
-  for(const [i,g] of shafts.entries()){
+  if(stage)for(const [i,g] of shafts.entries()){
     for(const z of [i>0?(i%2?-plane:plane):null,i<count-1?(i%2?plane:-plane):null]){
       if(z===null)continue;
       sprocket(g,z);
     }
   }
   function sprocket(g,z){
-    disc(g,R-1,4,steel,0,0,z);
+    disc(g,R-1,4,steel,0,0,z).name='11T';
     for(let j=0;j<11;j++){
       const a=j*2*Math.PI/11;
       box(g,3,3,4,steel,R*Math.cos(a),R*Math.sin(a),z).rotation.z=a;
     }
   }
   let rotor;
-  if(upper){
+  if(stage>=2&&upper){
     const {x,y,side,links,holes}=upperDrive(cfg,pitch,double),z=side*plane;
-    if(double)for(const s of [-1,1])for(const bolt of layerBolts(cfg)){
+    if(double)for(const s of [-1,1])for(const [index,bolt] of layerBolts(cfg).entries()){
+      if(assembly?.occupied?.includes(s*(index+1)))continue;
       disc(root,1.5,6,steel,bolt.x,bolt.y,s*90.5);
       disc(root,2.75,2,steel,bolt.x,bolt.y,s*94.5);
       disc(root,3.2,2.4,ink,bolt.x,bolt.y,s*86.3);
@@ -82,14 +87,14 @@ export function rollerMotion(root,cfg,pitch=17,bore=22.1,pilot=11.5,upper=true,e
       disc(root,1.5,6,steel,hole.x,hole.y,side*(87.5+shift));
       disc(root,2.75,2,steel,hole.x,hole.y,side*(91.5+shift));
     }
-    disc(root,12.5,motorBody.length,steel,x,y,side*(motorBody.face+shift-motorBody.length/2));
+    disc(root,12.5,motorBody.length,steel,x,y,side*(motorBody.face+shift-motorBody.length/2)).name='JGA25-370';
     disc(root,motorBody.radius,18,ink,x,y,side*(motorBody.face+shift-9));
     rotor=new T.Group();rotor.position.set(x,y,0);root.add(rotor);
     disc(rotor,2,15,steel,0,0,side*(92+shift));
     sprocket(rotor,z);
     sprocket(shafts[count-1],z);
     addChain(y,z,x,links,-Math.PI/2);
-  }else{
+  }else if(stage>=2){
     mesh(root,fixture('motor',pitch,bore,pilot),teal,0,first,128);
     for(const dy of [-16,16])disc(root,3,37.5,steel,0,first+dy,109.25);
     disc(root,8,22,ink,0,first,110);
@@ -98,6 +103,7 @@ export function rollerMotion(root,cfg,pitch=17,bore=22.1,pilot=11.5,upper=true,e
     disc(root,12.7,18,ink,0,first,140);
   }
   ball=mesh(root,new T.SphereGeometry(d/2,48,32),0xff9d22,cfg.x);
+  ball.visible=stage===3;
   mesh(ball,new T.TorusGeometry(d/2,.7,8,64),0xfff3da).rotation.y=Math.PI/2;
   disc(ball,d*.07,1,ink,d*.22,0,d*.445);
   const matrix=new T.Matrix4();
@@ -113,7 +119,7 @@ export function rollerMotion(root,cfg,pitch=17,bore=22.1,pilot=11.5,upper=true,e
     let hits=0;
     for(const {band,a,i,j,rest} of bands){
       const distance=contact(cfg,height,i,j,rear),pos=band.geometry.attributes.position;
-      const hit=distance<=r+1;
+      const hit=ball.visible&&distance<=r+1;
       if(hit)hits++;
       band.material.color.setHex(hit?0x00d8ac:j%3?ink:gold);
       for(let k=0;k<pos.count;k++){

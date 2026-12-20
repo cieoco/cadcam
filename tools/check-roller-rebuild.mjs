@@ -56,3 +56,41 @@ globalThis.location={origin:'http://localhost',pathname:'/blocks.html'};
 const enc=buildShareUrl(file).split('#m=')[1];
 assert.deepEqual(normalizeSnapshot(decodeShareString(enc)),w);
 console.log('Five plates, world-space bores, joints, exports and share round trip passed');
+
+// Optional shaft hardware is installed through the assembly inspector.
+if(w.params.liftAxes){
+  const {rollerPlacement}=await import('../js/blocks3d/roller-preview.js');
+  const {rollerMotion}=await import('../examples/roller-motion.js');
+  const {Group}=await import('../js/vendor/three.module.js');
+  const {motorClearance,scan}=await import('../examples/roller-layout.js');
+  const p=model.holeDisplaySource.params;
+  assert.equal(p.liftAxes,15);
+  assert.equal(p.liftDrive,3);
+  const variant=(liftAxes,liftDrive)=>({...model,holeDisplaySource:{...model.holeDisplaySource,params:{...p,liftAxes,liftDrive}}});
+  for(const [mask,stage,n,gears] of [[1,0,1,0],[15,0,4,0],[15,1,4,6],[15,2,4,8],[15,3,4,8]]){
+    const {g,fixture}=rollerPlacement(variant(mask,stage));
+    const root=new Group(),tick=rollerMotion(root,g,...fixture);
+    const objects=[];
+    root.traverse(o=>objects.push(o));
+    const count=name=>objects.filter(o=>o.name===name).length;
+    assert.equal(count('608ZZ'),2*n);
+    assert.equal(count('Ø8'),n);
+    assert.equal(count('11T'),gears);
+    assert.equal(count('JGA25-370'),Number(stage>=2));
+    assert.deepEqual(objects.filter(o=>o.isInstancedMesh&&o.userData.step).map(o=>o.count),
+      stage===0?[]:stage===1?[32,32,32]:[32,32,32,42]);
+    assert.equal(objects.find(o=>o.geometry?.type==='SphereGeometry').visible,stage===3);
+    if(stage===3){
+      assert.ok(motorClearance(g,true)>0);
+      assert.deepEqual(scan(g),[]);
+      near(tick(0).height,0);
+      near(tick(g.time).height,250);
+      near(tick(g.cycle).rear,119);
+    }
+  }
+  assert.throws(()=>rollerPlacement(variant(7,2)));
+  const moved=structuredClone(model);
+  moved.materialParts.find(p=>p.partId===sides[0].partId).pose.matrix[12]+=1;
+  assert.throws(()=>rollerPlacement(moved));
+  console.log('608ZZ, shafts, sprockets, chains, motor, lift and exit passed');
+}

@@ -1,3 +1,4 @@
+import {stackPlacement} from './shaft-stack.js';
 import * as T from '../vendor/three.module.js';
 import {layout,upperDrive,motorClearance,layerBolts} from '../../examples/roller-layout.js';
 import {rollerMotion} from '../../examples/roller-motion.js';
@@ -5,6 +6,7 @@ import {rollerMotion} from '../../examples/roller-motion.js';
 // The backplate's local X runs up the conveyor. Its top face guides the ball.
 export function rollerPlacement(model){
   const p=model?.holeDisplaySource?.params;
+  if(p?.liftAxes)return stackPlacement(model);
   if(!p || !Object.hasOwn(p,'roller_count'))return null;
   const g=layout(...['d','h','rpm','count','diameter','strands','gap'].map(k=>p['roller_'+k]));
   const [back,left,right]=[1,2,3].map(i=>model.materialParts?.find(a=>a.partId==='Blank'+i));
@@ -47,16 +49,16 @@ export function rollerPlacement(model){
 }
 
 export function rollerPreview(scene,container){
-  let group,bar,advance,key,last,elapsed=0,playing=false;
+  let sides,group,bar,advance,key,last,elapsed=0,playing=false;
   function clear(){
     group?.removeFromParent();
     group?.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry?.dispose();o.material?.dispose()});
     bar?.remove();
-    group=bar=advance=key=null;
+    sides=null;group=bar=advance=key=null;
     playing=false;elapsed=0;advanceFrame=null;
   }
   function update(model){
-    if(!model?.holeDisplaySource?.params?.roller_count){if(bar)clear();return;}
+    if(!model?.holeDisplaySource?.params?.roller_count&&!model?.holeDisplaySource?.params?.liftAxes){if(bar)clear();return;}
     let placement,error;
     try{placement=rollerPlacement(model)}catch(e){error=e.message}
     const next=JSON.stringify(placement||error);
@@ -67,20 +69,25 @@ export function rollerPreview(scene,container){
     container.append(bar);
     if(error){bar.textContent=error;return;}
     const {g,matrix,fixture}=placement;
+    sides=placement.ids||Array.from({length:fixture[5]?4:2},(_,i)=>'Blank'+(i+2));
     group=new T.Group();group.applyMatrix4(matrix);
     try{advance=rollerMotion(group,g,...fixture)}catch(e){bar.textContent=e.message;return;}
     group.add(new T.AmbientLight(0xffffff,1.15));
     scene.add(group);
+    const stage=fixture[6]?.stage??3;
+    advance(0);
+    if(stage<2){bar.style.display='none';bar.hidden=true;return;}
+    const action=stage===2?'試轉':'送球';
     const btn=document.createElement('button'),slider=document.createElement('input'),label=document.createElement('span');
     slider.type='range';slider.min=0;slider.max=1000;slider.style.width='min(24vw,150px)';
     slider.setAttribute('aria-label','送球高度');
     btn.type='button';btn.style.cssText='min-height:44px;color:white;background:#087785;border:0;border-radius:7px;padding:6px';
-    bar.append(btn,slider,label);
-    function play(on){playing=on;last=performance.now();btn.textContent=on?'暫停':'送球'}
+    bar.append(btn,slider,label);if(stage===2)slider.hidden=true;
+    function play(on){playing=on;last=performance.now();btn.textContent=on?'暫停':action}
     function draw(){
       const {height,hits,t,rear}=advance(elapsed);
       slider.value=t/g.cycle*1000;
-      label.textContent=rear?'後送示意 '+rear.toFixed(1)+' mm':height.toFixed(1)+' mm · '+(hits?'¼ 速示意':'失接');
+      label.textContent=stage===2?'300 RPM · ¼ 速':rear?'後送示意 '+rear.toFixed(1)+' mm':height.toFixed(1)+' mm · '+(hits?'¼ 速示意':'失接');
       label.style.color=hits||rear?'#174964':'#ac3223';
     }
     btn.onclick=()=>play(!playing);
@@ -97,7 +104,7 @@ export function rollerPreview(scene,container){
   function explode(amount){
     if(group)group.visible=!amount;
     if(bar)bar.hidden=!!amount;
-    if(bar)bar.style.display=amount?'none':'flex';
+    if(bar)bar.style.display=amount||!advanceFrame?'none':'flex';
   }
-  return {update,clear,explode,get active(){return !!advance},bounds:()=>new T.Box3().setFromObject(group),tick(){if(playing&&group.visible)advanceFrame()}};
+  return {update,clear,explode,isSide:id=>sides?.includes(id),get active(){return !!advance},bounds:()=>new T.Box3().setFromObject(group),tick(){if(playing&&advanceFrame&&group.visible)advanceFrame()}};
 }

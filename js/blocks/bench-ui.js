@@ -606,7 +606,7 @@ export function createBench(deps) {
     st.visiblePartIds=(shown?.materialParts || []).map(p=>p.partId);
     st.materialModel=isBench()&&!isCand()?model:null;
     st.materialWorkKey=workKey();st.materialPoseKey=JSON.stringify(motorAnglesNow());
-    if(isBench()){syncMaterialPose();applyHighlight();renderLiveStatus();}
+    if(isBench()){syncShaftStack();syncMaterialPose();applyHighlight();renderLiveStatus();}
     const sticks = (model && model.sticks) || [];
     const planes = {};
     ((model && model.orthogonal) || []).forEach(ch => {
@@ -883,6 +883,16 @@ export function createBench(deps) {
   }
 
   // ---------------------------------------------------------------- 畫面：清單與面板
+  function syncShaftStack(){
+    const root=panelEl();
+    if(!root||!isBench()||isCand()||faceSession||st.preview)return;
+    viewer()?.stackControls?.(root,st.materialModel,S.topo.params,(mask,stage)=>{
+      pushUndo();
+      if(mask){S.topo.params.liftAxes=mask;S.topo.params.liftDrive=stage;}
+      else{delete S.topo.params.liftAxes;delete S.topo.params.liftDrive;}
+      rebuild();draw();syncUI(true);deps.scheduleAutosave?.();
+    });
+  }
   function syncUI(force = false, autoFit = true) {
     if (!isBench()) return;
     if(faceSession || deps.placementActive?.())return;
@@ -896,7 +906,7 @@ export function createBench(deps) {
     labels = Bench.moduleLabels(S.modules);
     if (wizardOn()) wiz.render(force, autoFit);
     else { renderList(); renderPanel(force); wiz.ensureToggle(panelEl()); }
-    rigidGroups.render();
+    rigidGroups.render();syncShaftStack();
     applyHighlight();
     liveCheck();
   }
