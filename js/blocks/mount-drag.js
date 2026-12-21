@@ -43,11 +43,12 @@ function begin(e,ops){
  viewer.updatePlacementPreview(model,{memberId:id,fit:false});
  const grab={u:start.u-sel.offsetU,v:start.v-sel.offsetV};
  const offsets=(x,y)=>{const c=at(x,y);if(!c)return null;let u=Math.round(c.u-grab.u),v=Math.round(c.v-grab.v);if(Math.abs(u)<=DROP_SNAP_MM)u=0;if(Math.abs(v)<=DROP_SNAP_MM)v=0;return {offsetU:u,offsetV:v};};
- let pending=null,busy=false,done=false,shown='';
+ let pending=null,busy=false,done=false,dragging=false,shown='';
  async function run(){
   if(busy)return;busy=true;
   while(pending&&!done){
    await new Promise(r=>requestAnimationFrame(r));
+   if(done)break;
    const p=pending;pending=null;const o=offsets(p.x,p.y),key=JSON.stringify(o);if(!o||key===shown)continue;
    const c=adjustMountCandidate(source,id,o);if(done||pending)continue;
    if(!c.ok){ops.say(c.reason);continue;}
@@ -56,13 +57,17 @@ function begin(e,ops){
   }
   busy=false;
  }
- const move=ev=>{if(ev.pointerId!==e.pointerId)return;pending={x:ev.clientX,y:ev.clientY};run();};
+ const move=ev=>{
+  if(ev.pointerId!==e.pointerId)return;
+  if(!dragging&&Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<=4)return;
+  dragging=true;
+  pending={x:ev.clientX,y:ev.clientY};run();};
  const stop=async(ev,cancel)=>{
   if(ev.pointerId!==e.pointerId||done)return;done=true;
   window.removeEventListener('pointermove',move,true);window.removeEventListener('pointerup',up,true);window.removeEventListener('pointercancel',off,true);
   if(viewer.controls)viewer.controls.enabled=true;
   const restore=()=>{viewer.clearPlacementPreview();ops.draw();bench.syncUI(true,false);};
-  const o=cancel?null:offsets(ev.clientX,ev.clientY);
+  const o=cancel||!dragging?null:offsets(ev.clientX,ev.clientY);
   if(!o||(o.offsetU===sel.offsetU&&o.offsetV===sel.offsetV)){restore();return;}
   const r=await checkedMountAdjust(source,id,o,pose);
   if(ops.revision()!==revision){restore();ops.say('作品已變更，請再拖一次');return;}
