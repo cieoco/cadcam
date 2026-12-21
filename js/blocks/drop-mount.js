@@ -60,14 +60,23 @@ export function dropChildPlate(work,childId){
  return {ok:true,surface:fixed[0]};
 }
 
-/** 板邊接板面時，用機構重心決定接觸邊：機構往遠離接觸邊的方向伸出。 */
+/**
+ * 板邊接板面時，用機構重心決定接觸邊：機構往遠離接觸邊的方向伸出。
+ * 重心只算機構的點（座板自己的三個角會把重心拉向 A 角，不算）；偏移以板的半尺寸正規化。
+ * 機構沒有明顯偏向一側（如左右對稱裝兩顆馬達的側板）時，用長邊著地站穩；兩條長邊平手取 back。
+ */
+const CLEAR_SIDE=.15;
 function contactFace(work,childId,surface,hostFace){
  if(!BROAD.has(hostFace))return 'bottom';
- const pts=Object.values(pointCoords(work.comps.filter(c=>c.moduleId===childId)));
- const center={x:(surface.box.min.x+surface.box.max.x)/2,y:(surface.box.min.y+surface.box.max.y)/2,z:0};
- if(!pts.length)return 'back';
- const g={x:pts.reduce((s,p)=>s+p.x,0)/pts.length,y:pts.reduce((s,p)=>s+p.y,0)/pts.length,z:0};
- return boxFaces(surface.box).filter(f=>!BROAD.has(f.id)).map(f=>[f.id,dot(f.n,sub(g,center))]).sort((a,b)=>a[1]-b[1])[0][0];
+ const own=surface.kind==='frame'?null:surface.compId;
+ const pts=Object.values(pointCoords(work.comps.filter(c=>c.moduleId===childId&&c.id!==own)));
+ const {min,max}=surface.box,center={x:(min.x+max.x)/2,y:(min.y+max.y)/2,z:0},half={x:(max.x-min.x)/2 || 1,y:(max.y-min.y)/2 || 1,z:1};
+ const g=pts.length?{x:pts.reduce((s,p)=>s+p.x,0)/pts.length,y:pts.reduce((s,p)=>s+p.y,0)/pts.length,z:0}:center,d=sub(g,center);
+ const edges=boxFaces(surface.box).filter(f=>!BROAD.has(f.id)).map(f=>({id:f.id,area:f.width*f.height,s:dot(f.n,{x:d.x/half.x,y:d.y/half.y,z:0})}));
+ const clear=edges.slice().sort((a,b)=>a.s-b.s)[0];
+ if(clear.s<-CLEAR_SIDE)return clear.id;
+ const long=Math.max(...edges.map(e=>e.area));
+ return edges.filter(e=>e.area>long-1e-6).sort((a,b)=>a.s-b.s || (b.id==='back')-(a.id==='back'))[0].id;
 }
 
 /**

@@ -164,5 +164,18 @@ const exp = { x: hframe.center.x + un.x * 30, y: hframe.center.y + un.y * 30, z:
 check('offsetU=30 時 contact 形心沿 u 偏 30', o30.ok && o30.selection.offsetU === 30 && near(cen(g30.contact), exp), JSON.stringify([o30.ok, cen(g30.contact), exp]));
 check('offsetU=30 時中心線仍在面中心', near(D3.mid(...g30.u), hframe.center) && near(D3.mid(...g30.v), hframe.center));
 
+
+// 側板（兩顆 TT 馬達左右對稱）丟到上板：長邊著地、橫躺，不以短邊直立插在板中央
+{
+  const sideDesign = S.modules.find(m => m.id === 'Mod1');
+  const rs = inferDropMount(src, { id: sideDesign.id, hit: top, pose });
+  const box = rs.ok && rs.candidate.model;
+  const sc2 = rs.ok && faceCandidateModel(rs.candidate, pose);
+  const parts = sc2?.model?.materialParts?.filter(p => p.moduleId === rs.moduleId && /^Blank/.test(p.partId)) || [];
+  const h = parts.map(p => p.box || p.bounds).filter(Boolean).map(b => (b.max.z - b.min.z));
+  check('側板丟到上板：長邊（back）著地', rs.ok && rs.selection.childFace === 'back', JSON.stringify([rs.ok, rs.selection, rs.reason]));
+  check('側板丟到上板：來源不變', JSON.stringify(src) === before);
+}
+
 console.log(`耗時 ${Date.now() - t0} ms`);
 report('drop-mount');
