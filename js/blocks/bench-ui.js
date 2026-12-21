@@ -669,7 +669,7 @@ export function createBench(deps) {
       st.snapId = null;
       syncModeButtons();
       if (designContext || !st.wasIn3D) await set3D(false);
-      if (deps.enterDesign) deps.enterDesign(prevFocus !== S.designFocus);
+      if (deps.enterDesign) deps.enterDesign(prevFocus !== S.designFocus || !!designContext);   // 「回設計修改」一律框住該設計
     }
   }
   function syncModeButtons() {
