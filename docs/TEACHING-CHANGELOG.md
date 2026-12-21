@@ -1,5 +1,11 @@
 # 教學與操作更新紀錄
 
+## 2026-12-21 — 模組搭配建議與候選套用（階段二，本地）
+
+- 新增純函式模組搭配引擎 `js/blocks/module-composer.js`（`suggestModules`、`proposeModuleComposition`、`applyModuleComposition`、`undoModuleComposition`），與現有標準化及相容層共用同一資料，經原候選、驗證與單步復原套用，不改存檔格式、不增首次載入大小。
+- 於既有 `tools/blocks-agent-api.mjs` 與本地 stdio `tools/blocks-mcp.mjs` 補上 6 支模組搭配工具（共 17 支），完整打通「查目錄 → 依任務推薦 → 唯讀候選 → 套用 → 復原 → 存檔重開」，不部署外部服務。
+- `test/module-composer-stage2.mjs`（21/21）、`test/blocks-agent-mcp.mjs`（12/12）、M1–M4、`startup-size` 與 `load-graph` 全數通過。詳見 [模組組機 SDD](SDD-MODULE-TO-MACHINE.md#9-階段二ai-模組搭配建議與候選套用紀錄2026-12-21)。未 push。
+
 ## 2026-12-21 — 模組標準化（階段一 M1–M4，本地）
 
 - 新增按需載入的模組標準化唯讀解析與四態相容檢查（`module-spec-meta.js`、`module-standard.js`、`module-compatibility.js`），涵蓋全部 21 個已驗收模組（13 單＋8 複合），不改存檔格式、不觸發開清單建 3D，首次載入維持在 2.241 MB 上限內。

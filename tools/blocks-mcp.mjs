@@ -218,6 +218,106 @@ export const MCP_TOOLS = [
         outPath: { type: 'string', description: 'If provided, write JSON to disk; otherwise return payload.' }
       }
     }
+  },
+  {
+    name: 'list_modules',
+    description: 'List all standardized built-in modules in the catalog (21 accepted single/composite modules, legacy count, and open-only sources).',
+    inputSchema: {
+      type: 'object',
+      properties: {}
+    }
+  },
+  {
+    name: 'inspect_module',
+    description: 'Read-only inspection of a module instance in a session (with workId) or a built-in catalog module (without workId).',
+    inputSchema: {
+      type: 'object',
+      required: ['moduleId'],
+      properties: {
+        workId: { type: 'string', description: 'Optional session workId; omit to inspect a catalog module.' },
+        moduleId: { type: 'string', description: 'Module ID or name in session, or catalog module ID.' },
+        includeGeometry: { type: 'boolean', description: 'Compute 3D world pose geometry and transfer path.' },
+        includeEnvelope: { type: 'boolean', description: 'Compute static 2D bounds and sampled motion envelope.' },
+        includeFabrication: { type: 'boolean', description: 'Run scoped DXF export check and hardware inventory.' },
+        pose: { type: 'object', description: 'Optional pose override (e.g. { theta: 0 }).' }
+      }
+    }
+  },
+  {
+    name: 'suggest_modules',
+    description: 'Suggest accepted built-in modules matching a functional or task goal, including slot-limit checks and honest unverified caveats.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        workId: { type: 'string', description: 'Optional session workId to check slot budget and join compatibility.' },
+        goal: {
+          type: 'object',
+          description: 'Functional/task requirements (primaryUse, gripKind, keywords, task: { kind, ballDiameterMm, liftHeightMm, exitDirection, requireDualSupport }).'
+        },
+        limit: { type: 'integer', minimum: 0, description: 'Maximum candidate count (default 5).' }
+      }
+    }
+  },
+  {
+    name: 'propose_module_composition',
+    description: 'Propose adding and optionally mounting a module onto a session work inside an isolated draft (read-only; returns proposalId when canApply).',
+    inputSchema: {
+      type: 'object',
+      required: ['workId'],
+      properties: {
+        workId: { type: 'string' },
+        moduleId: { type: 'string', description: 'Built-in catalog module ID (e.g. roller-frame, scissor-lift).' },
+        template: { type: 'object', description: 'Optional custom module template object.' },
+        mount: { type: 'boolean', description: 'Whether to mount onto host (default true when existing modules or hostModuleId exist).' },
+        hostModuleId: { type: 'string', description: 'Host module ID or name.' },
+        hostPartId: { type: 'string', description: 'Host plate/part ID or "frame".' },
+        hostFace: { type: 'string', enum: ['top', 'bottom', 'front', 'back', 'left', 'right'] },
+        childPart: { type: 'string', description: 'Child fixed plate/part ID.' },
+        childFace: { type: 'string', enum: ['top', 'bottom', 'front', 'back', 'left', 'right'] },
+        quarterTurns: { type: 'integer' },
+        offsetU: { type: 'number' },
+        offsetV: { type: 'number' },
+        fastenerKind: { type: 'string', enum: ['none', 'tab-nut', 'bracket'] },
+        tabNut: { type: 'object' },
+        offsets: { type: 'object' },
+        task: { type: 'object', description: 'Task requirements to verify against the composed candidate.' },
+        strictTask: { type: 'boolean' },
+        chassisId: { type: 'string', description: 'Chassis module ID or name for directional task checks.' },
+        chassisForward: {
+          type: 'object',
+          properties: { x: { type: 'number' }, y: { type: 'number' }, z: { type: 'number' } }
+        },
+        chassisUp: {
+          type: 'object',
+          properties: { x: { type: 'number' }, y: { type: 'number' }, z: { type: 'number' } }
+        },
+        pose: { type: 'object' },
+        includeWork: { type: 'boolean', description: 'Include full candidateWork/positionedWork snapshot (default false).' }
+      }
+    }
+  },
+  {
+    name: 'apply_module_composition',
+    description: 'Commit a previously proposed composition (proposalId) onto the session work, pushing an undo entry and rejecting stale proposals.',
+    inputSchema: {
+      type: 'object',
+      required: ['workId', 'proposalId'],
+      properties: {
+        workId: { type: 'string' },
+        proposalId: { type: 'string' }
+      }
+    }
+  },
+  {
+    name: 'undo_work',
+    description: 'Restore the session work to its state prior to the most recent applied module composition.',
+    inputSchema: {
+      type: 'object',
+      required: ['workId'],
+      properties: {
+        workId: { type: 'string' }
+      }
+    }
   }
 ];
 

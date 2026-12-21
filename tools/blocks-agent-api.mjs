@@ -34,6 +34,12 @@ import { prepareScopedExport } from '../js/blocks/export-scope.js';
 import { encodeSnapshot, decodeShareString } from '../js/share-codec.js';
 import { assemblyWork } from '../js/blocks/assembly-membership.js';
 import { PLACEMENT_PLANES } from '../js/blocks/placement-plane.js';
+import { listStandardModules, inspectModuleInstance, inspectCatalogModule } from '../js/blocks/module-standard.js';
+import { suggestModules, proposeModuleComposition, applyModuleComposition, undoModuleComposition } from '../js/blocks/module-composer.js';
+import { BLOCK_EXAMPLES, loadUnitStarts } from '../js/blocks/examples.js';
+import { MODULE_SOURCES } from '../js/blocks/module-sources.js';
+import { registerJsonEntry } from '../js/blocks/json-examples.js';
+import { loadModuleTemplates } from '../js/blocks/builtin-templates.js';
 
 const clone = v => structuredClone(v);
 const DEG = Math.PI / 180;
@@ -42,6 +48,62 @@ const fail = (code, message, extra = {}) => ({ ok: false, code, message, ...extr
 
 const sessions = new Map();
 let sessionSeq = 0;
+let proposalSeq = 0;
+let builtinModulesReadyPromise = null;
+
+async function ensureBuiltinModulesLoaded() {
+  if (!builtinModulesReadyPromise) {
+    builtinModulesReadyPromise = (async () => {
+      await loadUnitStarts();
+      const indexUrl = new URL('../examples/index.json', import.meta.url);
+      const manifest = JSON.parse(readFileSync(indexUrl, 'utf8'));
+      const entries = Array.isArray(manifest?.examples) ? manifest.examples : [];
+      for (const e of entries) {
+        if (!e?.id || !e?.file) continue;
+        if (!(MODULE_SOURCES[e.id]?.module || MODULE_SOURCES[e.id]?.parts)) continue;
+        const fileUrl = new URL(`../${e.file.replace(/^\/+/, '')}`, import.meta.url);
+        const raw = JSON.parse(readFileSync(fileUrl, 'utf8'));
+        await prepareMotorParts(raw);
+        registerJsonEntry(e, raw, BLOCK_EXAMPLES, {});
+      }
+      await loadModuleTemplates();
+    })().catch(err => {
+      builtinModulesReadyPromise = null;
+      throw err;
+    });
+  }
+  return builtinModulesReadyPromise;
+}
+
+function syncTopo(work) {
+  if (!work || typeof work !== 'object') return work;
+  const params = work.params || work.topo?.params || {};
+  work.params = params;
+  work.topo = { ...(work.topo || {}), params };
+  return work;
+}
+
+function reindexSession(session) {
+  const work = session.work;
+  const modIds = new Set((work.modules || []).map(m => m.id));
+  for (const [k, id] of session.designs) if (!modIds.has(id)) session.designs.delete(k);
+  for (const [k, id] of session.instances) if (!modIds.has(id)) session.instances.delete(k);
+  for (const id of session.parts.keys()) if (!modIds.has(id)) session.parts.delete(id);
+  for (const m of work.modules || []) {
+    if (!m.designInstance) {
+      if (![...session.designs.values()].includes(m.id)) session.designs.set(m.name || m.id, m.id);
+      if (!session.parts.has(m.id)) session.parts.set(m.id, new Map());
+    } else if (![...session.instances.values()].includes(m.id)) {
+      session.instances.set(m.name || m.id, m.id);
+    }
+  }
+  for (const c of work.comps || []) {
+    if (c.moduleId) {
+      if (!session.parts.has(c.moduleId)) session.parts.set(c.moduleId, new Map());
+      session.parts.get(c.moduleId).set(c.id, c.id);
+    }
+  }
+}
 
 function freshFabrication({ thicknessMm = 3, cableNotch } = {}) {
   const fab = clone(FABRICATION_DEFAULTS);
@@ -264,7 +326,7 @@ function buildSnapshotObject(work) {
 
 export function createWork({ name = '新積木作品', thicknessMm = 3, cableNotch } = {}) {
   const workId = `work_${++sessionSeq}`;
-  const work = {
+  const work = syncTopo({
     comps: [],
     modules: [],
     params: { theta: 0 },
@@ -277,8 +339,8 @@ export function createWork({ name = '新積木作品', thicknessMm = 3, cableNot
     referencePoint: '',
     activeMotor: '1',
     motorAngles: {}
-  };
-  const session = { workId, work, designs: new Map(), parts: new Map(), instances: new Map() };
+  });
+  const session = { workId, work, designs: new Map(), parts: new Map(), instances: new Map(), undoStack: [], proposals: new Map() };
   sessions.set(workId, session);
   return { ok: true, workId, name: work.projectName, thicknessMm: work.fabrication.cnc.stockThicknessMm };
 }
@@ -295,7 +357,7 @@ export async function loadWork({ path: filePath, json } = {}) {
   const norm = normalizeSnapshot(raw);
   if (!norm) return fail('normalize_failed', '無法正規化作品檔，格式不合法或不支援。');
   const workId = `work_${++sessionSeq}`;
-  const work = {
+  const work = syncTopo({
     comps: norm.comps,
     modules: norm.modules || [],
     params: norm.params || { theta: 0 },
@@ -308,8 +370,8 @@ export async function loadWork({ path: filePath, json } = {}) {
     referencePoint: norm.referencePoint || '',
     activeMotor: norm.activeMotor || '1',
     motorAngles: norm.motorAngles || {}
-  };
-  const session = { workId, work, designs: new Map(), parts: new Map(), instances: new Map() };
+  });
+  const session = { workId, work, designs: new Map(), parts: new Map(), instances: new Map(), undoStack: [], proposals: new Map() };
   for (const m of work.modules) {
     if (!m.designInstance) {
       session.designs.set(m.name || m.id, m.id);
@@ -631,7 +693,7 @@ export function addPart({
   const synced = syncSharedInstancesIfAny(draft);
   if (!synced.ok) return fail('sync_failed', synced.reason);
 
-  session.work = synced.work;
+  session.work = syncTopo(synced.work);
   session.designs = tempSession.designs;
   session.parts = tempSession.parts;
   const partMap = session.parts.get(modId);
@@ -753,7 +815,7 @@ export function mountMotor({
 
   const synced = syncSharedInstancesIfAny(draft);
   if (!synced.ok) return fail('sync_failed', synced.reason);
-  session.work = synced.work;
+  session.work = syncTopo(synced.work);
   if (alias && !outputComp) {
     const createdMotor = session.work.comps.find(c => c.type === 'motor' && String(c.physicalMotor) === motorId);
     if (createdMotor) session.parts.get(modId)?.set(String(alias), createdMotor.id);
@@ -880,7 +942,7 @@ export function insertPin({
 
   const synced = syncSharedInstancesIfAny(draft);
   if (!synced.ok) return fail('sync_failed', synced.reason);
-  session.work = synced.work;
+  session.work = syncTopo(synced.work);
   return { ok: true, jointId: sharedId, locked: !!locked, message: pinned.message };
 }
 
@@ -921,7 +983,7 @@ export function placeDesign({ workId, design, as: alias, plane = 'xy' } = {}) {
     draft.counter = inst.counter;
   }
 
-  session.work = draft;
+  session.work = syncTopo(draft);
   if (alias) session.instances.set(String(alias), placedId);
   return { ok: true, design, placedId, alias: alias || design, sharedInstance: alreadyIncluded, plane };
 }
@@ -1081,7 +1143,7 @@ export async function mateDesigns({
   const updatedByMod = new Map(validated.work.modules.map(m => [m.id, m]));
   draft.modules = draft.modules.map(m => updatedByMod.get(m.id) || m);
   draft.params = { ...draft.params, ...validated.work.params };
-  session.work = draft;
+  session.work = syncTopo(draft);
 
   return {
     ok: true,
@@ -1353,6 +1415,103 @@ export async function buildRecipe({ recipe, outPath, check = true } = {}) {
   };
 }
 
+export function listModules() {
+  return { ok: true, ...listStandardModules() };
+}
+
+export async function inspectModule({ workId, moduleId, includeGeometry = false, includeEnvelope = false, includeFabrication = false, pose } = {}) {
+  if (workId !== undefined && workId !== null && workId !== '') {
+    const session = getSession(workId);
+    if (!session) return fail('work_not_found', `找不到工作階段 ${workId}。`);
+    const resolvedId = resolveModuleId(session, moduleId);
+    if (!resolvedId) return fail('module_not_found', `找不到模組 "${moduleId}"。`, { workId });
+    return inspectModuleInstance(session.work, resolvedId, { includeGeometry, includeEnvelope, includeFabrication, pose });
+  }
+  await ensureBuiltinModulesLoaded();
+  return inspectCatalogModule(moduleId, { includeGeometry, includeEnvelope, includeFabrication, pose });
+}
+
+export async function suggestModulesForGoal({ workId, goal = {}, limit = 5 } = {}) {
+  await ensureBuiltinModulesLoaded();
+  let session = null;
+  if (workId !== undefined && workId !== null && workId !== '') {
+    session = getSession(workId);
+    if (!session) return fail('work_not_found', `找不到工作階段 ${workId}。`);
+  }
+  return suggestModules(goal, { work: session?.work || null, limit });
+}
+
+export async function proposeComposition({ workId, includeWork = false, ...request } = {}) {
+  const session = getSession(workId);
+  if (!session) return fail('work_not_found', `找不到工作階段 ${workId}。`);
+  await ensureBuiltinModulesLoaded();
+
+  const hostModuleId = request.hostModuleId
+    ? (resolveModuleId(session, request.hostModuleId) || request.hostModuleId)
+    : request.hostModuleId;
+  const chassisId = request.chassisId
+    ? (resolveModuleId(session, request.chassisId) || request.chassisId)
+    : request.chassisId;
+
+  const res = await proposeModuleComposition(session.work, { ...request, hostModuleId, chassisId });
+  if (res.canApply) {
+    const proposalId = `prop_${++proposalSeq}`;
+    session.proposals.set(proposalId, res);
+    const out = { ...res, proposalId, workId };
+    if (!includeWork) {
+      delete out.candidateWork;
+      delete out.positionedWork;
+    }
+    return out;
+  }
+  const out = { ...res, workId };
+  if (!includeWork) {
+    delete out.candidateWork;
+    delete out.positionedWork;
+  }
+  return out;
+}
+
+export function applyComposition({ workId, proposalId } = {}) {
+  const session = getSession(workId);
+  if (!session) return fail('work_not_found', `找不到工作階段 ${workId}。`);
+  const proposal = session.proposals.get(proposalId);
+  if (!proposal) return fail('proposal_not_found', `找不到候選方案 ${proposalId}。`, { workId });
+
+  const applied = applyModuleComposition(session.work, proposal, { undoStack: session.undoStack });
+  if (!applied.ok) {
+    return { ok: false, code: applied.code, message: applied.reason, workId };
+  }
+  session.work = syncTopo(applied.work);
+  reindexSession(session);
+  session.proposals.delete(proposalId);
+  return {
+    ok: true,
+    workId,
+    addedModuleId: applied.addedModuleId,
+    addedMemberIds: applied.addedMemberIds,
+    undoDepth: session.undoStack.length,
+    summary: inspectWork({ workId })
+  };
+}
+
+export function undoWork({ workId } = {}) {
+  const session = getSession(workId);
+  if (!session) return fail('work_not_found', `找不到工作階段 ${workId}。`);
+  const restored = undoModuleComposition(session.undoStack);
+  if (!restored.ok) {
+    return { ok: false, code: restored.code, message: restored.reason, workId };
+  }
+  session.work = syncTopo(restored.work);
+  reindexSession(session);
+  return {
+    ok: true,
+    workId,
+    remainingUndo: restored.remainingUndo,
+    summary: inspectWork({ workId })
+  };
+}
+
 export const TOOL_HANDLERS = {
   create_work: createWork,
   load_work: loadWork,
@@ -1364,5 +1523,11 @@ export const TOOL_HANDLERS = {
   mate_designs: mateDesigns,
   build_recipe: buildRecipe,
   check_work: checkWork,
-  save_work: saveWork
+  save_work: saveWork,
+  list_modules: listModules,
+  inspect_module: inspectModule,
+  suggest_modules: suggestModulesForGoal,
+  propose_module_composition: proposeComposition,
+  apply_module_composition: applyComposition,
+  undo_work: undoWork
 };

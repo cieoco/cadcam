@@ -1,7 +1,7 @@
 # SDD — 從功能模組組成機器
 
-**階段一　現有模組標準化**
-2026-12-21 完成 M1–M4 實作與自動／瀏覽器驗收（基準為主線 `4c789eef`，規格起稿於 `831a4a1f`）；實物試切、負載與真人首次使用維持待驗。紀錄見第 8 節。
+**階段一　現有模組標準化／階段二　AI 模組搭配與候選套用**
+2026-12-21 完成階段一（M1–M4）與階段二（AI 搭配建議、唯讀候選、一次復原套用與本地 MCP 接頭，基準為主線 `4c789eef`）；實物試切、負載與真人首次使用維持待驗。紀錄見第 8、9 節。
 
 ## 1. 使用者要完成的事
 
@@ -134,4 +134,16 @@
 - **未驗證與後續缺口**：
   - 所有模組的實體試切、切縫補償、承載能力、夾持力、鏈條張力、實體運球與滑軌導槽摩擦均標示待核對，未宣稱實物通過。
   - 底盤前後對稱尚未於作品存檔指定車頭方向，球路方向核對需由任務或後續組立設定提供車頭軸向。
-  - 真人首次使用測試待驗；第二階段 AI 搭配推薦須待本階段本地驗收確認後再展開。
+  - 真人首次使用測試待驗。
+
+## 9. 階段二：AI 模組搭配建議與候選套用紀錄（2026-12-21）
+
+- **新增純函式搭配引擎（不碰 DOM／`fs`、按需載入、0 bytes 啟動增量）**：
+  - `js/blocks/module-composer.js`：提供 `workRevision`、`suggestModules`、`proposeModuleComposition`、`applyModuleComposition`、`undoModuleComposition`。
+  - 所有推薦直接讀取 `module-standard.js` 與 `module-compatibility.js`；需求不符（如 Ø120 mm 球或 900 mm 升程）明確回報 `matched: false` 與缺口，不補造尺寸或假裝通過；實體運球、負載與切縫維持標註未測。
+  - 所有套用經原 `instantiateTemplate`/`instantiateComposite`、`buildFaceCandidate`、`validateFaceCandidate`、`faceFastenerSelection`、`checkModuleCompatibility` 產生唯讀候選；套用核對 `baseRevision`（防過期候選覆蓋）並寫入單筆復原紀錄；固定件衝突（如角碼孔位衝突）保留定位診斷且不暗改孔位。
+- **既有 Agent API 與本地 stdio MCP 接頭（不部署外部服務）**：
+  - `tools/blocks-agent-api.mjs`、`tools/blocks-mcp.mjs`：保留原 11 支積木工具，新增 6 支模組搭配工具（共 17 支）：`list_modules`、`inspect_module`、`suggest_modules`、`propose_module_composition`、`apply_module_composition`、`undo_work`。
+- **驗收證據**：
+  - `test/module-composer-stage2.mjs`（21/21）：端到端驗收 §1 主線案例（四輪底盤＋Ø42 mm／250 mm 後送球路推薦 `roller-frame` → 唯讀候選 → 單步套用 → 單步復原）、剪刀升降台雙榫通過與角碼衝突拒絕、過期候選 `stale_proposal`、不可達成需求誠實回報缺口、反向出口 `task_incompatible`、16 名額超限 `join_blocked`，以及實機 stdio `blocks-mcp.mjs` JSON-RPC 2.0 完整流程（含 `save_work` → `load_work` 往返保留全部 9 模組）。
+  - `test/blocks-agent-mcp.mjs`（12/12）、`test/module-standard-m1..m4.mjs`、`test/startup-size.mjs`（14/14，首次 JS 未增）、`test/load-graph.mjs`（441 modules, 25 pages）全數通過。本地分支 `module-to-machine`（未 push）。
