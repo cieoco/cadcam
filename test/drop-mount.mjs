@@ -173,7 +173,7 @@ check('offsetU=30 時中心線仍在面中心', near(D3.mid(...g30.u), hframe.ce
   const sc2 = rs.ok && faceCandidateModel(rs.candidate, pose);
   const parts = sc2?.model?.materialParts?.filter(p => p.moduleId === rs.moduleId && /^Blank/.test(p.partId)) || [];
   const h = parts.map(p => p.box || p.bounds).filter(Boolean).map(b => (b.max.z - b.min.z));
-  check('側板丟到上板：長邊（back）著地', rs.ok && rs.selection.childFace === 'back', JSON.stringify([rs.ok, rs.selection, rs.reason]));
+  check('側板丟到上板：長邊（back／front）著地，不以短邊直立', rs.ok && ['back', 'front'].includes(rs.selection.childFace), JSON.stringify([rs.ok, rs.selection, rs.reason]));
   check('側板丟到上板：來源不變', JSON.stringify(src) === before);
   const loose = S.modules.at(-1).id, sm = faceCandidateModel(rs.candidate, pose);
   check('尚未放入組立的設計（剪刀台）不在放入候選的干涉場景裡；作品仍保留它', !src.topo.assemblyMembers.includes(loose) && !sm.model.materialParts.some(p => p.moduleId === loose) && sm.work.modules.some(m => m.id === loose) && !sm.scope.modules.some(m => m.id === loose), JSON.stringify([loose, [...new Set(sm.model.materialParts.map(p => p.moduleId))]]));

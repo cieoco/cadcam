@@ -73,6 +73,9 @@ export function dropChildPlate(work,childId){
 const CLEAR_SIDE=.15;
 function contactFace(work,childId,surface,hostFace){
  if(!BROAD.has(hostFace))return 'bottom';
+ // 板在設計裡把 A、B 兩角「固定在底座」：A–B 邊就是貼底座的邊（板的局部座標 A 為原點、x 沿 A→B，A–B 邊在 y=0）。
+ const plate=surface.kind!=='frame'&&work.comps.find(c=>c.id===surface.compId&&c.type==='triangle');
+ if(plate&&plate.p1?.type==='fixed'&&plate.p2?.type==='fixed')return Math.abs(surface.box.min.y)<=Math.abs(surface.box.max.y)?'back':'front';
  const own=surface.kind==='frame'?null:surface.compId;
  const pts=Object.values(pointCoords(work.comps.filter(c=>c.moduleId===childId&&c.id!==own)));
  const {min,max}=surface.box,center={x:(min.x+max.x)/2,y:(min.y+max.y)/2,z:0},half={x:(max.x-min.x)/2 || 1,y:(max.y-min.y)/2 || 1,z:1};
