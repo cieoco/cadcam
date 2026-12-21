@@ -175,14 +175,23 @@ check('offsetU=30 時中心線仍在面中心', near(D3.mid(...g30.u), hframe.ce
   const h = parts.map(p => p.box || p.bounds).filter(Boolean).map(b => (b.max.z - b.min.z));
   check('側板丟到上板：長邊（back）著地', rs.ok && rs.selection.childFace === 'back', JSON.stringify([rs.ok, rs.selection, rs.reason]));
   check('側板丟到上板：來源不變', JSON.stringify(src) === before);
-  // 靠長邊落點（距齊邊 12 mm 內）吸到齊邊；接觸面外緣與上板邊緣齊平，輪子在板外、沒有干涉
+  // 靠長邊落點（距吸附位置 12 mm 內）吸到齊邊；接觸面外緣與上板邊緣齊平，輪子在板外、沒有干涉
   const sc3 = faceCandidateModel(rs.candidate, pose), fr = candidateHostFace({ ...rs.candidate, model: sc3.model, hostReference: sc3.hostReference }, 'top');
   const pt = (du, dv) => ({ x: fr.center.x + fr.u.x * du + fr.v.x * dv, y: fr.center.y + fr.u.y * du + fr.v.y * dv, z: fr.center.z + fr.u.z * du + fr.v.z * dv });
   const edgeDrop = dv => inferDropMount(src, { id: sideDesign.id, hit: { ...top, world: pt(3, dv) }, pose });
-  const e1 = edgeDrop(-56), e2 = edgeDrop(-62), e0 = edgeDrop(-30);
-  const flush = 133 / 2 - 1.5;   // 上板外形 165 × 133（孔距 152 × 120 加邊距），側板厚 3
-  check('靠邊 10 mm 內吸到齊邊（偏移 ±65，u 仍置中吸附）', e1.ok && Math.abs(Math.abs(e1.selection.offsetV) - flush) < 1e-9 && e1.selection.offsetU === 0 && e2.ok && e2.selection.offsetV === e1.selection.offsetV, JSON.stringify([e1.selection, e2.selection]));
+  const e1 = edgeDrop(-48), e2 = edgeDrop(-62), e0 = edgeDrop(-30);
+  const flush = 133 / 2 - 1.5 - 10;   // 上板外形 165 × 133（孔距 152 × 120 加邊距），側板厚 3，外緣內縮 10
+  check('靠邊落點吸到外緣內縮 10 mm（偏移 ±55，u 仍置中吸附）', e1.ok && Math.abs(Math.abs(e1.selection.offsetV) - flush) < 1e-9 && e1.selection.offsetU === 0 && e2.ok && e2.selection.offsetV === e1.selection.offsetV, JSON.stringify([e1.selection, e2.selection]));
   check('離邊較遠照舊保留落點偏移', e0.ok && Math.abs(e0.selection.offsetV) === 30, JSON.stringify(e0.selection));
+}
+
+// 上板（比承接面寬）蓋在側板 3 mm 上緣：往另一片側板伸出，側板離上板外緣 10 mm
+{
+  const side = S.comps.find(c => c.moduleId === 'Mod139' && c.type === 'triangle');
+  const edgeHit = { partId: side.id, worldNormal: { x: 0, y: 0, z: 1 } }, r0e = inferDropMount(src, { id: 'Mod2', hit: edgeHit, pose });
+  const se = faceCandidateModel(r0e.candidate, pose), fe = candidateHostFace({ ...r0e.candidate, model: se.model, hostReference: se.hostReference }, r0e.selection.hostFace);
+  const rt = inferDropMount(src, { id: 'Mod2', hit: { ...edgeHit, world: fe.center }, pose });
+  check('上板蓋在側板上緣：板面朝下著地、往內伸出 ±55', rt.ok && rt.selection.childFace === 'bottom' && rt.selection.offsetU === 0 && Math.abs(Math.abs(rt.selection.offsetV) - 55) < 1e-9, JSON.stringify([rt.ok, rt.selection, rt.reason]));
 }
 
 console.log(`耗時 ${Date.now() - t0} ms`);

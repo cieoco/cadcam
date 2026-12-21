@@ -15,14 +15,16 @@ import {guideSegments} from './drop-guides.js';
 export const DROP_SNAP_MM=12;
 /** 同一條射線上深度差在這之內的兩個承接面視為重疊，交給使用者選。 */
 export const DROP_TIE_MM=0.6;
+/** 靠邊吸附時接觸面外緣離承接板邊的距離：與內建四輪底盤側板相同，留出榫槽與 M3 螺帽的材料。 */
+export const EDGE_INSET_MM=10;
 const BROAD=new Set(['top','bottom']);
 const fail=(code,reason,extra={})=>({ok:false,code,reason,...extra});
 const dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
 const sub=(a,b)=>({x:a.x-b.x,y:a.y-b.y,z:a.z-b.z});
-/** 接觸面中心必須落在承接面上；完全懸空的位置不算接上（只有偏移定位時適用）。 */
-export function overHost(candidate,{hostFace,offsetU=0,offsetV=0}){
+/** 接觸面中心必須落在承接面上；完全懸空的位置不算接上（只有偏移定位時適用）。reach：子件接觸面半寬，給了就改成「兩面有重疊」。 */
+export function overHost(candidate,{hostFace,offsetU=0,offsetV=0},reach={u:0,v:0}){
  const face=candidate?.hostSurface&&boxFaces(candidate.hostSurface.box).find(f=>f.id===hostFace);
- return !!face&&Math.abs(offsetU)<=face.width/2+1e-6&&Math.abs(offsetV)<=face.height/2+1e-6;
+ return !!face&&Math.abs(offsetU)<=face.width/2+(reach.u || 0)+1e-6&&Math.abs(offsetV)<=face.height/2+(reach.v || 0)+1e-6;
 }
 const membersOf=work=>new Set(assemblyWork(work.comps,work.modules,work.topo).modules.map(m=>m.id));
 
@@ -117,7 +119,7 @@ export function inferDropMount(source,{id,hit,pose={},plane='xz',keep={},snapMm=
  const childEndpoint={partId:child.surface.kind==='frame'?'frame':child.surface.compId};
  const build=(offsetU,offsetV)=>buildFaceCandidate(work,{childId:moduleId,hostEndpoint,childEndpoint,selection:{hostFace:host.face,childFace,alignU:0,alignV:0,gap:0,offsetU,offsetV,quarterTurns}});
  let offsetU=Number(keep.offsetU) || 0,offsetV=Number(keep.offsetV) || 0,centered={u:!('offsetU' in keep),v:!('offsetV' in keep)};
- let candidate=build(offsetU,offsetV);
+ let candidate=build(offsetU,offsetV),reach={u:0,v:0};
  if(!candidate.ok)return {...fail('candidate_invalid',candidate.reason),moduleId,reused:!!reuse};
  // 由落點換算面內偏移：靠近中心吸附置中，靠邊保留偏移。只換算使用者沒有手動指定的方向。
  if(hit.world&&(centered.u || centered.v)){
@@ -129,19 +131,27 @@ export function inferDropMount(source,{id,hit,pose={},plane='xz',keep={},snapMm=
    // 接觸面（置中時）在承接面 u／v 方向的半寬，用來算「齊邊」的偏移。
    const contact=frame&&guideSegments(candidate,scene,{hostFace:host.face,childFace})?.contact;
    if(frame&&contact){const reach=a=>Math.max(...contact.map(p=>Math.abs(dot(sub(p,frame.center),a)/Math.sqrt(dot(a,a) || 1))));frame={...frame,reach:{u:reach(frame.u),v:reach(frame.v)}};}
+   // 其他已組立零件的重心（各件外形中心的平均）：子件比承接面寬時往這一側伸出，例如上板蓋在側板上緣時伸向另一片側板。
+   const others=(scene.model?.materialParts || []).filter(p=>p.moduleId&&!family.has(p.moduleId)&&p.geometry?.outlines?.[0]?.length&&p.pose?.matrix).map(p=>{const r=p.geometry.outlines[0],m=p.pose.matrix,c=r.reduce((s,q)=>({x:s.x+q.x/r.length,y:s.y+q.y/r.length}),{x:0,y:0}),z=(p.geometry.thicknessMm || 0)/2;return {x:m[0]*c.x+m[4]*c.y+m[8]*z+m[12],y:m[1]*c.x+m[5]*c.y+m[9]*z+m[13],z:m[2]*c.x+m[6]*c.y+m[10]*z+m[14]};});
+   if(frame&&others.length){const g=others.reduce((s,q)=>({x:s.x+q.x/others.length,y:s.y+q.y/others.length,z:s.z+q.z/others.length}),{x:0,y:0,z:0}),d=sub(g,frame.center),at=a=>dot(d,a)/Math.sqrt(dot(a,a) || 1);frame={...frame,inward:{u:at(frame.u),v:at(frame.v)}};}
    if(frame)ready.frames?.set(key,frame);
   }
   if(frame){
+   reach=frame.reach || reach;
    const d=sub(hit.world,frame.center),along=v=>dot(d,v)/(dot(v,v) || 1),face=boxFaces(host.surface.box).find(f=>f.id===host.face);
-   // 落點在「齊邊」位置 snapMm 之內：吸到接觸面外緣與承接面邊緣齊平（如側板沿底板長邊站立）。更外面照舊保留偏移。
-   const edge=(x,half,reach)=>{if(!(reach>=0)||!(half>reach))return x;const flush=Math.round((half-reach)*10)/10;return Math.abs(Math.abs(x)-flush)<=snapMm?Math.sign(x)*flush:x;};
-   const u=edge(Math.round(along(frame.u)),face?.width/2,frame.reach?.u),v=edge(Math.round(along(frame.v)),face?.height/2,frame.reach?.v);
+   // 落點在靠邊位置 snapMm 之內：吸到接觸面外緣內縮 EDGE_INSET_MM（如側板沿底板長邊站立）。更外面照舊保留偏移。
+   // 子件比承接面寬（如上板蓋在 3 mm 側板上緣）且落點在面上：往其他零件那側伸出，承接面離子件外緣 EDGE_INSET_MM。
+   const edge=(x,half,reach,inward)=>{
+    if(!(reach>=0)||!(half>0))return x;
+    if(reach>half+EDGE_INSET_MM){const over=Math.round((reach-half-EDGE_INSET_MM)*10)/10;return Math.abs(x)<=half&&Math.abs(inward)>half+1?Math.sign(inward)*over:x;}
+    if(!(half>reach+EDGE_INSET_MM))return x;const flush=Math.round((half-reach-EDGE_INSET_MM)*10)/10;return Math.abs(Math.abs(x)-flush)<=snapMm?Math.sign(x)*flush:x;};
+   const u=edge(Math.round(along(frame.u)),face?.width/2,frame.reach?.u,frame.inward?.u),v=edge(Math.round(along(frame.v)),face?.height/2,frame.reach?.v,frame.inward?.v);
    if(centered.u&&Math.abs(u)>snapMm){offsetU=u;centered.u=false;}
    if(centered.v&&Math.abs(v)>snapMm){offsetV=v;centered.v=false;}
-   if(!centered.u || !centered.v){const moved=build(offsetU,offsetV);if(moved.ok&&overHost(moved,{hostFace:host.face,offsetU,offsetV}))candidate=moved;else{offsetU=offsetV=0;centered={u:true,v:true};}}
+   if(!centered.u || !centered.v){const moved=build(offsetU,offsetV);if(moved.ok&&overHost(moved,{hostFace:host.face,offsetU,offsetV},frame.reach))candidate=moved;else{offsetU=offsetV=0;centered={u:true,v:true};}}
   }
  }
- if(!overHost(candidate,{hostFace:host.face,offsetU,offsetV}))return {...fail('off_host','這個位置會讓組件離開承接板。'),moduleId,reused:!!reuse};
+ if(!overHost(candidate,{hostFace:host.face,offsetU,offsetV},reach))return {...fail('off_host','這個位置會讓組件離開承接板。'),moduleId,reused:!!reuse};
  return {ok:true,moduleId,reused:!!reuse,candidate,hostId:host.hostId,hostPart:hostEndpoint.partId || 'frame',childPart:childEndpoint.partId,
   selection:{hostFace:host.face,childFace,quarterTurns,offsetU,offsetV},centered,flip:(quarterTurns+2)%4,flipped:!!keep.flip};
 }
