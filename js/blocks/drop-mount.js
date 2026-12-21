@@ -71,11 +71,11 @@ export function dropChildPlate(work,childId){
  * 機構沒有明顯偏向一側（如左右對稱裝兩顆馬達的側板）時，用長邊著地站穩；兩條長邊平手取 back。
  */
 const CLEAR_SIDE=.15;
-function contactFace(work,childId,surface,hostFace){
+export function contactFace(work,childId,surface,hostFace){
  if(!BROAD.has(hostFace))return 'bottom';
- // 板在設計裡把 A、B 兩角「固定在底座」：A–B 邊就是貼底座的邊（板的局部座標 A 為原點、x 沿 A→B，A–B 邊在 y=0）。
+ // 板在設計裡把 A、B 兩角「固定在底座」：A–B 邊就是貼底座的邊。外框與 A 點同在設計座標，比較外框上下緣離 A–B 邊哪一側近（板可能畫在任何高度）。
  const plate=surface.kind!=='frame'&&work.comps.find(c=>c.id===surface.compId&&c.type==='triangle');
- if(plate&&plate.p1?.type==='fixed'&&plate.p2?.type==='fixed')return Math.abs(surface.box.min.y)<=Math.abs(surface.box.max.y)?'back':'front';
+ if(plate&&plate.p1?.type==='fixed'&&plate.p2?.type==='fixed'){const y=(plate.p1.y+plate.p2.y)/2;return Math.abs(surface.box.min.y-y)<=Math.abs(surface.box.max.y-y)?'back':'front';}
  const own=surface.kind==='frame'?null:surface.compId;
  const pts=Object.values(pointCoords(work.comps.filter(c=>c.moduleId===childId&&c.id!==own)));
  const {min,max}=surface.box,center={x:(min.x+max.x)/2,y:(min.y+max.y)/2,z:0},half={x:(max.x-min.x)/2 || 1,y:(max.y-min.y)/2 || 1,z:1};

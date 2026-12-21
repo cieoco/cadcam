@@ -14,7 +14,7 @@ const { candidateHostFace } = await import(W + 'face-candidate-view.js');
 const { registerJsonEntry } = await import(W + 'json-examples.js');
 const { MODULE_SOURCES } = await import(W + 'module-sources.js');
 const { prepareMotorParts } = await import(W + 'project-envelope.js');
-const { DROP_SNAP_MM, DROP_TIE_MM, unmountedOccurrence, dropChildPlate, prepareDrop, inferDropMount, resolveDropHits } = await import(W + 'drop-mount.js');
+const { DROP_SNAP_MM, DROP_TIE_MM, unmountedOccurrence, dropChildPlate, prepareDrop, inferDropMount, resolveDropHits, contactFace } = await import(W + 'drop-mount.js');
 await loadUnitStarts();
 const root = new URL('../', import.meta.url);
 for (const e of JSON.parse(readFileSync(new URL('examples/index.json', root), 'utf8')).examples)
@@ -204,5 +204,11 @@ check('offsetU=30 時中心線仍在面中心', near(D3.mid(...g30.u), hframe.ce
   check('板只固定一個角：放入結果提示回設計固定第二角', rn.ok && rn.childPart === 'frame' && /只固定了一個角/.test(rn.note || '') && !r2.note, JSON.stringify([rn.ok, rn.childPart, rn.note, r2.note, rn.reason]));
 }
 
+{
+  // A、B 兩角固定的板以 A–B 邊著地；板畫在任何高度（含負 y）都一樣，A–B 邊在上方時改用另一緣。
+  const plate = (ya, yc) => ({ comps: [{ id: 'P', type: 'triangle', p1: { id: 'P.A', type: 'fixed', x: 0, y: ya }, p2: { id: 'P.B', type: 'fixed', x: 64, y: ya }, p3: { id: 'P.C', type: 'floating', x: 0, y: yc } }] });
+  const box = (lo, hi) => ({ compId: 'P', kind: 'part', box: { min: { x: -6.5, y: lo, z: 0 }, max: { x: 70.5, y: hi, z: 3 } } });
+  check('A–B 邊著地：板畫在 y=-80、y=6、A–B 在上方', contactFace(plate(-80, 16), 'M', box(-86.5, 22.5), 'top') === 'back' && contactFace(plate(6.3, 102.3), 'M', box(-0.2, 108.8), 'top') === 'back' && contactFace(plate(96, 0), 'M', box(-6.5, 102.5), 'top') === 'front');
+}
 console.log(`耗時 ${Date.now() - t0} ms`);
 report('drop-mount');
