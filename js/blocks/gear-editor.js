@@ -388,7 +388,9 @@ export function createGearEditor({
   function clampGearPinRadius(c) {
     if (!c) return;
     const pitchR = gearPitchRadius(c);
-    const next = Math.max(4, Math.min(Math.max(4, pitchR - 4), gearPinRadius(c)));
+    let next = Math.max(4, Math.min(Math.max(4, pitchR - 4), gearPinRadius(c)));
+    const most = pitchR * (1 - 2.5 / c.teeth) - (c.pinHoleDiameter || 5) / 2 - 1.6;   // 孔不切到齒根
+    if (next > most) next = Math.max(4, Math.floor(most / 8) * 8 || most);
     if (c.pinRadiusParam) S.topo.params[c.pinRadiusParam] = next;
     else c.pinRadius = next;
   }

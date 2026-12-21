@@ -125,6 +125,15 @@ editor.changeGearTeeth(2);
 check('改齒數後半徑參數同步且仍相切', driven.teeth === initialDrivenTeeth + 2 && S.topo.params[driven.radiusParam] === driven.teeth * initialModule / 2 && tangent(driver, driven));
 editor.changeGearModule(1);
 check('改模數整鏈共用且仍相切', driver.module === initialModule + 1 && driven.module === initialModule + 1 && tangent(driver, driven));
+// 輸出孔不切到齒根：把從動輪改成 16 齒、模數 2，孔外緣仍在齒根 1.6 mm 以內，且退到 8 mm 孔格
+{
+  const savedHoles = [driver.holes, driven.holes]; driver.holes = []; driven.holes = [];   // 連桿固定孔選「無」
+  editor.changeGearModule(2 - driven.module); editor.changeGearTeeth(16 - driven.teeth);
+  const R = S.topo.params[driven.radiusParam], pin = S.topo.params[driven.pinRadiusParam], root = R * (1 - 2.5 / driven.teeth);
+  check('16 齒模數 2：輸出孔外緣在齒根以內（孔距退到 8 mm）', driven.teeth === 16 && driven.module === 2 && pin + (driven.pinHoleDiameter || 5) / 2 + 1.6 <= root + 1e-9 && pin === 8, JSON.stringify({ R, pin, root }));
+  editor.changeGearModule(initialModule + 1 - driven.module); editor.changeGearTeeth(initialDrivenTeeth + 2 - driven.teeth);
+  [driver.holes, driven.holes] = savedHoles;
+}
 const state = editor.gearDriveState(driven);
 check('傳動比 = −(驅動節圓半徑/從動節圓半徑)', state && Math.abs(state.factor + S.topo.params[driver.radiusParam] / S.topo.params[driven.radiusParam]) < 1e-9);
 

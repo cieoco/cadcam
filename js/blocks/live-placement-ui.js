@@ -80,7 +80,10 @@ export function createLivePlacement({id,point,viewer,selected,source,pose,curren
    const hitsMine=checked.saveable&&checked.validation?.status==='fail'?movedCollisions(checked,r.moduleId).length:0;
    if(!checked.saveable||hitsMine){
     if(checked.model){model=checked.model;candidate=null;previewMember=r.moduleId;targetKey=h.key;fit();}
-    hint.textContent=(hitsMine?'這個位置會撞到其他零件，請換一個面或位置。':(checked.reason || '這個位置無法接上，請換一個面。'))+(r.note?' '+r.note:'');
+    // 加工孔跨出材料（如齒輪輸出孔超過齒根）時指出零件，學生才知道回設計改哪裡。
+    const edge=(checked.validation?.coverage?.notSupported || []).find(x=>x.reason==='hole_crosses_material_edge'&&x.partId);
+    const why=edge?`「${partLabel(edge.partId,source.comps,source.modules)}」有孔跨出材料邊緣（例如齒輪輸出孔超過齒根），請回設計縮小孔距或孔徑。`:checked.reason;
+    hint.textContent=(hitsMine?'這個位置會撞到其他零件，請換一個面或位置。':(why || '這個位置無法接上，請換一個面。'))+(r.note?' '+r.note:'');
     return false;
    }
    candidate={moduleId:r.moduleId,work:structuredClone(checked.work),mounted:{hostId:r.hostId,centered:r.centered,reused:r.reused}};
