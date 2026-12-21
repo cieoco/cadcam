@@ -10,6 +10,7 @@ import {editableNumber} from './numeric-input.js';
 import { S } from './state.js';
 import { BUILTIN_MODULES } from './builtin-module-list.js';
 import { isAcceptedModule } from './module-sources.js';
+import { moduleSpecMeta } from './module-spec-meta.js';
 import { prepareMotorParts } from './project-envelope.js';
 import { FABRICATION_DEFAULTS } from './fabrication-profile.js';
 import { pointKeysFor } from './part-types.js';
@@ -166,7 +167,16 @@ export function createModuleEditor(deps) {
   }
 
   function library() {
-    const builtins = BUILTIN_MODULES.map(m => ({ kind: 'builtin', id: m.id, name: m.name, description: m.description, group: isAcceptedModule(m) ? 'blocks' : 'legacy' }));
+    const builtins = BUILTIN_MODULES.map(m => {
+      const accepted = isAcceptedModule(m), meta = accepted ? moduleSpecMeta(m.id) : null;
+      const useTag = meta ? `${meta.primaryUse}${meta.gripKind ? `・${meta.gripKind}` : ''}` : '';
+      return {
+        kind: 'builtin', id: m.id, name: m.name,
+        description: meta ? `${useTag}｜${meta.catalogHint || m.description}` : m.description,
+        primaryUse: meta?.primaryUse || null,
+        group: accepted ? 'blocks' : 'legacy'
+      };
+    });
     const locals = parseLibrary(loadLibraryText()).map((t, index) => {
       const item = { kind: 'local', index, name: t.name, group: 'local' };
       if (t.kind === 'blocks-composite') { item.composite = true; item.moduleCount = t.modules.length; }
@@ -478,6 +488,7 @@ export function createModuleEditor(deps) {
     div.setAttribute('tabindex', '0');
     div.setAttribute('aria-label', `加入${item.name}（保留現有作品）`);
     div.setAttribute('title', `${item.description || item.name} 加入新模組，保留現有作品。`);
+    if (item.primaryUse) div.dataset.primaryUse = item.primaryUse;
     const ico = document.createElement('span');
     ico.setAttribute('class', 'ico');
     ico.textContent = item.composite ? '🧩🧩' : '🧩';

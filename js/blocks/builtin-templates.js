@@ -29,11 +29,12 @@ export function builtinTemplate(id) {
   if (entry.root) {
     const composite = compositeToTemplate(example.snapshot.comps, example.snapshot.modules, example.snapshot.params, entry.root);
     if (composite && entry.blocks) { const build = LAZY_TEMPLATE_BUILDERS.get(id); return build ? { ...build(), name: entry.name } : null; }
+    if (composite?.modules?.[0] && !composite.modules[0].source) composite.modules[0] = { ...composite.modules[0], source: entry.id };
     return composite ? { ...composite, name: entry.name, ...(example.snapshot.fabrication ? { fabrication: clone(example.snapshot.fabrication) } : {}) } : null;
   }
   if (entry.part) {   // 整機裡可單獨取用的一個設計：幾何、輸出端與加工規格都取自範例，對外接合不帶走
     const part = moduleToTemplate(example.snapshot.comps, example.snapshot.modules, example.snapshot.params, entry.part);
-    return part.comps.length ? { ...part, name: entry.name, source: entry.source, fabrication: clone(example.snapshot.fabrication) } : null;
+    return part.comps.length ? { ...part, name: entry.name, source: entry.id, fabrication: clone(example.snapshot.fabrication) } : null;
   }
   const comps = clone(example.snapshot.comps || []);
   const refKeys = referencedParamKeys(comps);
