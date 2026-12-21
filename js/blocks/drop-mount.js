@@ -9,6 +9,7 @@ import {isFixedMountPart} from './part-types.js';
 import {candidateHostFace} from './face-candidate-view.js';
 import {assemblyWork} from './assembly-membership.js';
 import {matchesSurfacePart} from './face-surface-pick.js';
+import {guideSegments} from './drop-guides.js';
 
 /** 落點離承接面中心在這個距離內就置中；超過則保留使用者的偏移（取整到 1 mm）。 */
 export const DROP_SNAP_MM=12;
@@ -123,10 +124,18 @@ export function inferDropMount(source,{id,hit,pose={},plane='xz',keep={},snapMm=
   // 承接面在世界中的位置與偏移無關，同一目標只算一次。
   const key=[hostEndpoint.partId || 'frame',host.face,childFace,quarterTurns].join('|');
   let frame=ready.frames?.get(key);
-  if(!frame){const scene=faceCandidateModel(candidate,pose);frame=scene.model&&candidateHostFace({...candidate,model:scene.model,hostReference:scene.hostReference},host.face);if(frame)ready.frames?.set(key,frame);}
+  if(!frame){
+   const scene=faceCandidateModel(candidate,pose);frame=scene.model&&candidateHostFace({...candidate,model:scene.model,hostReference:scene.hostReference},host.face);
+   // 接觸面（置中時）在承接面 u／v 方向的半寬，用來算「齊邊」的偏移。
+   const contact=frame&&guideSegments(candidate,scene,{hostFace:host.face,childFace})?.contact;
+   if(frame&&contact){const reach=a=>Math.max(...contact.map(p=>Math.abs(dot(sub(p,frame.center),a)/Math.sqrt(dot(a,a) || 1))));frame={...frame,reach:{u:reach(frame.u),v:reach(frame.v)}};}
+   if(frame)ready.frames?.set(key,frame);
+  }
   if(frame){
-   const d=sub(hit.world,frame.center),along=v=>dot(d,v)/(dot(v,v) || 1);
-   const u=Math.round(along(frame.u)),v=Math.round(along(frame.v));
+   const d=sub(hit.world,frame.center),along=v=>dot(d,v)/(dot(v,v) || 1),face=boxFaces(host.surface.box).find(f=>f.id===host.face);
+   // 落點在「齊邊」位置 snapMm 之內：吸到接觸面外緣與承接面邊緣齊平（如側板沿底板長邊站立）。更外面照舊保留偏移。
+   const edge=(x,half,reach)=>{if(!(reach>=0)||!(half>reach))return x;const flush=Math.round((half-reach)*10)/10;return Math.abs(Math.abs(x)-flush)<=snapMm?Math.sign(x)*flush:x;};
+   const u=edge(Math.round(along(frame.u)),face?.width/2,frame.reach?.u),v=edge(Math.round(along(frame.v)),face?.height/2,frame.reach?.v);
    if(centered.u&&Math.abs(u)>snapMm){offsetU=u;centered.u=false;}
    if(centered.v&&Math.abs(v)>snapMm){offsetV=v;centered.v=false;}
    if(!centered.u || !centered.v){const moved=build(offsetU,offsetV);if(moved.ok&&overHost(moved,{hostFace:host.face,offsetU,offsetV}))candidate=moved;else{offsetU=offsetV=0;centered={u:true,v:true};}}
