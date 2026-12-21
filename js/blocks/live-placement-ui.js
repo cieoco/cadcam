@@ -55,6 +55,8 @@ export function createLivePlacement({id,point,viewer,selected,source,pose,curren
    if(closed)return false;
    const hits=withModules(viewer.pickPlacementSurfaces(clientX,clientY),sourceModel);
    if(!hits.length)return false;
+   // A new target supersedes the pending check even when it needs a choice.
+   ++serial;lastHit=null;choiceBox.replaceChildren();viewer.setHighlight?.([]);
    const pick=resolveDropHits(source,{id,hits,prepared:ready(),pose});
    if(pick.code==='ambiguous_host'){hint.textContent=pick.reason;
     showChoices('接哪一面？',pick.choices.map(c=>({key:c.hit.key,label:`${displayName(c.hostId)}・${partLabel(c.partId,source.comps,source.modules)}・${FACE_NAME[c.face]}`,run:()=>mountAt(c.hit)})));return false;}
@@ -65,11 +67,11 @@ export function createLivePlacement({id,point,viewer,selected,source,pose,curren
   async function mountAt(h){
    if(closed||!h)return false;
    if(!current()){notify('作品已變更，請重新加入');finish(false);return false;}
-   lastHit=h;choiceBox.replaceChildren();
+   const at=++serial;lastHit=h;choiceBox.replaceChildren();
    const r=inferDropMount(source,{id,hit:target(h),pose,prepared:ready(),keep:{flip,...(childPart?{childPart}:{})}});
    if(r.code==='ambiguous_child'){hint.textContent=r.reason;showChoices('接哪一片固定板？',r.choices.map(c=>({label:partLabel(c.partId,source.comps,source.modules),run:()=>{childPart=c.partId;mountAt(h);}})));return false;}
    if(!r.ok){hint.textContent=r.reason;return false;}
-   const at=++serial;hint.textContent='正在檢查位置…';
+   hint.textContent='正在檢查位置…';
    let checked;try{checked=await validateFaceCandidate(r.candidate,pose);}catch(e){checked={saveable:false,reason:e.message};}
    if(closed||at!==serial)return false;
    if(!current()){notify('作品已變更，請重新加入');finish(false);return false;}
@@ -100,6 +102,7 @@ export function createLivePlacement({id,point,viewer,selected,source,pose,curren
   }
   function choose(plane){
     if(!current()){notify('作品已變更，請重新加入');finish(false);return;}
+    ++serial;lastHit=null;choiceBox.replaceChildren();viewer.setHighlight?.([]);
     const next=buildLivePlacementCandidate(source,{id,plane,targetModuleId,pose});
     const scene=next.ok && livePlacementCandidateModel(next,pose);
     if(!scene?.model){notify(next.reason || '目前無法解出放置姿態');if(!candidate)finish(false);return;}
@@ -115,7 +118,10 @@ export function createLivePlacement({id,point,viewer,selected,source,pose,curren
       if(!hit)choose('xy');
       if(closed)return;
       const canvas=viewer.canvas;canvas?.addEventListener('pointerdown',down);canvas?.addEventListener('pointermove',move);canvas?.addEventListener('pointerup',up);canvas?.addEventListener('pointercancel',cancelTap);
-      if(hit)Promise.resolve(dropAt(point.clientX,point.clientY)).then(done=>{if(!done&&!closed&&!model&&!choiceBox.childElementCount)choose(hit.plane || 'xy');});
+      if(hit){
+        const result=dropAt(point.clientX,point.clientY),attempt=serial;
+        Promise.resolve(result).then(done=>{if(attempt===serial&&!done&&!closed&&!model&&!choiceBox.childElementCount)choose(hit.plane || 'xy');});
+      }
       observer=new ResizeObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(fit);});
       observer.observe(viewer.canvas.parentElement);observer.observe(panel);
     },
