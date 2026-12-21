@@ -26,22 +26,24 @@ export function openParallelPin({childId,dock,pickViewer:viewer,sourceModel,read
  function collectTargets(){return (model?.materialParts || []).flatMap(p=>{const c=comps.find(c=>c.id===p.partId);if(!c||!pinPartSupported(c)||!['bar','triangle','rack'].includes(c.type))return [];
   if(c.moduleId===childId&&!isFixedMountPart(c))return [];
   const holes=[...p.geometry.holes,...partHoleDisplay(model,p).reserved];
-  return holes.flatMap((h,i)=>!h.id||motorPinAt(comps,h.id)||/HORN|HUB|SHAFT|MOTOR|CENTER/.test(h.layer || '')?[]:[{id:h.id,ownerId:c.id,moduleId:c.moduleId,r:h.r,index:i,reserved:!!h.reserved,world:applyMatrix4(p.pose.matrix,{...h,z:p.geometry.thicknessMm}),key:p.pickKey}]);});}
+  return holes.flatMap((h,i)=>!h.id||motorPinAt(comps,h.id)||/HORN|HUB|SHAFT|MOTOR|CENTER/.test(h.layer || '')?[]:[{id:h.id,ownerId:c.id,moduleId:c.moduleId,r:h.r,index:i,local:{x:h.x,y:h.y},reserved:!!h.reserved,world:applyMatrix4(p.pose.matrix,{...h,z:p.geometry.thicknessMm}),key:p.pickKey}]);});}
  // Dense, overlapping boards use the same target and candidate as a tap.
- const precise=make('details'),pick=make('select');
- precise.append(make('summary','依加工孔選取'),pick);hint.after(precise);
- pick.setAttribute('aria-label','加工孔');pick.style.cssText='width:100%;min-height:44px';
+ const precise=make('details'),part=make('select'),pick=make('select');
+ precise.append(make('summary','依加工孔選取'),part,pick);hint.after(precise);
+ part.setAttribute('aria-label','零件');pick.setAttribute('aria-label','加工孔');for(const s of [part,pick])s.style.cssText='width:100%;min-height:44px';
+ // 先選零件、再選孔；孔以板內座標（mm，相對 A 孔）標示，與設計畫布的孔距一致。
+ const holeText=t=>`孔 (${+t.local.x.toFixed(1)}, ${+t.local.y.toFixed(1)}) Ø${+(2*t.r).toFixed(1)}`;
+ const partText=t=>`${displayName(t.moduleId)} · ${comps.find(c=>c.id===t.ownerId)?.name || '板件'}`;
  function refreshHoles(){
   precise.hidden=!!pair;
   if(pair)return;
   const list=targets().filter(t=>!t.reserved&&(!first||(t.moduleId===childId)!==(first.moduleId===childId)));
-  pick.replaceChildren(new Option('請選加工孔',''));
-  list.forEach((t,i)=>{
-   const c=comps.find(c=>c.id===t.ownerId),h=c.holes?.find(h=>h.id===t.id),m=c.stock?.widthMm/2;
-   const xy=h&&Number.isFinite(m)&&c.standardBlank?.kind==='plate'?' ('+[h.u+m,h.v+m].map(v=>+v.toFixed(4)).join(', ')+')':'';
-   pick.add(new Option(displayName(t.moduleId)+' · '+(c.name||'板件')+' · 孔 '+(t.index+1)+' Ø'+2*t.r+xy,String(i)));
-  });
-  pick.onchange=()=>{if(pick.value!==''){fields.replaceChildren();choose(list[Number(pick.value)])}};
+  const owners=[...new Set(list.map(t=>t.ownerId))],keep=owners.includes(part.value)?part.value:'',names=owners.map(id=>partText(list.find(t=>t.ownerId===id)));
+  part.replaceChildren(new Option('先選零件',''),...owners.map((id,i)=>new Option(names.filter(n=>n===names[i]).length>1?`${names[i]} ${names.slice(0,i+1).filter(n=>n===names[i]).length}`:names[i],id)));part.value=keep;
+  const holes=list.filter(t=>t.ownerId===keep).sort((a,b)=>a.local.y-b.local.y||a.local.x-b.local.x);
+  pick.hidden=!keep;pick.replaceChildren(new Option('再選孔',''),...holes.map((t,i)=>new Option(holeText(t),String(i))));
+  part.onchange=refreshHoles;
+  pick.onchange=()=>{if(pick.value!==''){fields.replaceChildren();choose(holes[Number(pick.value)])}};
  }
  refreshHoles();
  let screen=[];
@@ -63,7 +65,7 @@ export function openParallelPin({childId,dock,pickViewer:viewer,sourceModel,read
  let down;
  const start=e=>{down=e.isPrimary!==false?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;};
  const finish=e=>{const d=down;down=null;if(!d||d.id!==e.pointerId||Math.hypot(e.clientX-d.x,e.clientY-d.y)>6||pair)return;const hits=pickPinTargets(screen,{x:e.clientX,y:e.clientY},24);
-  if(hits.length===1)choose(hits[0]);else if(hits.length){fields.replaceChildren();for(const t of hits){const c=comps.find(c=>c.id===t.ownerId),b=make('button',`${displayName(t.moduleId)} · ${c?.name || '桿件'} · 孔 ${t.index+1}`);b.style.minHeight='44px';b.onclick=()=>{fields.replaceChildren();choose(t);};b.onpointerenter=()=>viewer.setHighlight?.([t.key]);fields.append(b);}message.textContent='孔位重疊，請選這次要接的零件。';}else message.textContent='請點圖中標示的孔；可轉動視角。';};
+  if(hits.length===1)choose(hits[0]);else if(hits.length){fields.replaceChildren();for(const t of hits){const c=comps.find(c=>c.id===t.ownerId),b=make('button',`${displayName(t.moduleId)} · ${c?.name || '桿件'} · ${holeText(t)}`);b.style.minHeight='44px';b.onclick=()=>{fields.replaceChildren();choose(t);};b.onpointerenter=()=>viewer.setHighlight?.([t.key]);fields.append(b);}message.textContent='孔位重疊，請選這次要接的零件。';}else message.textContent='請點圖中標示的孔；可轉動視角。';};
  function close(){if(closed)return;closed=true;revision++;transaction.cancel();unsubscribe?.();viewer.canvas.removeEventListener('pointerdown',start);viewer.canvas.removeEventListener('pointerup',finish);viewer.canvas.removeEventListener('pointercancel',abort);viewer.setHighlight?.([]);overlay.remove();panel.remove();onClose();}
  const abort=()=>{down=null;};const unsubscribe=viewer.subscribeProjection?.(draw);viewer.canvas.addEventListener('pointerdown',start);viewer.canvas.addEventListener('pointerup',finish);viewer.canvas.addEventListener('pointercancel',abort);
  for(const input of [gap,angle,locked,reverse])input.oninput=()=>{angle.disabled=locked.checked;preview();};

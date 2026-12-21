@@ -15,6 +15,8 @@ const supported=c=>c.wheelWidthMm===undefined&&['bar','triangle','gear','anchor'
 const locks=(a,b,at)=>[a,b].flatMap(c=>(c.pinLocks||[]).filter(r=>r.at===at&&r.with===(c===a?b.id:a.id)));
 const pairs=at=>Ops.pinPairs({comps:S.comps},at).filter(p=>!p.motor).map(p=>S.comps.find(c=>c.id===p.otherId)?.type==='anchor'?p:{...p,ownerId:p.otherId,otherId:p.ownerId});
 const name=id=>{const c=S.comps.find(c=>c.id===id);if(!c)return '零件';const n=partName(c),same=S.comps.filter(x=>partName(x)===n);return same.length>1?`${n} ${same.indexOf(c)+1}`:n;};
+// 精確選孔的孔名：端點用 A／B／C（齒輪為軸心／輸出孔），格孔用零件內座標（mm，相對 A 孔），與畫布孔距一致。
+const holeText=(c,q,i)=>c.type==='gear'&&i<2?['軸心','輸出孔'][i]:q.id===c.p1?.id?'A 孔':q.id===c.p2?.id?'B 孔':q.id===c.p3?.id?'C 孔':Number.isFinite(q.u)&&Number.isFinite(q.v)?`孔 (${+q.u.toFixed(1)}, ${+q.v.toFixed(1)})`:`第 ${i+1} 孔`;
 const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e;};
 function edit(plan,label){
  feedback='';let result;const ok=runEdit({name:label,plan:w=>(result=plan({...w,theta:S.theta,motorAngles:S.motorAngles})),host:{...host,S,points:host.points(),transient(msg){feedback=msg;host.transient(msg,5000);if(active)hint(msg);renderPanel();},afterCommit(){host.save();}}});
@@ -37,7 +39,7 @@ export function renderPanel(){
   const precise=el('details');precise.append(el('summary','精確選孔'));p.append(precise);
   const body=el('select'),hole=el('select'),use=el('button',source?'放入插銷':'選取第一孔');body.setAttribute('aria-label',source?'第二個積木':'第一個積木');hole.setAttribute('aria-label',source?'第二個孔':'第一個孔');
   for(const c of S.comps.filter(c=>supported(c)&&c.id!==source?.ownerId)){const o=el('option',name(c.id));o.value=c.id;body.append(o);}
-  const sync=()=>{hole.replaceChildren();const c=S.comps.find(c=>c.id===body.value);for(const [i,q]of (c?pinPoints(c):[]).entries()){const o=el('option',`第 ${i+1} 孔`);o.value=q.id;hole.append(o);}};body.onchange=sync;sync();use.type='button';use.onclick=()=>selectHole(body.value,hole.value);precise.append(body,hole,use);
+  const sync=()=>{hole.replaceChildren();const c=S.comps.find(c=>c.id===body.value);for(const [i,q]of (c?pinPoints(c):[]).entries()){const o=el('option',holeText(c,q,i));o.value=q.id;hole.append(o);}};body.onchange=sync;sync();use.type='button';use.onclick=()=>selectHole(body.value,hole.value);precise.append(body,hole,use);
   const cancel=el('button','取消');cancel.type='button';cancel.onclick=cancelPin;p.append(cancel);return;
  }
  if(!list.some(x=>x.ownerId===selected?.ownerId&&x.otherId===selected?.otherId||x.ownerId===selected?.otherId&&x.otherId===selected?.ownerId))selected=list[0];

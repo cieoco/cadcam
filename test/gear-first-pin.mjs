@@ -14,7 +14,7 @@ import {planInsertPin} from '../js/blocks/pin-ops.js';
 import {runEdit} from '../js/blocks/edit-pipeline.js';
 import {checkWork} from '../js/blocks/integrity.js';
 import {pinPoints} from '../js/core/pin-lock.js';
-import {nodeLabel} from '../js/blocks/overlap-picker.js';
+import {nodeLabel} from '../js/blocks/overlap-labels.js';
 import {loadIntegrity} from '../js/blocks/integrity-gate.js';
 await loadIntegrity();
 globalThis.document={getElementById:()=>null};

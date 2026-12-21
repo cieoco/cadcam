@@ -5,7 +5,7 @@ import {S} from '../js/blocks/state.js';
 import {normalizeSnapshot} from '../js/blocks/schema.js';
 import {readStoredProject} from '../js/blocks/project-envelope.js';
 import {showHoleOwner} from '../js/blocks/hole-owner.js';
-import {nodeLabel} from '../js/blocks/overlap-picker.js';
+import {nodeLabel} from '../js/blocks/overlap-labels.js';
 
 const w=normalizeSnapshot(readStoredProject(JSON.parse(readFileSync(new URL('./fixtures/delete-blocked.json',import.meta.url),'utf8'))));
 Object.assign(S,{comps:w.comps,modules:[],topo:{...S.topo,params:w.params}});

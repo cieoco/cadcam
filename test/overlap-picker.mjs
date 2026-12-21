@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { collectPickCandidates } from '../js/blocks/overlap-picker.js';
+import { itemLabel, nodeLabel } from '../js/blocks/overlap-labels.js';
 import * as Input from '../js/blocks/input.js';
 import { S } from '../js/blocks/state.js';
 const noop=()=>{};
@@ -25,7 +26,7 @@ const svg={getBoundingClientRect:()=>({left:0,top:0,right:390,bottom:600}),
 const comps=[{id:'G',type:'gear',motorType:'mg995',p1:{id:'O'}},{id:'J',type:'triangle'}];
 let choices=collectPickCandidates(svg,112,100,comps);
 assert.deepEqual(choices.map(c=>c.id),['O','J','G']);
-assert.match(choices[0].label,/舵機軸心/);
+assert.match(itemLabel(choices[0],comps),/舵機軸心/);assert.equal(choices[0].label,undefined,'labels are computed when the menu opens');await import('../js/blocks/overlap-labels.js');await null;await null;
 assert.equal(collectPickCandidates(svg,-1,100,comps).length,0);
 nodes=[];hit=[gear];assert.equal(collectPickCandidates(svg,100,100,comps).length,1);
 // 積木化範例：淡化的未用格孔不和實際接點搶選取；只有淡化格孔時只留最近一個。
@@ -34,10 +35,10 @@ const q=sel=>[used,idle1,idle2].find(e=>sel.includes(`"${e.attrs['data-id']}"`)&
 const s2={...svg,querySelectorAll:()=>[used,idle1,idle2],querySelector:q,ownerDocument:{elementsFromPoint:()=>[]}};
 assert.deepEqual(collectPickCandidates(s2,100,100,[]).map(c=>c.id),['D']);
 const s3={...s2,querySelectorAll:()=>[idle1,idle2]};assert.deepEqual(collectPickCandidates(s3,104,100,[]).map(c=>c.id),['H1']);}
-// 點在格孔中心，20px外的既有接點不能把它排除；真正重疊的未用孔也都保留。
+// 點在格孔中心：只留最近的孔（20px 外的接點不再列出，直接點選）；真正重疊的孔都保留。
 {const joint=new Element({'data-id':'D'},{left:97,top:97,width:6,height:6}),a=new Element({'data-id':'H1','data-unused':''},{left:117,top:97,width:6,height:6}),b=new Element({'data-id':'H2','data-unused':''},{left:117,top:97,width:6,height:6});
 const ns=[joint,a,b],s={...svg,querySelectorAll:()=>ns,querySelector:sel=>ns.find(e=>sel.includes(`"${e.attrs['data-id']}"`)&&(!sel.includes('data-unused')||'data-unused' in e.attrs))||null,ownerDocument:{elementsFromPoint:()=>[]}};
-assert.deepEqual(collectPickCandidates(s,120,100,[]).map(c=>c.id),['D','H1','H2']);
+assert.deepEqual(collectPickCandidates(s,120,100,[]).map(c=>c.id),['H1','H2']);
 assert.deepEqual(collectPickCandidates(s,100,100,[]).map(c=>c.id),['D']);}
 nodes=[motor,ring];hit=[jaw,gear];
 let selected='',opened=0;
@@ -82,6 +83,8 @@ assert.equal(collectPickCandidates(svg,100,100,comps).filter(c=>c.kind==='node')
 nodes=[endpoint];hit=[ownBar,gear];
 assert.deepEqual(collectPickCandidates(svg,100,100,comps).map(c=>c.id),['B','G'],'unrelated overlapping component stays selectable');
 
+{const plate={id:'P',type:'triangle',name:'矩形板材',p1:{id:'P.A'},p2:{id:'P.B'},p3:{id:'P.C'},holes:[{id:'P_H16_32',u:16,v:32}],standardBlank:{kind:'plate',mountHoles:[{id:'P_H8_40',u:8,v:40}]}};
+assert.equal(nodeLabel([plate],'P_H16_32'),'「矩形板材」的孔 (16, 32)');assert.equal(nodeLabel([plate],'P_H8_40'),'「矩形板材」的孔 (8, 40)','motor-seat holes keep their plate name');}
 // 桌機：點一下零件本體、同一處有 2 個以上零件重疊 → 放開後開同一份選單（最上面在前）；拖曳、孔、單一零件、空白不開。
 {
   const dl=[];let sel='',normal=0;
