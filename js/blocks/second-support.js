@@ -5,6 +5,7 @@ import {checkMaterialInterference} from './material-interference.js';
 
 import {assemblyWork} from './assembly-membership.js';
 import {applyMatrix4} from '../blocks3d/orthogonal-3d.js';
+import {identifiedHoles} from './part-hole-trace.js';
 
 const fail=reason=>({ok:false,reason});
 export function armPart(w,id){
@@ -91,20 +92,30 @@ export function supportPairs(w,id,model){
  if(!deck||!model?.materialParts)return [];
  const part=k=>model.materialParts.find(p=>p.partId===k);
  const at=(p,h)=>applyMatrix4(p.pose.matrix,{x:h.x,y:h.y,z:p.geometry.thicknessMm/2});
- const rows=w.modules.flatMap(m=>m.mount?.face?.selection.axles||[]);
+ // 手作的軸承補強板以「平行插銷＋鎖固」接到軸座：把那根插銷視為一列鎖固軸（同一組孔），一樣可接第二支點。
+ const pinRow=m=>{
+  const f=m.mount?.face,pin=f?.selection?.pin;if(!pin?.locked)return null;
+  const hostId=w.modules.find(h=>h.id===m.mount.to.module)?.outputs?.find(o=>o.id===m.mount.to.output)?.body?.id || m.mount.to.output?.replace(/^face-part-/,'');
+  const hole=(k,id)=>{const p=part(k);return p&&identifiedHoles(k,p.geometry.holes || []).find(h=>h.id===id);};
+  const a=hole(hostId,pin.hostHole),b=hole(f.childPart,pin.childHole);
+  return a&&b?{a:[hostId,a.x,a.y],b:[f.childPart,b.x,b.y],locked:true,gap:Number(f.selection.gap) || 0}:null;
+ };
+ const rowsOf=m=>m.mount?.face?.selection.axles || (pinRow(m)?[pinRow(m)]:[]);
+ const rows=w.modules.flatMap(rowsOf);
  const free=(p,h)=>h.r>=1.5&&h.r<=2&&!rows.some(r=>[r.a,r.b].some(([k,x,y])=>k===p.partId&&Math.hypot(x-h.x,y-h.y)<.01));
- const pairs=[];
+ const pairs=[];pairs.bearings=[];
  for(const bar of w.comps.filter(c=>c.moduleId===id&&c.type==='bar')){
   if(!w.comps.some(c=>c.moduleId===id&&c!==bar&&[c.p1,c.p2,c.p3].some(p=>p?.id===bar.p1.id&&p.type==='fixed')))continue;
   const a=part(bar.id),ah=a?.geometry.holes.find(h=>Math.hypot(h.x,h.y)<.001&&free(a,h));
   if(!ah)continue;
   const p=at(a,ah);
   for(const m of w.modules){
-   const face=m.mount?.face;
-   if(!face?.selection.axles?.some(r=>r.locked)||face.selection.axles.length>=32||
+   const face=m.mount?.face,fixed=rowsOf(m);
+   if(!fixed.some(r=>r.locked)||fixed.length>=32||
      w.modules.find(host=>host.id===m.mount.to.module)?.mount?.to.module!==deck)continue;
    const b=part(face.childPart);
    if(!b)continue;
+   if(!pairs.bearings.includes(m.id))pairs.bearings.push(m.id);
    for(const h of b.geometry.holes){
     if(!free(b,h))continue;
     const q=at(b,h),d=[q.x-p.x,q.y-p.y,q.z-p.z],span=Math.hypot(...d);
@@ -114,15 +125,36 @@ export function supportPairs(w,id,model){
       const dot=d.reduce((v,x,i)=>v+x*n[i],0);
       return Math.hypot(...d.map((x,i)=>x-dot*n[i]))>.001;
     }))continue;
-    pairs.push({module:m.id,row:{a:[bar.id,ah.x,ah.y],b:[b.partId,h.x,h.y],locked:false,gap:Math.max(0,+gap.toFixed(6))}});
+    pairs.push({module:m.id,row:{a:[bar.id,ah.x,ah.y],b:[b.partId,h.x,h.y],locked:false,gap:Math.max(0,+gap.toFixed(6))},...(face.selection.axles?{}:{base:fixed[0]})});
    }
   }
  }
  return pairs;
 }
 
+// 插銷式接合改記成 axles：插銷原本靠孔對齊決定位置，改用等效的面內偏置保留同一姿態。
+function pinToAxles(source,mod,base){
+ const sel=mod.mount.face.selection,plain={...sel};delete plain.pin;
+ const req={childId:mod.id,hostEndpoint:{moduleId:mod.mount.to.module,partId:base.a[0]},childEndpoint:{partId:mod.mount.face.childPart},reselect:true};
+ const at=(u,v,extra={})=>{const r=buildFaceCandidate(source,{...req,selection:{...plain,...extra,offsetU:u,offsetV:v}});return r.ok?r:null;};
+ const t=r=>{const q=r?.work.modules.find(m=>m.id===mod.id).mount.face.translation;return q&&[q.x,q.y,q.z];};
+ const o=t(at(0,0)),eu=t(at(1,0)),ev=t(at(0,1)),goal=mod.mount.face.translation;
+ if(!o||!eu||!ev||!goal)return fail('無法改記插銷位置，請重新選取。');
+ const d=v=>v.map((x,i)=>x-o[i]),dot=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0);
+ const U=d(eu),V=d(ev),G=d([goal.x,goal.y,goal.z]),uu=dot(U,U),uv=dot(U,V),vv=dot(V,V),det=uu*vv-uv*uv;
+ if(Math.abs(det)<1e-9)return fail('無法改記插銷位置，請重新選取。');
+ const du=+((dot(U,G)*vv-dot(V,G)*uv)/det).toFixed(6),dv=+((dot(V,G)*uu-dot(U,G)*uv)/det).toFixed(6);
+ const r=at(du,dv,{axles:[structuredClone(base)]}),q=t(r);
+ if(!q||Math.hypot(q[0]-goal.x,q[1]-goal.y,q[2]-goal.z)>.001)return fail('無法改記插銷位置，請重新選取。');
+ return {ok:true,work:structuredClone(r.work)};
+}
+
 export async function addPin(source,pair,pose={}){
- const w=structuredClone(source);
+ let w=structuredClone(source);
+ const mod=w.modules.find(m=>m.id===pair.module);
+ if(mod?.mount?.face&&!mod.mount.face.selection.axles&&mod.mount.face.selection.pin?.locked&&pair.base){
+  const r=pinToAxles(w,mod,pair.base);if(!r.ok)return r;w=r.work;
+ }
  const rows=w.modules.find(m=>m.id===pair.module)?.mount?.face?.selection.axles;
  if(!rows||rows.length>=32||rows.some(r=>[r.a,r.b].some(end=>[pair.row.a,pair.row.b].some(q=>q[0]===end[0]&&Math.hypot(q[1]-end[1],q[2]-end[2])<.01))))return fail('轉軸孔已被占用，請重新選取。');
  rows.push(pair.row);
@@ -154,4 +186,9 @@ export function supportControls(root,btn,id,{deps,workKey,S,isBench,isCand,st,sa
  for(const pin of pins)root.appendChild(btn('拔除第二支點'+(pins.length>1?' · '+displayName(pin.module):''),'',()=>apply(pin)));
  for(const pair of pairs)root.appendChild(btn('接上第二支點 · '+displayName(pair.module)+' · '+pair.row.gap+' mm','primary',()=>apply(null,pair)));
  if(!pins.length&&!pairs.length&&armPart(original,id))root.appendChild(btn('接上第二支點（右軸座）','primary',()=>apply()));
+ else if(!pins.length&&!pairs.length&&pairs.bearings.length){
+  // 已有鎖固的補強板，但沒有孔與臂的轉軸同軸：告訴學生從哪裡改。
+  const note=root.appendChild(document.createElement('p'));note.className='bench-note';
+  note.textContent='「'+displayName(pairs.bearings[0])+'」沒有孔與升降臂轉軸同軸，或兩板距離不對；請選它按「修改孔位與插銷」改到對準轉軸的孔。';
+ }
 }

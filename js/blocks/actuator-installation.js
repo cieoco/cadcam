@@ -87,9 +87,14 @@ export function planMotorInstallation(source,request,points={},motion={}){
   if(moving&&out.type==='gear')return fail('目前齒輪輸入僅支援固定承載零件；活動承載桿請先使用連桿輸出。');
   if(moving&&request.orientation!=='follow-frame')return fail('活動承載桿上的外殼方向需沿承載桿，才會一起轉動。');
   const independent=former?.type==='motor'?former:null;
-  const originalPoint=outPoint,target=host?actuatorHostPoints(host).find(p=>p.key===hostKey):independent?.p1||originalPoint;
+  const originalPoint=outPoint;let target=host?actuatorHostPoints(host).find(p=>p.key===hostKey):independent?.p1||originalPoint;
   const originalWorld=actuatorPoint(out,key,points),targetWorld=host?actuatorPoint(host,hostKey,points):independent?request.position||points[independent.p1.id]||independent.p1:originalWorld;
   if(!originalWorld||!targetWorld||![targetWorld.x,targetWorld.y].every(Number.isFinite))return fail('找不到所選孔的有效位置。');
+  // 固定的齒輪軸心正好落在承載板孔上：本來就是同一根軸。承載孔改用齒輪軸心的接點（模組基座等既有參照不變），不移動任何零件。
+  if(out.type==='gear'&&host&&target&&target.id!==originalPoint.id&&fixedIds.has(originalPoint.id)&&Math.hypot(targetWorld.x-originalWorld.x,targetWorld.y-originalWorld.y)<1e-3){
+   const slot=holeSlots(host).find(p=>p.id===target.id);
+   if(slot&&!pointKeysFor(host).some(k=>host[k]===slot)&&!JSON.stringify(comps.filter(c=>c!==host)).includes(JSON.stringify(target.id))){slot.id=originalPoint.id;target={...target,id:originalPoint.id};}
+  }
   const same=originalPoint.id===target.id;
   if(!same){
     // Only a completely loose bar or plate can be translated; connected mechanisms must

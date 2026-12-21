@@ -23,8 +23,8 @@ const { prepareMotorParts } = await import(W + 'project-envelope.js');
 const { normalizeSnapshot } = await import(W + 'schema.js');
 const { loadModuleTemplates, builtinTemplate } = await import(W + 'builtin-templates.js');
 const { instantiateComposite, instantiateTemplate } = await import(W + 'module-operations.js');
-const { buildFaceCandidate, validateFaceCandidate } = await import(W + 'face-candidate.js');
-const { addSupport, crossPins, releasePin } = await import(W + 'second-support.js');
+const { buildFaceCandidate, validateFaceCandidate, faceCandidateModel } = await import(W + 'face-candidate.js');
+const { addSupport, crossPins, releasePin, supportPairs, addPin } = await import(W + 'second-support.js');
 const {
   resolveModuleBoundary,
   inspectModuleInstance,
@@ -466,6 +466,28 @@ const snapshotS = () => JSON.stringify([S.comps, S.modules, S.topo, S.counter, S
       armMountAfterRelease.status === VERDICT.PASS &&
       clawMountAfterRelease.status === VERDICT.PASS,
       JSON.stringify([insRel.interfaces.secondSupports, taskRel.status, armMountAfterRelease.status, clawMountAfterRelease.status]));
+
+    // 手作：補強板以介面的「平行插銷＋鎖固」接到右軸座（selection.pin，不是 axles），一樣可接第二支點。
+    const sleeve = releasedWork.modules.find(m => m.id === pin.module), r0 = sleeve.mount.face.selection.axles[0];
+    const holeId = ([part, x, y]) => releasedWork.comps.find(c => c.id === part)?.holes?.find(h => h.u === x && h.v === y)?.id;
+    const pinSel = { ...clone(sleeve.mount.face.selection), pin: { hostHole: holeId(r0.a), childHole: holeId(r0.b), locked: true, diameterMm: 3 } };
+    delete pinSel.axles; pinSel.offsetU = 0; pinSel.offsetV = 0;
+    const rPin = buildFaceCandidate(releasedWork, { childId: sleeve.id, hostEndpoint: { moduleId: sleeve.mount.to.module, partId: r0.a[0] }, childEndpoint: { partId: sleeve.mount.face.childPart }, selection: pinSel, reselect: true });
+    const tr = x => x.modules.find(m => m.id === sleeve.id).mount.face.translation, near = (a, b) => ['x', 'y', 'z'].every(k => Math.abs(a[k] - b[k]) < 1e-4);
+    check('2j 插銷式補強板與原鎖固軸同一位置', rPin.ok && near(tr(rPin.work), tr(releasedWork)), rPin.reason);
+    if (rPin.ok) {
+      const pinWork = { ...releasedWork, comps: rPin.work.comps, modules: rPin.work.modules, params: rPin.work.params };
+      const pairs = supportPairs(pinWork, armId, faceCandidateModel({ ok: true, work: pinWork, validation: { checks: [] } }, { theta: 0 }).model);
+      check('2k 插銷視為鎖固軸，找到一組同軸孔', pairs.length === 1 && pairs[0].base?.locked === true, JSON.stringify(pairs));
+      const wrongSel = { ...pinSel, pin: { ...pinSel.pin, hostHole: holeId([r0.a[0], r0.a[1], r0.a[2] - 8]) } };
+      const rWrong = buildFaceCandidate(releasedWork, { childId: sleeve.id, hostEndpoint: { moduleId: sleeve.mount.to.module, partId: r0.a[0] }, childEndpoint: { partId: sleeve.mount.face.childPart }, selection: wrongSel, reselect: true });
+      const wrongWork = rWrong.ok && { ...releasedWork, comps: rWrong.work.comps, modules: rWrong.work.modules, params: rWrong.work.params };
+      const none = wrongWork && supportPairs(wrongWork, armId, faceCandidateModel({ ok: true, work: wrongWork, validation: { checks: [] } }, { theta: 0 }).model);
+      check('2k-2 插錯孔時不給接，但指出是哪塊補強板', none && none.length === 0 && none.bearings.includes(sleeve.id), rWrong.reason);
+      const back = pairs.length ? await addPin(pinWork, pairs[0]) : { ok: false };
+      const sel = back.ok && back.work.modules.find(m => m.id === sleeve.id).mount.face.selection;
+      check('2l 接上第二支點：插銷改記為鎖固軸＋可轉軸，補強板不移動', back.ok && !sel.pin && sel.axles.length === 2 && sel.axles.filter(a => a.locked).length === 1 && crossPins(back.work, armId).length === 1 && near(tr(back.work), tr(releasedWork)), back.reason);
+    }
   }
 
   check('2i 唯讀檢查過程中全域狀態 S 未被修改', snapshotS() === sBaseline);

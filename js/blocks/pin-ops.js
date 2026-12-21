@@ -104,6 +104,13 @@ export function planInsertPin(work,{ownerId,otherId,from,to}){
  const comps=structuredClone(work.comps),positions=work.points||pointCoords(comps),motion={thetaDeg:work.theta||0,motorAngles:work.motorAngles||{}};
  const drop={comps,points:positions,topo:{params:work.params},theta:motion.thetaDeg,angles:motion.motorAngles};
  if(other.type==='gear'){
+  // 惰輪軸：固定的齒輪軸心正好落在固定板的孔上 → 板孔改用齒輪軸心的接點（與範例資料相同），零件不動。
+  const at=positions[from]||pinPoints(owner).find(p=>p.id===from),axis=positions[to]||other.p1;
+  if(owner.type==='triangle'&&[owner.p1,owner.p2].every(q=>q?.type==='fixed')&&other.p1?.id===to&&other.p1.type==='fixed'&&!pointKeysFor(owner).some(k=>owner[k]?.id===from)
+    &&at&&axis&&Math.hypot(at.x-axis.x,at.y-axis.y)<1e-3&&!comps.some(c=>c.id!==ownerId&&pinPoints(c).some(q=>q.id===from))){
+   const body=comps.find(c=>c.id===ownerId);for(const h of [...(body.holes||[]),...(body.standardBlank?.mountHoles||[])])if(h.id===from)h.id=to;
+   return {...result(work,comps,'齒輪軸心已固定在板孔上；零件不動。'),retarget:[from,to]};
+  }
   const rotation=gearPivotRotation(comps,work.params,from,positions);
   if(rotation){
    const target=positions[to]||pinPoints(other).find(p=>p.id===to),moved=rotateGearPinnedMember(comps,work.params,from,target,{positions,snapDistance:.001});
