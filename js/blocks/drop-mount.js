@@ -60,7 +60,9 @@ export function dropChildPlate(work,childId){
  const fixed=surfaces.filter(s=>!s.blockedReason&&(s.kind==='frame' || isFixedMountPart(work.comps.find(c=>c.id===s.compId))));
  if(!fixed.length)return fail('no_fixed_plate','這組沒有可固定的座板，請先在設計裡指定固定板。');
  if(fixed.length>1)return fail('ambiguous_child','這組有兩片以上固定板，請選要接哪一片。',{choices:fixed.map(s=>({partId:s.kind==='frame'?'frame':s.compId,name:s.name}))});
- return {ok:true,surface:fixed[0]};
+ // 只剩固定孔生成的機架板，但組內有板只固定一個角：多半是漏固定，提醒回設計（機架板外形不同於實體板，常會撞）。
+ const loose=fixed[0].kind==='frame'&&work.comps.find(c=>c.moduleId===childId&&c.type==='triangle'&&c.standardBlank&&[c.p1,c.p2,c.p3].filter(p=>p?.type==='fixed').length===1);
+ return {ok:true,surface:fixed[0],...(loose?{note:`「${loose.name || '板材'}」只固定了一個角，不算固定板；若要用它接合，請回設計把第二個角也固定在底座。`}:{})};
 }
 
 /**
@@ -152,7 +154,7 @@ export function inferDropMount(source,{id,hit,pose={},plane='xz',keep={},snapMm=
   }
  }
  if(!overHost(candidate,{hostFace:host.face,offsetU,offsetV},reach))return {...fail('off_host','這個位置會讓組件離開承接板。'),moduleId,reused:!!reuse};
- return {ok:true,moduleId,reused:!!reuse,candidate,hostId:host.hostId,hostPart:hostEndpoint.partId || 'frame',childPart:childEndpoint.partId,
+ return {ok:true,moduleId,reused:!!reuse,candidate,...(child.note?{note:child.note}:{}),hostId:host.hostId,hostPart:hostEndpoint.partId || 'frame',childPart:childEndpoint.partId,
   selection:{hostFace:host.face,childFace,quarterTurns,offsetU,offsetV},centered,flip:(quarterTurns+2)%4,flipped:!!keep.flip};
 }
 

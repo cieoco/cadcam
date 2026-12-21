@@ -38,8 +38,10 @@ export function createLivePlacement({id,point,viewer,selected,source,pose,curren
   let flip=!!point?.flip;
   const flipButton=button(flipRow,'',()=>{flip=!flip;syncFlip();if(lastHit)mountAt(lastHit);});flipButton.id='livePlacementFlip';
   const syncFlip=()=>{flipButton.textContent=flip?'⇄ 已換面向（再按換回）':'⇄ 換面向';flipButton.setAttribute('aria-pressed',String(flip));};syncFlip();
-  button(actions,'確認放入',()=>finish(true));
-  button(actions,'放入並開始接合',()=>finish(true,true));
+  // 撞到或還沒有可放的位置時不要無聲關掉：留在面板並說明。
+  const confirm=join=>candidate?finish(true,join):(hint.textContent=`目前的位置不能放入${/撞|無法|固定/.test(hint.textContent)?'：'+hint.textContent:'；請點底座的板面，或選放置方向。'}`);
+  button(actions,'確認放入',()=>confirm(false));
+  button(actions,'放入並開始接合',()=>confirm(true));
   button(actions,'取消',()=>finish(false));
   let candidate,model,targetKey,observer,frame,closed=false,prepared=null,serial=0,tap=null,previewMember=null,lastHit=null,childPart=null;
   const target=h=>h&&(h.moduleId?h:{...h,moduleId:sourceModel?.materialParts?.find(p=>p.pickKey===h.key)?.moduleId});
@@ -78,7 +80,7 @@ export function createLivePlacement({id,point,viewer,selected,source,pose,curren
    const hitsMine=checked.saveable&&checked.validation?.status==='fail'?movedCollisions(checked,r.moduleId).length:0;
    if(!checked.saveable||hitsMine){
     if(checked.model){model=checked.model;candidate=null;previewMember=r.moduleId;targetKey=h.key;fit();}
-    hint.textContent=hitsMine?'這個位置會撞到其他零件，請換一個面或位置。':(checked.reason || '這個位置無法接上，請換一個面。');
+    hint.textContent=(hitsMine?'這個位置會撞到其他零件，請換一個面或位置。':(checked.reason || '這個位置無法接上，請換一個面。'))+(r.note?' '+r.note:'');
     return false;
    }
    candidate={moduleId:r.moduleId,work:structuredClone(checked.work),mounted:{hostId:r.hostId,centered:r.centered,reused:r.reused}};
@@ -105,7 +107,7 @@ export function createLivePlacement({id,point,viewer,selected,source,pose,curren
     ++serial;lastHit=null;choiceBox.replaceChildren();viewer.setHighlight?.([]);
     const next=buildLivePlacementCandidate(source,{id,plane,targetModuleId,pose});
     const scene=next.ok && livePlacementCandidateModel(next,pose);
-    if(!scene?.model){notify(next.reason || '目前無法解出放置姿態');if(!candidate)finish(false);return;}
+    if(!scene?.model){hint.textContent=next.reason || '目前無法解出放置姿態，請點底座的板面或換方向。';return;}
     candidate=next;model=scene.model;previewMember=null;
     const parts=model.materialParts.filter(p=>p.moduleId!==next.moduleId);
     targetKey=hit?.key || (parts.find(p=>p.moduleId===targetModuleId) || parts[0])?.pickKey;

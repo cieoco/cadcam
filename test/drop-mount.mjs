@@ -194,5 +194,13 @@ check('offsetU=30 時中心線仍在面中心', near(D3.mid(...g30.u), hframe.ce
   check('上板蓋在側板上緣：板面朝下著地、往內伸出 ±55', rt.ok && rt.selection.childFace === 'bottom' && rt.selection.offsetU === 0 && Math.abs(Math.abs(rt.selection.offsetV) - 55) < 1e-9, JSON.stringify([rt.ok, rt.selection, rt.reason]));
 }
 
+// 剪刀台固定板只固定一個角：只剩固定孔生成的機架板可接，結果附上「回設計固定第二角」的提示；兩角固定時不附
+{
+  const one = structuredClone(src), plate = one.comps.find(c => c.moduleId === id && c.type === 'triangle' && c.standardBlank);
+  plate.p2.type = 'floating';
+  const rn = inferDropMount(one, { id, hit: top, pose }), r2 = inferDropMount(src, { id, hit: top, pose });
+  check('板只固定一個角：放入結果提示回設計固定第二角', rn.ok && rn.childPart === 'frame' && /只固定了一個角/.test(rn.note || '') && !r2.note, JSON.stringify([rn.ok, rn.childPart, rn.note, r2.note, rn.reason]));
+}
+
 console.log(`耗時 ${Date.now() - t0} ms`);
 report('drop-mount');
