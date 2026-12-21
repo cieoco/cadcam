@@ -104,10 +104,14 @@ function barGestures() {
     if (!drag || e.pointerId !== drag.id || Math.abs(e.clientY - drag.y) < 28) return;
     drag.moved = true; go(e.clientY < drag.y ? 'expand' : 'shrink'); drag.y = e.clientY;   // 一段一段拉
   });
+  // 抽屜在放開手時就改高度；瀏覽器緊接著送出的 click 會落在展開後同一位置的控制項（如長度＋），把板材多加一格。吞掉這一次。
+  let swallowUntil = 0;
+  document.addEventListener('click', e => { if (performance.now() < swallowUntil && !bar.contains(e.target)) { e.preventDefault(); e.stopPropagation(); } swallowUntil = 0; }, true);
   const end = e => {
     if (!drag || e.pointerId !== drag.id) return;
-    const tap = !drag.moved && e.type === 'pointerup'; drag = null;
+    const tap = !drag.moved && e.type === 'pointerup', moved = drag.moved; drag = null;
     if (tap) go(sheetState() === 'full' ? 'shrink' : 'expand');
+    if (tap || moved) swallowUntil = performance.now() + 500;
   };
   bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
   bar.addEventListener('keydown', e => {
