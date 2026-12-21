@@ -8,6 +8,8 @@ import {rotateGearPinnedMember} from './gear-pin-preview.js';
 import {planGearPinConnection} from './gear-pin-plans.js';
 import {pointCoords,previewPointConnection} from './model.js';
 import {connectionModule} from './assembly.js';
+import {compileTopology} from '../core/topology.js';
+import {solveTopology} from '../multilink/solver.js';
 const pinPoints=c=>c.type==='slider'?[c.p3].filter(Boolean):rigidPinPoints(c);
 const fail=message=>({ok:false,message});
 const supported=c=>c.wheelWidthMm===undefined&&['bar','triangle','gear','anchor','slider'].includes(c.type);
@@ -72,6 +74,17 @@ function planSliderClosure(work,comps,positions,{owner,ownerId,other,from,to,piv
  Object.assign(comps.find(c=>c.id===other.id).p3,slide);
  return {...result(work,comps,`已插入可轉插銷；滑塊移到距${other.baseEnd==='p2'?' B':' A'} 端 ${Math.round(t*10)/10} mm，與桿長一致。`),retarget:[from,to]};
 }
+/** 多插銷零件可插入的對齊誤差：拖曳或欄位輸入後的小偏差由求解器收斂。 */
+const ALIGN_MM=.5;
+function planAlignedPin(work,comps,positions,{ownerId,from,to,gap,motion}){
+ const body=comps.find(c=>c.id===ownerId);freezeDisplayedPose(comps,ownerId,positions);
+ for(const k of pointKeysFor(body))if(body[k]?.id===from)body[k].id=to;
+ for(const h of body.holes||[])if(h.id===from)h.id=to;
+ let solved=null;
+ try{solved=solveTopology(compileTopology(comps,{params:{...work.params}},new Set()),{thetaDeg:motion.thetaDeg,motorAngles:motion.motorAngles});}catch(_){solved=null;}
+ if(!solved||solved.isValid===false)return fail('兩孔對齊，但加上這個插銷後機構解不出（可能卡死或多餘約束）；原連接保留。');
+ return {...result(work,comps,gap>1e-6?`已插入可轉插銷；兩孔相差 ${Math.round(gap*100)/100} mm，由求解對齊。`:'已插入可轉插銷；兩孔已重合，零件不動。'),retarget:[from,to]};
+}
 export function planInsertPin(work,{ownerId,otherId,from,to}){
  let owner=work.comps.find(c=>c.id===ownerId),other=work.comps.find(c=>c.id===otherId);
  if(!owner||!other||owner===other||!supported(owner)||!supported(other))return fail('請選兩個不同剛性零件上的孔。');
@@ -105,7 +118,12 @@ export function planInsertPin(work,{ownerId,otherId,from,to}){
  const joints=[...new Set(comps.filter(c=>c.id!==ownerId).flatMap(c=>pinPoints(c).filter(p=>ownIds.has(p.id)).map(p=>p.id)))];
  if(joints.length){
   const shared=joints.filter(id=>pinPoints(other).some(p=>p.id===id));
-  if(joints.length!==1)return fail('此零件已有多個插銷；這個多點接合目前尚未支援，原連接保留。');
+  if(joints.length!==1){
+   // 已被多個插銷定位的零件（如剪刀臂兩端已接）：兩孔已在同一處時只合成一個鉸點，不移動零件；以目前角度求解確認仍解得出。
+   const gap=Math.hypot(start.x-target.x,start.y-target.y);
+   if(gap<=ALIGN_MM&&!ownIds.has(to)&&!shared.length)return planAlignedPin(work,comps,positions,{ownerId,from,to,gap,motion});
+   return fail(gap<=ALIGN_MM?'此零件已有多個插銷；這個多點接合目前尚未支援，原連接保留。':`此零件已由多個插銷定位，只能在兩孔對齊時插入（目前相差 ${Math.round(gap*10)/10} mm）；請先調整到兩孔重合，原連接保留。`);
+  }
   if(records(comps).some(r=>r.owner.id===ownerId||r.lock.with===ownerId))return fail('請先將鎖固插銷改為可轉，再插入第二孔。');
   if(!shared.length){
    if(owner.barFusion||owner.barFusionRoot||owner.boxPanel||owner.fusedWith||owner.motorMount||owner.isInput||owner.fixedLen===false||pinPoints(owner).some(p=>['fixed','motor'].includes(p.type)||p.physicalMotor))return fail('這個零件尚不支援閉環插銷接合，原連接保留。');
@@ -123,7 +141,12 @@ export function planInsertPin(work,{ownerId,otherId,from,to}){
    const involved=new Set([...ownIds,to]);let changed=true;
    while(changed){changed=false;for(const c of comps)if(pinPoints(c).some(p=>involved.has(p.id)))for(const p of pinPoints(c))if(!involved.has(p.id)){involved.add(p.id);changed=true;}}
    const affected=comps.filter(c=>pinPoints(c).some(p=>involved.has(p.id)));
-   if(affected.some(c=>!['bar','triangle','anchor'].includes(c.type)||c.pinLocks?.length||c.barFusion||c.barFusionRoot||c.boxPanel||c.fusedWith||c.motorMount||c.physicalMotor||c.motorCarrier))return fail('此閉環包含鎖固或安裝約束，目前不能插入；原連接保留。');
+   if(affected.some(c=>!['bar','triangle','anchor'].includes(c.type)||c.pinLocks?.length||c.barFusion||c.barFusionRoot||c.boxPanel||c.fusedWith||c.motorMount||c.physicalMotor||c.motorCarrier)){
+    // 閉環裡有滑塊、舵機等：兩孔已對齊（如剪刀上層交叉中點）就只合成鉸點、交給求解確認；否則維持原限制。
+    const gap=Math.hypot(start.x-target.x,start.y-target.y);
+    if(gap<=ALIGN_MM)return planAlignedPin(work,comps,positions,{ownerId,from,to,gap,motion});
+    return fail('此閉環包含鎖固或安裝約束，目前不能插入；原連接保留。');
+   }
    const fixed=new Set(affected.flatMap(pinPoints).filter(p=>p.type==='fixed'||p.type==='motor'||p.physicalMotor).map(p=>p.id));
    for(const c of affected)for(const k of pointKeysFor(c)){const p=c[k],shown=positions[p?.id];if(shown&&!fixed.has(p.id))Object.assign(p,{x:shown.x,y:shown.y});}
    const closed=previewPointConnection(comps,{params:{...work.params}},from,to);if(!closed.ok)return closed;
