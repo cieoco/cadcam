@@ -48,6 +48,30 @@ export function planUnpin(work,{ownerId,otherId,at}){
  for(const c of comps)if(c.pinLocks){c.pinLocks=c.pinLocks.filter(r=>r.at!==at||c.id!==ownerId&&r.with!==ownerId);if(!c.pinLocks.length)delete c.pinLocks;}
  return result(work,comps,'已拔除所選零件在這個孔的插銷；其他零件、孔距與其餘連接保留。');
 }
+/**
+ * 曲柄滑塊閉環：桿件一端已有插銷，另一端要接到第二個孔，其中一端是滑塊工作孔。滑塊沿軌道移到使桿長成立的位置，
+ * 桿件剛體平移／旋轉到兩孔；兩個交點取最接近滑塊目前位置者，只在允許行程內。找不到就不改作品。
+ * 正向：已接固定孔（如舵臂尖端），另一端接滑塊。反向（reverse）：已接在滑塊上，另一端接固定孔 fixedEnd。
+ */
+function planSliderClosure(work,comps,positions,{owner,ownerId,other,from,to,pivotId,start,reverse=false,fixedEnd}){
+ const at=p=>positions[p.id]||p,joint=at(pinPoints(owner).find(p=>p.id===pivotId)||{id:pivotId}),L=Math.hypot(start.x-joint.x,start.y-joint.y);
+ const center=reverse?fixedEnd:joint;   // 滑塊點要落在以 center 為圓心、半徑 L 的圓上
+ const base=at(other.baseEnd==='p2'?other.p2:other.p1),end=at(other.baseEnd==='p2'?other.p1:other.p2),rail=Math.hypot(end.x-base.x,end.y-base.y);
+ if(!(L>1e-6)||!(rail>1e-6))return fail('滑軌或桿件長度無效，原連接保留。');
+ const d={x:(end.x-base.x)/rail,y:(end.y-base.y)/rail},w={x:base.x-center.x,y:base.y-center.y},B=w.x*d.x+w.y*d.y,disc=B*B-(w.x*w.x+w.y*w.y-L*L);
+ const lo=Math.max(0,Number(other.travelStart) || 0),hi=Math.min(rail,Number.isFinite(Number(other.travelEnd))?Number(other.travelEnd):rail);
+ const now=at(other.p3),cur=(now.x-base.x)*d.x+(now.y-base.y)*d.y;
+ const ts=disc<0?[]:[-B-Math.sqrt(disc),-B+Math.sqrt(disc)].filter(t=>t>=lo-1e-6&&t<=hi+1e-6).sort((a,b)=>Math.abs(a-cur)-Math.abs(b-cur));
+ if(!ts.length)return fail(`桿長 ${Math.round(L*10)/10} mm 搆不到滑軌允許行程（${Math.round(lo*10)/10}～${Math.round(hi*10)/10} mm）；請改桿長、行程或改接其他孔。原連接保留。`);
+ const t=Math.min(hi,Math.max(lo,ts[0])),slide={x:base.x+d.x*t,y:base.y+d.y*t},body=comps.find(c=>c.id===ownerId);
+ // 舊的兩孔 (joint→start) 對應到新的兩孔：正向 (joint→slide)，反向 (slide→fixedEnd)。
+ const [a,b]=reverse?[slide,fixedEnd]:[joint,slide],angle=Math.atan2(b.y-a.y,b.x-a.x)-Math.atan2(start.y-joint.y,start.x-joint.x),cos=Math.cos(angle),sin=Math.sin(angle);
+ freezeDisplayedPose(comps,ownerId,positions);
+ for(const k of pointKeysFor(body)){const p=body[k];if(!p)continue;const q=positions[p.id]||p,dx=q.x-joint.x,dy=q.y-joint.y;Object.assign(p,{x:a.x+dx*cos-dy*sin,y:a.y+dx*sin+dy*cos});if(p.id===from)p.id=to;}
+ for(const h of body.holes||[])if(h.id===from)h.id=to;
+ Object.assign(comps.find(c=>c.id===other.id).p3,slide);
+ return {...result(work,comps,`已插入可轉插銷；滑塊移到距${other.baseEnd==='p2'?' B':' A'} 端 ${Math.round(t*10)/10} mm，與桿長一致。`),retarget:[from,to]};
+}
 export function planInsertPin(work,{ownerId,otherId,from,to}){
  let owner=work.comps.find(c=>c.id===ownerId),other=work.comps.find(c=>c.id===otherId);
  if(!owner||!other||owner===other||!supported(owner)||!supported(other))return fail('請選兩個不同剛性零件上的孔。');
@@ -91,7 +115,10 @@ export function planInsertPin(work,{ownerId,otherId,from,to}){
     for(const h of body.holes||[])if(h.id===from)h.id=to;
     return {...result(work,comps,'已插入可轉插銷；對齊孔保留原姿態與尺寸。'),retarget:[from,to]};
    }
-   if(other.type==='slider')return fail('請先將桿孔對齊滑塊工作孔；原連接與軌道保留。');
+   if(other.type==='slider')return planSliderClosure(work,comps,positions,{owner,ownerId,other,from,to,pivotId:joints[0],start});
+   // 已接在滑塊工作孔的桿件，另一端接固定孔（如舵臂尖端）：同樣由滑塊沿軌道補位閉環。
+   const onSlider=comps.find(c=>c.type==='slider'&&c.p3?.id===joints[0]);
+   if(onSlider&&!['slider','gear'].includes(other.type))return planSliderClosure(work,comps,positions,{owner,ownerId,other:onSlider,from,to,pivotId:joints[0],start,reverse:true,fixedEnd:target});
    // Closing an ordinary linkage uses the existing length/fixed-point constraint validator.
    const involved=new Set([...ownIds,to]);let changed=true;
    while(changed){changed=false;for(const c of comps)if(pinPoints(c).some(p=>involved.has(p.id)))for(const p of pinPoints(c))if(!involved.has(p.id)){involved.add(p.id);changed=true;}}

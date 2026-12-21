@@ -294,6 +294,7 @@
     "test/slider-crank.mjs",
     "test/slider-editor.mjs",
     "test/slider-lesson.mjs",
+    "test/slider-pin-closure.mjs",
     "test/snapshot-dimensions.mjs",
     "test/solve-health.mjs",
     "test/solver-boundaries.mjs",
