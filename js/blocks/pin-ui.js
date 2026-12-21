@@ -87,7 +87,7 @@ export function init(h){
  document.addEventListener('keydown',e=>{if(active&&e.key==='Escape')cancelPin();});
  document.addEventListener('click',e=>{const cmd=e.target.closest?.('[data-command]');if(active&&cmd&&!['pin','fitView','rulers'].includes(cmd.dataset.command))cancelPin();},true);
 }
-export function startPin(){host.cancel();host.pause();source=null;feedback='';active=true;host.svg.setAttribute('data-pin-picking','');focus=S.designFocus;if(sheetMode()){setSheet('collapsed');host.fit();}hint('放入插銷：點第一個積木的孔。');renderPanel();}
+export function startPin(){host.cancel();host.pause();source=null;feedback='';active=true;host.svg.setAttribute('data-pin-picking','');focus=S.designFocus;if(sheetMode()){host.open();setSheet('collapsed');host.fit();}hint(sheetMode()?'放入插銷：點第一個積木的孔（拉開下方面板可精確選孔）。':'放入插銷：點第一個積木的孔。');renderPanel();}
 export function cancelPin(){active=false;source=null;host.svg.removeAttribute('data-pin-picking');host.clear();renderPanel();}
 export function inspectPin(at){cancelPin();host.select(at);if(sheetMode())setSheet('half');renderPanel();}
 export function renderPins(comps,points,project,registerUpdate){

@@ -689,7 +689,7 @@ export function createBench(deps) {
     if (st.preview && next !== st.preview.moduleId) cancelPreview();
     if (wiz.previewOf() && next !== wiz.previewOf()) wiz.cancel();
     if (rigidGroups.memberSelected(next)) { st.selected = null; syncUI(true); drawMarkers(); return true; }
-    if (next !== st.selected) { st.faceStep = null; viewer()?.highlightSurface?.(null); }
+    if (next !== st.selected) { st.faceStep = null; st.msg = ''; viewer()?.highlightSurface?.(null); }
     st.createdPlate = createdPlate ? next : null;
     st.selected = next;
     st.snapId = null;
