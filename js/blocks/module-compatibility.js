@@ -20,6 +20,13 @@ import { selectableMountSurfaces } from './mount-surfaces.js';
 import { isFixedMountPart } from './part-types.js';
 import { placedModuleAxes } from './face-placement-direction.js';
 
+export function ballTaskTolerances(task) {
+  return {
+    tolDia: Number.isFinite(task.diameterTolMm) ? task.diameterTolMm : 0.5,
+    tolLift: Number.isFinite(task.liftTolMm) ? task.liftTolMm : 1
+  };
+}
+
 export const VERDICT = Object.freeze({
   PASS: '通過',
   INCOMPATIBLE: '不相容',
@@ -1003,6 +1010,16 @@ export async function checkModuleTask(
     return verdict(VERDICT.NOT_APPLICABLE, '未指定任務需求', [rootModuleId], null, {});
   }
 
+  if ((!task.kind || task.kind === 'lift') && task.liftHeightMm !== undefined) {
+    return verdict(
+      VERDICT.NEEDS_CHECK,
+      `升程 ${task.liftHeightMm} mm 待核對，未量測輸出端的垂直行程`,
+      [rootModuleId],
+      '請核對升降輸出端在最低與最高位置的垂直高度差',
+      { targetLiftMm: task.liftHeightMm, actualLiftMm: null }
+    );
+  }
+
   if (task.kind === 'support-check') {
     const ins = await inspectModuleInstance(work, rootModuleId, { includeGeometry: false, pose });
     if (!ins.ok) {
@@ -1054,7 +1071,7 @@ export async function checkModuleTask(
     }
     const guideId = tr.guideCompId || rootModuleId;
     const targetDia = Number.isFinite(task.ballDiameterMm) ? task.ballDiameterMm : 42;
-    const tolDia = Number.isFinite(task.diameterTolMm) ? task.diameterTolMm : 0.5;
+    const { tolDia, tolLift } = ballTaskTolerances(task);
     const diameterCheck = !Number.isFinite(tr.diameterMm)
       ? { status: VERDICT.NEEDS_CHECK, reason: '球徑尚未定義', actualMm: null, targetMm: targetDia }
       : Math.abs(tr.diameterMm - targetDia) <= tolDia
@@ -1114,7 +1131,6 @@ export async function checkModuleTask(
       );
     }
 
-    const tolLift = Number.isFinite(task.liftTolMm) ? task.liftTolMm : 1;
     const upUnit = vecNorm(chassisUp) || { x: 0, y: 0, z: 1 };
     const actualVerticalLift = tr.inlet && tr.peak
       ? +vecDot(vecSub(tr.peak, tr.inlet), upUnit).toFixed(4)

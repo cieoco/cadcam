@@ -80,6 +80,11 @@ function syncTopo(work) {
   const params = work.params || work.topo?.params || {};
   work.params = params;
   work.topo = { ...(work.topo || {}), params };
+  // Placement edits the session list. Keep a composed work's topology in sync
+  // so that the next proposal starts with the current assembly.
+  if (Array.isArray(work.assemblyMembers) && Array.isArray(work.topo.assemblyMembers)) {
+    work.topo.assemblyMembers = work.assemblyMembers;
+  }
   return work;
 }
 
@@ -1498,7 +1503,7 @@ export function applyComposition({ workId, proposalId } = {}) {
 export function undoWork({ workId } = {}) {
   const session = getSession(workId);
   if (!session) return fail('work_not_found', `找不到工作階段 ${workId}。`);
-  const restored = undoModuleComposition(session.undoStack);
+  const restored = undoModuleComposition(session.undoStack, session.work);
   if (!restored.ok) {
     return { ok: false, code: restored.code, message: restored.reason, workId };
   }

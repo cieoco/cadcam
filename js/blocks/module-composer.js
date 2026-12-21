@@ -6,7 +6,7 @@ import { BUILTIN_MODULES } from './builtin-module-list.js';
 import { builtinTemplate, loadModuleTemplates } from './builtin-templates.js';
 import { loadUnitStarts } from './examples.js';
 import { listStandardModules, resolveModuleBoundary, inspectModuleInstance } from './module-standard.js';
-import { VERDICT, checkModuleJoin, checkModuleCompatibility } from './module-compatibility.js';
+import { VERDICT, checkModuleJoin, checkModuleCompatibility, ballTaskTolerances } from './module-compatibility.js';
 import {
   instantiateTemplate,
   instantiateComposite,
@@ -32,8 +32,6 @@ import { pointCoords } from './model.js';
 import { moduleSpecMeta } from './module-spec-meta.js';
 
 const BROAD_FACES = new Set(['top', 'bottom']);
-const BALL_DIA_TOL_MM = 2;
-const BALL_LIFT_TOL_MM = 20;
 
 const clone = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
 
@@ -57,14 +55,9 @@ function syncTopoParams(work) {
  */
 export function workRevision(work) {
   if (!work || typeof work !== 'object') return 'rev:empty';
-  const params = work.topo?.params || work.params || {};
-  return 'rev:' + stableStringify({
-    comps: Array.isArray(work.comps) ? work.comps : [],
-    modules: Array.isArray(work.modules) ? work.modules : [],
-    params,
-    fabrication: work.fabrication ?? null,
-    counter: Number(work.counter ?? 0)
-  });
+  // Apply and undo replace the whole snapshot, including both representations
+  // of assemblyMembers, motor poses, reference points and project settings.
+  return 'rev:' + stableStringify(work);
 }
 
 function inferSlotCost(entry, joinVerdict) {
@@ -85,6 +78,7 @@ function effectiveTaskGoal(goal) {
     else if (task.kind === 'grip') primaryUse = '夾取';
     else if (task.kind === 'chassis') primaryUse = '移動';
   }
+  if (!primaryUse && task?.liftHeightMm !== undefined) primaryUse = '升降';
   const gripKind = goal?.gripKind || task?.gripKind || null;
   const keywords = (Array.isArray(goal?.keywords) ? goal.keywords : (typeof goal?.keywords === 'string' ? [goal.keywords] : []))
     .map(k => String(k || '').trim())
@@ -144,28 +138,42 @@ function scoreCatalogEntry(entry, { work, task, primaryUse, gripKind, keywords }
     }
   }
 
+  if (task?.liftHeightMm !== undefined && task.kind !== 'ball-transfer') {
+    // The catalog has no verified vertical travel for an ordinary arm.
+    // Neither its link length nor a conveyor's ball path proves this travel.
+    taskModeOk = false;
+    mismatchReasons.push(`升程 ${task.liftHeightMm} mm 待核對，目錄缺少該機構的垂直行程資料`);
+  }
+
   if (task?.kind === 'ball-transfer') {
     if (entry.payload?.kind === '球體') {
+      const { tolDia, tolLift } = ballTaskTolerances(task);
       score += 30;
       fitReasons.push('具備垂直球體輸送路徑與規格定義');
-      if (Number.isFinite(task.ballDiameterMm) && Number.isFinite(entry.payload.targetDiameterMm)) {
+      if (task.ballDiameterMm !== undefined && (!Number.isFinite(task.ballDiameterMm) || !Number.isFinite(entry.payload.targetDiameterMm))) {
+        requirementMismatch = true;
+        mismatchReasons.push('球徑需求或目錄規格缺少有效數值，待核對');
+      } else if (Number.isFinite(task.ballDiameterMm)) {
         const diff = Math.abs(task.ballDiameterMm - entry.payload.targetDiameterMm);
-        if (diff > BALL_DIA_TOL_MM) {
+        if (diff > tolDia) {
           requirementMismatch = true;
           mismatchReasons.push(
-            `球徑需求 ${task.ballDiameterMm} mm 與此模組規格 ${entry.payload.targetDiameterMm} mm 相差 ${+diff.toFixed(1)} mm（超過 ±${BALL_DIA_TOL_MM} mm）`
+            `球徑需求 ${task.ballDiameterMm} mm 與此模組規格 ${entry.payload.targetDiameterMm} mm 相差 ${+diff.toFixed(1)} mm（超過 ±${tolDia} mm）`
           );
         } else {
           score += 15;
           fitReasons.push(`球徑規格 ${entry.payload.targetDiameterMm} mm 符合需求 ${task.ballDiameterMm} mm`);
         }
       }
-      if (Number.isFinite(task.liftHeightMm) && Number.isFinite(entry.payload.targetLiftMm)) {
+      if (task.liftHeightMm !== undefined && (!Number.isFinite(task.liftHeightMm) || !Number.isFinite(entry.payload.targetLiftMm))) {
+        requirementMismatch = true;
+        mismatchReasons.push('升程需求或目錄規格缺少有效數值，待核對');
+      } else if (Number.isFinite(task.liftHeightMm)) {
         const diff = Math.abs(task.liftHeightMm - entry.payload.targetLiftMm);
-        if (diff > BALL_LIFT_TOL_MM) {
+        if (diff > tolLift) {
           requirementMismatch = true;
           mismatchReasons.push(
-            `升程需求 ${task.liftHeightMm} mm 與此模組規格 ${entry.payload.targetLiftMm} mm 相差 ${+diff.toFixed(1)} mm（超過 ±${BALL_LIFT_TOL_MM} mm）`
+            `升程需求 ${task.liftHeightMm} mm 與此模組規格 ${entry.payload.targetLiftMm} mm 相差 ${+diff.toFixed(1)} mm（超過 ±${tolLift} mm）`
           );
         } else {
           score += 15;
@@ -280,6 +288,8 @@ export function suggestModules(goal = {}, { work = null, limit = 5 } = {}) {
           ? '符合球徑與升程規格的輸送模組因作品設計名額或相容條件不足而無法加入'
           : '現有已驗收模組沒有符合指定球徑／垂直升程規格的輸送機構（不以不符尺寸充當匹配）'
       );
+    } else if (parsedGoal.task?.liftHeightMm !== undefined) {
+      gaps.push(`缺少可驗證 ${parsedGoal.task.liftHeightMm} mm 升程的資料，請核對輸出端的垂直行程`);
     } else if (parsedGoal.keywords.length && !filtered.length) {
       gaps.push(`找不到包含關鍵字「${parsedGoal.keywords.join('、')}」的已驗收模組`);
     } else if (work && filtered.length && filtered.every(c => c.joinVerdict?.status === VERDICT.INCOMPATIBLE)) {
@@ -1026,8 +1036,10 @@ export function applyModuleComposition(work, proposal, { undoStack = null } = {}
     };
   }
   const undoEntry = clone(work);
-  if (Array.isArray(undoStack)) undoStack.push(clone(undoEntry));
   const nextWork = syncTopoParams(clone(proposal.candidateWork));
+  if (Array.isArray(undoStack)) {
+    undoStack.push({ before: clone(undoEntry), appliedRevision: workRevision(nextWork) });
+  }
   return {
     ok: true,
     work: nextWork,
@@ -1038,9 +1050,9 @@ export function applyModuleComposition(work, proposal, { undoStack = null } = {}
 }
 
 /**
- * Restore the most recent snapshot pushed onto `undoStack`.
+ * Restore only when no later change would be erased. Keep rejected entries.
  */
-export function undoModuleComposition(undoStack) {
+export function undoModuleComposition(undoStack, currentWork) {
   if (!Array.isArray(undoStack) || !undoStack.length) {
     return {
       ok: false,
@@ -1048,7 +1060,17 @@ export function undoModuleComposition(undoStack) {
       reason: '沒有可復原的紀錄'
     };
   }
-  const restored = syncTopoParams(clone(undoStack.pop()));
+  const entry = undoStack.at(-1);
+  if (!currentWork || entry.appliedRevision !== workRevision(currentWork)) {
+    return {
+      ok: false,
+      code: 'stale_undo',
+      reason: '套用後作品已有其他變更，已保留目前作品。若只想移除模組，請從組立拆下。'
+    };
+  }
+  const restored = clone(entry.before);
+  if (restored?.topo?.params && restored.params) restored.params = restored.topo.params;
+  undoStack.pop();
   return {
     ok: true,
     work: restored,

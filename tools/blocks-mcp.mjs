@@ -310,7 +310,7 @@ export const MCP_TOOLS = [
   },
   {
     name: 'undo_work',
-    description: 'Restore the session work to its state prior to the most recent applied module composition.',
+    description: 'Undo the most recent module composition only if no subsequent edits would be lost. Returns stale_undo and keeps the work unchanged otherwise.',
     inputSchema: {
       type: 'object',
       required: ['workId'],

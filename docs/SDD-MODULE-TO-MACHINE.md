@@ -147,3 +147,10 @@
 - **驗收證據**：
   - `test/module-composer-stage2.mjs`（21/21）：端到端驗收 §1 主線案例（四輪底盤＋Ø42 mm／250 mm 後送球路推薦 `roller-frame` → 唯讀候選 → 單步套用 → 單步復原）、剪刀升降台雙榫通過與角碼衝突拒絕、過期候選 `stale_proposal`、不可達成需求誠實回報缺口、反向出口 `task_incompatible`、16 名額超限 `join_blocked`，以及實機 stdio `blocks-mcp.mjs` JSON-RPC 2.0 完整流程（含 `save_work` → `load_work` 往返保留全部 9 模組）。
   - `test/blocks-agent-mcp.mjs`（12/12）、`test/module-standard-m1..m4.mjs`、`test/startup-size.mjs`（14/14，首次 JS 未增）、`test/load-graph.mjs`（441 modules, 25 pages）全數通過。本地分支 `module-to-machine`（未 push）。
+
+### 階段二複核（基準 `6691dd79`）
+
+- 候選套用前比較完整作品資料，包含組立成員與馬達姿態。預覽後有變更時回傳 `stale_proposal`，不寫入作品或復原紀錄。
+- `undo_work` 沿用原有參數。內部 `undoModuleComposition(undoStack, currentWork)` 先比對套用完成時的作品。若後來又新增桿件等，回傳 `stale_undo`，保留作品和復原紀錄。連續套用的模組可逐筆復原。尚不支援跨越其他編輯選擇性回退整份作品。
+- 一般升降機構缺少垂直行程證據時，指定升程只列參考項目，`matched` 和 `exactMatch` 均為 false。仍可保存候選設計，要求嚴格驗證時不得套用。輸送架的球徑與升程比較沿用任務核對容差，預設分別為 ±0.5 mm、±1 mm，僅供幾何核對。
+- 回歸案例見 `test/module-composer-stage2.mjs` 的 S1.3a–b、S3.1a–f 與 S4.11，包含透過本地 MCP 新增零件後嘗試復原，並比對操作前後存檔。

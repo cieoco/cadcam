@@ -101,7 +101,17 @@ const chassisWork = {
     JSON.stringify({ ok: applied.ok, undoLen: undoStack.length, mods: applied.work?.modules?.length })
   );
 
-  const undone = undoModuleComposition(undoStack);
+  const later = clone(applied.work);
+  later.topo.assemblyMembers.pop();
+  const blocked = undoModuleComposition(undoStack, later);
+  check('S1.3a 組立成員變更後拒絕復原，保留紀錄', blocked.code === 'stale_undo' && undoStack.length === 1);
+  const secondProposal = await proposeModuleComposition(applied.work, { moduleId: 'scissor-lift', mount: false });
+  const second = applyModuleComposition(applied.work, secondProposal, { undoStack });
+  assert.equal(second.ok, true);
+  const firstUndo = undoModuleComposition(undoStack, second.work);
+  check('S1.3b 連續套用後逐筆復原，先回到輸送架與底盤', firstUndo.ok &&
+    firstUndo.remainingUndo === 1 && workRevision(firstUndo.work) === workRevision(applied.work));
+  const undone = undoModuleComposition(undoStack, firstUndo.work);
   check(
     'S1.4 undoModuleComposition 完整還原原始四輪底盤（4 模組與原修訂碼一致）',
     undone.ok === true &&
@@ -135,7 +145,7 @@ const chassisWork = {
 
   const undoStack = [];
   const tabApplied = applyModuleComposition(chassisWork, tabProp, { undoStack });
-  const tabUndone = undoModuleComposition(undoStack);
+  const tabUndone = undoModuleComposition(undoStack, tabApplied.work);
   check(
     'S2.2 scissor-lift + tab-nut 套用與復原皆正確還原原底盤',
     tabApplied.ok === true &&
@@ -187,6 +197,40 @@ const chassisWork = {
       JSON.stringify(mutatedWork) === mutatedBefore,
     JSON.stringify(staleRes)
   );
+
+  for (const [key, modify] of [
+    ['topo.assemblyMembers', w => w.topo.assemblyMembers.pop()],
+    ['assemblyMembers', w => { w.assemblyMembers = []; }],
+    ['motorAngles', w => { w.motorAngles = { '1': 29 }; }]
+  ]) {
+    const changed = clone(chassisWork);
+    modify(changed);
+    const before = JSON.stringify(changed);
+    const result = applyModuleComposition(changed, prop, { undoStack: staleStack });
+    check('S3.1a 修改 ' + key + ' 後舊候選不可套用', result.code === 'stale_proposal' &&
+      staleStack.length === 0 && JSON.stringify(changed) === before);
+  }
+
+  const lift = suggestModules({ task: { kind: 'lift', liftHeightMm: 900 } });
+  check('S3.1b 升降用途可推薦，未核對 900 mm 升程不得列為符合',
+    !lift.matched && lift.candidates.length > 0 && lift.gaps.some(s => s.includes('900')) &&
+    lift.candidates.every(c => !c.exactMatch && c.mismatchReasons.some(s => s.includes('升程'))));
+  check('S3.1c 未指定升程仍可按升降用途推薦', suggestModules({ task: { kind: 'lift' } }).matched);
+  const ballMatch = dims => suggestModules({ task: { kind: 'ball-transfer', ...dims } }).matched;
+  check('S3.1d 送球推薦與任務核對共用球徑及升程容差，保留自訂與零容差',
+    ballMatch({ ballDiameterMm: 42.5, liftHeightMm: 251 }) &&
+    !ballMatch({ ballDiameterMm: 42.6 }) && !ballMatch({ liftHeightMm: 251.1 }) &&
+    !ballMatch({ liftHeightMm: 250.1, liftTolMm: 0 }) &&
+    ballMatch({ ballDiameterMm: 43, diameterTolMm: 1, liftHeightMm: 252, liftTolMm: 2 }));
+  check('S3.1e 送球需求尺寸無效不視為完全符合',
+    !ballMatch({ ballDiameterMm: null }) && !ballMatch({ liftHeightMm: '900' }));
+  const liftRequest = { moduleId: 'scissor-lift', task: { kind: 'lift', liftHeightMm: 900 }, mount: false };
+  const draftLift = await proposeModuleComposition(chassisWork, liftRequest);
+  const strictLift = await proposeModuleComposition(chassisWork, { ...liftRequest, strictTask: true });
+  check('S3.1f 未核對升程可保留設計並提示，嚴格核對不得直接套用',
+    draftLift.canApply && draftLift.compatibility.dimensions.task.status === VERDICT.NEEDS_CHECK &&
+    draftLift.warnings.some(w => w.includes('900')) &&
+    !strictLift.canApply && strictLift.code === 'task_needs_check');
 
   // 3b. Impossible ball task
   const impossible = suggestModules(
@@ -355,6 +399,14 @@ async function testMcpStage2EndToEnd() {
       !reloaded.isError && reloaded.data.ok && modCount(reloaded.data.summary) === 9,
       JSON.stringify(reloaded.data.summary)
     );
+    const extra = await callTool(15, 'add_part', { workId, design: '新設計', id: '新桿', kind: 'bar', holes: 6 });
+    assert.equal(extra.data.ok, true);
+    const beforeUndo = await callTool(16, 'save_work', { workId });
+    const refused = await callTool(17, 'undo_work', { workId });
+    const afterUndo = await callTool(18, 'save_work', { workId });
+    check('S4.11 MCP 套用後新增的桿件不會被整份復原覆蓋',
+      refused.isError && refused.data.code === 'stale_undo' && beforeUndo.data.ok && afterUndo.data.ok &&
+      JSON.stringify(beforeUndo.data.payload) === JSON.stringify(afterUndo.data.payload));
   } finally {
     proc.stdin.end();
     proc.kill();
