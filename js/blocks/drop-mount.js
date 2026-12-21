@@ -12,6 +12,8 @@ import {matchesSurfacePart} from './face-surface-pick.js';
 
 /** 落點離承接面中心在這個距離內就置中；超過則保留使用者的偏移（取整到 1 mm）。 */
 export const DROP_SNAP_MM=12;
+/** 同一條射線上深度差在這之內的兩個承接面視為重疊，交給使用者選。 */
+export const DROP_TIE_MM=0.6;
 const BROAD=new Set(['top','bottom']);
 const fail=(code,reason,extra={})=>({ok:false,code,reason,...extra});
 const dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
@@ -98,7 +100,9 @@ export function inferDropMount(source,{id,hit,pose={},plane='xz',keep={},snapMm=
  if(!child.ok)return {...child,moduleId,reused:!!reuse};
  if(!child.surface)return fail('no_fixed_plate','指定的固定板已不存在。');
  const childFace=keep.childFace || contactFace(work,moduleId,child.surface,host.face);
- const quarterTurns=Number.isInteger(keep.quarterTurns)?keep.quarterTurns:placedFaceSelection(host.axes,placedModuleAxes(work,moduleId),host.face,childFace)?.quarterTurns ?? 0;
+ // 換面向（轉 180°）是使用者手動指定的，套在自動方向上，之後不被推斷覆蓋。
+ const auto=Number.isInteger(keep.quarterTurns)?keep.quarterTurns:placedFaceSelection(host.axes,placedModuleAxes(work,moduleId),host.face,childFace)?.quarterTurns ?? 0;
+ const quarterTurns=keep.flip?(auto+2)%4:auto;
  const hostEndpoint=host.surface.kind==='frame'?{moduleId:host.hostId,frame:{edge:host.surface.edges?.[0]?.edge}}:{moduleId:host.hostId,partId:host.surface.compId};
  const childEndpoint={partId:child.surface.kind==='frame'?'frame':child.surface.compId};
  const build=(offsetU,offsetV)=>buildFaceCandidate(work,{childId:moduleId,hostEndpoint,childEndpoint,selection:{hostFace:host.face,childFace,alignU:0,alignV:0,gap:0,offsetU,offsetV,quarterTurns}});
@@ -121,5 +125,42 @@ export function inferDropMount(source,{id,hit,pose={},plane='xz',keep={},snapMm=
  }
  if(!overHost(candidate,{hostFace:host.face,offsetU,offsetV}))return {...fail('off_host','這個位置會讓組件離開承接板。'),moduleId,reused:!!reuse};
  return {ok:true,moduleId,reused:!!reuse,candidate,hostId:host.hostId,hostPart:hostEndpoint.partId || 'frame',childPart:childEndpoint.partId,
-  selection:{hostFace:host.face,childFace,quarterTurns,offsetU,offsetV},centered,flip:(quarterTurns+2)%4};
+  selection:{hostFace:host.face,childFace,quarterTurns,offsetU,offsetV},centered,flip:(quarterTurns+2)%4,flipped:!!keep.flip};
+}
+
+/**
+ * 一條射線上的命中（近到遠）→ 要接的面。
+ * 只有一個有效承接面、或最近的明顯在前：{ok,hit}；深度幾乎相同的有效面有兩個以上：{ok:false,code:'ambiguous_host',choices}。
+ * 被擋住、屬於自己、或不能承接的面都略過；choices 依距離排序，含 hostId／partId／face 供畫面命名。
+ */
+export function resolveDropHits(source,{id,hits=[],prepared,pose={},plane='xz',tieMm=DROP_TIE_MM}={}){
+ const ready=prepared || prepareDrop(source,{id,plane,pose});if(!ready.ok)return ready;
+ const {work,moduleId}=ready,family=new Set([moduleId]);
+ for(let n=0;n!==family.size;){n=family.size;for(const m of work.modules)if(family.has(m.mount?.to?.module))family.add(m.id);}
+ const valid=[];let reason=null;
+ for(const hit of hits){
+  const host=dropHost(work,hit,family);
+  if(!host.ok){reason ||= host.reason;continue;}
+  if(valid.length&&hit.distance-valid[0].hit.distance>tieMm)break;
+  valid.push({hit,hostId:host.hostId,partId:host.surface.compId || 'frame',face:host.face});
+ }
+ if(!valid.length)return fail('no_host',reason || '這裡沒有已放入組立的板件。');
+ if(valid.length===1)return {ok:true,hit:valid[0].hit};
+ return fail('ambiguous_host','這裡有兩片以上的板重疊，請選要接哪一面。',{choices:valid});
+}
+
+/**
+ * 驗證結果裡，牽涉這次移動組件（含掛在它上面的）的干涉。作品原本就有、與它無關的干涉不擋這次的定位，
+ * 但仍留在檢查摘要裡。material 以 3D 零件所屬設計判斷；同平面檢查以零件編號判斷。
+ */
+export function movedCollisions(checked,moduleId){
+ const modules=checked.work?.modules || [],family=new Set([moduleId]);
+ for(let n=0;n!==family.size;){n=family.size;for(const m of modules)if(family.has(m.mount?.to?.module))family.add(m.id);}
+ const owner=new Map((checked.model?.materialParts || []).map(p=>[p.partId,p.moduleId]));
+ const comps=new Set((checked.work?.comps || []).filter(c=>family.has(c.moduleId)).map(c=>c.id));
+ const mine=id=>family.has(owner.get(id))||comps.has(id)||[...family].some(f=>String(id).startsWith(f+'/'));
+ const checks=checked.validation?.checks || [];
+ const material=(checks.find(c=>c.code==='material_interference')?.findings || []).filter(f=>(f.partIds || []).some(mine));
+ const plane=(checks.find(c=>c.code==='in_plane_interference')?.findings || []).filter(f=>(f.parts || []).some(mine));
+ return [...material,...plane];
 }

@@ -1,7 +1,7 @@
 /** 已定位、尚未固定的選面接合：改偏移、轉向或置中。沿用同一個選面候選與驗證，確認後才寫入。 */
 import {buildFaceCandidate,validateFaceCandidate} from './face-candidate.js';
 import {opsSource,opsPose} from './direct-ops.js';
-import {overHost} from './drop-mount.js';
+import {overHost,movedCollisions} from './drop-mount.js';
 
 /** 只有單純「面對面＋偏移」且尚未加固定件的接合能直接調整；加了榫槽、角碼或插銷要先拆固定。 */
 export function canAdjustMount(mod){
@@ -24,7 +24,7 @@ export async function checkedMountAdjust(work,memberId,patch,pose){
  if(!candidate.ok)return candidate;
  const checked=await validateFaceCandidate(candidate,pose);
  if(!checked.saveable)return {ok:false,reason:checked.reason || '這個位置無法驗證，請換位置。'};
- if(checked.validation?.status==='fail')return {ok:false,reason:'這個位置會撞到其他零件，未套用。'};
+ if(checked.validation?.status==='fail'&&movedCollisions(checked,memberId).length)return {ok:false,reason:'這個位置會撞到其他零件，未套用。'};
  return {ok:true,work:structuredClone(checked.work)};
 }
 
@@ -60,7 +60,10 @@ export function renderMountAdjust(root,mod,{btn,el,say=()=>{},open,row},ops){
  turns.appendChild(btn('轉 90°','',()=>adjust({quarterTurns:(f.quarterTurns || 0)+1})));
  turns.appendChild(btn('轉 180°（換面向）','',()=>adjust({quarterTurns:(f.quarterTurns || 0)+2})));
  more.appendChild(turns);
+ // 換面向常用，放在外面一鍵切換；細調才展開。
+ const flip=btn('⇄ 換面向','',()=>adjust({quarterTurns:(f.quarterTurns || 0)+2}));flip.id='mateFlip';
  // 放在固定方式按鈕後面；面板重畫時整段重建。
  root.querySelector('#mateAdjust')?.remove();
- const anchor=root.querySelector('#mateFixChoices');anchor?anchor.after(more):root.appendChild(more);
+ root.querySelector('#mateFlip')?.remove();
+ const anchor=root.querySelector('#mateFixChoices');anchor?anchor.after(flip,more):root.append(flip,more);
 }

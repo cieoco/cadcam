@@ -4,7 +4,7 @@ function lazyHover(deps){
   if(!deps)return null;
   let ctl=null,queued=null,dead=false,label=()=>{};
   import('./drop-hover.js').then(m=>{const d=m.dropHoverDeps(deps);if(dead||!d)return;ctl=m.createDropHover(d);ctl.onText(t=>label(t));if(queued)ctl.move(...queued);}).catch(e=>console.error('拖放預覽載入失敗',e));
-  return {move:(id,point)=>{queued=[id,point];ctl?.move(id,point);},onText:fn=>{label=fn;},end:()=>{dead=true;ctl?.end();}};
+  return {move:(id,point)=>{queued=[id,point];ctl?.move(id,point);},onText:fn=>{label=fn;},end:()=>{dead=true;ctl?.end();},get flip(){return !!ctl?.flip;}};
 }
 export function createDesignShelf({items,add,active,busy,hover=()=>null}) {
   let root, list, signature='';
@@ -30,11 +30,11 @@ export function createDesignShelf({items,add,active,busy,hover=()=>null}) {
           // 拖曳途中就預覽：經過底座板面時顯示接上的樣子與置中狀態。
           preview=lazyHover(hover(row.id));preview?.onText(t=>{if(drag?.moved)b.textContent=t || `放到組立畫面：${row.label}`;});}
         if(drag.moved)preview?.move(row.id,{clientX:e.clientX,clientY:e.clientY});};
-      const finish=(e,cancel)=>{if(!drag)return;const moved=drag.moved;drag=null;preview?.end();preview=null;if(b.hasPointerCapture(e.pointerId))b.releasePointerCapture(e.pointerId);b.style.background='#fff';b.textContent=`＋ ${row.label}${row.count?` · 已放 ${row.count} 個`:''}`;
+      const finish=(e,cancel)=>{if(!drag)return;const moved=drag.moved,flip=!!preview?.flip;drag=null;preview?.end();preview=null;if(b.hasPointerCapture(e.pointerId))b.releasePointerCapture(e.pointerId);b.style.background='#fff';b.textContent=`＋ ${row.label}${row.count?` · 已放 ${row.count} 個`:''}`;
         if(!moved)return;ignoreUntil=performance.now()+500;if(cancel)return;
         const area=document.getElementById('view3d')?.getBoundingClientRect();
         const hit=document.elementFromPoint(e.clientX,e.clientY);
-        if(area&&e.clientX>=area.left&&e.clientX<=area.right&&e.clientY>=area.top&&e.clientY<=area.bottom&&!hit?.closest('#benchPanel,#benchList,#assemblyDesignShelf'))add(row.id,{clientX:e.clientX,clientY:e.clientY});
+        if(area&&e.clientX>=area.left&&e.clientX<=area.right&&e.clientY>=area.top&&e.clientY<=area.bottom&&!hit?.closest('#benchPanel,#benchList,#assemblyDesignShelf'))add(row.id,{clientX:e.clientX,clientY:e.clientY,flip});
       };
       b.onpointerup=e=>finish(e,false);b.onpointercancel=e=>finish(e,true);b.ondragstart=e=>e.preventDefault();list.append(b);
     }

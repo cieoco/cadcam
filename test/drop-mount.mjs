@@ -14,7 +14,7 @@ const { candidateHostFace } = await import(W + 'face-candidate-view.js');
 const { registerJsonEntry } = await import(W + 'json-examples.js');
 const { MODULE_SOURCES } = await import(W + 'module-sources.js');
 const { prepareMotorParts } = await import(W + 'project-envelope.js');
-const { DROP_SNAP_MM, unmountedOccurrence, dropChildPlate, prepareDrop, inferDropMount } = await import(W + 'drop-mount.js');
+const { DROP_SNAP_MM, DROP_TIE_MM, unmountedOccurrence, dropChildPlate, prepareDrop, inferDropMount, resolveDropHits } = await import(W + 'drop-mount.js');
 await loadUnitStarts();
 const root = new URL('../', import.meta.url);
 for (const e of JSON.parse(readFileSync(new URL('examples/index.json', root), 'utf8')).examples)
@@ -106,6 +106,63 @@ const dupWork = { ...prep.work, comps: [...prep.work.comps, { ...structuredClone
 const amb = dropChildPlate(dupWork, prep.moduleId);
 console.log('ambiguous 結果:', JSON.stringify({ ok: amb.ok, code: amb.code, choices: amb.choices }));
 check('兩片固定板 → ambiguous_child', !amb.ok && amb.code === 'ambiguous_child' && amb.choices.length >= 2, JSON.stringify(amb.code || amb.surface?.compId));
+
+
+// 11 resolveDropHits
+const mk = (partId, moduleId, distance) => ({ key: `${partId}@${distance}`, partId, moduleId, distance, world: { x: 0, y: 0, z: 0 }, worldNormal: { x: 0, y: 0, z: 1 } });
+const hA = mk(HOST, 'Mod141', 100), hB = mk('Blank137', 'Mod2', 100 + DROP_TIE_MM / 2);
+const rs1 = resolveDropHits(src, { id, hits: [hA], prepared: prep, pose });
+check('單一有效命中 → ok 且回傳該命中', rs1.ok === true && rs1.hit === hA, JSON.stringify([rs1.ok, rs1.code]));
+const hB3 = mk('Blank137', 'Mod2', 100.3);
+check('DROP_TIE_MM 大於 0.3', DROP_TIE_MM > 0.3, String(DROP_TIE_MM));
+const rs2 = resolveDropHits(src, { id, hits: [hA, hB3], prepared: prep, pose });
+check('兩片相差 0.3 → ambiguous_host 兩個選項依距離', !rs2.ok && rs2.code === 'ambiguous_host' && rs2.choices.length === 2 && rs2.choices[0].hit === hA && rs2.choices[1].hit === hB3 && rs2.choices[0].hostId === 'Mod141' && rs2.choices[1].hostId === 'Mod2' && rs2.choices[0].partId === HOST && rs2.choices[1].partId === 'Blank137' && rs2.choices.every(x => x.face === 'top'), JSON.stringify([rs2.code, rs2.choices?.map(x => [x.hostId, x.partId, x.face, x.hit.distance])]));
+const hB5 = mk('Blank137', 'Mod2', 105);
+const rs3 = resolveDropHits(src, { id, hits: [hA, hB5], prepared: prep, pose });
+check('第二片相差 5 → 取第一個，不歧義', rs3.ok === true && rs3.hit === hA, JSON.stringify([rs3.ok, rs3.code]));
+const hSelf = mk('Blank2_143', 'Mod143', 90), hP2 = mk('Blank137', 'Mod2', 91);
+const rs4 = resolveDropHits(src, { id, hits: [hSelf, hP2], prepared: prep, pose });
+check('自己的板被略過，選板 2', rs4.ok === true && rs4.hit === hP2, JSON.stringify([rs4.ok, rs4.code, rs4.hit?.partId]));
+const rs5 = resolveDropHits(src, { id, hits: [mk('nope', 'ModX', 1), mk('nope2', null, 2)], prepared: prep, pose });
+check('只有無效命中 → no_host', !rs5.ok && rs5.code === 'no_host', rs5.code);
+
+// 12 flip
+const P2 = { partId: 'Blank137', moduleId: 'Mod2', worldNormal: { x: 0, y: 0, z: 1 } };
+const n0 = inferDropMount(src, { id, hit: P2, pose });
+const fl = inferDropMount(src, { id, hit: P2, pose, keep: { flip: true } });
+check('翻面 quarterTurns=(原+2)%4 且 flipped', n0.ok && fl.ok && fl.selection.quarterTurns === (n0.selection.quarterTurns + 2) % 4 && fl.flipped === true && n0.flipped === false, JSON.stringify([n0.selection, fl.selection, fl.flipped, n0.ok, fl.reason]));
+// 板 2 (Mod2/Blank137) 與 Blank137_141 重疊，不論是否翻面驗證皆 material_interference fail；候選驗證改用 Blank137_141 的置中翻面。
+const flH = inferDropMount(src, { id, hit: top, pose, keep: { flip: true } });
+check('翻面（Blank137_141）quarterTurns=(原+2)%4', flH.ok && flH.flipped === true && flH.selection.quarterTurns === (r0.selection.quarterTurns + 2) % 4, JSON.stringify([flH.ok, flH.selection, r0.selection]));
+const vf = await validateFaceCandidate(flH.candidate);
+check('翻面候選可存檔且未 fail', vf.saveable === true && vf.validation.status !== 'fail', `${vf.saveable} ${vf.validation?.status}`);
+const fm = inferDropMount(src, { id, hit: P2, pose, keep: { flip: true, quarterTurns: 1 } });
+check('手動 quarterTurns=1 + flip → 3', fm.ok && fm.selection.quarterTurns === 3 && fm.flipped === true, JSON.stringify([fm.ok, fm.selection, fm.reason]));
+
+// 13 guideSegments
+const { guideSegments } = await import(W + 'drop-guides.js');
+const { boxFaces } = await import(W + 'face-mate.js');
+const D3 = { sub: (p, q) => ({ x: p.x - q.x, y: p.y - q.y, z: p.z - q.z }), dot: (p, q) => p.x * q.x + p.y * q.y + p.z * q.z, len: p => Math.hypot(p.x, p.y, p.z), mid: (p, q) => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, z: (p.z + q.z) / 2 }) };
+const near = (p, q, e = 1e-6) => Math.abs(p.x - q.x) < e && Math.abs(p.y - q.y) < e && Math.abs(p.z - q.z) < e;
+const gs = (res) => { const sc = faceCandidateModel(res.candidate, pose); return { sc, g: guideSegments(res.candidate, sc, res.selection) }; };
+const { g: g0, sc: sc0 } = gs(r0);
+const hf = boxFaces(r0.candidate.hostSurface.box).find(x => x.id === r0.selection.hostFace);
+const hframe = candidateHostFace({ ...r0.candidate, model: sc0.model, hostReference: sc0.hostReference }, r0.selection.hostFace);
+const um = D3.mid(...g0.u), vm = D3.mid(...g0.v);
+check('guide u/v 各 2 點', g0.u.length === 2 && g0.v.length === 2);
+check('guide u、v 中點相同（面中心）', near(um, vm) && near(um, hframe.center), JSON.stringify([um, vm, hframe.center]));
+check('guide u 長=面寬、v 長=面高', Math.abs(D3.len(D3.sub(g0.u[1], g0.u[0])) - hf.width) < 1e-6 && Math.abs(D3.len(D3.sub(g0.v[1], g0.v[0])) - hf.height) < 1e-6, JSON.stringify([D3.len(D3.sub(g0.u[1], g0.u[0])), hf.width, D3.len(D3.sub(g0.v[1], g0.v[0])), hf.height]));
+const hn = hframe.n, hnl = D3.len(hn);
+const planeOk = g0.contact?.every(p => Math.abs(D3.dot(D3.sub(p, hframe.center), hn) / hnl) < 1e-6);
+check('contact 4 點且都在承接面平面上', g0.contact?.length === 4 && planeOk, JSON.stringify(g0.contact?.map(p => D3.dot(D3.sub(p, hframe.center), hn) / hnl)));
+const cen = pts => ({ x: pts.reduce((s, p) => s + p.x, 0) / pts.length, y: pts.reduce((s, p) => s + p.y, 0) / pts.length, z: pts.reduce((s, p) => s + p.z, 0) / pts.length });
+check('置中時 contact 形心 = 面中心', near(cen(g0.contact), hframe.center), JSON.stringify([cen(g0.contact), hframe.center]));
+const o30 = inferDropMount(src, { id, hit: top, pose, keep: { offsetU: 30 } });
+const { g: g30 } = gs(o30);
+const un = (() => { const d = D3.sub(g30.u[1], g30.u[0]), l = D3.len(d); return { x: d.x / l, y: d.y / l, z: d.z / l }; })();
+const exp = { x: hframe.center.x + un.x * 30, y: hframe.center.y + un.y * 30, z: hframe.center.z + un.z * 30 };
+check('offsetU=30 時 contact 形心沿 u 偏 30', o30.ok && o30.selection.offsetU === 30 && near(cen(g30.contact), exp), JSON.stringify([o30.ok, cen(g30.contact), exp]));
+check('offsetU=30 時中心線仍在面中心', near(D3.mid(...g30.u), hframe.center) && near(D3.mid(...g30.v), hframe.center));
 
 console.log(`耗時 ${Date.now() - t0} ms`);
 report('drop-mount');

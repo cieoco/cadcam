@@ -5,6 +5,7 @@ import {faceCandidateModel} from './face-candidate.js';
 import {candidateHostFace} from './face-candidate-view.js';
 import {canAdjustMount,adjustMountCandidate,checkedMountAdjust} from './mount-adjust.js';
 import {opsSource,opsPose} from './direct-ops.js';
+import {createDropGuides,guideSegments} from './drop-guides.js';
 
 const dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
 const installed=new WeakSet();
@@ -44,6 +45,7 @@ function begin(e,ops){
  const grab={u:start.u-sel.offsetU,v:start.v-sel.offsetV};
  const offsets=(x,y)=>{const c=at(x,y);if(!c)return null;let u=Math.round(c.u-grab.u),v=Math.round(c.v-grab.v);if(Math.abs(u)<=DROP_SNAP_MM)u=0;if(Math.abs(v)<=DROP_SNAP_MM)v=0;return {offsetU:u,offsetV:v};};
  let pending=null,busy=false,done=false,dragging=false,shown='';
+ const guides=createDropGuides(viewer);
  async function run(){
   if(busy)return;busy=true;
   while(pending&&!done){
@@ -52,8 +54,8 @@ function begin(e,ops){
    const p=pending;pending=null;const o=offsets(p.x,p.y),key=JSON.stringify(o);if(!o||key===shown)continue;
    const c=adjustMountCandidate(source,id,o);if(done||pending)continue;
    if(!c.ok){ops.say(c.reason);continue;}
-   const m=faceCandidateModel(c,pose).model;if(done||pending)continue;
-   if(m){viewer.updatePlacementPreview(m,{memberId:id,fit:false});shown=key;}
+   const sc=faceCandidateModel(c,pose),m=sc.model;if(done||pending)continue;
+   if(m){viewer.updatePlacementPreview(m,{memberId:id,fit:false});shown=key;guides.show(guideSegments(c,sc,{...sel,...o}),{u:o.offsetU===0,v:o.offsetV===0});}
   }
   busy=false;
  }
@@ -65,7 +67,7 @@ function begin(e,ops){
  const stop=async(ev,cancel)=>{
   if(ev.pointerId!==e.pointerId||done)return;done=true;
   window.removeEventListener('pointermove',move,true);window.removeEventListener('pointerup',up,true);window.removeEventListener('pointercancel',off,true);
-  if(viewer.controls)viewer.controls.enabled=true;
+  if(viewer.controls)viewer.controls.enabled=true;guides.clear();
   const restore=()=>{viewer.clearPlacementPreview();ops.draw();bench.syncUI(true,false);};
   const o=cancel||!dragging?null:offsets(ev.clientX,ev.clientY);
   if(!o||(o.offsetU===sel.offsetU&&o.offsetV===sel.offsetV)){restore();return;}

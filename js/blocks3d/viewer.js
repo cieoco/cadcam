@@ -1382,6 +1382,29 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
     return null;
   }
   const pickPlacementSurface = (clientX, clientY) => pickSurface(clientX, clientY, true);
+  /** 同一條射線上所有可承接的板面（依距離，每個零件只取最近一次）；馬達等實體仍會擋住後面的板。 */
+  function pickPlacementSurfaces(clientX, clientY) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    if (!rect.width || !rect.height || clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return [];
+    pointer.set((clientX - rect.left) / rect.width * 2 - 1, -(clientY - rect.top) / rect.height * 2 + 1);
+    dynamic.updateMatrixWorld(true);camera.updateMatrixWorld(true);raycaster.setFromCamera(pointer, camera);
+    const out = [], seen = new Set();
+    for (const hit of raycaster.intersectObjects(dynamic.children, true)) {
+      let owner = hit.object;
+      while (owner && owner !== dynamic && owner.userData.pickKey === undefined) owner = owner.parent;
+      if (!owner || owner.userData.pickKey === undefined || !hit.face) continue;
+      const key = owner.userData.pickKey;
+      if (isPlacementMember(key, owner.userData.partId)) continue;
+      if (!/(^|\/)(frame$|modframe:|stick:|plate:)/.test(key)) break;
+      const n = hit.face.normal.clone().applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld)).normalize();
+      if (n.dot(raycaster.ray.direction) >= 0 || seen.has(key)) continue;   // 背面不算可接的面
+      seen.add(key);
+      const [x, y, z] = [n.x, n.y, n.z].map(Math.abs);
+      out.push({ key, partId: owner.userData.partId, distance: hit.distance, world: { x: hit.point.x, y: hit.point.y, z: hit.point.z },
+        worldNormal: { x: n.x, y: n.y, z: n.z }, plane: z >= x && z >= y ? 'xy' : y >= x ? 'xz' : 'yz' });
+    }
+    return out;
+  }
 
   // 點選與相機手勢分開：拖出後回原處、第二指與取消都不能觸發零件操作。
   const pointers=new Set();
@@ -1817,7 +1840,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
     get holeDisplay(){return holeDisplay;},setHoleDisplay(value){if(!['compact','selected','all'].includes(value)||value===holeDisplay)return;holeDisplay=value;try{localStorage.setItem('blocks.3d.holes',value);}catch{}lifetime.retire();if(lastModel)update(lastModel);},
     cacheStats:()=>({...lifetime.stats(),geometryBuilds,geometryReuses,geometryDisposals}),
     stackControls, update, resize, dispose, start, stop, showAll, fitTo, getCameraPose, setCameraPose, setViewPreset, setExplode, getExtents, set onRebuilt(fn) { onRebuilt = fn; }, get viewUp() { return viewUp; }, viewFill, releaseFit() { fitHeld = false; }, setMarkers, setPreviewGhost, setHighlight, setCollisionLocations, project, projectPoints, subscribeProjection, tiltView, pickSurface, highlightSurface, setSurfacePickFocus:key=>surfacePickFocus.set(key),
-    updatePlacementPreview, clearPlacementPreview, pickPlacementSurface, placementPreviewBounds,
+    updatePlacementPreview, clearPlacementPreview, pickPlacementSurface, pickPlacementSurfaces, placementPreviewBounds,
     set onPick(fn) { onPick=fn; },
     setPickEnabled(on) { pickEnabled = !!on; tap=null; },
     get canvas() { return renderer.domElement; },

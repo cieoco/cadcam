@@ -591,7 +591,7 @@ async function startPlacement(id,point,fromFace){
   if(fromFace && bench.selectedMember()!==id)return;
   const sourceModel=bench.materialModel();
   if(fromFace && !sourceModel){transient('組立模型尚未就緒，請再選一次板件。');return;}
-  const session=createPlacement({id,point,viewer:viewer3D,selected:bench.selectedMember(),sourceModel,hostName:bench.displayName(id),
+  const session=createPlacement({id,point,viewer:viewer3D,selected:bench.selectedMember(),sourceModel,hostName:bench.displayName(id),displayName:bench.displayName,
     source:{comps:S.comps,modules:S.modules,topo:S.topo,counter:S.counter,fabrication:S.fabrication,
       exportSettings:Settings.exportSettings(),stockMm:S.fabrication?.cnc?.stockThicknessMm,joint:S.fabrication?.joint},
     pose:{theta:S.theta,motorAngles:motorAnglesNow(),_prevPoints:lastFullPts},
