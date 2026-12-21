@@ -3,7 +3,7 @@
 **現行開發順序**　依[先完善手作，再延續 AI](SDD-MODULE-TO-MACHINE.md#manual-first)執行。保留既有 AI 能力，暫緩擴充。先驗收使用者能否從空白作品親手完成機器，並在原介面修改、拆裝、試動和核對製作資料。
 
 日期：2026-10-10（Asia/Taipei）  
-狀態：方向與分階段規格；本次只更新代理指引及文件，不代表 API、MCP、夾爪或加工包已完成。
+狀態：方向與分階段規格（2026-10-10）。2026-12-21 起，模組搭配建議、候選套用與本地 stdio MCP（17 支工具，未部署外部服務）已實作，見[模組組成機器第 9 節](SDD-MODULE-TO-MACHINE.md#9-階段二ai-模組搭配建議與候選套用紀錄2026-12-21)；依手作優先暫緩擴充。夾爪與加工包狀態以各自 SDD 為準。
 
 ## 1. 目標與範圍
 
@@ -25,7 +25,7 @@
 | 組立與預覽 | `assembly.js`、`face-candidate.js`、`mate-candidate.js`、`blocks3d/` | 重用現有流程與取消／確認語意；特定加工、干涉能力按既有 SDD 限制 |
 | 輸出 | `exporters.js` 與現有製作流程 | 已有 SVG／DXF 等出口；單一案例的加工就緒須另驗證 |
 | 範例與教程 | `examples.js`、`example-controller.js`、`teaching*.html` | 已有；新 FTC 案例逐個加入，不一次擴充九類 |
-| AI 生成、共同命令契約、MCP | 本文件後續階段 | 規劃中；不得列為已可使用或已部署 |
+| AI 生成、共同命令契約、MCP | `tools/blocks-agent-api.mjs`、`tools/blocks-mcp.mjs`、`js/blocks/module-composer.js` | 本地 stdio MCP 已有 17 支工具，可列模組、建議搭配、產生唯讀候選、套用與復原；未部署外部服務。整機 AI 生成與擴充依手作優先暫緩 |
 
 舊 mechanism 的 [steps 格式規格](mechanism-format.md) 僅供相容性查考，不作為 Blocks 的生成契約。AI 產生的 Blocks 草稿必須可用既有開啟流程編輯，不只在求解器中播放。
 
