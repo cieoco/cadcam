@@ -17,6 +17,22 @@ import {candidateSurfacePoint} from './face-candidate-view.js';
 import {createFaceEdgeOverlay} from './face-edge-overlay.js';
 import { readConnectionDescriptor } from './connection-descriptor.js';
 import { matchesSurfacePart } from './face-surface-pick.js';
+import { faceBracketPlan } from './face-bracket-extras.js';
+
+const HOLE_CLASH=/既有孔|離邊太近|超出材料/;
+/** 角碼就近試移（每 1 mm、最多 12 mm，先正後負）；只用同一份候選的幾何，回傳填入的偏移與結果說明。 */
+export function fitBracketOffsets(work,childId,settings){
+  const copy=structuredClone({comps:work.comps,modules:work.modules,params:work.params}),mod=copy.modules.find(m=>m.id===childId),sel=mod?.mount?.face?.selection;
+  if(!sel?.brackets)return null;
+  const opts={stockMm:work.stockMm,joint:work.joint,exportSettings:work.exportSettings},offsets={...settings.offsets},moved=[],stuck=[];
+  const plan=()=>{sel.brackets={...sel.brackets,offsets:{...offsets}};return faceBracketPlan(copy.comps,copy.modules,copy.params,mod,opts);};
+  for(const slot of (plan()?.brackets || []).filter(b=>HOLE_CLASH.test(b.reason || ''))){
+    const base=offsets[slot.id] || 0,name=`${slot.id.startsWith('L')?'左':'右'} ${slot.id.slice(1)}`;let ok=false;
+    for(let i=0;i<24&&!ok;i++){offsets[slot.id]=base+(i%2?-1:1)*((i>>1)+1);const r=plan();ok=!!r?.brackets?.length&&!r.brackets.find(b=>b.id===slot.id)?.reason;}
+    if(ok)moved.push(`${name} 移 ${offsets[slot.id]} mm`);else{offsets[slot.id]=base;stuck.push({name,edge:/離邊|超出材料/.test(slot.reason)});}
+  }
+  return {offsets,moved,stuck};
+}
 
 function reference(surface, name, parts = []) {
   const axes = ['x', 'y', 'z'];
@@ -251,13 +267,19 @@ export function openFaceWizard({ comps, modules, params, childId, exportSettings
     if(isCurrent&&!isCurrent()){frame.contentWindow.postMessage({type:'face-wizard-error',reason:'作品已變動，請重新開啟接合。'},location.origin);return;}
     if(e.data.type==='face-wizard-preview'){
       phaseCandidateAllowed=false;
-      const selection=e.data.selection;
+      let selection=e.data.selection,fitted=null;
       if(phase==='position'&&(selection?.brackets||selection?.fastener)){frame.contentWindow.postMessage({type:'face-wizard-error',reason:'請先確認定位，固定方式在下一步個別設定。'},location.origin);return;}
       if(!selection||!Number.isInteger(selection.host)||!hosts[selection.host]||!Number.isInteger(selection.child)||!children[selection.child])return;
       if(children[selection.child].blockedReason){frame.contentWindow.postMessage({type:'face-wizard-error',reason:children[selection.child].blockedReason},location.origin);return;}
       const host=hosts[selection.host].surface,selectedChild=children[selection.child].surface;
-      const result=await transaction.preview({childId,reselect:!!initialMount,selection,hostEndpoint:{moduleId:host.moduleId,outputId:host.outputId,frameEdge:host.frameEdge,partId:host.compId},childEndpoint:{partId:selectedChild.compId || 'frame'}});
+      const request=selection=>transaction.preview({childId,reselect:!!initialMount,selection,hostEndpoint:{moduleId:host.moduleId,outputId:host.outputId,frameEdge:host.frameEdge,partId:host.compId},childEndpoint:{partId:selectedChild.compId || 'frame'}});
+      let result=await request(selection);
       if(transaction.snapshot().closed)return;
+      // 學生還沒動過角碼位置、角碼撞到既有孔或太靠邊：在這份候選上就近試移後重算一次；偏移寫進選擇，存檔可重現。
+      if(e.data.fitBrackets&&result.bracket&&!result.bracket.ok&&result.work&&(fitted=fitBracketOffsets(result.work,childId,selection.brackets))?.moved.length){
+        selection={...selection,brackets:{...selection.brackets,offsets:fitted.offsets}};result=await request(selection);
+        if(transaction.snapshot().closed)return;
+      }
       if(assemblyKind==='vertical'&&!initialMount&&result.ok&&Math.abs(result.work.modules.find(m=>m.id===childId).mount.face.rotation[2][2])>1e-6){frame.contentWindow.postMessage({type:'face-wizard-error',reason:'垂直接合請選板面與另一片板的側面；平行請使用插銷。'},location.origin);return;}
       if(phase==='fixing'&&result.work&&!sameFacePlacement(initialMount,result.work.modules.find(m=>m.id===childId)?.mount)){frame.contentWindow.postMessage({type:'face-wizard-error',reason:'這個固定方式會改變已確認的位置；請取消，先修改定位。'},location.origin);return;}
       phaseCandidateAllowed=!!result.saveable;
@@ -269,7 +291,7 @@ export function openFaceWizard({ comps, modules, params, childId, exportSettings
       // Docked controls need validation and labels, not a second clone of the 3D scene.
       const {model,displayWork,hostSurface,childSurface,hostReference,childReference,placement,...controls}=result;
       const feedback=dock?controls:result;
-      frame.contentWindow.postMessage({type:'face-wizard-preview-result',requestId:e.data.requestId,loadGraph:LOAD_GRAPH_TOKEN,candidate:feedback},location.origin);return;
+      frame.contentWindow.postMessage({type:'face-wizard-preview-result',requestId:e.data.requestId,loadGraph:LOAD_GRAPH_TOKEN,candidate:feedback,...(fitted?{fittedBrackets:fitted}:{})},location.origin);return;
     }
     if(phase!=='combined'&&!phaseCandidateAllowed){frame.contentWindow.postMessage({type:'face-wizard-error',reason:'請等待本步驟的候選驗證通過。'},location.origin);return;}
     const result=await transaction.confirm({candidateId:e.data.candidateId,selectionRevision:e.data.selectionRevision});

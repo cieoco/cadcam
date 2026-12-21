@@ -97,6 +97,8 @@ function renderTabContacts(plan){
  tabOmissions.textContent=count?`榫槽避讓：${count} 個未使用格孔將不加工；原設計點位保留，確認後才套用。`:'';
 }
 let parentCandidate=null,previewRequest=0,previewResultRequest=0,previewSignature='',previewTimer=null,candidateClosed=false;
+// 角碼撞到既有孔或太靠邊時，請主畫面就近（每 1 mm、最多 12 mm）試移那一顆；找到就填進「角碼位置」，學生仍可再改，存檔的是填入的數值。
+let bracketTouched=false;
 function integratedSelection(mate){return faceFastenerSelection(draft,workflowPhase==='position'?'none':fastenerKind,{offsets:bracketOffsets,childPart:children[draft.child].surface?.compId || 'frame',tabNut:tabNutSettings});}
 function requestCandidate(mate){
  if(!integrated||step!==3||!loadSession.ready)return;
@@ -105,7 +107,7 @@ function requestCandidate(mate){
  previewSignature=signature;const requestId=++previewRequest;clearTimeout(previewTimer);
  $('next').disabled=true;
  const report=document.getElementById('faceValidation');if(report)report.textContent='目前候選：檢查中…';
- previewTimer=setTimeout(()=>parent.postMessage({type:'face-wizard-preview',loadGraph:LOAD_GRAPH_TOKEN,requestId,selection},location.origin),150);
+ previewTimer=setTimeout(()=>parent.postMessage({type:'face-wizard-preview',loadGraph:LOAD_GRAPH_TOKEN,requestId,selection,fitBrackets:!bracketTouched&&!!selection.brackets},location.origin),150);
 }
 function candidateLabel(id,candidate){if(id.includes('/screw'))return '固定螺絲頭';return hitLabels([id],candidate.work?.comps || [],candidate.work?.modules || [])[0] || '板件';}
 function showCandidate(candidate){
@@ -256,7 +258,7 @@ function openDimension(field, value) {
    const old=document.getElementById('inlineFaceDimension');if(old)old.remove();
    const label=document.createElement('label');label.id='inlineFaceDimension';label.textContent=field==='rotationDeg'?'接合角度 °':field==='bracket'?'角碼偏移 mm':'尺寸 mm';
    const input=document.createElement('input');input.type='number';input.step='any';input.value=value;input.setAttribute('aria-label',label.textContent);
-   input.oninput=()=>{const v=readNumber(input);if(!Number.isFinite(v)){input.setAttribute('aria-invalid','true');$('next').disabled=true;return;}input.removeAttribute('aria-invalid');if(field==='bracket')bracketOffsets[selectedBracket]=v;else draft[field]=v;render();};
+   input.oninput=()=>{if(field==='bracket')bracketTouched=true;const v=readNumber(input);if(!Number.isFinite(v)){input.setAttribute('aria-invalid','true');$('next').disabled=true;return;}input.removeAttribute('aria-invalid');if(field==='bracket')bracketOffsets[selectedBracket]=v;else draft[field]=v;render();};
    label.append(input);$('angleChip').parentElement.after(label);input.focus();input.select();return;
   }
   dimensionField = field;
@@ -354,7 +356,7 @@ function drawCandidateScene(mate){
   const slots=bracketPlan?.brackets || [],signature=slots.map(s=>s.id).join(',');
   if(fields.dataset.slots!==signature){fields.dataset.slots=signature;for(const e of [...fields.querySelectorAll('label')])e.remove();
    for(const slot of slots){const label=document.createElement('label');label.textContent=`${slot.id.startsWith('L')?'左':'右'} ${slot.id.slice(1)} `;const input=document.createElement('input');input.type='number';input.step='any';input.dataset.slot=slot.id;input.setAttribute('aria-label',`角碼 ${label.textContent.trim()} 偏移（mm）`);input.value=bracketOffsets[slot.id] || 0;
-    input.oninput=()=>{const v=readNumber(input);if(!Number.isFinite(v)){input.setAttribute('aria-invalid','true');$('next').disabled=true;return;}input.removeAttribute('aria-invalid');bracketOffsets[slot.id]=v;render();};label.append(input);fields.append(label);}
+    input.oninput=()=>{bracketTouched=true;const v=readNumber(input);if(!Number.isFinite(v)){input.setAttribute('aria-invalid','true');$('next').disabled=true;return;}input.removeAttribute('aria-invalid');bracketOffsets[slot.id]=v;render();};label.append(input);fields.append(label);}
   }
   for(const input of fields.querySelectorAll('input'))if(document.activeElement!==input)input.value=bracketOffsets[input.dataset.slot] || 0;
  }
@@ -573,7 +575,11 @@ if (integrated) {
     if(docked&&e.data?.type==='face-wizard-relation-picked'){relationControls?.accept(e.data);return;}
     if(e.data?.type==='face-wizard-preview-result'){
       if(e.data.requestId!==previewRequest || e.data.loadGraph!==LOAD_GRAPH_TOKEN)return;
-      parentCandidate=e.data.candidate;previewResultRequest=e.data.requestId;preview();showCandidate(parentCandidate);return;
+      parentCandidate=e.data.candidate;previewResultRequest=e.data.requestId;preview();showCandidate(parentCandidate);
+      const fit=e.data.fittedBrackets;
+      if(fit&&!bracketTouched){bracketOffsets={...fit.offsets};previewSignature=JSON.stringify(integratedSelection());for(const input of document.querySelectorAll('#inlineBracketOffsets input'))input.value=bracketOffsets[input.dataset.slot] || 0;
+       $('message').textContent=[fit.moved.length?`角碼已避開既有孔：${fit.moved.join('、')}，可在「角碼位置」再調。`:'',...fit.stuck.map(x=>`${x.name} 附近找不到可開孔的位置；${x.edge?'請調整接合位置，讓兩板重疊多一些。':'可把板的「開孔」改為「只開用到的孔」，或調整接合位置。'}`)].join('');}
+      return;
     }
     if (e.data?.type === 'face-wizard-error') {
       if (e.data.loadMismatch) { loadSession.receiveReady(null); $('next').disabled = true; }
@@ -584,7 +590,7 @@ if (integrated) {
     if (!Array.isArray(e.data.hosts) || !e.data.hosts.length || !Array.isArray(e.data.children) || !e.data.children.length) return;
     mode = 'wizard';workflowPhase=e.data.phase || 'combined';
     assemblyKind=e.data.assemblyKind; solveKey=''; jointSettings = e.data.joint; hosts = e.data.hosts; children = e.data.children; draft = { ...initial, ...(e.data.selection || {}), host: e.data.host >= 0 ? e.data.host : 0 }; saved = { ...draft }; step = 0; choosingChild = false; configured = !!e.data.configured; childConfirmed=!!e.data.childConfirmed; roughPlaced = configured;
-    bracketOffsets = { ...(draft.brackets?.offsets || {}) };
+    bracketOffsets = { ...(draft.brackets?.offsets || {}) };bracketTouched=Object.values(bracketOffsets).some(Boolean);
     fastenerKind=faceFastenerKind(draft,configured);tabNutSettings={...TAB_NUT_DEFAULTS,...draft.fastener};syncTabCount();for(const input of $('tabNutSettings').querySelectorAll('input'))input.value=tabNutSettings[input.id.replace('tabNut-','')];
     // 預設面僅作預選；只有明確重新調整位置才略過選面。
     if (e.data.startAtPlacement) step = 3;
