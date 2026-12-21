@@ -175,6 +175,8 @@ check('offsetU=30 時中心線仍在面中心', near(D3.mid(...g30.u), hframe.ce
   const h = parts.map(p => p.box || p.bounds).filter(Boolean).map(b => (b.max.z - b.min.z));
   check('側板丟到上板：長邊（back）著地', rs.ok && rs.selection.childFace === 'back', JSON.stringify([rs.ok, rs.selection, rs.reason]));
   check('側板丟到上板：來源不變', JSON.stringify(src) === before);
+  const loose = S.modules.at(-1).id, sm = faceCandidateModel(rs.candidate, pose);
+  check('尚未放入組立的設計（剪刀台）不在放入候選的干涉場景裡；作品仍保留它', !src.topo.assemblyMembers.includes(loose) && !sm.model.materialParts.some(p => p.moduleId === loose) && sm.work.modules.some(m => m.id === loose) && !sm.scope.modules.some(m => m.id === loose), JSON.stringify([loose, [...new Set(sm.model.materialParts.map(p => p.moduleId))]]));
   // 靠長邊落點（距吸附位置 12 mm 內）吸到齊邊；接觸面外緣與上板邊緣齊平，輪子在板外、沒有干涉
   const sc3 = faceCandidateModel(rs.candidate, pose), fr = candidateHostFace({ ...rs.candidate, model: sc3.model, hostReference: sc3.hostReference }, 'top');
   const pt = (du, dv) => ({ x: fr.center.x + fr.u.x * du + fr.v.x * dv, y: fr.center.y + fr.u.y * du + fr.v.y * dv, z: fr.center.z + fr.u.z * du + fr.v.z * dv });

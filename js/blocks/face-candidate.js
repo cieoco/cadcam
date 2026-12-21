@@ -18,6 +18,7 @@ import {FABRICATION_DEFAULTS} from './fabrication-profile.js';
 import {materialSolveValidity} from './material-pose-status.js';
 import {DEFAULT_PLATE_RADIUS_WORLD} from './plate-geometry.js';
 import {resolveSpacers,findInterference} from './interference.js';
+import {assemblyWork} from './assembly-membership.js';
 export const freezeData=value=>{if(value&&typeof value==='object'&&!Object.isFrozen(value)){Object.values(value).forEach(freezeData);Object.freeze(value);}return value;};
 export function faceSourceRevision(source){const {theta,...params}=source.topo?.params || source.params || {};const {params:unused,...topo}=source.topo || {};return JSON.stringify([source.comps,source.modules,params,topo,source.fabrication,source.exportSettings,source.stockMm,source.joint]);}
 export const facePoseRevision=pose=>JSON.stringify([pose?.theta ?? 0,pose?.motorAngles || {},pose?._prevPoints || null]);
@@ -69,7 +70,8 @@ export function buildFaceCandidate(source,{childId,hostEndpoint,childEndpoint,se
   validation:{status:'not_checked',sourceRevision,checks:[{status:'pass',code:'placement_valid'},{status:bracket||tabNut?'pass':'not_checked',code:bracket||tabNut?'fastener_valid':'fastener_not_requested'}],coverage:{scope:'face_candidate'}}});
 }
 export function faceCandidateModel(candidate,pose={}){
- const work=structuredClone(candidate.displayWork || candidate.work);
+ // 只算組立成員：未放入的設計不擋放入
+ const all=structuredClone(candidate.displayWork || candidate.work),act=assemblyWork(all.comps,all.modules,all.topo),work={...all,...act};
  work.fabrication ||= structuredClone(FABRICATION_DEFAULTS);
  work.topo ||= {params:work.params || {}};
  work.stockMm ||= Number(work.fabrication?.cnc?.stockThicknessMm) || FABRICATION_DEFAULTS.cnc.stockThicknessMm;
@@ -88,7 +90,7 @@ export function faceCandidateModel(candidate,pose={}){
  const hostReference=candidate.hostSurface?.kind==='frame'?{origin:{x:0,y:0},angle:0}:hostGeometry?.binding.kind==='rack'&&a?{origin:a,angle:hostGeometry.binding.axisDeg*Math.PI/180}:a&&b?{origin:a,angle:Math.atan2(b.y-a.y,b.x-a.x)}:null;
  const cg=catalog.parts[candidate.childSurface?.framePartId || candidate.childSurface?.compId],[ca,cb]=(cg?.binding.pointIds || []).map(id=>catalog.homePoints[id]);
  const childReference=candidate.childSurface?.kind==='frame'?{origin:{x:0,y:0},angle:0}:ca&&cb?{origin:ca,angle:Math.atan2(cb.y-ca.y,cb.x-ca.x)}:null;
- return {model,work,mounts:exportMounts,catalog,points:sol.points,hostReference,childReference,solveValidity:validity};
+ return {model,work:{...work,comps:all.comps,modules:all.modules.map(m=>work.modules.find(x=>x.id===m.id) || m)},scope:work,mounts:exportMounts,catalog,points:sol.points,hostReference,childReference,solveValidity:validity};
 }
 export async function validateFaceCandidate(candidate,pose={},compute,sceneInput){
  if(!candidate.ok&&!candidate.displayWork)return candidate;
@@ -104,7 +106,7 @@ export async function validateFaceCandidate(candidate,pose={},compute,sceneInput
  const positioning=checks.some(c=>c.code==='fastener_not_requested');
  const rows=material.coverage?.notSupported || [];
  const materialUnsupported=rows.some(r=>!nonBlockingMaterialCoverage(r,positioning,rows));
- const args={comps:scene.work.comps,modules:scene.work.modules,params:scene.work.params,exportSettings:{...scene.work.exportSettings,drive:scene.work.fabrication?.drive || FABRICATION_DEFAULTS.drive},cnc:scene.work.fabrication?.cnc,mounts:scene.mounts,joint:scene.work.joint};
+ const area=scene.scope || scene.work,args={comps:area.comps,modules:area.modules,params:scene.work.params,exportSettings:{...scene.work.exportSettings,drive:scene.work.fabrication?.drive || FABRICATION_DEFAULTS.drive},cnc:scene.work.fabrication?.cnc,mounts:scene.mounts,joint:scene.work.joint};
  const {plan}=resolveSpacers(args),plane=spatialPlaneFindings(findInterference({...args,plan,pose:{...(pose.motorAngles || {}),'1':pose.motorAngles?.['1'] ?? pose.theta ?? 0}}),model);
  checks.push({status:plane.length?'fail':'pass',code:'in_plane_interference',findings:plane},{status:material.status,code:'material_interference',findings:material.findings});
  return freezeData({...candidate,saveable:candidate.ok&&!materialUnsupported&&!(!positioning&&candidate.work.modules.some(m=>m.mount?.face?.selection?.fastener)&&(material.status==='fail'||plane.length)),...(materialUnsupported?{reason:scene.catalog?.extras?.diagnostics?.find(d=>d.status==='fail')?.reason || '部分板件材料或姿態無法驗證，不能確認。'}:{}),work:candidate.ok?scene.work:candidate.work,model,points:scene.points,hostReference:scene.hostReference,childReference:scene.childReference,validation:{status:!candidate.ok||plane.length||material.status==='fail'?'fail':material.status,sourceRevision:candidate.sourceRevision,selectionRevision:candidate.selectionRevision,geometryKey:model.geometryKey,poseRevision,checks,material,coverage:material.coverage}});
