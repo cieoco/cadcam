@@ -61,7 +61,7 @@ check('3D與錄影保留動態入口',r.lazyEntries.includes('js/blocks3d/viewer
 // 2026-11-16：使用者同意局部軸向堆疊與銷柱同步後，本次上限2.233 MB；實測2,232,895 bytes。再提高仍需同意。
 // 2026-11-28：模組逐一積木化（範例與模組範本的標準積木轉換在啟動時建立）；使用者同意上限放寬到2.240 MB，實測2,236,707 bytes。
 // 2026-12-21：拖放直接定位與固定（新模組按需載入，啟動檔只留接頭與兩處修正）實測2,240,449 bytes；使用者同意上限放寬到2.241 MB。
-// 2026-12-21（待使用者同意）：重做按鈕與「未放入組立的設計不參與放入干涉」實測2,242,253 bytes；擬放寬到2.2425 MB。
+// 2026-12-21：重做按鈕與「未放入組立的設計不參與放入干涉」實測2,242,253 bytes；使用者同意上限放寬到2.2425 MB。
 check('首次JS原始大小低於2.2425MB',r.bytes<2242500);
 check('扭力UI與估算核心按需載入',!r.paths.includes('js/blocks/torque-ui.js')&&!r.paths.includes('js/core/required-torque.js')&&!r.paths.includes('js/core/actuator-speed.js'));
 check('舵機座板範例按需載入',!r.paths.includes('js/blocks/servo-mount-examples.js')&&!r.paths.includes('js/blocks/motor-plate-examples.js'));
