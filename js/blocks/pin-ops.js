@@ -83,6 +83,8 @@ function planAlignedPin(work,comps,positions,{ownerId,from,to,gap,motion}){
  let solved=null;
  try{solved=solveTopology(compileTopology(comps,{params:{...work.params}},new Set()),{thetaDeg:motion.thetaDeg,motorAngles:motion.motorAngles});}catch(_){solved=null;}
  if(!solved||solved.isValid===false)return fail('兩孔對齊，但加上這個插銷後機構解不出（可能卡死或多餘約束）；原連接保留。');
+ // 手作的小偏差（拖曳、角度取整）：把各零件端點移到求解位置，讓孔真的重合，畫面與製作一致。
+ if(gap>1e-6)for(const c of comps)for(const k of pointKeysFor(c)){const p=c[k],q=p&&solved.points?.[p.id];if(q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&p.type!=='fixed')Object.assign(p,{x:q.x,y:q.y});}
  return {...result(work,comps,gap>1e-6?`已插入可轉插銷；兩孔相差 ${Math.round(gap*100)/100} mm，由求解對齊。`:'已插入可轉插銷；兩孔已重合，零件不動。'),retarget:[from,to]};
 }
 export function planInsertPin(work,{ownerId,otherId,from,to}){
