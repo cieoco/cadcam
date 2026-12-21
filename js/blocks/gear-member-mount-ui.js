@@ -28,7 +28,7 @@ export function openGearMemberMount({source,id,positions={},motion={},settings={
   const gears=source.comps.filter(c=>c.type==='gear'&&c.moduleId===member.selected?.moduleId);
   const option=(select,value,text)=>{const o=document.createElement('option');o.value=value;o.textContent=text;select.append(o);};
   option(gearSelect,'','請選齒輪');gears.forEach((g,i)=>option(gearSelect,g.id,`${g.name||g.id} · ${g.teeth} 齒`));
-  for(const select of [centerSelect,pinSelect]){option(select,'','請選孔');(member.points||[]).forEach((p,i)=>option(select,p.id,`孔 ${String.fromCharCode(65+i)}`));}
+  for(const select of [centerSelect,pinSelect]){option(select,'','請選孔');(member.points||[]).forEach((p,i)=>option(select,p.id,`孔 ${String.fromCharCode(65+i)}`));(member.holes||[]).forEach(h=>option(select,h.id,`距 A 端 ${Number(h.u.toFixed(1))} mm 的孔`));}
   if(gears.length===1)gearSelect.value=gears[0].id;
   let plan;
   const request=()=>({memberId:id,gearId:gearSelect.value,centerId:centerSelect.value,pinId:pinSelect.value,matchRadius:match.checked,flipPin:flip.checked});

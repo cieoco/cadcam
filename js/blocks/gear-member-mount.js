@@ -3,6 +3,7 @@ import {pointKeysFor,ownedParamKeys} from './part-types.js';
 import {compileTopology} from '../core/topology.js';
 import {solveTopology} from '../multilink/solver.js';
 import {buildRelations} from './relations.js';
+import {holeWorld} from '../core/local-holes.js';
 
 const fail=reason=>({ok:false,reason});
 const GEAR_LINKS=['fusedWith','pinion','a.componentId','b.componentId','motorCarrier'];
@@ -44,7 +45,9 @@ export function gearMountMember(source,id,positions={}) {
     const lengths=c.type==='bar'?[[c.p1,c.p2,c.lenParam]]:[[c.p1,c.p2,c.gParam],[c.p1,c.p3,c.r1Param],[c.p2,c.p3,c.r2Param]];
     if(lengths.some(([a,b,key])=>!Number.isFinite(source.params[key])||Math.abs(distance(map[a.id],map[b.id])-source.params[key])>.001))return fail('零件姿態與孔距不符，請先修正尺寸。');
   }
-  return {ok:true,members,ids,points,root,selected};
+  // 桿件中間的格孔也可當軸心孔或定位孔（如升降臂端點在齒輪軸心、第 3 孔接齒輪偏心孔）。
+  const holes=fused?[]:members.filter(c=>c.type==='bar').flatMap(c=>(c.holes||[]).filter(h=>Number.isFinite(h.u)).map(h=>({id:h.id,...holeWorld({...c,p1:map[c.p1.id],p2:map[c.p2.id]},h),u:h.u})));
+  return {ok:true,members,ids,points,holes,root,selected};
 }
 
 export function planGearMemberMount(source,request,{positions={},motion={}}={}) {
@@ -52,7 +55,7 @@ export function planGearMemberMount(source,request,{positions={},motion={}}={}) 
   const gear=source.comps.find(c=>c.id===request.gearId&&c.type==='gear');
   if(!gear)return fail('請選擇要安裝的齒輪。');
   if(gear.moduleId!==member.selected.moduleId)return fail('兩件必須在同一設計內。');
-  const a=member.points.find(p=>p.id===request.centerId),b=member.points.find(p=>p.id===request.pinId);
+  const all=[...member.points,...member.holes],a=all.find(p=>p.id===request.centerId),b=all.find(p=>p.id===request.pinId);
   if(!a||!b||a.id===b.id)return fail('請在夾指上選兩個不同孔：軸心孔與定位孔。');
   const length=distance(a,b),radius=gearOutputRadius(gear,source.params),pitch=Number(source.params[gear.radiusParam]);
   if(!(length>=4&&length<=pitch-4)&&Math.abs(length-radius)>.001)return fail('所選兩孔太近或超出齒輪腹板可用範圍，請換一組孔。');
@@ -78,6 +81,7 @@ export function planGearMemberMount(source,request,{positions={},motion={}}={}) 
   const world=Object.fromEntries(member.points.map(p=>[p.id,{x:center.x+(p.x-a.x)*cos-(p.y-a.y)*sin,y:center.y+(p.x-a.x)*sin+(p.y-a.y)*cos}]));
   for(const c of comps.filter(c=>member.ids.has(c.id))){
     for(const key of pointKeysFor(c)){const p=c[key];if(p)c[key]={...p,id:rename(p.id),...world[p.id]};}
+    for(const h of c.holes||[])h.id=rename(h.id);
     if(c.barFusion)c.barFusion.points.forEach(p=>{p.id=rename(p.id);});
   }
   // Store the target reference pose too; display and geometry exports share the same holes.
