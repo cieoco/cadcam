@@ -22,6 +22,7 @@ export const COMMANDS = [
     ['linear', '線性致動器', '🟢', '沿滑軌推拉', 'pickMotorType', 'linear'], ['syringe', '液壓針筒', '💧', '10cc 管夾固定', 'addFixedSyringe']]),
   ...add('other', [['gearPair', '齒輪對', '⚙️', '成對嚙合', 'addGearPair'], ['rackPinion', '齒輪齒條', '▥', '直線滑台', 'addRackPinion'], ['chain', '鏈輪＋鏈條', '⛓️', '#25 鏈條', 'startChainDrive']]),
   { id: 'undo', group: 'edit', label: '復原', icon: '↩', tip: '復原上一步', run: 'window.blocks.undo' },
+  { id: 'redo', group: 'edit', label: '重做', icon: '↪', tip: '重做剛才復原的一步', run: 'window.blocks.redo' },
   { id: 'deleteSelected', group: 'edit', label: '刪除選取', icon: '🗑', danger: true, tip: '刪除選取零件', run: 'window.blocks.deleteSelectedPart', modes: ['design'] },
   { id: 'releaseMesh', group: 'edit', label: '分開咬合', icon: '⚙️', tip: '讓選取的齒輪與嚙合的齒輪分開，齒輪留在原位', run: 'window.blocks.releaseGearMesh', modes: ['design'] },
   { id: 'fitView', group: 'view', label: '置中', icon: '⊡', tip: '置中畫布', run: 'window.blocks.fitView' },

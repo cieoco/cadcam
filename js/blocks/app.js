@@ -231,7 +231,10 @@ function setPractice(example) {
   practice.base = before && practice.id && practice.id === before.id ? before.base : (practice.id ? Store.toSnapshot(S.comps, S.topo, S.counter, motorSnapshotState()) : null);
   if (example) draw();   // 載入或復原後狀態字才知道這是不是練習檔
 }
+// 重做：復原時記下「復原前」作品；之後作品若不是復原後的樣子（有新修改），就不能重做。
+const redo = { list: [], at: '' };
 function pushUndo() {
+  redo.list = [];
   const s = snapshotStr();
   if (S.undoStack[S.undoStack.length - 1] === s) return; // 沒變就不堆
   S.undoStack.push(s);
@@ -251,6 +254,7 @@ function updateUndoBtn(recordLesson = false) {
     else if (lessons.length > count) lessons.splice(0, lessons.length - count);
   }
   document.querySelectorAll('[data-command="undo"]').forEach(btn => { btn.disabled = S.undoStack.length === 0; });
+  document.querySelectorAll('[data-command="redo"]').forEach(btn => { btn.disabled = !redo.list.length; });
 }
 function undo() {
   if (!S.undoStack.length) return;
@@ -259,6 +263,19 @@ function undo() {
   const norm = Store.normalizeSnapshot(JSON.parse(saved));
   if (norm) applySnapshot(norm, { recordUndo: false, fit: false, source: 'undo' });
   exampleController.restoreLesson(lessonId);
+  updateUndoBtn();
+}
+function undoStep() {
+  if (!S.undoStack.length) return;
+  const now = snapshotStr();
+  undo(); redo.list.push(now); redo.at = snapshotStr(); updateUndoBtn();
+}
+function redoStep() {
+  if (!redo.list.length || snapshotStr() !== redo.at) { redo.list = []; updateUndoBtn(); transient('已有新的修改，沒有可重做的步驟。'); return; }
+  const next = Store.normalizeSnapshot(JSON.parse(redo.list.pop())), rest = redo.list;
+  S.undoStack.push(snapshotStr());
+  if (next) applySnapshot(next, { recordUndo: false, fit: false, source: 'undo' });
+  redo.list = rest; redo.at = snapshotStr();
   updateUndoBtn();
 }
 function scheduleAutosave() {
@@ -3550,7 +3567,7 @@ async function init() {
   if (!seen && !loaded && !benchmarkSession && !gripperPilotSession && !new URLSearchParams(location.search).has('example')) openStartGallery(true);
 }
 
-window.blocks = { inspectPin:at=>loadPinUI().then(m=>m.inspectPin(at)), startPin:()=>loadPinUI().then(m=>m.startPin()), startDrawStandardBar:()=>Tools.startDrawStandardBar(), pushUndo, pause, rebuild, scheduleAutosave, openStandardBlank:kind=>import('./standard-blank-ui.js').then(m=>m.openStandardBlank(kind,{start:Tools.startStandardBlank,update:Tools.updateStandardBlank,confirm:Tools.confirmStandardBlank,cancel:Tools.cancelStandardBlank})), selectModuleTarget, draw, startChainDrive, changeSprocketTeeth, setSprocketTeeth, alignChain, nudgeChain, deleteSprocketDrive, setSelectedMotorType, openAssemblySequence, openDesignList, checkSliderTask, exportVideo, setViewPlane, setDesignFocus: id => setDesignFocus(id), newDesign, designTabs: () => designTabs(S.comps, S.modules, focusOpts()), setMode: bench.setMode, benchSelect: bench.select, benchPickPort: bench.pickPort, benchCommit: bench.commit, benchCancel: bench.cancel, benchAdjust: bench.adjust, benchShowAll: bench.setShowAll, benchDebug: bench.debug, mateWizardDebug: bench.mateWizardDebug, benchLiveCheck: bench.liveCheck, benchTimeline: bench.runTimeline, benchJump: bench.jumpTo, placeMotor, openMotorChoice, pickMotorType, pickLinkTool, setMobilePanel, changeServoAngle, changeStroke, flipSlider, toggleSliderBase, convertLinkToSlider: Tools.convertLinkToSlider, changeSliderBodyLen, changeSliderCarrierLen, changeSliderRailOffset, changeSliderTravelStart, changeSliderTravelEnd, changeNodePos, addAnchor, addGearPair, addRackPinion, toggleRackOrientation, changeGearModule, changeGearTeeth, changeGearPinRadius, changeGearPinHoleDiameter, changeRackLength, changeRackBodyHeight, changeRackSlotLength, changeRackSlotWidth, applyRackStops, clearRackStops: gearEditor.clearRackStops, addLink, startDrawLink: Tools.startDrawLink, startDrawDisk: Tools.startDrawDisk, startDrawRail: Tools.startDrawRail, startDrawPolygon: Tools.startDrawPolygon, startDrawTriangle: () => Tools.startDrawTriangle('triangle'), startDrawJaw: () => Tools.startDrawTriangle('jaw'), clearAll, confirmClearAll, togglePlay, toggleMotorDirection, setLen, changeLen, setTriSide, setTriangleShapeMode, addTriangleOutlinePoint, selectLink, setNodeRole, removeNodeMotor, toggleTracePoint, toggleMeasurementReference, toggleGroundPositionLock, configureMotorMount, setMotorWorldMount, setMotorOrientation, toggleMotorReverse, deleteSelectedPart, releaseGearMesh, bringPart, toggle3D, fitView, undo, saveFile, exportStep: () => import('./step-export.js').then(m => m.exportStepFile({ S, design: inDesign(), motorAngles: motorAnglesNow(), notify: transient })), setExportSetting: Settings.setExportSetting, setTtMountSetting: Settings.setTtMountSetting, setMg995MountSetting: Settings.setMg995MountSetting, setCncSetting: Settings.setCncSetting, setDriveSetting: Settings.setDriveSetting, setJointSetting: Settings.setJointSetting, exportLinksSvg, exportLinksDxf, downloadBuildPack, downloadAdapterStl, openFile, share, loadExample, requestExample };
+window.blocks = { inspectPin:at=>loadPinUI().then(m=>m.inspectPin(at)), startPin:()=>loadPinUI().then(m=>m.startPin()), startDrawStandardBar:()=>Tools.startDrawStandardBar(), pushUndo, pause, rebuild, scheduleAutosave, openStandardBlank:kind=>import('./standard-blank-ui.js').then(m=>m.openStandardBlank(kind,{start:Tools.startStandardBlank,update:Tools.updateStandardBlank,confirm:Tools.confirmStandardBlank,cancel:Tools.cancelStandardBlank})), selectModuleTarget, draw, startChainDrive, changeSprocketTeeth, setSprocketTeeth, alignChain, nudgeChain, deleteSprocketDrive, setSelectedMotorType, openAssemblySequence, openDesignList, checkSliderTask, exportVideo, setViewPlane, setDesignFocus: id => setDesignFocus(id), newDesign, designTabs: () => designTabs(S.comps, S.modules, focusOpts()), setMode: bench.setMode, benchSelect: bench.select, benchPickPort: bench.pickPort, benchCommit: bench.commit, benchCancel: bench.cancel, benchAdjust: bench.adjust, benchShowAll: bench.setShowAll, benchDebug: bench.debug, mateWizardDebug: bench.mateWizardDebug, benchLiveCheck: bench.liveCheck, benchTimeline: bench.runTimeline, benchJump: bench.jumpTo, placeMotor, openMotorChoice, pickMotorType, pickLinkTool, setMobilePanel, changeServoAngle, changeStroke, flipSlider, toggleSliderBase, convertLinkToSlider: Tools.convertLinkToSlider, changeSliderBodyLen, changeSliderCarrierLen, changeSliderRailOffset, changeSliderTravelStart, changeSliderTravelEnd, changeNodePos, addAnchor, addGearPair, addRackPinion, toggleRackOrientation, changeGearModule, changeGearTeeth, changeGearPinRadius, changeGearPinHoleDiameter, changeRackLength, changeRackBodyHeight, changeRackSlotLength, changeRackSlotWidth, applyRackStops, clearRackStops: gearEditor.clearRackStops, addLink, startDrawLink: Tools.startDrawLink, startDrawDisk: Tools.startDrawDisk, startDrawRail: Tools.startDrawRail, startDrawPolygon: Tools.startDrawPolygon, startDrawTriangle: () => Tools.startDrawTriangle('triangle'), startDrawJaw: () => Tools.startDrawTriangle('jaw'), clearAll, confirmClearAll, togglePlay, toggleMotorDirection, setLen, changeLen, setTriSide, setTriangleShapeMode, addTriangleOutlinePoint, selectLink, setNodeRole, removeNodeMotor, toggleTracePoint, toggleMeasurementReference, toggleGroundPositionLock, configureMotorMount, setMotorWorldMount, setMotorOrientation, toggleMotorReverse, deleteSelectedPart, releaseGearMesh, bringPart, toggle3D, fitView, undo: undoStep, redo: redoStep, saveFile, exportStep: () => import('./step-export.js').then(m => m.exportStepFile({ S, design: inDesign(), motorAngles: motorAnglesNow(), notify: transient })), setExportSetting: Settings.setExportSetting, setTtMountSetting: Settings.setTtMountSetting, setMg995MountSetting: Settings.setMg995MountSetting, setCncSetting: Settings.setCncSetting, setDriveSetting: Settings.setDriveSetting, setJointSetting: Settings.setJointSetting, exportLinksSvg, exportLinksDxf, downloadBuildPack, downloadAdapterStl, openFile, share, loadExample, requestExample };
 window.blocks.changeFrameGround = changeFrameGround;
 window.blocks.setFrameSize = setFrameSize;
 for(const name of ['startFrameHole','setFrameHole','removeFrameHole'])window.blocks[name]=(...args)=>frameAction(name,...args);
