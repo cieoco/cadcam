@@ -77,6 +77,10 @@ export function createNodeEditor({
       const p = pointCoords()[S.selectedNodeId];
       if (p) {
         const q = snapFramePoint(p);
+        // 板件第一個固定角吸到格點時，整片板一起平移同樣距離：只移這一角會把板拉歪，第二角固定後歪斜就留下來。
+        const dx = q.x - p.x, dy = q.y - p.y, all = pointCoords();
+        const mates = new Set(S.comps.filter(c => c.type === 'triangle' && [c.p1, c.p2, c.p3].some(v => v?.id === S.selectedNodeId)).flatMap(c => [c.p1, c.p2, c.p3]).filter(v => v && v.id !== S.selectedNodeId).map(v => v.id));
+        for (const id of mates) { const m = all[id]; if (m && (dx || dy)) updatePointCoordsById(id, m.x + dx, m.y + dy); }
         updatePointCoordsById(S.selectedNodeId, q.x, q.y);
         // 齒輪中心昇格機架點：8mm 格點吸附會破壞圓心距（＝兩節圓半徑和）。
         // 把此中心當作驅動側釘在格點，讓嚙合夥伴跟隨移動以維持咬合（方向 B）。

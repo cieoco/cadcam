@@ -117,4 +117,20 @@ check('伺服結束角 +15', servo.servoEnd === 105);
 editor.removeNodeMotor();
 check('拆馬達清掉輸入旗標', !servo.isInput && !servo.p1.physicalMotor);
 
+// ---- 板件第一角固定吸格點：整片平移、不變形；第二角固定後仍是原尺寸、水平 ----
+{
+  const deps = { setPointPosition: noop, pushUndo: noop, pause: noop, rebuild: noop, draw: noop, setBanner: noop, transient: noop, scheduleAutosave: noop,
+    hasPoint: id => Model.hasPoint(S.comps, id), pointCoords: () => Model.pointCoords(S.comps), pointIsGround: id => Model.pointIsGround(S.comps, id),
+    updatePointCoordsById: (id, x, y) => Model.updatePointCoordsById(S.comps, id, x, y), snapFramePoint: p => ({ x: Math.round(p.x / 8) * 8, y: Math.round(p.y / 8) * 8 }),
+    sliderMountInfo: () => null, removeMotorAtPoint: noop, removeAnchorsAtPoint: noop, setPointType: (id, type) => Model.setPointType(S.comps, id, type),
+    freezePointAtDisplay: noop, motorBarForCenter: () => null, traceIds: () => [], invalidateTrajectory: noop };
+  const plateEditor = createNodeEditor(deps);
+  S.comps = [{ type: 'triangle', id: 'Plate1', gParam: 'G', r1Param: 'R1', r2Param: 'R2', p1: mk('PA', -61.3, 62.2), p2: mk('PB', 138.7, 62.2), p3: mk('PC', -61.3, 142.2) }];
+  S.topo.params = { theta: 0, G: 200, R1: 80, R2: Math.hypot(200, 80) };
+  S.selectedNodeId = 'PA'; plateEditor.setNodeRole('fixed');
+  S.selectedNodeId = 'PB'; plateEditor.setNodeRole('fixed');
+  const [a, b, c] = ['PA', 'PB', 'PC'].map(id => Model.pointCoords(S.comps)[id]);
+  check('板件固定兩角：A 在格點、AB 水平且長 200、C 跟著平移', a.x === -64 && a.y === 64 && Math.abs(b.y - a.y) < 1e-9 && Math.abs(b.x - a.x - 200) < 1e-9 && Math.abs(c.x - a.x) < 1e-9 && Math.abs(c.y - a.y - 80) < 1e-9, [a, b, c]);
+}
+
 report('node-editor');
