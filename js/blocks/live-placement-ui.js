@@ -69,7 +69,7 @@ export function createLivePlacement({id,point,viewer,selected,source,pose,curren
    if(!current()){notify('作品已變更，請重新加入');finish(false);return false;}
    const at=++serial;lastHit=h;choiceBox.replaceChildren();
    const r=inferDropMount(source,{id,hit:target(h),pose,prepared:ready(),keep:{flip,...(childPart?{childPart}:{})}});
-   if(r.code==='ambiguous_child'){hint.textContent=r.reason;showChoices('接哪一片固定板？',r.choices.map(c=>({label:partLabel(c.partId,source.comps,source.modules),run:()=>{childPart=c.partId;mountAt(h);}})));return false;}
+   if(r.code==='ambiguous_child'){hint.textContent=r.reason;showChoices('接哪一片固定板？',r.choices.map(c=>({label:c.partId==='frame'?`${source.modules.find(m=>m.id===id)?.name || '這組'}的機架板（由固定孔生成）`:partLabel(c.partId,source.comps,source.modules),run:()=>{childPart=c.partId;mountAt(h);}})));return false;}
    if(!r.ok){hint.textContent=r.reason;return false;}
    hint.textContent='正在檢查位置…';
    let checked;try{checked=await validateFaceCandidate(r.candidate,pose);}catch(e){checked={saveable:false,reason:e.message};}
