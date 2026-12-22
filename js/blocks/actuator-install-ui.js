@@ -88,8 +88,9 @@ export function openMotorInstallation({stage=document.getElementById('stageSvg')
   const faces=['front','back'].map((face,i)=>{const b=el('button',i?'背面':'正面',faceRow);b.onclick=()=>{request.face=face;update();};return b;});
   el('p','藍色承載外殼；正背面決定外殼在哪側。',panels[0]);
   const hostNote=el('p',null,panels[0]);
+  const gridLabel=(i,p)=>`格位 ${i+1}（${+p.x.toFixed(2)}, ${+p.y.toFixed(2)} mm）`;
   const location=field(panels[1],'軸心位置');
-  const hostLocations=()=>{location.replaceChildren();const owner=base.comps.find(c=>c.id===request.hostId),parked=new Set((owner?.standardBlank?.mountHoles || []).map(h=>h.id));for(const [i,p]of actuatorHostPoints(owner).entries())if(!parked.has(p.id)||p.id===oldCenter)option(location,owner?.standardBlank?`格位 ${i+1}（${p.x}, ${p.y} mm）`:`承載桿第${i+1}孔`,p.key);location.value=request.hostEnd;};hostLocations();
+  const hostLocations=()=>{location.replaceChildren();const owner=base.comps.find(c=>c.id===request.hostId),parked=new Set((owner?.standardBlank?.mountHoles || []).map(h=>h.id));for(const [i,p]of actuatorHostPoints(owner).entries())if(!parked.has(p.id)||p.id===oldCenter)option(location,owner?.standardBlank?gridLabel(i,p):`承載桿第${i+1}孔`,p.key);location.value=request.hostEnd;};hostLocations();
   const orientation=field(panels[1],'馬達本體方向');for(const [v,t] of [['horizontal','水平'],['vertical','垂直'],['follow-frame','沿承載零件']])option(orientation,t,v);orientation.value=request.orientation;
   const bodyAngle=field(panels[1],'本體偏轉角度 (°)','input');signedNumberInput(bodyAngle);bodyAngle.step='any';
   bodyAngle.onchange=()=>{const v=readNumber(bodyAngle);if(!Number.isFinite(v))return;request.angleDeg=v;update();};
@@ -97,7 +98,7 @@ export function openMotorInstallation({stage=document.getElementById('stageSvg')
   el('p','點圖上的孔定位；本體方向只改外殼朝向。',panels[1]);
   const output=field(panels[2],'輸出軸帶動哪個零件？');option(output,'尚未連接輸出','');choices.outputs.forEach(c=>option(output,label(c),c.id));output.value=request.outputId;
   const end=field(panels[2],'輸出連接孔');
-  const outputLocations=()=>{end.replaceChildren();const target=base.comps.find(c=>c.id===request.outputId);if(target?.type==='triangle'&&target.standardBlank?.kind==='plate'){const parked=new Set((target.standardBlank?.mountHoles||[]).map(h=>h.id));for(const [i,p] of actuatorHostPoints(target).entries())if(!parked.has(p.id)||p.id===oldCenter)option(end,`格位 ${i+1}（${p.x}, ${p.y} mm）`,p.key);}else{option(end,'第一孔／齒輪軸心','p1');option(end,'第二孔','p2');}end.value=request.outputEnd;};outputLocations();
+  const outputLocations=()=>{end.replaceChildren();const target=base.comps.find(c=>c.id===request.outputId);if(target?.type==='triangle'&&target.standardBlank?.kind==='plate'){const parked=new Set((target.standardBlank?.mountHoles||[]).map(h=>h.id));for(const [i,p] of actuatorHostPoints(target).entries())if(!parked.has(p.id)||p.id===oldCenter)option(end,gridLabel(i,p),p.key);}else{option(end,'第一孔／齒輪軸心','p1');option(end,'第二孔','p2');}end.value=request.outputEnd;};outputLocations();
   el('p','橘色是輸出零件。獨立連桿可平移對孔；已接好的機構保留共同接點，不會自動拆開或拉動其他零件。',panels[2]);
   const summary=el('p',null,panels[3]);
   const start=field(panels[3],'起始角度 (°)','input'),finish=field(panels[3],'結束角度 (°)','input');
