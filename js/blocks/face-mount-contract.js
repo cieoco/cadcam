@@ -44,7 +44,7 @@ export function normalizeFaceMountContract(raw) {
   if(s.edgeRelations!==undefined&&!edgeRelations)return fail('接合邊關係無效。');
   if(s.fastener!==undefined&&(!fastener||s.brackets!==undefined||raw.version!==2))return fail('榫槽設定或接合版本無效，不能與角碼並存。');
   if(raw.version===2&&!fastener)return fail('face v2 必須保存已支援的榫槽接法。');
-  if(raw.version===2&&(!raw.childPart||raw.childPart==='frame'))return fail('榫槽必須指定獨立立板零件。');
+  if(raw.version===2&&(!raw.childPart||raw.childPart==='frame'))return fail('榫槽需要獨立的立板；若板只固定一個角，請回設計把第二個角也固定。');
   const brackets = s.brackets === undefined ? null : normalizeBracketSelection(s.brackets);
   if (s.brackets !== undefined && !brackets) return fail('角碼固定設定不合法。');
   if (s.rotationDeg !== undefined && !finite(s.rotationDeg)) return fail('接合角度必須是有限數值。');

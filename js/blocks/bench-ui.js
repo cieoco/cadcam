@@ -682,14 +682,14 @@ export function createBench(deps) {
   }
 
   // ---------------------------------------------------------------- 選取
-  function select(moduleId,{createdPlate=false}={}) {
+  function select(moduleId,{createdPlate}={}) {
     if(deps.placementActive?.())return false;
     if (!isBench()) return false;
     const next = moduleId && modOf(moduleId) ? moduleId : null;
     if (st.preview && next !== st.preview.moduleId) cancelPreview();
     if (wiz.previewOf() && next !== wiz.previewOf()) wiz.cancel();
     if (rigidGroups.memberSelected(next)) { st.selected = null; syncUI(true); drawMarkers(); return true; }
-    if (next !== st.selected) { st.faceStep = null; st.msg = ''; viewer()?.highlightSurface?.(null); }
+    if (next !== st.selected || createdPlate !== undefined) { st.faceStep = null; st.msg = ''; viewer()?.highlightSurface?.(null); }
     st.createdPlate = createdPlate ? next : null;
     st.selected = next;
     st.snapId = null;

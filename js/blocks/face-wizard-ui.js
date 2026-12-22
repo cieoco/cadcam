@@ -19,7 +19,7 @@ import { readConnectionDescriptor } from './connection-descriptor.js';
 import { matchesSurfacePart } from './face-surface-pick.js';
 import { faceBracketPlan } from './face-bracket-extras.js';
 
-const HOLE_CLASH=/既有孔|離邊太近|超出材料/;
+const HOLE_CLASH=/既有孔|離邊太近|超出材料|槽口/;
 /** 角碼就近試移（每 1 mm、最多 12 mm，先正後負）；只用同一份候選的幾何，回傳填入的偏移與結果說明。 */
 export function fitBracketOffsets(work,childId,settings){
   const copy=structuredClone({comps:work.comps,modules:work.modules,params:work.params}),mod=copy.modules.find(m=>m.id===childId),sel=mod?.mount?.face?.selection;
@@ -29,7 +29,7 @@ export function fitBracketOffsets(work,childId,settings){
   for(const slot of (plan()?.brackets || []).filter(b=>HOLE_CLASH.test(b.reason || ''))){
     const base=offsets[slot.id] || 0,name=`${slot.id.startsWith('L')?'左':'右'} ${slot.id.slice(1)}`;let ok=false;
     for(let i=0;i<24&&!ok;i++){offsets[slot.id]=base+(i%2?-1:1)*((i>>1)+1);const r=plan();ok=!!r?.brackets?.length&&!r.brackets.find(b=>b.id===slot.id)?.reason;}
-    if(ok)moved.push(`${name} 移 ${offsets[slot.id]} mm`);else{offsets[slot.id]=base;stuck.push({name,edge:/離邊|超出材料/.test(slot.reason)});}
+    if(ok)moved.push(`${name} 移 ${offsets[slot.id]} mm`);else{offsets[slot.id]=base;stuck.push({name,edge:/離邊|超出材料|槽口/.test(slot.reason)});}
   }
   return {offsets,moved,stuck};
 }

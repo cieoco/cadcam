@@ -115,7 +115,12 @@ export function supportPairs(w,id,model){
      w.modules.find(host=>host.id===m.mount.to.module)?.mount?.to.module!==deck)continue;
    const b=part(face.childPart);
    if(!b)continue;
-   if(!pairs.bearings.includes(m.id))pairs.bearings.push(m.id);
+   if(!pairs.bearings.includes(m.id)){
+    pairs.bearings.push(m.id);
+    // 轉軸在承接板（右軸座）上的板內座標：孔位清單用同一套座標，提示才說得出要對哪裡。
+    const seat=part(fixed[0].a[0]),M=seat?.pose.matrix;
+    if(M){const v=[p.x-M[12],p.y-M[13],p.z-M[14]],on=i=>+(v[0]*M[i]+v[1]*M[i+1]+v[2]*M[i+2]).toFixed(1);pairs.axis ||= {module:m.mount.to.module,x:on(0),y:on(4)};}
+   }
    for(const h of b.geometry.holes){
     if(!free(b,h))continue;
     const q=at(b,h),d=[q.x-p.x,q.y-p.y,q.z-p.z],span=Math.hypot(...d);
@@ -189,6 +194,6 @@ export function supportControls(root,btn,id,{deps,workKey,S,isBench,isCand,st,sa
  else if(!pins.length&&!pairs.length&&pairs.bearings.length){
   // 已有鎖固的補強板，但沒有孔與臂的轉軸同軸：告訴學生從哪裡改。
   const note=root.appendChild(document.createElement('p'));note.className='bench-note';
-  note.textContent='「'+displayName(pairs.bearings[0])+'」沒有孔與升降臂轉軸同軸，或兩板距離不對；請選它按「修改孔位與插銷」改到對準轉軸的孔。';
+  note.textContent='「'+displayName(pairs.bearings[0])+'」沒有孔與升降臂轉軸同軸，或兩板距離不對；請選它按「修改孔位與插銷」改到對準轉軸的孔。'+(pairs.axis?'轉軸對到「'+displayName(pairs.axis.module)+'」的 ('+pairs.axis.x+', '+pairs.axis.y+')，補強板要有孔落在這裡。':'');
  }
 }

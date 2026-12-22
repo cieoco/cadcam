@@ -299,6 +299,7 @@
     "test/gear-member-hole-mount.mjs",
     "test/gear-frame-axis.mjs",
     "test/bracket-fit.mjs",
+    "test/drop-bar-end.mjs",
     "test/snapshot-dimensions.mjs",
     "test/solve-health.mjs",
     "test/solver-boundaries.mjs",

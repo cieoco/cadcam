@@ -578,7 +578,7 @@ if (integrated) {
       parentCandidate=e.data.candidate;previewResultRequest=e.data.requestId;preview();showCandidate(parentCandidate);
       const fit=e.data.fittedBrackets;
       if(fit&&!bracketTouched){bracketOffsets={...fit.offsets};previewSignature=JSON.stringify(integratedSelection());for(const input of document.querySelectorAll('#inlineBracketOffsets input'))input.value=bracketOffsets[input.dataset.slot] || 0;
-       $('message').textContent=[fit.moved.length?`角碼已避開既有孔：${fit.moved.join('、')}，可在「角碼位置」再調。`:'',...fit.stuck.map(x=>`${x.name} 附近找不到可開孔的位置；${x.edge?'請調整接合位置，讓兩板重疊多一些。':'可把板的「開孔」改為「只開用到的孔」，或調整接合位置。'}`)].join('');}
+       $('message').textContent=[fit.moved.length?`角碼已避開既有孔：${fit.moved.join('、')}，可在「角碼位置」再調。`:'',...fit.stuck.map(x=>`${x.name} 附近找不到可開孔的位置；${x.edge?'請按「取消」，再用「修改定位與組立關係」讓兩板重疊多一些或避開槽口。':'可把板的「開孔」改為「只開用到的孔」，或調整接合位置。'}`)].join('');}
       return;
     }
     if (e.data?.type === 'face-wizard-error') {

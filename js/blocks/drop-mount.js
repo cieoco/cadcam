@@ -107,6 +107,29 @@ export function prepareDrop(source,{id,plane='xz',pose={}}={}){
  return {ok:true,work,moduleId,reused:!!reuse,frames:new Map()};
 }
 
+/** 落在桿件末端這個範圍（mm）內，視為接在臂端；接觸面與桿件重疊 BAR_END_OVERLAP_MM，機構伸出桿端之外。 */
+export const BAR_END_MM=24,BAR_END_OVERLAP_MM=20;
+/**
+ * 臂端規則：座板平放在桿件長邊上時，A–B 邊（兩角固定的安裝邊）壓在桿上、機構朝桿端外伸出，左右置中。
+ * 回傳 {quarterTurns, offsetU, offsetV:0}；桿太短、不是兩角固定的板、或方向對不出來時回 null，沿用一般規則。
+ */
+function barEndPose(work,moduleId,{host,child,childFace,frame,along,build}){
+ if(work.comps.find(c=>c.id===host.surface.compId)?.type!=='bar'||BROAD.has(host.face)||!BROAD.has(childFace))return null;
+ const plate=work.comps.find(c=>c.id===child.surface.compId&&c.type==='triangle'),face=boxFaces(host.surface.box).find(f=>f.id===host.face);
+ if(!plate||plate.p1?.type!=='fixed'||plate.p2?.type!=='fixed'||!face)return null;
+ const half=face.width/2,x=along(frame.u);
+ if(half<=BAR_END_MM||half-Math.abs(x)>BAR_END_MM)return null;
+ const s=Math.sign(x),box=child.surface.box,depth=box.max.y-box.min.y,out=contactFace(work,moduleId,child.surface,'top')==='back'?1:-1;
+ const mount=r=>r.ok?r.work.modules.find(m=>m.id===moduleId).mount.face:null;
+ const a=mount(build(0,0,0)),b=mount(build(1,0,0));if(!a||!b)return null;
+ const u=['x','y','z'].map(k=>b.translation[k]-a.translation[k]);
+ for(let q=0;q<4;q++){
+  const f=mount(build(0,0,q));if(!f)continue;
+  if(f.rotation.reduce((n,row,i)=>n+row[1]*out*u[i],0)*s>.999)return {quarterTurns:q,offsetU:Math.round(s*(half-BAR_END_OVERLAP_MM+depth/2)*10)/10,offsetV:0};
+ }
+ return null;
+}
+
 export function inferDropMount(source,{id,hit,pose={},plane='xz',keep={},snapMm=DROP_SNAP_MM,prepared}={}){
  if(!hit?.partId)return fail('no_target','請放到底座的板面上。');
  const ready=prepared || prepareDrop(source,{id,plane,pose});if(!ready.ok)return ready;
@@ -119,10 +142,10 @@ export function inferDropMount(source,{id,hit,pose={},plane='xz',keep={},snapMm=
  const childFace=keep.childFace || contactFace(work,moduleId,child.surface,host.face);
  // 換面向（轉 180°）是使用者手動指定的，套在自動方向上，之後不被推斷覆蓋。
  const auto=Number.isInteger(keep.quarterTurns)?keep.quarterTurns:placedFaceSelection(host.axes,placedModuleAxes(work,moduleId),host.face,childFace)?.quarterTurns ?? 0;
- const quarterTurns=keep.flip?(auto+2)%4:auto;
+ let quarterTurns=keep.flip?(auto+2)%4:auto;
  const hostEndpoint=host.surface.kind==='frame'?{moduleId:host.hostId,frame:{edge:host.surface.edges?.[0]?.edge}}:{moduleId:host.hostId,partId:host.surface.compId};
  const childEndpoint={partId:child.surface.kind==='frame'?'frame':child.surface.compId};
- const build=(offsetU,offsetV)=>buildFaceCandidate(work,{childId:moduleId,hostEndpoint,childEndpoint,selection:{hostFace:host.face,childFace,alignU:0,alignV:0,gap:0,offsetU,offsetV,quarterTurns}});
+ const build=(offsetU,offsetV,turns=quarterTurns)=>buildFaceCandidate(work,{childId:moduleId,hostEndpoint,childEndpoint,selection:{hostFace:host.face,childFace,alignU:0,alignV:0,gap:0,offsetU,offsetV,quarterTurns:turns}});
  let offsetU=Number(keep.offsetU) || 0,offsetV=Number(keep.offsetV) || 0,centered={u:!('offsetU' in keep),v:!('offsetV' in keep)};
  let candidate=build(offsetU,offsetV),reach={u:0,v:0};
  if(!candidate.ok)return {...fail('candidate_invalid',candidate.reason),moduleId,reused:!!reuse};
@@ -144,6 +167,13 @@ export function inferDropMount(source,{id,hit,pose={},plane='xz',keep={},snapMm=
   if(frame){
    reach=frame.reach || reach;
    const d=sub(hit.world,frame.center),along=v=>dot(d,v)/(dot(v,v) || 1),face=boxFaces(host.surface.box).find(f=>f.id===host.face);
+   // 使用者沒有手動指定方向或偏移時，桿件末端先套臂端規則；換面向後回到一般規則。
+   const end=!Object.keys(keep).some(k=>['quarterTurns','flip','offsetU','offsetV'].includes(k)&&keep[k]!==undefined&&keep[k]!==false)&&barEndPose(work,moduleId,{host,child,childFace,frame,along,build});
+   if(end){
+    const placed=build(end.offsetU,end.offsetV,end.quarterTurns);
+    if(placed.ok)return {ok:true,moduleId,reused:!!reuse,candidate:placed,barEnd:true,hostId:host.hostId,hostPart:hostEndpoint.partId,childPart:childEndpoint.partId,
+     selection:{hostFace:host.face,childFace,...end},centered:{u:false,v:true},flip:(end.quarterTurns+2)%4,flipped:false};
+   }
    // 落點在靠邊位置 snapMm 之內：吸到接觸面外緣內縮 EDGE_INSET_MM（如側板沿底板長邊站立）。更外面照舊保留偏移。
    // 子件比承接面寬（如上板蓋在 3 mm 側板上緣）且落點在面上：往其他零件那側伸出，承接面離子件外緣 EDGE_INSET_MM。
    const edge=(x,half,reach,inward)=>{
