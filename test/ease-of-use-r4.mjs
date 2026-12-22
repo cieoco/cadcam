@@ -154,5 +154,15 @@ check('切換到 M1 分頁後只列底板零件',
   JSON.stringify(m1Labels) === JSON.stringify(['底板 · 矩形板材']),
   JSON.stringify(m1Labels));
 
+// 空白起手或「＋ 新設計」的 #root 分頁（c.moduleId 未設）也能列出本頁零件
+S.comps.push({ id: 'R1', type: 'triangle', name: '矩形板材', standardBlank: { kind: 'plate' }, p1: { id: 'AR', x: 0, y: 0 }, p2: { id: 'BR', x: 16, y: 0 }, p3: { id: 'CR', x: 0, y: 16 } });
+S.topo.rootDesignName = '雙支架減速升降臂';
+S.designFocus = '#root';
+pinUi.renderPanel();
+const rootLabels = (getEl('pinEditor').children.find(c => c.tagName === 'details')?.children.find(c => c.tagName === 'select')?.children || []).map(o => o.textContent);
+check('#root 分頁精確選孔列出未歸屬模組的本頁零件並帶分頁名稱',
+  JSON.stringify(rootLabels) === JSON.stringify(['雙支架減速升降臂 · 矩形板材']),
+  JSON.stringify(rootLabels));
+
 pinUi.cancelPin();
 report('ease-of-use-r4');

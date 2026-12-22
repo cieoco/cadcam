@@ -1,4 +1,5 @@
 import {S} from './state.js';
+import {compsInFocus,ROOT_TAB} from './design-focus.js';
 import {pinPoints as rigidPinPoints} from '../core/pin-lock.js';
 const pinPoints=c=>c.type==='slider'?[c.p3].filter(Boolean):rigidPinPoints(c);
 import {partName} from './selection-target.js';
@@ -14,9 +15,10 @@ let host,source=null,active=false,selected=null,lastKey='',lastComps,focus,feedb
 const supported=c=>c.wheelWidthMm===undefined&&['bar','triangle','gear','anchor','slider'].includes(c.type);
 const locks=(a,b,at)=>[a,b].flatMap(c=>(c.pinLocks||[]).filter(r=>r.at===at&&r.with===(c===a?b.id:a.id)));
 const pairs=at=>Ops.pinPairs({comps:S.comps},at).filter(p=>!p.motor).map(p=>S.comps.find(c=>c.id===p.otherId)?.type==='anchor'?p:{...p,ownerId:p.otherId,otherId:p.ownerId});
-const focusComps=()=>S.comps.filter(c=>(c.moduleId || null)===(S.designFocus || null));
-const designLabel=modId=>modId?(S.modules.find(m=>m.id===modId)?.name || modId):(S.topo?.rootDesignName || '主設計');
-const name=id=>{const c=S.comps.find(c=>c.id===id);if(!c)return '零件';const n=partName(c),pool=S.comps.filter(x=>(x.moduleId || null)===(c.moduleId || null)),same=pool.filter(x=>partName(x)===n),local=same.length>1?`${n} ${same.indexOf(c)+1}`:n;return S.modules.length?`${designLabel(c.moduleId)} · ${local}`:local;};
+const focusComps=()=>compsInFocus(S.comps,S.modules,S.designFocus);
+const designLabel=modId=>modId&&modId!==ROOT_TAB?(S.modules.find(m=>m.id===modId)?.name || modId):(S.topo?.rootDesignName || '主設計');
+const compTab=c=>c.moduleId&&S.modules.some(m=>m.id===c.moduleId)?c.moduleId:ROOT_TAB;
+const name=id=>{const c=S.comps.find(c=>c.id===id);if(!c)return '零件';const n=partName(c),pool=compsInFocus(S.comps,S.modules,compTab(c)),same=pool.filter(x=>partName(x)===n),local=same.length>1?`${n} ${same.indexOf(c)+1}`:n;return S.modules.length?`${designLabel(compTab(c))} · ${local}`:local;};
 // 精確選孔的孔名：端點用 A／B／C（齒輪為軸心／輸出孔），格孔用零件內座標（mm，相對 A 孔），與畫布孔距一致。
 const holeText=(c,q,i)=>c.type==='gear'&&i<2?['軸心','輸出孔'][i]:q.id===c.p1?.id?'A 孔':q.id===c.p2?.id?'B 孔':q.id===c.p3?.id?'C 孔':Number.isFinite(q.u)&&Number.isFinite(q.v)?`孔 (${+q.u.toFixed(1)}, ${+q.v.toFixed(1)})`:`第 ${i+1} 孔`;
 const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e;};
