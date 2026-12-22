@@ -38,8 +38,10 @@ export function openParallelPin({childId,dock,pickViewer:viewer,sourceModel,read
   precise.hidden=!!pair;
   if(pair)return;
   const list=targets().filter(t=>!t.reserved&&(!first||(t.moduleId===childId)!==(first.moduleId===childId)));
-  const owners=[...new Set(list.map(t=>t.ownerId))],keep=owners.includes(part.value)?part.value:'',names=owners.map(id=>partText(list.find(t=>t.ownerId===id)));
-  part.replaceChildren(new Option('先選零件',''),...owners.map((id,i)=>new Option(names.filter(n=>n===names[i]).length>1?`${names[i]} ${names.slice(0,i+1).filter(n=>n===names[i]).length}`:names[i],id)));part.value=keep;
+  const owners=[...new Set(list.map(t=>t.ownerId))].sort((a,b)=>{const am=list.find(t=>t.ownerId===a)?.moduleId===childId?0:1,bm=list.find(t=>t.ownerId===b)?.moduleId===childId?0:1;return am-bm;});
+  const keep=owners.includes(part.value)?part.value:'',names=owners.map(id=>partText(list.find(t=>t.ownerId===id)));
+  const lead=!first?`先選零件（要安裝：${displayName(childId)}，或目標設計）`:`先選另一端零件（${first.moduleId===childId?'目標設計':displayName(childId)}）`;
+  part.replaceChildren(new Option(lead,''),...owners.map((id,i)=>new Option(names.filter(n=>n===names[i]).length>1?`${names[i]} ${names.slice(0,i+1).filter(n=>n===names[i]).length}`:names[i],id)));part.value=keep;
   const holes=list.filter(t=>t.ownerId===keep).sort((a,b)=>a.local.y-b.local.y||a.local.x-b.local.x);
   pick.hidden=!keep;pick.replaceChildren(new Option('再選孔',''),...holes.map((t,i)=>new Option(holeText(t),String(i))));
   part.onchange=refreshHoles;

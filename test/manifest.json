@@ -405,6 +405,7 @@
     "test/pivot-pack.mjs",
     "test/drop-mount.mjs",
     "test/direct-manipulation.mjs",
+    "test/ease-of-use-r4.mjs",
     "test/module-standard-m1.mjs",
     "test/module-standard-m2.mjs",
     "test/module-standard-m3.mjs",

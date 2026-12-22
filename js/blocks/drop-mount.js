@@ -96,15 +96,15 @@ export function contactFace(work,childId,surface,hostFace){
 export function prepareDrop(source,{id,plane='xz',pose={}}={}){
  const sourceId=source.modules.find(m=>m.id===id)?.designInstance?.sourceId || id;
  const reuse=unmountedOccurrence(source,sourceId);
- let work,moduleId;
+ let work,moduleId,repeated=false;
  if(reuse){work=structuredClone(source);moduleId=reuse;}
  else{
   const placed=buildLivePlacementCandidate(source,{id:sourceId,plane,pose,layout:false});
   if(!placed.ok)return fail('placement_failed',placed.reason);
-  work=placed.work;moduleId=placed.moduleId;
+  work=placed.work;moduleId=placed.moduleId;repeated=!!placed.repeated;
  }
  work={...work,params:work.topo.params,fabrication:work.fabrication || source.fabrication,exportSettings:work.exportSettings || source.exportSettings,stockMm:work.stockMm || source.stockMm,joint:work.joint || source.joint};
- return {ok:true,work,moduleId,reused:!!reuse,frames:new Map()};
+ return {ok:true,work,moduleId,reused:!!reuse,repeated,frames:new Map()};
 }
 
 /** 落在桿件末端這個範圍（mm）內，視為接在臂端；接觸面與桿件重疊 BAR_END_OVERLAP_MM，機構伸出桿端之外。 */
@@ -133,7 +133,7 @@ function barEndPose(work,moduleId,{host,child,childFace,frame,along,build}){
 export function inferDropMount(source,{id,hit,pose={},plane='xz',keep={},snapMm=DROP_SNAP_MM,prepared}={}){
  if(!hit?.partId)return fail('no_target','請放到底座的板面上。');
  const ready=prepared || prepareDrop(source,{id,plane,pose});if(!ready.ok)return ready;
- const {work,moduleId,reused}=ready,reuse=reused;
+ const {work,moduleId,reused,repeated}=ready,reuse=reused;
  const family=new Set([moduleId]);for(let n=0;n!==family.size;){n=family.size;for(const m of work.modules)if(family.has(m.mount?.to?.module))family.add(m.id);}
  const host=dropHost(work,hit,family);if(!host.ok)return host;
  const child=keep.childPart?{ok:true,surface:selectableMountSurfaces({comps:work.comps,modules:work.modules,params:work.params,moduleId,thicknessMm:Number(work.stockMm) || 3,drilling:true}).find(s=>(s.kind==='frame'?'frame':s.compId)===keep.childPart)}:dropChildPlate(work,moduleId);
@@ -171,7 +171,7 @@ export function inferDropMount(source,{id,hit,pose={},plane='xz',keep={},snapMm=
    const end=!Object.keys(keep).some(k=>['quarterTurns','flip','offsetU','offsetV'].includes(k)&&keep[k]!==undefined&&keep[k]!==false)&&barEndPose(work,moduleId,{host,child,childFace,frame,along,build});
    if(end){
     const placed=build(end.offsetU,end.offsetV,end.quarterTurns);
-    if(placed.ok)return {ok:true,moduleId,reused:!!reuse,candidate:placed,barEnd:true,hostId:host.hostId,hostPart:hostEndpoint.partId,childPart:childEndpoint.partId,
+    if(placed.ok)return {ok:true,moduleId,reused:!!reuse,repeated:!!repeated,candidate:placed,barEnd:true,hostId:host.hostId,hostPart:hostEndpoint.partId,childPart:childEndpoint.partId,
      selection:{hostFace:host.face,childFace,...end},centered:{u:false,v:true},flip:(end.quarterTurns+2)%4,flipped:false};
    }
    // 落點在靠邊位置 snapMm 之內：吸到接觸面外緣內縮 EDGE_INSET_MM（如側板沿底板長邊站立）。更外面照舊保留偏移。
@@ -187,7 +187,7 @@ export function inferDropMount(source,{id,hit,pose={},plane='xz',keep={},snapMm=
   }
  }
  if(!overHost(candidate,{hostFace:host.face,offsetU,offsetV},reach))return {...fail('off_host','這個位置會讓組件離開承接板。'),moduleId,reused:!!reuse};
- return {ok:true,moduleId,reused:!!reuse,candidate,...(child.note?{note:child.note}:{}),hostId:host.hostId,hostPart:hostEndpoint.partId || 'frame',childPart:childEndpoint.partId,
+ return {ok:true,moduleId,reused:!!reuse,repeated:!!repeated,candidate,...(child.note?{note:child.note}:{}),hostId:host.hostId,hostPart:hostEndpoint.partId || 'frame',childPart:childEndpoint.partId,
   selection:{hostFace:host.face,childFace,quarterTurns,offsetU,offsetV},centered,flip:(quarterTurns+2)%4,flipped:!!keep.flip};
 }
 

@@ -1,6 +1,6 @@
 import {placementViewportInsets} from './placement-viewport.js';
 import {buildLivePlacementCandidate,livePlacementCandidateModel} from './live-placement-candidate.js';
-import {prepareDrop,inferDropMount,resolveDropHits,movedCollisions} from './drop-mount.js';
+import {prepareDrop,inferDropMount,resolveDropHits,movedCollisions,unmountedOccurrence} from './drop-mount.js';
 import {FACE_NAME,withModules} from './drop-hover.js';
 import {partLabel} from './part-labels.js';
 import {validateFaceCandidate} from './face-candidate.js';
@@ -18,9 +18,11 @@ export function createLivePlacement({id,point,viewer,selected,source,pose,curren
   heading.textContent='放入'+(source.modules.find(m=>m.id===id)?.name || '設計');
   const directions=document.createElement('div'),actions=document.createElement('div');
   for(const row of [directions,actions])row.style.cssText='display:flex;gap:4px;margin-top:5px';
+  const sourceId=source.modules.find(m=>m.id===id)?.designInstance?.sourceId || id;
+  const isRepeat=!unmountedOccurrence(source,sourceId)&&source.modules.some(m=>included(m)&&(m.designInstance?.sourceId || m.id)===sourceId);
   // 直接操作：放開或點到底座板面就定位；方向按鈕只在不接板時使用。
   const hint=document.createElement('p');hint.id='livePlacementHint';hint.style.cssText='margin:4px 0 0;font-size:13px;color:#33536b';
-  hint.textContent='點底座的板面，直接接上；或選放置方向先放著。';
+  hint.textContent=isRepeat?'這個設計已安裝，放上會新增共用尺寸的新一件；若只想改原本的，請先在清單選它按「拆下」。':'點底座的板面，直接接上；或選放置方向先放著。';
   // 重疊的板或多片固定板：就地列出選項，滑過或聚焦時高亮對應的板。
   const choiceBox=document.createElement('div');choiceBox.id='livePlacementChoices';choiceBox.style.cssText='display:flex;flex-direction:column;gap:4px;margin-top:5px';
   const flipRow=document.createElement('div');flipRow.style.cssText='display:flex;gap:4px;margin-top:5px';
@@ -86,8 +88,8 @@ export function createLivePlacement({id,point,viewer,selected,source,pose,curren
     hint.textContent=(hitsMine?'這個位置會撞到其他零件，請換一個面或位置。':(why || '這個位置無法接上，請換一個面。'))+(r.note?' '+r.note:'');
     return false;
    }
-   candidate={moduleId:r.moduleId,work:structuredClone(checked.work),mounted:{hostId:r.hostId,centered:r.centered,reused:r.reused}};
-   notify('已定位，尚未固定；可直接選雙榫＋M3 或金屬角碼。');finish(true);return true;
+   candidate={moduleId:r.moduleId,work:structuredClone(checked.work),mounted:{hostId:r.hostId,centered:r.centered,reused:r.reused,repeated:r.repeated}};
+   notify(r.repeated?'已新增共用尺寸副本並定位（尚未固定）；若只想改原本的，請按復原後先在清單選它按「拆下」。':'已定位，尚未固定；可直接選雙榫＋M3 或金屬角碼。');finish(true);return true;
   }
   const down=e=>{tap=e.isPrimary!==false?{id:e.pointerId,x:e.clientX,y:e.clientY}:null;};
   const move=e=>{if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>6)tap=null;};

@@ -14,7 +14,9 @@ let host,source=null,active=false,selected=null,lastKey='',lastComps,focus,feedb
 const supported=c=>c.wheelWidthMm===undefined&&['bar','triangle','gear','anchor','slider'].includes(c.type);
 const locks=(a,b,at)=>[a,b].flatMap(c=>(c.pinLocks||[]).filter(r=>r.at===at&&r.with===(c===a?b.id:a.id)));
 const pairs=at=>Ops.pinPairs({comps:S.comps},at).filter(p=>!p.motor).map(p=>S.comps.find(c=>c.id===p.otherId)?.type==='anchor'?p:{...p,ownerId:p.otherId,otherId:p.ownerId});
-const name=id=>{const c=S.comps.find(c=>c.id===id);if(!c)return '零件';const n=partName(c),same=S.comps.filter(x=>partName(x)===n);return same.length>1?`${n} ${same.indexOf(c)+1}`:n;};
+const focusComps=()=>S.comps.filter(c=>(c.moduleId || null)===(S.designFocus || null));
+const designLabel=modId=>modId?(S.modules.find(m=>m.id===modId)?.name || modId):(S.topo?.rootDesignName || '主設計');
+const name=id=>{const c=S.comps.find(c=>c.id===id);if(!c)return '零件';const n=partName(c),pool=S.comps.filter(x=>(x.moduleId || null)===(c.moduleId || null)),same=pool.filter(x=>partName(x)===n),local=same.length>1?`${n} ${same.indexOf(c)+1}`:n;return S.modules.length?`${designLabel(c.moduleId)} · ${local}`:local;};
 // 精確選孔的孔名：端點用 A／B／C（齒輪為軸心／輸出孔），格孔用零件內座標（mm，相對 A 孔），與畫布孔距一致。
 const holeText=(c,q,i)=>c.type==='gear'&&i<2?['軸心','輸出孔'][i]:q.id===c.p1?.id?'A 孔':q.id===c.p2?.id?'B 孔':q.id===c.p3?.id?'C 孔':Number.isFinite(q.u)&&Number.isFinite(q.v)?`孔 (${+q.u.toFixed(1)}, ${+q.v.toFixed(1)})`:`第 ${i+1} 孔`;
 const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e;};
@@ -27,7 +29,7 @@ function panel(){let p=document.getElementById('pinEditor');if(!p){p=el('section
 export function renderPanel(){
  if(!host)return;
  const p=panel();if(!p)return;p.parentElement.classList.toggle('pin-placing',active);if(active)p.parentElement.style.display='flex';
- const list=pairs(S.selectedNodeId),key=JSON.stringify([active,source,S.selectedNodeId,selected,list,feedback]);p.hidden=!active&&!list.length;
+ const list=pairs(S.selectedNodeId),key=JSON.stringify([active,source,S.selectedNodeId,S.designFocus,selected,list,feedback]);p.hidden=!active&&!list.length;
  if(active||list.length)p.parentElement.dataset.selectionSummary=active?'放入插銷':`插銷：${list.some(x=>x.locked)?'鎖固':list.some(x=>x.limited)?'受另一插銷限制':'可轉'}`;
  const roleRow=p.parentElement.querySelector('.node-role-row'),advanced=document.getElementById('nodeAdvanced');if(roleRow&&advanced){if(list.length)advanced.append(roleRow);else if(roleRow.parentElement===advanced)p.parentElement.insertBefore(roleRow,advanced);}p.parentElement.classList.toggle('pin-connected',list.length>0);
  if(lastComps===S.comps&&lastKey===key&&p.childNodes.length)return;lastComps=S.comps;lastKey=key;p.replaceChildren();if(p.hidden)return;
@@ -38,7 +40,7 @@ export function renderPanel(){
   if(source){const reset=el('button','重選第一孔');reset.type='button';reset.onclick=()=>{source=null;feedback='';host.banner('放入插銷：請點第一個積木的孔。');renderPanel();};p.append(reset);}
   const precise=el('details');precise.append(el('summary','精確選孔'));p.append(precise);
   const body=el('select'),hole=el('select'),use=el('button',source?'放入插銷':'選取第一孔');body.setAttribute('aria-label',source?'第二個積木':'第一個積木');hole.setAttribute('aria-label',source?'第二個孔':'第一個孔');
-  for(const c of S.comps.filter(c=>supported(c)&&c.id!==source?.ownerId)){const o=el('option',name(c.id));o.value=c.id;body.append(o);}
+  for(const c of focusComps().filter(c=>supported(c)&&c.id!==source?.ownerId)){const o=el('option',name(c.id));o.value=c.id;body.append(o);}
   const sync=()=>{hole.replaceChildren();const c=S.comps.find(c=>c.id===body.value);for(const [i,q]of (c?pinPoints(c):[]).entries()){const o=el('option',holeText(c,q,i));o.value=q.id;hole.append(o);}};body.onchange=sync;sync();use.type='button';use.onclick=()=>selectHole(body.value,hole.value);precise.append(body,hole,use);
   const cancel=el('button','取消');cancel.type='button';cancel.onclick=cancelPin;p.append(cancel);return;
  }

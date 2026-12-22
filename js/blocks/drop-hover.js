@@ -10,7 +10,7 @@ export function dropHoverText(r,hostName){
  if(r.code==='ambiguous_host')return `放開後選接哪一面（${r.choices.length} 片重疊）`;
  if(!r.ok)return r.reason;
  const at=r.centered.u&&r.centered.v?'置中':`偏移 ${r.selection.offsetU} / ${r.selection.offsetV} mm`;
- return `放開：接到 ${hostName(r.hostId)}・${FACE_NAME[r.selection.hostFace]}（${at}${r.flipped?'・已換面向':''}）・按 F ${r.flipped?'換回':'換面向'}`;
+ return `放開：${r.repeated?'新增共用尺寸副本，':''}接到 ${hostName(r.hostId)}・${FACE_NAME[r.selection.hostFace]}（${at}${r.flipped?'・已換面向':''}）・按 F ${r.flipped?'換回':'換面向'}`;
 }
 /** 命中清單補上所屬設計，供承接面判斷（板框沒有零件編號）。 */
 export const withModules=(hits,model)=>hits.map(h=>({...h,moduleId:model?.materialParts?.find(p=>p.pickKey===h.key)?.moduleId}));
