@@ -306,6 +306,7 @@
     "test/spacers.mjs",
     "test/special-part-render.mjs",
     "test/teaching-feedback.mjs",
+    "test/teaching-v2.mjs",
     "test/teaching-sequence.mjs",
     "test/trace-fallback.mjs",
     "test/trace-range.mjs",

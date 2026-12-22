@@ -16,6 +16,8 @@
 
 ## 產品與功能規格
 
+- [新版機構積木教學 SDD](SDD-TEACHING-V2.md) — 手作課程、桌機與手機操作媒體、三個整機專題及 LOOP 驗收。
+
 - [發布驗收與標準板教學修復](TEACHING-CHANGELOG.md#deployment-repair) — 嚴格課程辨識、同候選真孔重建、歷史幾何fixture與新版真干涉回歸。
 
 - [扭力分支合併與估算界限](TEACHING-CHANGELOG.md#torque-merge) — 靜態需求、速度電流、同範圍製作包、保存及桌手機驗收；不支援掛接組立與圖上負載拖曳。

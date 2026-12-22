@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>模組、整機與製作｜機構積木教學</title>
+  <link rel="stylesheet" href="css/teaching-v2.css">
+</head>
+<body>
+<header>
+  <a href="teaching.html">← 教學目錄</a>
+  <p class="eyebrow">進階實作</p>
+  <h1>從模組到整機，再到製作</h1>
+  <p>已完成基本機構練習後，使用既有設計進行組立與試動。每次只改一個量，記錄結果，並在拆裝前保存作品。</p>
+  <nav><a href="#modules">模組</a><a href="#machine">整機</a><a href="#fabrication">製作</a></nav>
+<p class="media-hint">點截圖可放大。桌機與手機影片均可直接播放。</p></header>
+<main>
+<section id="modules">
+  <p class="eyebrow">模組</p>
+  <h2>四軸垂直輸送架</h2>
+  <p>學習如何辨認組立架構、傳動路徑與可以拆裝的零件。四根軸由鏈條帶動，背板引導球向上後送。</p>
+  <a class="button" href="blocks.html?example=roller-frame" target="_blank" rel="noopener">載入四軸輸送架範例</a>
+  <p>起始作品已包含五片板、四軸及鏈傳動。</p>
+  <ol class="steps">
+    <li>確認載入範例後，切到「組立」，辨認背板、內外側板與四根軸的位置。</li>
+    <li>觀察兩側軸承與鏈輪，找出共用軸的兩端。按「送球」，觀察球從底部上升至頂端後送的路徑。</li>
+    <li>按「拆下Ø42 球」，觀察少了球後的傳動架。比較有球及無球的畫面，試著描述入口與出口。</li>
+    <li>專案 → 存檔，另存自己的組立作品。用開啟讀回存檔，確認組立件仍在。</li>
+  </ol>
+  <div class="media-pair">
+    <figure><a class="figure-expand" href="assets/teaching/v2/projects/conveyor-verified-desktop.png" target="_blank" rel="noopener" aria-label="另開放大操作截圖"><img loading="lazy" src="assets/teaching/v2/projects/conveyor-verified-desktop.png" alt="桌機組立畫面，四軸輸送架與側板清單"></a><figcaption>桌機組立</figcaption><video controls preload="none" playsinline src="assets/teaching/v2/projects/conveyor-verified-desktop.mp4"></video></figure>
+    <figure><a class="figure-expand" href="assets/teaching/v2/projects/conveyor-verified-mobile.png" target="_blank" rel="noopener" aria-label="另開放大操作截圖"><img loading="lazy" src="assets/teaching/v2/projects/conveyor-verified-mobile.png" alt="手機組立畫面的輸送架與送球控制"></a><figcaption>手機組立</figcaption><video controls preload="none" playsinline src="assets/teaching/v2/projects/conveyor-verified-mobile.mp4"></video></figure>
+  </div>
+  <p class="note"><strong>反思</strong> 若球直徑增大，應先核對輸送空間與出口。此範例提供四分之一速路徑示意，鏈張力、摩擦、卡球及承載須實測。</p>
+<details><summary>延伸挑戰：從空白建立輸送架</summary><p>依既有重建驗收尺寸，以 3 mm 板材建立背板 252 × 175 mm 及四片 304 × 156 mm 側板。每片側板的四個 Ø22 mm 軸承孔，首孔距底 51.9875 mm，軸距 66.675 mm，距前緣 28 mm。使用「特殊毫米尺寸」及「自訂加工孔」。先將內側板垂直榫接至背板，再將外板以平行插銷貼合並鎖固。</p><p>在組立中核對雙層孔同軸，依序裝入軸承與 Ø8 軸、鏈傳動與上置馬達。每次完成一種組件便保存。檢查 Ø42 球上升 250 mm 及後送 119 mm 的示意，軸承配合、摩擦、載荷與實物動力另測。</p><p>詳細開孔表及重建步驟見 <a href="https://github.com/cieoco/cadcam/blob/main/docs/SDD-EXAMPLE-REBUILD.md#01-四軸垂直輸送架" target="_blank" rel="noopener">四軸輸送架驗收規格</a>。影片從既有架開始。</p></details>
+</section>
+<section id="machine">
+  <p class="eyebrow">整機</p>
+  <h2>剪刀升降台裝上四輪底盤</h2>
+  <p>學習組立設計、共用側板以及獨立馬達。這份練習以既有組立試作為起點，含兩片底板、兩片側板與雙層剪刀升降台。</p>
+  <a class="button" href="assets/teaching/v2/projects/scissor-chassis.json" download>下載剪刀底盤起始作品</a>
+  <a class="button" href="blocks.html" target="_blank" rel="noopener">開啟機構積木</a>
+  <ol class="steps">
+    <li>專案 → 開啟 → 選擇剛下載的 JSON。先保存原作品，再確認切換。</li>
+    <li>切到「組立」，在組立清單找到「雙層剪刀升降台」，觀察它相對上層底板的位置與接合狀態。</li>
+    <li>在下方選 M5，按播放，觀察交叉桿開合與頂端升降，暫停。只試動這一顆馬達，記錄低點與高點。</li>
+    <li>暫停後，在組立樹選「雙層剪刀升降台」，按「拆下」→「整組拆下（保留子件接合）」。觀察它解除與底板 2 的接合，原設計仍在。按 ↩ 復原，即回到原接合位置與方向。</li>
+    <li>另存為自己的剪刀底盤作品。再次開啟，確認五顆馬達選項仍在，並重做一次 M5 試動。</li>
+  </ol>
+  <div class="media-pair">
+    <figure><a class="figure-expand" href="assets/teaching/v2/projects/scissor-verified-desktop.png" target="_blank" rel="noopener" aria-label="另開放大操作截圖"><img loading="lazy" src="assets/teaching/v2/projects/scissor-verified-desktop.png" alt="桌機雙層剪刀升降台與四輪底盤組立"></a><figcaption>桌機試動升降台</figcaption><video controls preload="none" playsinline src="assets/teaching/v2/projects/scissor-verified-desktop.mp4"></video></figure>
+    <figure><a class="figure-expand" href="assets/teaching/v2/projects/scissor-verified-mobile.png" target="_blank" rel="noopener" aria-label="另開放大操作截圖"><img loading="lazy" src="assets/teaching/v2/projects/scissor-verified-mobile.png" alt="手機剪刀底盤組立及馬達選擇"></a><figcaption>手機試動升降台</figcaption><video controls preload="none" playsinline src="assets/teaching/v2/projects/scissor-verified-mobile.mp4"></video></figure>
+  </div>
+  <h3>拆下與復原</h3>
+  <p>兩種畫面均實際拆下升降台，再按復原，並核對接合關係與起始作品完全一致。</p>
+  <div class="media-pair">
+    <figure><a class="figure-expand" href="assets/teaching/v2/projects/scissor-detach-verified-desktop.png" target="_blank" rel="noopener" aria-label="另開放大操作截圖"><img loading="lazy" src="assets/teaching/v2/projects/scissor-detach-verified-desktop.png" alt="桌機解除剪刀升降台接合後的組立畫面"></a><figcaption>桌機拆下及復原</figcaption><video controls preload="none" playsinline src="assets/teaching/v2/projects/scissor-detach-verified-desktop.mp4"></video></figure>
+    <figure><a class="figure-expand" href="assets/teaching/v2/projects/scissor-detach-verified-mobile.png" target="_blank" rel="noopener" aria-label="另開放大操作截圖"><img loading="lazy" src="assets/teaching/v2/projects/scissor-detach-verified-mobile.png" alt="手機解除剪刀升降台接合後的組立畫面"></a><figcaption>手機拆下及復原</figcaption><video controls preload="none" playsinline src="assets/teaching/v2/projects/scissor-detach-verified-mobile.mp4"></video></figure>
+  </div>
+  <p class="note"><strong>反思</strong> 交叉桿變直時，垂直高度與滑塊水平位移如何變化？這份起始作品的上層底板與剪刀台可能顯示「已定位，尚未固定」，必須核對固定件、滑軌及頂部台面支承、重心及承載後，才能製作實體。</p>
+<details><summary>延伸挑戰：從零組成剪刀升降車</summary><p>底板 20×16 格孔，側板 20×5 格孔，每片側板兩顆 TT 馬達及 Ø65 輪。軸心距 A 角 (16,16)、(136,16) mm，第二顆本體轉 180°。先裝四輪底盤，側板外緣內縮 10 mm，上板蓋在側板上。</p><p>另建 200×80 mm 固定板，MG995 舵機以 (40,40) mm 為軸心，24 mm 舵臂 ±65°。水平滑軌底座 72 mm、軌長 56 mm、偏移 8 mm，配 72 mm 拉桿與四支 96 mm 剪刀臂。兩層均以中央 48 mm 孔為交叉插銷。用原組立台將剪刀台以雙榫＋M3 放上底盤上板。</p><p>本例須先讓機構可試動，再檢查拆裝和重開。若自建馬達編號不同，選實際控制升降的那一顆。影片使用已組好的試作，完整操作挑戰可配合 <a href="https://github.com/cieoco/cadcam/blob/main/docs/SDD-EXAMPLE-REBUILD.md#02-四輪雙層底盤接雙層剪刀升降台" target="_blank" rel="noopener">重建驗收規格</a>。</p></details>
+</section>
+<section id="fabrication">
+  <p class="eyebrow">製作</p>
+  <h2>雙側支架減速升降夾爪車</h2>
+  <p>學習兩個馬達分工，並追蹤設計到加工資料的關係。起始作品已包含四輪底盤、雙側支承、2:1 減速舉臂及雙齒輪夾爪。</p>
+  <a class="button" href="blocks.html?example=lifting-claw-car" target="_blank" rel="noopener">載入四輪升降夾爪車</a>
+  <ol class="steps">
+    <li>切到組立，選 M5 播放數秒後暫停，觀察夾爪離地高度與傾斜角度。這一輪先保持夾爪開口。</li>
+    <li>再選 M6 播放後暫停，觀察兩片夾指的同步開合，確認升降臂停留原姿態。</li>
+    <li>專案 → 製作設定與零件輸出，展開桿件、CNC 加工，以及外購五金的設定，核對板厚、刀具和實測尺寸。</li>
+    <li>點「匯出 SVG」，檢查輸出範圍與零件清單。本範例預覽顯示預設刀徑 3.175 mm 大於 TT 固定孔 Ø3 mm 與 MG995 舵盤螺絲孔 Ø2.2 mm，需選擇合適鑽頭；教師核對尺寸、孔位、齒形、配合與干涉後，再確認輸出。</li>
+    <li>另存 JSON。若試改加工參數，先記下原值，只改一項，再復原並核對。</li>
+  </ol>
+  <div class="media-pair">
+    <figure><a class="figure-expand" href="assets/teaching/v2/projects/gripper-verified-desktop.png" target="_blank" rel="noopener" aria-label="另開放大操作截圖"><img loading="lazy" src="assets/teaching/v2/projects/gripper-verified-desktop.png" alt="桌機四輪升降夾爪車組立"></a><figcaption>桌機升降、夾取與 SVG 輸出預覽</figcaption><video controls preload="none" playsinline src="assets/teaching/v2/projects/gripper-verified-desktop.mp4"></video></figure>
+    <figure><a class="figure-expand" href="assets/teaching/v2/projects/gripper-verified-mobile.png" target="_blank" rel="noopener" aria-label="另開放大操作截圖"><img loading="lazy" src="assets/teaching/v2/projects/gripper-verified-mobile.png" alt="手機四輪升降夾爪車組立"></a><figcaption>手機升降、夾取與 SVG 輸出預覽</figcaption><video controls preload="none" playsinline src="assets/teaching/v2/projects/gripper-verified-mobile.mp4"></video></figure>
+  </div>
+  <div class="media-pair">
+    <figure><a class="figure-expand" href="assets/teaching/v2/projects/gripper-fabrication-desktop.png" target="_blank" rel="noopener" aria-label="另開放大操作截圖"><img loading="lazy" src="assets/teaching/v2/projects/gripper-fabrication-desktop.png" alt="桌機製作設定與 SVG DXF 匯出選項"></a><figcaption>桌機製作設定</figcaption></figure>
+    <figure><a class="figure-expand" href="assets/teaching/v2/projects/gripper-fabrication-mobile.png" target="_blank" rel="noopener" aria-label="另開放大操作截圖"><img loading="lazy" src="assets/teaching/v2/projects/gripper-fabrication-mobile.png" alt="手機製作設定畫面"></a><figcaption>手機製作設定</figcaption></figure>
+  </div>
+  <h3>整理製作資料</h3>
+  <ul><li>SVG／DXF 是二維板件輪廓、孔與槽；SVG 預覽為本段實際錄影。DXF 供 CAD／CAM 工作流程使用。</li><li>製作設定中的「轉接座 STL」是特定 3D 列印轉接座檔，須核對接合件尺寸後使用。</li><li>專案 → 製作包提供板件、五金與組裝清單。馬達、舵機、輪子、軸承及螺絲等外購件依清單核對型號、數量及實際尺寸。</li></ul>
+  <p class="note"><strong>反思與製作界限</strong> 夾爪會隨臂傾斜，選擇合適的取物角度。材料強度、軸承配合、加工切縫、舵機扭矩、夾持力、整車行駛及全行程碰撞仍需核對。SVG／DXF 輸出是加工準備資料。</p>
+<details><summary>延伸挑戰：從零組成雙側支撐升降夾爪</summary><p>左軸座板 64×96 mm、兩角固定，MG995 帶 16 齒輸入輪及 32 齒升降輪（模數 2）。160 mm 升降臂端點接軸心、第 3 孔接偏心孔。夾爪座板 72×56 mm，16 齒主動輪和 16 齒從動輪（模數 2.5），讓兩片夾指對稱開合。</p><p>左右軸座相距 32 mm，先將右軸座和補強板鎖固，再在組立台「接上第二支點」。用金屬角碼將夾爪接到臂端。分別播放升降及夾爪，確認雙側支承和角碼都仍在，逐步核對全行程空間。</p><p>本挑戰以前一章底盤尺寸為起點，細節與已知限制見 <a href="https://github.com/cieoco/cadcam/blob/main/docs/SDD-EXAMPLE-REBUILD.md#03-雙側支撐升降臂接夾爪" target="_blank" rel="noopener">雙側支撐升降臂驗收規格</a>。</p></details>
+</section>
+<a href="teaching.html">← 回教學目錄</a>
+</main>
+</body>
+</html>
