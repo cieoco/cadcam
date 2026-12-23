@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import {validateFaceCandidate} from '../js/blocks/face-candidate.js';
 import {normalizeSnapshot} from '../js/blocks/schema.js';
 import {storedProject} from '../js/blocks/project-envelope.js';
+import {planDeleteParts} from '../js/blocks/delete-part.js';
 import {detachAssembly} from '../js/blocks/mate-connect.js';
 import {prepareScopedExport} from '../js/blocks/export-scope.js';
 import {buildNestedDxf,readDxf} from '../js/blocks/dxf-nest.js';
@@ -26,6 +27,10 @@ const saved=storedProject(structuredClone(r.work));
 assert(saved.requires.includes('sheet-v1'));
 const loaded=normalizeSnapshot(JSON.parse(JSON.stringify(saved)));
 assert(loaded);
+for(const part of loaded.comps){
+ const result=planDeleteParts(loaded,{part});
+ assert(!result.ok && /拆下十字插接/.test(result.message));
+}
 const bad=structuredClone(saved);
 bad.project.comps[1].boxPanel.settings.lap.upper=true;
 assert.equal(normalizeSnapshot(bad),null);
