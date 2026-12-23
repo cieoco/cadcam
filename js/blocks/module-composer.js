@@ -367,7 +367,7 @@ async function resolveBuiltinIfNeeded(moduleId) {
   if (!entry || builtinTemplate(moduleId)) return;
   if (entry.blocks) await loadModuleTemplates();
   if (!builtinTemplate(moduleId)) {
-    try { await loadUnitStarts(); } catch {}
+    try { await loadUnitStarts(entry.source); } catch {}
   }
 }
 

@@ -1,0 +1,68 @@
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const assert=require('node:assert/strict');
+const base=process.env.TEST_URL||'http://127.0.0.1:8196';
+(async()=> {
+  const browser=await chromium.launch({channel:'msedge'});
+  try {
+    for (const viewport of [{width:1366,height:900},{width:390,height:900}]) {
+      const mobile=viewport.width<700,context=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile});
+      const page=await context.newPage(),requests=[],errors=[];
+      page.on('request',r=>{const path=new URL(r.url()).pathname;if(path.includes('/examples/')&&path.endsWith('.json'))requests.push(path.split('/').at(-1));});
+      page.on('pageerror',error=>errors.push(error.message));
+      await page.addInitScript(()=>localStorage.setItem('blocks.startGallerySeen','1'));
+      await page.goto(base+'/blocks.html?example=gear-pair&gripperPilot=1');
+      await page.getByRole('button',{name:'載入此範例',exact:true}).click();
+      const snapshot=()=>page.evaluate(()=>JSON.stringify(blocks.gripperPilot.snapshot()));
+      const original=await snapshot();
+      const start=Date.now();
+      await page.evaluate(()=>blocks.openExamples());
+      const example=page.locator('[data-example-id="block-servo-sweeper"]');
+      await example.waitFor({state:'visible'});
+      const openMs=Date.now()-start;
+      assert.deepEqual(requests,['index.json']);
+      assert.equal(await page.locator('[data-example-id]').count(),await page.evaluate(async()=>{const {BLOCK_EXAMPLES}=await import('/js/blocks/examples.js');const {listExampleNames}=await import('/js/blocks/example-index.js');return (await listExampleNames(BLOCK_EXAMPLES)).length;}));
+      const names=await page.locator('[data-example-id] .example-name').allTextContents();
+      assert.ok(!/\bvex\b|\biq\b|\bv5\b|clawbot|armbot|v-?rex|fling|linq/i.test(names.join(' ')));
+      await example.click();
+      assert.deepEqual(requests,['index.json'],'選取僅顯示說明');
+      await page.getByRole('button',{name:'保留目前作品',exact:true}).click();
+      assert.equal(await snapshot(),original);
+      assert.deepEqual(requests,['index.json'],'取消沒有讀取作品');
+      await example.click();
+      await page.getByRole('button',{name:'載入此範例',exact:true}).click();
+      await page.locator('.example-entry-dialog').waitFor({state:'detached'});
+      assert.deepEqual(requests,['index.json','block-servo-sweeper.json']);
+      assert.notEqual(await snapshot(),original);
+      await page.evaluate(()=>blocks.undo());
+      assert.equal(await snapshot(),original);
+      await page.evaluate(()=>blocks.openExamples());
+      await example.click();
+      await page.getByRole('button',{name:'載入此範例',exact:true}).click();
+      await page.locator('.example-entry-dialog').waitFor({state:'detached'});
+      assert.deepEqual(requests,['index.json','block-servo-sweeper.json'],'重開同一範例使用快取');
+      await page.evaluate(()=>blocks.openExamples());
+      const second=page.locator('[data-example-id="vex-iq-linq-scoop-lift"]');
+      await second.click();
+      const beforeFailure=await snapshot();
+      await page.route('**/vex-iq-linq-scoop-lift.json',r=>r.fulfill({status:503,body:''}),{times:1});
+      const confirm=page.getByRole('button',{name:'載入此範例',exact:true});
+      await confirm.click();
+      await confirm.waitFor({state:'visible'});
+      await page.waitForFunction(()=>!document.querySelector('.example-entry-dialog button:disabled'));
+      assert.equal(await snapshot(),beforeFailure,'讀檔失敗保留目前作品');
+      await confirm.click();
+      await page.locator('.example-entry-dialog').waitFor({state:'detached'});
+      assert.deepEqual(requests,['index.json','block-servo-sweeper.json','vex-iq-linq-scoop-lift.json','vex-iq-linq-scoop-lift.json']);
+      await page.evaluate(()=>blocks.openExamples());
+      await page.locator('[data-example-id="compact-parallel-claw"]').click();
+      const beforeAdd=await page.evaluate(()=>blocks.gripperPilot.snapshot().comps.length);
+      await page.getByRole('button',{name:'＋ 加入為新設計',exact:true}).click();
+      await page.locator('.example-entry-dialog').waitFor({state:'detached'});
+      assert.ok(await page.evaluate(()=>blocks.gripperPilot.snapshot().comps.length)>beforeAdd);
+      assert.deepEqual(requests,['index.json','block-servo-sweeper.json','vex-iq-linq-scoop-lift.json','vex-iq-linq-scoop-lift.json','compact-parallel-claw.json']);
+      assert.deepEqual(errors,[]);
+      console.log(viewport.width,'ms',openMs,'entries',names.length,'requests',requests,'PASS');
+      await context.close();
+    }
+  }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1});

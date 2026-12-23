@@ -4,21 +4,23 @@
  * 課堂範例選單、教學卡與 snapshot 載入流程。
  */
 
-import { BLOCK_EXAMPLES, EXAMPLE_GROUPS, getExample, getExampleLesson, loadUnitStarts } from './examples.js?v=20261005_parallel';
+import { BLOCK_EXAMPLES, EXAMPLE_GROUPS, getExample, getExampleLesson, loadUnitStarts } from './examples.js';
 import { normalizeSnapshot } from './schema.js';
 import { offerExample } from './example-entry.js';
 import { isPracticeLesson } from './status-text.js';
 
 export function createExampleController({ applySnapshot, insertModule, notify, closeExamples = () => {}, isMobile, showBuildPanel, onLesson = () => {} }) {
   let activeExampleId = '';
-  let pendingDialog = null;
+  let pendingDialog = null, names = [];
 
-  // 起始練習檔資料懶載入：只重試一次；載入後仍沒有這個編號（例如 unit2-start）就回報找不到，不再重試。
+  // 按需載入一次；找不到編號便回報。
   function requestLoad(id, lazyLoaded = false) {
-    const example = getExample(id);
-    if (!example && !lazyLoaded) return loadUnitStarts().then(() => requestLoad(id, true)), true;
-    if (!example && lazyLoaded) { notify('找不到範例'); return false; }
-    if (!example || pendingDialog) return false;
+    if (pendingDialog) return false;
+    const example = getExample(id) || names.find(e=>e.id===id);
+    if (!example) {
+      if (lazyLoaded) { notify('找不到範例'); return false; }
+      loadUnitStarts(id).then(()=>requestLoad(id,true),()=>notify('範例載入失敗')); return true;
+    }
     // 範例含彎桿時，趁使用者看說明先載入彎桿外形，按「載入」後不必再重建一次。
     if (example.snapshot?.comps?.some(c => c?.standardBlank?.kind === 'arms')) import('./arm-blank.js').catch(() => {});
     pendingDialog = offerExample({ example, loadExample: load, insertModule: moduleId => { closeExamples(); return insertModule(moduleId); }, onDismiss: () => { pendingDialog = null; } });
@@ -49,9 +51,9 @@ export function createExampleController({ applySnapshot, insertModule, notify, c
     }
   }
 
-  function load(id) {
+  function load(id, tried=false) {
     const example = getExample(id);
-    if (!example) return false;
+    if (!example) return tried?false:loadUnitStarts(id).then(()=>load(id,true),()=>{notify('範例載入失敗');return false;});
     const snapshot = normalizeSnapshot(example.snapshot);
     if (!snapshot) { notify('⚠️ 範例格式不正確'); return false; }
     applySnapshot(snapshot, { source: 'example' });
@@ -84,8 +86,7 @@ export function createExampleController({ applySnapshot, insertModule, notify, c
   async function populate() {
     const list = document.getElementById('exampleList');
     if (!list) return;
-    const { renderExampleCatalog } = await import('./example-catalog.js');
-    renderExampleCatalog(list, BLOCK_EXAMPLES, requestLoad);
+    names = await (await import('./example-catalog.js')).populateCatalog(list, BLOCK_EXAMPLES, requestLoad);
   }
 
   function restoreLesson(id) {
@@ -95,11 +96,9 @@ export function createExampleController({ applySnapshot, insertModule, notify, c
     onLesson(example || null);
   }
 
-  // 起始練習檔資料第一次開「範例」才載入，載入後補上清單。
   const openExamples = async () => {
     document.getElementById('examplesDialog').showModal();
-    await loadUnitStarts();
-    await populate();
+    try { await populate(); } catch { notify('範例目錄載入失敗，可重新開啟。'); }
   };
 
   const isPractice = id => !!id && isPracticeLesson(getExampleLesson(id));

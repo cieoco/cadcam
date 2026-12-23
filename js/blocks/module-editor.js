@@ -328,7 +328,7 @@ export function createModuleEditor(deps) {
       let template = templates.builtinTemplate(id);
       if (!template) {
         const examples = await import('./examples.js');
-        await Promise.all([examples.loadUnitStarts(), entry.blocks && templates.loadModuleTemplates()]);
+        await Promise.all([examples.loadUnitStarts(entry.source), entry.blocks && templates.loadModuleTemplates()]);
         template = templates.builtinTemplate(id);
       }
       if (!template) { transient(`找不到「${entry.name}」的來源範例，尚未加入；請重新整理後再試。`); return false; }

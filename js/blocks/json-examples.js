@@ -1,5 +1,5 @@
 /**
- * Pure-JSON example catalog loader (lazy-loaded only in browser via unit-start-examples.js).
+ * Pure-JSON example catalog loader (loaded on demand by example-load.js).
  * Adds 0 bytes to 2D startup closure and lets new examples be added via examples/index.json
  * without creating per-example JS modules or regenerating load-graph HTML files.
  */
@@ -33,28 +33,20 @@ export function registerJsonEntry(entry, rawSnapshot, examples, lessons) {
   return true;
 }
 
-export async function register(examples, lessons) {
-  if (typeof window === 'undefined' || typeof fetch !== 'function') return;
-  try {
-    const indexUrl = new URL('../../examples/index.json', import.meta.url);
-    const res = await fetch(indexUrl.href);
-    if (!res.ok) return;
-    const manifest = await res.json();
-    const entries = Array.isArray(manifest?.examples) ? manifest.examples : [];
-    await Promise.all(entries.map(async entry => {
-      if (!entry?.id || !entry?.file || examples.some(e => e.id === entry.id)) return;
-      try {
-        const fileUrl = new URL(`../../${entry.file.replace(/^\/+/, '')}`, import.meta.url);
-        const fileRes = await fetch(fileUrl.href);
-        if (!fileRes.ok) return;
-        const raw = await fileRes.json();
-        await prepareMotorParts(raw);
-        registerJsonEntry(entry, raw, examples, lessons);
-      } catch (err) {
-        console.warn('json example load skipped:', entry.id, err);
-      }
-    }));
-  } catch (err) {
-    console.warn('json examples index skipped:', err);
-  }
+const requestsByRegistry = new WeakMap();
+export function loadJsonEntry(entry, examples, lessons) {
+  if (!entry?.id || !entry.file || examples.some(e => e.id === entry.id)) return Promise.resolve();
+  let requests = requestsByRegistry.get(examples);
+  if (!requests) requestsByRegistry.set(examples, requests = new Map());
+  if (requests.has(entry.id)) return requests.get(entry.id);
+  const pending = (async () => {
+    const url = new URL(`../../${entry.file.replace(/^\/+/, '')}`, import.meta.url);
+    const response = await fetch(url, {cache:'no-cache'});
+    if (!response.ok) throw Error('無法讀取範例檔案');
+    const raw = await response.json();
+    await prepareMotorParts(raw);
+    if (!registerJsonEntry(entry, raw, examples, lessons) && !examples.some(e => e.id === entry.id)) throw Error('範例格式不正確');
+  })().finally(() => requests.delete(entry.id));
+  requests.set(entry.id, pending);
+  return pending;
 }

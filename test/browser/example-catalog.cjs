@@ -15,7 +15,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8024',out='output/example-cat
   try{
    await page.goto(base+'/blocks.html?example=gear-pair');await page.getByRole('button',{name:'載入此範例',exact:true}).click();
    const original=await state();await catalog();
-   assert.equal(await page.locator('[data-example-id]').count(),await page.evaluate(async()=>{const {BLOCK_EXAMPLES}=await import('/js/blocks/examples.js');return BLOCK_EXAMPLES.length;}));
+   assert.equal(await page.locator('[data-example-id]').count(),await page.evaluate(async()=>{const {BLOCK_EXAMPLES}=await import('/js/blocks/examples.js');const {listExampleNames}=await import('/js/blocks/example-index.js');return (await listExampleNames(BLOCK_EXAMPLES)).length;}));
    assert.equal(await page.locator('[data-example-ref]').count(),0);
    const legacy=page.locator('[data-example-catalog=legacy]');assert.equal(await legacy.getAttribute('open'),null);
    assert.equal(await page.locator('[data-example-group=blocks] [data-example-id=block-gear-gripper]').count(),1);

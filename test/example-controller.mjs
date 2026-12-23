@@ -2,7 +2,7 @@ import {pointDisplayName,partDisplayName} from '../js/blocks/display-labels.js';
 // 範例選單、教學卡與 snapshot 載入流程驗收。
 import { createExampleController } from '../js/blocks/example-controller.js';
 import { check, report } from './_harness.mjs';
-import { BLOCK_EXAMPLES, loadUnitStarts } from '../js/blocks/examples.js?v=20261005_parallel';
+import { BLOCK_EXAMPLES, loadUnitStarts } from '../js/blocks/examples.js';
 import { CATALOG_GROUPS, CATALOG_FAMILIES, getCatalogVariant } from '../js/blocks/example-catalog.js';
 import { startupSize } from '../tools/startup-size.mjs';
 

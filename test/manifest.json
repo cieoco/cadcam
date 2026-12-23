@@ -179,6 +179,7 @@
     "test/loose-motor-playback.mjs",
     "test/direct-link-assembly.mjs",
     "test/example-controller.mjs",
+    "test/example-index.mjs",
     "test/example-entry.mjs",
     "test/fabrication-profile.mjs",
     "test/fabrication-settings.mjs",

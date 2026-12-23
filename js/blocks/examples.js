@@ -996,7 +996,8 @@ blockifyRollerIntake(ALL_BLOCK_EXAMPLES.find(e=>e.id==='competition-roller-intak
 export const BLOCK_EXAMPLES = ALL_BLOCK_EXAMPLES;
 
 let unitStarts;
-export const loadUnitStarts=()=>unitStarts||=Promise.all([import('./unit-start-examples.js'),import('./four-wheel-chassis-example.js')]).then(async([m,chassis])=>{await (await import('./design-instance-runtime.js')).loadDesignInstances();await m.register(BLOCK_EXAMPLES,EXAMPLE_LESSONS);if(!BLOCK_EXAMPLES.some(e=>e.id===chassis.FOUR_WHEEL_CHASSIS_EXAMPLE.id))BLOCK_EXAMPLES.unshift(chassis.FOUR_WHEEL_CHASSIS_EXAMPLE);});
+const loadExamples=id=>import('./example-load.js').then(m=>m.load(BLOCK_EXAMPLES,EXAMPLE_LESSONS,id));
+export const loadUnitStarts=id=>id?loadExamples(id):(unitStarts||=loadExamples().catch(error=>{unitStarts=null;throw error;}));
 
 export function getExample(id) {
   if(id==='hydraulic-h04')id='hydraulic-h07'; // 舊課程網址沿用新底盤；已存作品不遷移。

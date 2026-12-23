@@ -132,3 +132,11 @@ export function renderExampleCatalog(list, examples, requestLoad, doc = document
     details.append(variants); node.append(details);
   }
 }
+
+// 先顯示輕量索引，確認選取後才交由範例控制器載入作品。
+export async function populateCatalog(list, examples, requestLoad) {
+  const {listExampleNames} = await import('./example-index.js');
+  const names = await listExampleNames(examples);
+  renderExampleCatalog(list,names,requestLoad);
+  return names;
+}

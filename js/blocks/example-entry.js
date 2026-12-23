@@ -1,6 +1,6 @@
 /** 教材深連結只選範例，不承載課程或作品進度。先還原原作品，確認後才替換。 */
 import { BUILTIN_MODULES } from './builtin-module-list.js';
-import { getExample, getExampleLesson, loadUnitStarts } from './examples.js?v=20261005_unit2';
+import { getExample, getExampleLesson, loadUnitStarts } from './examples.js';
 
 export function requestedExample(href) {
   const url = new URL(href);
@@ -14,7 +14,7 @@ export function offerExampleFromUrl({ loadExample, insertModule, notify = () => 
   const url = new URL(location.href);
   if (!url.searchParams.has('example') || url.hash) return;
   const id = url.searchParams.get('example');
-  if (!lazyLoaded && !getExample(id)) return loadUnitStarts().then(() => offerExampleFromUrl({ loadExample, insertModule, notify, location, history, document, lazyLoaded: true }));
+  if (!lazyLoaded && !getExample(id)) return loadUnitStarts(id).then(() => offerExampleFromUrl({ loadExample, insertModule, notify, location, history, document, lazyLoaded: true }), () => notify('範例載入失敗，可重新開啟。'));
   const example = requestedExample(url.href);
   const consume = () => {
     url.searchParams.delete('example');
@@ -44,9 +44,14 @@ export function offerExample({ example, loadExample, insertModule, onDismiss = (
   const accept = document.createElement('button'); accept.type = 'button'; accept.textContent = '載入此範例';
   const cancel = document.createElement('button'); cancel.type = 'button'; cancel.textContent = '保留目前作品';
   const dismiss = () => { onDismiss(); dialog.close(); dialog.remove(); };
-  accept.onclick = () => { if (loadExample(example.id) !== false) dismiss(); };
+  accept.onclick = () => {
+    const result=loadExample(example.id);
+    if (!result?.then) { if(result!==false)dismiss(); return; }
+    accept.disabled=cancel.disabled=true; accept.textContent="載入中…";
+    result.then(ok=>{if(ok!==false)dismiss();}).finally(()=>{accept.disabled=cancel.disabled=false;accept.textContent="載入此範例";});
+  };
   cancel.onclick = dismiss;
-  dialog.addEventListener('cancel', event => { event.preventDefault(); dismiss(); });
+  dialog.addEventListener('cancel', event => { event.preventDefault(); if(!accept.disabled)dismiss(); });
   dialog.append(heading, use, scope, message);
   const module = typeof insertModule === 'function' && BUILTIN_MODULES.find(m => m.source === example.id && !m.part);
   if (module) {
@@ -55,9 +60,10 @@ export function offerExample({ example, loadExample, insertModule, onDismiss = (
     note.textContent = example.catalog==='blocks'?`新增「${module.name}」設計分頁，保留原尺寸與孔位，再到組立加入接合。`:`加入「${module.name}」：保留現有作品，沿用模組尺寸與接口；不帶入範例任務設定。${module.variantNote || module.description}`;
     const add = document.createElement('button'); add.type = 'button'; add.textContent = example.catalog==='blocks'?'＋ 加入為新設計':'＋ 加入目前作品';
     add.onclick = async () => {
-      add.disabled = true;
+      if (accept.disabled) return;
+      accept.disabled=cancel.disabled=add.disabled=true;
       try { if (await insertModule(module.id) !== false && dialog.open) dismiss(); }
-      finally { add.disabled = false; }
+      finally { accept.disabled=cancel.disabled=add.disabled=false; }
     };
     dialog.append(note, add);
   }
