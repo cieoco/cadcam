@@ -54,6 +54,7 @@
 - [STEP-EXPORT.md](STEP-EXPORT.md) — 專案 → 匯出 STEP：板件寫成 B-rep 實體（匯出與不匯出的範圍、CAD 開啟方式、姿態矩陣約定、限制）。
 - [PLUGINS.md](PLUGINS.md) — 外掛（要用才載入的功能）的登記、資料夾與保存資料契約。
 - [板材設計與加工共用規格](SDD-PANEL-FABRICATION.md) — 可調式整理盒、CNC 與雷射切割驗收。
+- [板材製品與模組化作品庫](SDD-PANEL-PRODUCT-LIBRARY.md) — 從指接榫整理盒延伸到分隔盒、堆疊盒、抽屜櫃及工具架，沿用現有操作與加工驗收。
 - [SDD-MECHANISM-BOX.md](SDD-MECHANISM-BOX.md) — 機構用五片式參數盒體、組立與加工輸出契約。
 
 - [SDD-LASER-TAB-NUT-JOINT.md](SDD-LASER-TAB-NUT-JOINT.md) — 3 mm 板材／M3 榫槽與螺母鎖固接合試作；含相容契約、輸出與試片，實物試切待驗證。
