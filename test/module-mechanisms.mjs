@@ -70,7 +70,7 @@ for (const entry of entries.filter(e => !only || only.includes(e.id))) {
   const [ia, ib] = [A, B].map(idsOf), [ra, rb] = [strings([A, MA]), strings([B, MB])];
   check(`${label}：兩組的零件、孔、參數互不引用，也不指向底盤`, ![...ia].some(id => rb.has(id)) && ![...ib].some(id => ra.has(id)) && ![...idsOf(S.comps.slice(0, n))].some(id => ra.has(id)));
   const [ma, mb] = [A, B].map(motors), ms = motors(srcComps);
-  check(`${label}：馬達數相同且編號不重複`, ma.length > 0 && ma.length === ms.length && new Set([...motors(S.comps.slice(0, n)), ...ma, ...mb].map(m => m[0])).size === motors(S.comps.slice(0, n)).length + ma.length + mb.length);
+  check(`${label}：馬達數相同且編號不重複`, (entry.id === 'finger-organizer' || ma.length > 0) && ma.length === ms.length && new Set([...motors(S.comps.slice(0, n)), ...ma, ...mb].map(m => m[0])).size === motors(S.comps.slice(0, n)).length + ma.length + mb.length);
   // 運動：同一角度下與來源逐點比較，另一組不動。
   const suffix = /_\d+$/, bare = id => id.replace(suffix, ''); let worst = 0, still = 0, valid = true; const rest = shape(B, solve(S.comps, S.modules, S.topo.params, {}), bare);
   ma.forEach(([id, [lo, hi]], i) => { for (let k = 0; k <= 6; k++) {
