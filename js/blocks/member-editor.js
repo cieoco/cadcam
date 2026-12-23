@@ -91,7 +91,7 @@ export function createMemberEditor({ pause, pushUndo, rebuild, draw, reshapeTria
     const active = dimensions.length > 0;
     if(el('lenControls'))el('lenControls').style.display=comp?.wheelWidthMm!==undefined?'none':'';
     const copyActions=el('memberCopyActions');if(copyActions)copyActions.hidden=!active||!!comp?.boxPanel;
-    const boxEdit=el('boxEditButton');if(boxEdit)boxEdit.hidden=!comp?.boxPanel;
+    const boxEdit=el('boxEditButton');if(boxEdit)boxEdit.hidden=!comp?.boxPanel||comp.boxPanel.role==='sheet';
     const actions=el('memberActions');if(actions)actions.style.display=comp?.boxPanel?'none':'';
     if(comp?.boxPanel&&el('memberOperations'))el('memberOperations').hidden=true;
     const memberMore=el('memberMore');if(memberMore)memberMore.hidden=!!comp?.boxPanel;

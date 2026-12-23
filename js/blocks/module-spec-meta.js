@@ -14,6 +14,12 @@ const CHASSIS_FORWARD_AXIS = Object.freeze({
 const COMMON_CUT_UNVERIFIED = ['雷射切縫補償與實體組裝'];
 
 export const MODULE_SPEC_META = Object.freeze({
+  'cross-divider-box': {
+    primaryUse:'收納',secondaryUses:[],motionKind:'靜態七板指接榫與半搭接',gripKind:null,payload:null,forwardAxis:null,
+    mountRoles:{attachToHost:'底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},
+    evidenceIndex:{tests:['test/module-catalog.mjs','test/box-finger-export.mjs'],physicalTested:false,unverified:['實物試切與拆裝','承載能力']},
+    catalogHint:'可改盒尺寸、隔板厚度及分隔位置；須依實測板厚與刀徑核對槽寬。'
+  },
   'finger-organizer': {
     primaryUse:'收納',secondaryUses:[],motionKind:'靜態五板指接榫',gripKind:null,payload:null,forwardAxis:null,
     mountRoles:{attachToHost:'底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},

@@ -1,0 +1,1031 @@
+{
+  "kind": "blocks-envelope",
+  "v": 1,
+  "requires": [
+    "face-relations-v1",
+    "box-panel-v1",
+    "box-finger-v1",
+    "box-divider-v1"
+  ],
+  "project": {
+    "kind": "blocks",
+    "v": 1,
+    "counter": 10,
+    "comps": [
+      {
+        "type": "bar",
+        "id": "BoxBase",
+        "moduleId": "BoxModbase",
+        "p1": {
+          "id": "BoxbaseA",
+          "type": "fixed",
+          "x": -63,
+          "y": 0
+        },
+        "p2": {
+          "id": "BoxbaseB",
+          "type": "fixed",
+          "x": 63,
+          "y": 0
+        },
+        "lenParam": "BoxbaseLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#3498db",
+        "boxPanel": {
+          "v": 1,
+          "role": "base",
+          "rootPart": "BoxBase",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3,
+            "clearanceMm": 0,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "divider": {
+              "x": 60,
+              "y": 40,
+              "thicknessMm": 3.2,
+              "clearanceMm": 0.15,
+              "endGapMm": 0.25,
+              "topGapMm": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          }
+        },
+        "stock": {
+          "widthMm": 86,
+          "thicknessMm": 3,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "Boxfront",
+        "moduleId": "BoxModfront",
+        "p1": {
+          "id": "BoxfrontA",
+          "type": "fixed",
+          "x": -63,
+          "y": 0
+        },
+        "p2": {
+          "id": "BoxfrontB",
+          "type": "fixed",
+          "x": 63,
+          "y": 0
+        },
+        "lenParam": "BoxfrontLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#e79a45",
+        "boxPanel": {
+          "v": 1,
+          "role": "front",
+          "rootPart": "BoxBase",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3,
+            "clearanceMm": 0,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "divider": {
+              "x": 60,
+              "y": 40,
+              "thicknessMm": 3.2,
+              "clearanceMm": 0.15,
+              "endGapMm": 0.25,
+              "topGapMm": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          }
+        },
+        "stock": {
+          "widthMm": 53,
+          "thicknessMm": 3,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "Boxback",
+        "moduleId": "BoxModback",
+        "p1": {
+          "id": "BoxbackA",
+          "type": "fixed",
+          "x": -63,
+          "y": 0
+        },
+        "p2": {
+          "id": "BoxbackB",
+          "type": "fixed",
+          "x": 63,
+          "y": 0
+        },
+        "lenParam": "BoxbackLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#e79a45",
+        "boxPanel": {
+          "v": 1,
+          "role": "back",
+          "rootPart": "BoxBase",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3,
+            "clearanceMm": 0,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "divider": {
+              "x": 60,
+              "y": 40,
+              "thicknessMm": 3.2,
+              "clearanceMm": 0.15,
+              "endGapMm": 0.25,
+              "topGapMm": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          }
+        },
+        "stock": {
+          "widthMm": 53,
+          "thicknessMm": 3,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "Boxleft",
+        "moduleId": "BoxModleft",
+        "p1": {
+          "id": "BoxleftA",
+          "type": "fixed",
+          "x": -43,
+          "y": 0
+        },
+        "p2": {
+          "id": "BoxleftB",
+          "type": "fixed",
+          "x": 43,
+          "y": 0
+        },
+        "lenParam": "BoxleftLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#e79a45",
+        "boxPanel": {
+          "v": 1,
+          "role": "left",
+          "rootPart": "BoxBase",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3,
+            "clearanceMm": 0,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "divider": {
+              "x": 60,
+              "y": 40,
+              "thicknessMm": 3.2,
+              "clearanceMm": 0.15,
+              "endGapMm": 0.25,
+              "topGapMm": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          }
+        },
+        "stock": {
+          "widthMm": 53,
+          "thicknessMm": 3,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "Boxright",
+        "moduleId": "BoxModright",
+        "p1": {
+          "id": "BoxrightA",
+          "type": "fixed",
+          "x": -43,
+          "y": 0
+        },
+        "p2": {
+          "id": "BoxrightB",
+          "type": "fixed",
+          "x": 43,
+          "y": 0
+        },
+        "lenParam": "BoxrightLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#e79a45",
+        "boxPanel": {
+          "v": 1,
+          "role": "right",
+          "rootPart": "BoxBase",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3,
+            "clearanceMm": 0,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "divider": {
+              "x": 60,
+              "y": 40,
+              "thicknessMm": 3.2,
+              "clearanceMm": 0.15,
+              "endGapMm": 0.25,
+              "topGapMm": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          }
+        },
+        "stock": {
+          "widthMm": 53,
+          "thicknessMm": 3,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "BoxdividerLong",
+        "moduleId": "BoxModdividerLong",
+        "p1": {
+          "id": "BoxdividerLongA",
+          "type": "fixed",
+          "x": -59.75,
+          "y": 0
+        },
+        "p2": {
+          "id": "BoxdividerLongB",
+          "type": "fixed",
+          "x": 59.75,
+          "y": 0
+        },
+        "lenParam": "BoxdividerLongLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#c8a2e0",
+        "boxPanel": {
+          "v": 1,
+          "role": "dividerLong",
+          "rootPart": "BoxBase",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3,
+            "clearanceMm": 0,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "divider": {
+              "x": 60,
+              "y": 40,
+              "thicknessMm": 3.2,
+              "clearanceMm": 0.15,
+              "endGapMm": 0.25,
+              "topGapMm": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          }
+        },
+        "stock": {
+          "widthMm": 45,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "BoxdividerShort",
+        "moduleId": "BoxModdividerShort",
+        "p1": {
+          "id": "BoxdividerShortA",
+          "type": "fixed",
+          "x": -39.75,
+          "y": 0
+        },
+        "p2": {
+          "id": "BoxdividerShortB",
+          "type": "fixed",
+          "x": 39.75,
+          "y": 0
+        },
+        "lenParam": "BoxdividerShortLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#c8a2e0",
+        "boxPanel": {
+          "v": 1,
+          "role": "dividerShort",
+          "rootPart": "BoxBase",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3,
+            "clearanceMm": 0,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "divider": {
+              "x": 60,
+              "y": 40,
+              "thicknessMm": 3.2,
+              "clearanceMm": 0.15,
+              "endGapMm": 0.25,
+              "topGapMm": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          }
+        },
+        "stock": {
+          "widthMm": 45,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      }
+    ],
+    "modules": [
+      {
+        "id": "BoxModbase",
+        "name": "可調式整理盒・底板",
+        "base": "BoxbaseA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "底板",
+            "at": "BoxbaseA",
+            "body": {
+              "kind": "bar",
+              "id": "BoxBase"
+            }
+          }
+        ],
+        "mount": null
+      },
+      {
+        "id": "BoxModfront",
+        "name": "前板",
+        "base": "BoxfrontA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "前板",
+            "at": "BoxfrontA",
+            "body": {
+              "kind": "bar",
+              "id": "Boxfront"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "BoxModbase",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -63,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "Boxfront",
+            "rotation": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                -1
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 0,
+              "y": 41.5,
+              "z": 25
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 0,
+              "offsetV": 41.5,
+              "gap": 0,
+              "quarterTurns": 0
+            },
+            "hostThicknessMm": 3,
+            "childThicknessMm": 3
+          }
+        }
+      },
+      {
+        "id": "BoxModback",
+        "name": "後板",
+        "base": "BoxbackA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "後板",
+            "at": "BoxbackA",
+            "body": {
+              "kind": "bar",
+              "id": "Boxback"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "BoxModbase",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -63,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "Boxback",
+            "rotation": [
+              [
+                -1,
+                0,
+                1.2246467991473532e-16
+              ],
+              [
+                1.2246467991473532e-16,
+                0,
+                1
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 0,
+              "y": -41.5,
+              "z": 25
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 0,
+              "offsetV": -41.5,
+              "gap": 0,
+              "quarterTurns": 2
+            },
+            "hostThicknessMm": 3,
+            "childThicknessMm": 3
+          }
+        }
+      },
+      {
+        "id": "BoxModleft",
+        "name": "左板",
+        "base": "BoxleftA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "左板",
+            "at": "BoxleftA",
+            "body": {
+              "kind": "bar",
+              "id": "Boxleft"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "BoxModbase",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -63,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "Boxleft",
+            "rotation": [
+              [
+                6.123233995736766e-17,
+                0,
+                1
+              ],
+              [
+                1,
+                0,
+                -6.123233995736766e-17
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": -61.5,
+              "y": 0,
+              "z": 25
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": -61.5,
+              "offsetV": 0,
+              "gap": 0,
+              "quarterTurns": 1
+            },
+            "hostThicknessMm": 3,
+            "childThicknessMm": 3
+          }
+        }
+      },
+      {
+        "id": "BoxModright",
+        "name": "右板",
+        "base": "BoxrightA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "右板",
+            "at": "BoxrightA",
+            "body": {
+              "kind": "bar",
+              "id": "Boxright"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "BoxModbase",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -63,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "Boxright",
+            "rotation": [
+              [
+                -1.8369701987210297e-16,
+                0,
+                -1
+              ],
+              [
+                -1,
+                0,
+                1.8369701987210297e-16
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 61.5,
+              "y": 0,
+              "z": 25
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 61.5,
+              "offsetV": 0,
+              "gap": 0,
+              "quarterTurns": 3
+            },
+            "hostThicknessMm": 3,
+            "childThicknessMm": 3
+          }
+        }
+      },
+      {
+        "id": "BoxModdividerLong",
+        "name": "長隔板",
+        "base": "BoxdividerLongA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "長隔板",
+            "at": "BoxdividerLongA",
+            "body": {
+              "kind": "bar",
+              "id": "BoxdividerLong"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "BoxModbase",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -63,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "BoxdividerLong",
+            "rotation": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                -1
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 0,
+              "y": 0,
+              "z": 24
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": 0
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 0,
+              "offsetV": 0,
+              "gap": 0,
+              "quarterTurns": 0
+            },
+            "hostThicknessMm": 3,
+            "childThicknessMm": 3.2
+          }
+        }
+      },
+      {
+        "id": "BoxModdividerShort",
+        "name": "短隔板",
+        "base": "BoxdividerShortA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "短隔板",
+            "at": "BoxdividerShortA",
+            "body": {
+              "kind": "bar",
+              "id": "BoxdividerShort"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "BoxModbase",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -63,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "BoxdividerShort",
+            "rotation": [
+              [
+                -1.8369701987210297e-16,
+                0,
+                -1
+              ],
+              [
+                -1,
+                0,
+                1.8369701987210297e-16
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 0,
+              "y": 0,
+              "z": 24
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": 0
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 0,
+              "offsetV": 0,
+              "gap": 0,
+              "quarterTurns": 3
+            },
+            "hostThicknessMm": 3,
+            "childThicknessMm": 3.2
+          }
+        }
+      }
+    ],
+    "params": {
+      "BoxbaseLength": 126,
+      "BoxfrontLength": 126,
+      "BoxbackLength": 126,
+      "BoxleftLength": 86,
+      "BoxrightLength": 86,
+      "BoxdividerLongLength": 119.5,
+      "BoxdividerShortLength": 79.5,
+      "theta": 0
+    },
+    "stockMm": 3,
+    "exportSettings": {
+      "holeDiameterMm": 3.4
+    },
+    "topo": {
+      "params": {
+        "BoxbaseLength": 126,
+        "BoxfrontLength": 126,
+        "BoxbackLength": 126,
+        "BoxleftLength": 86,
+        "BoxrightLength": 86,
+        "BoxdividerLongLength": 119.5,
+        "BoxdividerShortLength": 79.5,
+        "theta": 0
+      },
+      "bodyJoint": true
+    },
+    "joint": {
+      "defaultKind": "printed",
+      "bracket": {
+        "widthMm": 7,
+        "thicknessMm": 1.2,
+        "longLegMm": 13,
+        "shortLegMm": 9.5,
+        "holeEndMm": 3.5
+      }
+    },
+    "fabrication": {
+      "v": 1,
+      "syringeMount": {
+        "clearanceMm": 0.5,
+        "marginMm": 8,
+        "strapSpacingMm": 24
+      },
+      "export": {
+        "barWidthMm": 13,
+        "holeDiameterMm": 3.2,
+        "frameMarginMm": 18,
+        "frameHoleDiameterMm": 3.2,
+        "ttShaftFlatDiameterMm": 5.4,
+        "ttShaftFlatThicknessMm": 3.7
+      },
+      "ttMount": {
+        "shaftDiameterMm": 6,
+        "screwDiameterMm": 3,
+        "screwOffsetXMm": -20.6,
+        "screwSpacingMm": 17.3,
+        "locatorDiameterMm": 4,
+        "locatorOffsetXMm": -11.18,
+        "locatorOffsetYMm": 0
+      },
+      "n20Mount": {
+        "bossDiameterMm": 4.2,
+        "screwDiameterMm": 1.8,
+        "screwSpacingMm": 9
+      },
+      "mg995Mount": {
+        "bodyLengthMm": 41.2,
+        "bodyWidthMm": 20.2,
+        "shaftOffsetMm": 10,
+        "screwDiameterMm": 3.2,
+        "screwSpanMm": 49.5,
+        "screwSpacingMm": 10,
+        "cableNotchWidthMm": 6,
+        "cableNotchDepthMm": 2
+      },
+      "cnc": {
+        "toolDiameterMm": 3.175,
+        "stockThicknessMm": 3
+      },
+      "drive": {
+        "n20Spec": 0,
+        "n20HubCenterMm": 3.2,
+        "n20HubScrewMm": 3.2,
+        "n20HubCircleMm": 12.7,
+        "ttHubCenterMm": 6,
+        "ttHubScrewMm": 3.2,
+        "ttHubScrewSpacingMm": 12,
+        "hornCenterMm": 6,
+        "hornScrewMm": 2.2,
+        "hornScrewCount": 4,
+        "hornScrewCircleMm": 14
+      },
+      "joint": {
+        "defaultKind": "printed",
+        "bracket": {
+          "widthMm": 7,
+          "thicknessMm": 1.2,
+          "longLegMm": 13,
+          "shortLegMm": 9.5,
+          "holeEndMm": 3.5
+        }
+      }
+    },
+    "projectName": "十字插接分隔盒",
+    "assemblyMembers": [
+      "BoxModbase",
+      "BoxModfront",
+      "BoxModback",
+      "BoxModleft",
+      "BoxModright",
+      "BoxModdividerLong",
+      "BoxModdividerShort"
+    ]
+  }
+}

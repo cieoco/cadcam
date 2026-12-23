@@ -4,7 +4,7 @@ import {isHoleUsed} from './used-holes.js';
 export const BLANK_HOLE_LIMIT=4096;
 export const BLANK_SPAN_LIMIT=10000;
 // kind 'arms'：建立、改孔數與角度、外形在按需載入的 arm-blank.js（載入時填入 ARMS）。
-export const ARMS={};
+export const ARMS={},SHEET={};
 export const armsValid=a=>Array.isArray(a)&&a.length>1&&a.length<4&&a.every((r,i)=>Number.isInteger(r?.holes)&&r.holes>0&&r.holes<65&&(i?Number.isFinite(r.angleDeg)&&r.angleDeg>0&&r.angleDeg<360:r.angleDeg===0)&&a.every((s,j)=>j>=i||Math.abs(180-Math.abs(r.angleDeg-s.angleDeg))<=165))&&a[1].angleDeg!==180;
 export const isStandardBar=c=>c?.type==='bar'&&c.standardBlank?.kind==='bar'&&c.shape!=='disk';
 export const isOutputBlank=c=>c?.type==='bar'&&c.standardBlank?.kind==='bar'&&Number.isFinite(c.standardBlank.rearMm);
@@ -36,6 +36,7 @@ function roundedBlankRing(ring){
  return out;
 }
 export function blankGeometry(c,points){
+ if(c.boxPanel?.role==='sheet'){const [a,b]=points,w=c.stock.widthMm/2;return [a,b,b,a].map((p,i)=>({x:p.x,y:p.y+(i<2?-w:w)}));}
  if(isStandardBar(c)){const[a,b]=points,L=Math.hypot(b.x-a.x,b.y-a.y),ux=(b.x-a.x)/L,uy=(b.y-a.y)/L,w=(c.stock?.widthMm || 13)/2,m=isOutputBlank(c)?8-(c.stock?.thicknessMm || 3)/2:w,rear=c.standardBlank.rearMm || 0;return roundedBlankRing([[-rear-m,-w],[L+m,-w],[L+m,w],[-rear-m,w]]).map(([u,v])=>({x:a.x+u*ux-v*uy,y:a.y+u*uy+v*ux}));}
  if(!c.standardBlank||c.type!=='triangle')return null;
  if(c.standardBlank.kind==='arms')return ARMS.ring?.(c,points)||null;
@@ -47,6 +48,7 @@ export function blankGeometry(c,points){
 export function makeStandardBlank({kind='bar',columns=kind==='bar'?8:6,rows=4,armRows=1,lengthMm=span(columns),heightMm=span(rows),armWidthMm=span(armRows)+13,rearMm=null,widthMm=13,n=1,origin={x:0,y:0}}={}){
  if(!origin||![origin.x,origin.y].every(Number.isFinite))return {ok:false,message:'位置請填有效的 X、Y 座標。'};
  const fail=message=>({ok:false,message});
+ if(arguments[0]?.sheet)return SHEET.make(arguments[0]);
  if(kind==='arms'&&ARMS.make)return ARMS.make(arguments[0]);
  if(!['bar','plate','l'].includes(kind)||!Number.isFinite(lengthMm)||lengthMm<8||lengthMm>BLANK_SPAN_LIMIT||kind!=='bar'&&(!Number.isFinite(heightMm)||heightMm<8||heightMm>BLANK_SPAN_LIMIT))return fail('桿件至少2孔；板材至少2×2孔，尺寸需在8–10000 mm。');
  if(kind==='l'&&(!Number.isFinite(armWidthMm)||armWidthMm<13||armWidthMm>=Math.min(lengthMm,heightMm)+13))return fail('L型兩臂孔數必須大於臂寬孔列數。');

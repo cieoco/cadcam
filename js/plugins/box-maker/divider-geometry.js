@@ -24,6 +24,10 @@ export function dividerSize(s,role){
 export function dividerOutline(s,role){
  const {length,width}=dividerSize(s,role),d=s.divider,long=role==='dividerLong';
  const x=length/2,y=width/2,a=(long?d.x:d.y)-d.endGapMm-x,r=(d.thicknessMm+d.clearanceMm)/2;
+ return halfLap(length,width,a+x,2*r,long);
+}
+export function halfLap(length,width,at,slot,long){
+ const x=length/2,y=width/2,a=at-x,r=slot/2;
  const ring=[[-x,-y],[x,-y],[x,y],[a+r,y],[a+r,0],[a-r,0],[a-r,y],[-x,y]];
  if(!long)ring.reverse();
  return ring.map(([x,y])=>({x,y:long?y:-y}));

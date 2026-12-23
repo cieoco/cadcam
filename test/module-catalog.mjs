@@ -156,4 +156,18 @@ const reopen = () => normalizeSnapshot(clone(toSnapshot(S.comps, S.topo, S.count
   check('反例成立：原底盤確實有加工待修', planActuatorPlateHoles({ comps: S.comps, params: S.topo.params, modules: S.modules, fabrication: S.fabrication }).ok === false);
   check('原作品有待修項目不擋加入', await editor.insertBuiltin('block-gear-gripper') === true);
 }
+// 七片分隔盒可跨作品加入，獨立副本並遵守設計上限。
+{
+  load('block-gear-gripper');
+  const n = S.comps.length, before = JSON.stringify(S.comps);
+  check('十字隔板盒跨作品加入', await editor.insertBuiltin('cross-divider-box') === true);
+  check('第二個十字隔板盒加入', await editor.insertBuiltin('cross-divider-box') === true);
+  const A = S.comps.slice(n,n+7), B = S.comps.slice(n+7);
+  check('七片副本各自引用底板，板厚保留，宿主不變',
+    A.length === 7 && B.length === 7 && [A,B].every(G => G.every(c => c.boxPanel.rootPart === G[0].id && c.boxPanel.settings.thicknessMm === 3 && c.boxPanel.settings.divider.thicknessMm === 3.2)) &&
+    JSON.stringify(S.comps.slice(0,n)) === before && ![...idsOf(A)].some(id => strings(B).has(id)));
+  check('兩盒各一次復原且保存重開仍有七片各自引用', S.undoStack.length === 2 && reopen().comps.filter(c => c.boxPanel).length === 14);
+  const w = work(), u = S.undoStack.length;
+  check('再加入七片超過 16 設計上限，拒絕且不改作品', await editor.insertBuiltin('cross-divider-box') === false && work() === w && S.undoStack.length === u);
+}
 report('module-catalog');

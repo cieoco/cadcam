@@ -1,5 +1,5 @@
 import {defaultFingerSegments,fingerOutline} from './finger-geometry.js';
-import {normalizeDivider,dividerSize,dividerOutline} from './divider-geometry.js';
+import {halfLap,normalizeDivider,dividerSize,dividerOutline} from './divider-geometry.js';
 const dividers=['dividerLong','dividerShort'];
 /** Saved-data contract (eager); defaults, names and joint layout are in box-config.js (lazy). */
 const bounds={lengthMm:[60,400],widthMm:[60,400],heightMm:[25,120],thicknessMm:[2.5,3.5],flangeMm:[4,20],tabWidthMm:[4,20],tabPitchMm:[12,200],clearanceMm:[0,1],screwLengthMm:[8,30],maxJointSpacingMm:[30,200],jointEndMarginMm:[5,40]},legacy={maxJointSpacingMm:80,jointEndMarginMm:15},sides=['front','back','left','right'];
@@ -32,11 +32,18 @@ export function normalizeBoxSettings(raw){
  return {...out,jointsPerEdge:n,panels:Object.fromEntries(P.map(k=>[k,p[k]]))};
 }
 export function normalizeBoxPanel(raw){
+ if(raw?.v===1&&raw.role==='sheet'&&raw.settings){
+  const {lengthMm:l,widthMm:w,thicknessMm:t,lap:a}=raw.settings;
+  if(![l,w,t].every(Number.isFinite)||l<8||l>10000||w<8||w>10000||t<2.5||t>3.5)return null;
+  if(a!==undefined&&(!a||![a.at,a.width,a.gap].every(Number.isFinite)||typeof a.upper!=='boolean'||a.width<=0||a.gap<0||a.gap>t/4||Math.min(a.at,l-a.at)<=a.width/2))return null;
+  return {v:1,role:'sheet',settings:{lengthMm:l,widthMm:w,thicknessMm:t,...(a?{lap:{at:a.at,width:a.width,gap:a.gap,upper:a.upper}}:{})}};
+ }
  if(!raw||raw.v!==1||!['base','lid',...sides,...dividers].includes(raw.role)||typeof raw.rootPart!=='string'||!/^\w[\w.-]*$/.test(raw.rootPart))return null;
  const settings=normalizeBoxSettings(raw.settings);return settings&&!(settings.jointKind==='finger'&&raw.role==='lid')&&!(dividers.includes(raw.role)&&!settings.divider)?{v:1,role:raw.role,rootPart:raw.rootPart,settings,...(raw.role==='lid'&&raw.closures&&typeof raw.closures==='object'?{closures:structuredClone(raw.closures)}:{})}:null;
 }
 export function boxPanelSize(panel){
  const p=panel.settings,t=p.thicknessMm;
+ if(panel.role==='sheet')return {length:p.lengthMm,width:p.widthMm};
  if(dividers.includes(panel.role))return dividerSize(p,panel.role);
  if(p.jointKind==='finger')return panel.role==='base'?
  {length:p.lengthMm+2*t,width:p.widthMm+2*t}:{length:(['front','back'].includes(panel.role)?p.lengthMm:p.widthMm)+2*t,width:p.heightMm+t};
@@ -47,6 +54,8 @@ export function boxPanelSize(panel){
 export function boxPanelGeometry(comp){
  const p=normalizeBoxPanel(comp?.boxPanel);if(!p)return null;
  const {length,width}=boxPanelSize(p);
+ const a=p.settings.lap;
+ if(a)return {outlines:[halfLap(length,width,a.at,a.width,a.upper).map(p=>({x:p.x+length/2,y:p.y}))],holes:[],cutouts:[]};
  if(p.settings.jointKind==='finger')return {outlines:[(dividers.includes(p.role)?dividerOutline:fingerOutline)(p.settings,p.role).map(({x,y})=>({x:x+length/2,y}))],holes:[],cutouts:[]};
  return {outlines:[[{x:0,y:-width/2},{x:length,y:-width/2},{x:length,y:width/2},{x:0,y:width/2}]],holes:[],cutouts:[]};
 }

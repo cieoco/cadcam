@@ -33,16 +33,31 @@ const shots=process.env.SHOT_DIR;
    await page.locator('[data-divider-value=x]').fill('70');
    await ready();
    // 拖曳長隔板中心線
-   const handle=page.locator('[data-dimension-handle="box-divider-y"]').first();
-   await shot('before-drag');
-   assert(await handle.count(),'divider handle');
+   const drag=async(key,dx,dy)=>{
+    const handle=page.locator(`[data-dimension-handle="box-divider-${key}"] circle`).first();
     await handle.scrollIntoViewIfNeeded();
-    {
     const box=await handle.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
-    await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-15,{steps:4});await page.mouse.up();
-    await ready();
-    assert(Number(await page.locator('[data-divider-value=y]').inputValue())!==40,'drag moved y');
+    assert(box.width>=43 && box.height>=43,'44px touch target');
+    assert(await page.evaluate(({x,y,key})=>document.elementFromPoint(x,y)?.closest('[data-dimension-handle]')?.dataset.dimensionHandle==='box-divider-'+key,{x,y,key}),'handle can be hit');
+    if(mobile){
+     const cdp=await page.context().newCDPSession(page);
+     const touch=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points});
+     await touch('touchStart',[{x,y}]);
+     for(let i=1;i<=4;i++)await touch('touchMove',[{x:x+dx*i/4,y:y+dy*i/4}]);
+     await touch('touchEnd',[]);
+     await cdp.detach();
+    }else{
+     await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y+dy,{steps:4});await page.mouse.up();
     }
+    await ready();
+   };
+   await shot('before-drag');
+   await drag('y',0,-15);
+   assert(Number(await page.locator('[data-divider-value=y]').inputValue())>40,'drag moved y');
+   await drag('x',15,0);
+   assert(Number(await page.locator('[data-divider-value=x]').inputValue())>70,'drag moved x');
+   await page.locator('[data-divider-value=x]').fill('70');
+   await ready();
    await page.locator('[data-divider-value=y]').fill('32');
    await ready();
    await shot('flat');

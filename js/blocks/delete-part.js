@@ -33,7 +33,8 @@ export function planDeleteParts(work,target){
   }
   if(part.type==='bar'&&fusionRoot(work.comps,part.id))return {ok:false,message:'請先解除合成，再刪除其中的連桿。'};
   if(part.type==='triangle'&&part.fusedWith)return {ok:false,message:'請先解除合成，再刪除板件'};
-  if(part.boxPanel)return {ok:false,message:'這是盒體的配對板件，請整組管理；尺寸從「卡榫盒子」修改。'};
+  if(part.boxPanel?.settings.lap)return {ok:false,message:'請先在組立拆下十字插接。'};
+  if(part.boxPanel&&part.boxPanel.role!=='sheet')return {ok:false,message:'這是盒體的配對板件，請整組管理；尺寸從「卡榫盒子」修改。'};
   if(!deletableByHole(part)&&target.hole)return {ok:false,message:`${quote(part)}請在它自己的設定面板刪除。`};
   if(part.frameHole){
     if(target.shared?.length)return {ok:false,message:'此孔已接連桿，請先分離或刪除相接的連桿。',flash:target.shared.map(c=>c.id)};

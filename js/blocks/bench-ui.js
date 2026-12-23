@@ -112,6 +112,7 @@ export function createBench(deps) {
       return `接合五金 · ${hostName}（鎖固 ${fixed}、可轉 ${axles.length-fixed}）`;
     }
     if(mod.mount.face?.selection.pin)return `平行插銷 · ${hostName}${mod.mount.face.selection.pin.locked?'（鎖固）':'（可轉）'}`;
+    if (S.comps.some(c=>c.moduleId===mod.id&&c.boxPanel?.settings.lap?.upper===false))return '十字插接 · '+hostName+'（可拆）';
     if (mod.mount.face) return `選面接合 · ${hostName}${faceBracketStatus(S.comps,S.modules,S.topo.params,mod,{exportSettings:Settings.exportSettings(),stockMm:Number(S.fabrication?.cnc?.stockThicknessMm) || FABRICATION_DEFAULTS.cnc.stockThicknessMm,joint:S.fabrication?.joint}).fixed ? (mod.mount.face.selection.fastener ? '（榫槽鎖固・試作）' : '（角碼固定）') : '（已定位，尚未固定）'}`;
     let outName = mod.mount.to.output || '';
     if (mod.mount.orient) {

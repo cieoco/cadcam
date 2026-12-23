@@ -2,10 +2,27 @@
   "version": 1,
   "examples": [
     {
+      "id": "cross-divider-box",
+      "title": "十字插接分隔盒",
+      "file": "examples/cross-divider-box.json",
+      "catalog": "blocks",
+      "category": "panels",
+      "capability": "組立試作",
+      "note": "五片 3 mm 指接榫盒及兩片 3.2 mm 可拆隔板；槽寬 3.35 mm。實際板厚、刀徑、試切及配合待核對。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "四格收納",
+        "learn": "半深槽與分隔位置",
+        "try": ["將隔板 x 改為 70 mm，核對左右淨寬。", "比較 3 mm 與 3.2 mm 隔板搭配 3.175 mm 銑刀。"]
+      }
+    },
+    {
       "id": "finger-organizer",
       "title": "可調式整理盒",
       "file": "examples/finger-organizer.json",
       "catalog": "blocks",
+      "category": "panels",
       "capability": "組立試作",
       "note": "五片指接榫開口盒。點板件修改整盒尺寸，展開核對 CNC 避空或雷射輪廓。實物配合待試切。",
       "lesson": {

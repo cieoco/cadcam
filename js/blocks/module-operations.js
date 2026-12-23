@@ -497,7 +497,12 @@ export function unmountModule(comps, modules, moduleId, params, motorState) {
       else delete copy.mount.face.selection.axles;
       return copy;
     });
-    return {ok:true,comps:list,modules:next,reason:'ok'};
+    const lap=list.some(c=>c.moduleId===moduleId&&c.boxPanel?.settings.lap?.upper===false);
+    const cleared=lap?list.map(c=>{
+      if(![moduleId,mod.mount.to.module].includes(c.moduleId)||!c.boxPanel?.settings.lap)return c;
+      const copy=clone(c);delete copy.boxPanel.settings.lap;return copy;
+    }):list;
+    return {ok:true,comps:cleared,modules:next,reason:'ok'};
   }
 
   const motor = motorState || {};

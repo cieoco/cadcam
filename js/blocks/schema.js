@@ -120,7 +120,7 @@ function normalizeBar(comp, index, params, warnings) {
   const stock = normalizeMemberStock(comp.stock);
   if (stock) out.stock = stock;
   if(out.shape==='disk'&&out.stock)delete out.stock.thicknessMm;
-  if(out.boxPanel)out.stock={...stock,widthMm:boxPanelSize(out.boxPanel).width,thicknessMm:out.boxPanel.settings.thicknessMm,material:stock?.material || 'unspecified'};
+  if(out.boxPanel)out.stock={...stock,widthMm:boxPanelSize(out.boxPanel).width,thicknessMm:(out.boxPanel.role.startsWith("divider")?out.boxPanel.settings.divider:out.boxPanel.settings).thicknessMm,material:stock?.material || 'unspecified'};
   // 宿主機架桿：此桿承載該馬達接點的穿板安裝特徵（MG995 槽/耳孔、TT 孔位），
   // 匯出時特徵切進桿身、不再進自動地基 frame.dxf。
   if (safeId(comp.motorMountPoint)) out.motorMountPoint = comp.motorMountPoint;
@@ -711,6 +711,21 @@ export function normalizeSnapshot(obj) {
   const modulesResult = normalizeModules(obj.modules, cleanComps);
   if (!modulesResult.ok) return null;
   cleanComps = modulesResult.comps;
+  // Each free-sheet slot belongs to exactly one perpendicular mount.
+  const paired=new Set(),slotted=cleanComps.filter(c=>c.boxPanel?.settings.lap);
+  for(const c of slotted){
+    const b=c.boxPanel.settings;
+    if(b.lap.upper)continue;
+    const m=modulesResult.modules.find(m=>m.id===c.moduleId)?.mount;
+    const host=slotted.find(p=>p.moduleId===m?.to.module&&p.boxPanel.settings.lap.upper);
+    if(!host||paired.has(host)||m?.face?.childPart!==c.id)return null;
+    const a=host.boxPanel.settings,x=a.lap,y=b.lap,s=m.face.selection;
+    if(a.widthMm!==b.widthMm||x.gap!==y.gap||x.width!==b.thicknessMm+x.gap||y.width!==a.thicknessMm+y.gap||
+      s.hostFace!=='top'||s.childFace!=='left'||s.quarterTurns!==3||s.offsetU!==x.at-a.lengthMm/2||s.offsetV!==0||
+      s.faceRelations?.[0]?.offsetMm!==-a.thicknessMm/2-y.at)return null;
+    paired.add(host);paired.add(c);
+  }
+  if(paired.size!==slotted.length)return null;
   if(!expandPinLocks(cleanComps,params).ok)return null;
   warnings.push(...modulesResult.warnings);
   for(const c of cleanComps){

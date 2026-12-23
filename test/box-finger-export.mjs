@@ -50,3 +50,23 @@ const old=(await checkedBox(BOX_DEFAULTS)).work;
 for(const [diameter,reason] of [[3.175,/3\.15.*2\.6/],[3,/螺母槽/],[2.4,/刀心路徑/]])
  assert.throws(()=>boxFile(old,'dxf',cnc(diameter)),reason);
 for(const d of [2.2,2])assert.match(boxFile(old,'dxf',cnc(d)),/CNC_ONLINE/);
+
+// 目錄中的真實七片作品必須可重開、整組匯出，且與同參數的盒體產生器相同。
+const crossRaw=JSON.parse(readFileSync(new URL('../examples/cross-divider-box.json',import.meta.url)));
+assert(crossRaw.requires.includes('box-divider-v1'));
+const cross=normalizeSnapshot(readStoredProject(crossRaw));
+assert.equal(cross.comps.length,7);
+const crossSettings=cross.comps[0].boxPanel.settings;
+assert.equal(crossSettings.thicknessMm,3);
+assert.equal(crossSettings.divider.thicknessMm,3.2);
+const crossBuilt=await checkedBox(crossSettings);
+assert(crossBuilt.saveable);
+assert.deepEqual(cross.comps.map(c=>c.boxPanel),crossBuilt.work.comps.map(c=>c.boxPanel));
+const crossFiles=prepareScopedExport({...cross,topo:{params:cross.params},assemblyMembers:cross.modules.map(m=>m.id)},{scope:'assembly'},'dxf').files;
+assert.equal(crossFiles.length,7);
+for(const options of [cnc(3.175),cnc(2),laser]){
+ const nested=buildNestedDxf(crossFiles,options);
+ assert.equal(nested.fallback.length,0);
+ assert.equal(readDxf(nested.text).entities.filter(e=>e.layer===(options.method==='cnc'?'CNC_ONLINE':'CUT')).length,7);
+}
+console.log('cross-divider-box catalog sample: seven independent CNC/laser contours');

@@ -96,7 +96,14 @@ export function renderExampleCatalog(list, examples, requestLoad, doc = document
   };
   const blocks = examples.filter(example => example.catalog === 'blocks');
   const current = section(list, 'blocks', '積木範例');
-  for (const example of blocks) current.append(button(variant(example.id, example.title, example.capability || '可試動')));
+  const products=blocks.filter(e=>e.category==='panels');
+  const card=e=>button(variant(e.id,e.title,e.capability || '可試動'));
+  if(products.length){
+    current.append(el('h4','example-group-title','收納與工具'));
+    products.forEach(e=>current.append(card(e)));
+    if(products.length<blocks.length)current.append(el('h4','example-group-title','機構與傳動'));
+  }
+  for(const e of blocks)if(e.category!=='panels')current.append(card(e));
   if (!blocks.length) current.append(el('p', 'example-family-note', '目前沒有積木範例。'));
   const legacy = el('details', 'example-legacy'); legacy.dataset.exampleCatalog = 'legacy';
   legacy.append(el('summary', 'example-group-title', '舊範例')); list.append(legacy);

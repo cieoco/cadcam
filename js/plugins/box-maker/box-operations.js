@@ -12,8 +12,10 @@ export async function planBoxChange(source,settings,{rootPart=null}={}){
  if(rootPart){
   if(!base)return fail('找不到這個盒體，請重新開啟。');
   prior=source.comps.filter(c=>c.boxPanel?.rootPart===rootPart);
+  if(source.modules.length-prior.length+boxRoles(normalizeBoxSettings(settings)).length>COMPOSITE_MAX_MODULES)return fail(`作品最多 ${COMPOSITE_MAX_MODULES} 個設計，請先移除其他設計。`);
   const expected=boxRoles(normalizeBoxSettings(base.boxPanel.settings));
   if(prior.length!==expected.length||expected.some(role=>prior.filter(c=>c.boxPanel.role===role).length!==1))return fail('盒體板件已拆改，請建立新的完整盒體。');
+  if(settings.divider&&prior.some(c=>c.boxPanel.role.startsWith('divider')&&source.modules.find(m=>m.id===c.moduleId)?.mount?.to.module!==base.moduleId))return fail('隔板已拆下。請先重新接合，或取消十字隔板再修改。');
   const mods=new Set(prior.map(c=>c.moduleId));
   if(source.comps.some(c=>mods.has(c.moduleId)&&!prior.includes(c))||source.modules.some(m=>(mods.has(m.id)&&m.mount&&!mods.has(m.mount.to.module))||(!mods.has(m.id)&&mods.has(m.mount?.to?.module))))return fail('盒體已連接其他零件；請先拆下外部接合，再修改盒體尺寸。');
   if(Math.abs(base.p2.y-base.p1.y)>1e-6||base.p2.x<=base.p1.x)return fail('盒體基準已旋轉，請先還原基準方向再修改尺寸。');

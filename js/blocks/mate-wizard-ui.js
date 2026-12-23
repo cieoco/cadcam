@@ -284,8 +284,16 @@ export function createMateWizard(h) {
     return sec;
   }
 
+  function sheetOptions(root,mod){
+    if(!S.comps.some(c=>c.moduleId===mod.id&&c.boxPanel?.role==='sheet'))return false;
+    const active=assemblyWork(S.comps,S.modules,S.topo),lap=active.comps.find(c=>c.moduleId===mod.id)?.boxPanel?.settings.lap;
+    const panel=el('div');root.append(panel);
+    import('./sheet-lap-ui.js').then(m=>{if(panel.isConnected)m.sheetOptions(panel,mod,S,active,h,btn);});
+    return !!lap;
+  }
   function pickView(root, mod) {
     root.appendChild(head(`安裝「${h.displayName(mod.id)}」`));
+    if(sheetOptions(root,mod))return;
     for(const [kind,label]of [['parallel','▱ ║ ▱ 平行 · 插銷'],['vertical','▱ ⟂ ▱ 垂直 · 選面']]){const b=btn(label,'primary',()=>h.openFaces(mod,false,false,kind));b.id=kind==='vertical'?'benchFaceWizard':'benchParallelPin';root.appendChild(b);}
     if (assemblyRoles(assemblyWork(S.comps,S.modules,S.topo).modules).root !== mod.id) {
       const mk = btn('設為底座', 'mate-root', () => h.apply({ comps: S.comps, modules: setAssemblyRoot(S.modules, mod.id) }, `「${h.displayName(mod.id)}」現在是底座`));
@@ -309,6 +317,7 @@ export function createMateWizard(h) {
     const off = btn('拆下', 'danger', () => h.requestDetach(st.selected)); off.id = 'mateDetach';
     const edit = btn(st.createdPlate===mod.id?'編輯這張板（2D）':'回設計修改', '', () => h.adjust('edit')); edit.id = 'mateEdit';
     row.appendChild(off); row.appendChild(edit); root.appendChild(row);
+    if (sheetOptions(root,mod))return;
     if (mod.mount?.face) {
       if(S.comps.some(c=>c.moduleId===mod.id&&c.type==='bar'))h.supportControls?.(root.appendChild(el('div','bench-row')),btn,mod.id);
       if(mod.mount.face.selection.pin){root.appendChild(el('p','',mod.mount.face.selection.pin.locked?'插銷已鎖固':'可轉插銷 · 可調整相對方向'));root.appendChild(btn('修改孔位與插銷','primary',()=>h.openFaces(mod,true,false,'parallel')));return;}

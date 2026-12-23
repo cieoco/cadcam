@@ -45,7 +45,12 @@ for (const [method, d] of [['cnc', 2], ['laser', 3.175]]) {
   check(`${method} ${d}：一般匯出七件各自成線`, !n.error && n.parts.length === 7 && count(n.text, method === 'cnc' ? 'CNC_ONLINE' : 'CUT') === 7, n.error);
 }
 const thick = await planBoxChange(work, settings({ thicknessMm: 3.2 }), { rootPart: five.rootPart });
-const tf = thick.ok && prepareScopedExport({ ...thick.work, topo: thick.work, fabrication: source.fabrication }, { scope: 'assembly' }, 'dxf').files;
+const { normalizeSnapshot } = await import('../js/blocks/schema.js');
+const reopened = normalizeSnapshot(JSON.parse(JSON.stringify(storedProject(thick.work))));
+check('重開保留不同板厚', reopened?.comps.map(c=>c.stock.thicknessMm).join() === '3,3,3,3,3,3.2,3.2');
+const crowded = await planBoxChange({...five.work, modules:[...five.work.modules,...full.modules]}, settings(), {rootPart:five.rootPart});
+check('已有十五件不能再加兩片隔板', !crowded.ok && /16/.test(crowded.reason));
+const tf = thick.ok && prepareScopedExport({ ...reopened, topo: reopened, fabrication: source.fabrication }, { scope: 'assembly' }, 'dxf').files;
 const n32 = thick.ok && nest(tf, 'cnc', 3.175);
 check('3.2 隔板（槽 3.35）配 3.175 刀可出刀路，依板厚分板', n32 && !n32.error && n32.thicknesses.join() === '3,3.2' && count(n32.text, 'CNC_ONLINE') === 7, n32?.error || thick.reason);
 for (const [w, d] of [[work, 2], [thick.work, 3.175]]) {

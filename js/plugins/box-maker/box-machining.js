@@ -8,7 +8,7 @@ import {TAB_NUT_DEFAULTS} from '../../blocks/tab-nut-geometry.js';
 export function checkBoxTools(files,diameter){
  const failures=new Set();
  for(const {boxPanel:p} of files){
-  if(!p||p.settings.jointKind==='finger')continue;
+  if(!p||p.role==='sheet'||p.settings.jointKind==='finger')continue;
   const plate=['base','lid'].includes(p.role);
   const width=plate?p.settings.thicknessMm+p.settings.clearanceMm:TAB_NUT_DEFAULTS.nutHeightMm+TAB_NUT_DEFAULTS.nutClearanceMm;
   if(diameter>width+1e-7)failures.add(BOX_NAMES[p.role]+(plate?'榫槽':'螺母槽')+'寬 '+Number(width.toFixed(4))+' mm');
@@ -17,8 +17,8 @@ export function checkBoxTools(files,diameter){
 }
 
 export function boxToolPath(panel,outline,diameter){
- const result=(panel.role.startsWith('divider')?dividerCut:fingerCut)(outline,diameter);
- if(!result.ok)throw Error(BOX_NAMES[panel.role]+'（刀徑 '+diameter+' mm）'+result.error);
+ const result=(panel.settings.lap||panel.role.startsWith('divider')?dividerCut:fingerCut)(outline,diameter);
+ if(!result.ok)throw Error((BOX_NAMES[panel.role]||'自由板')+'（刀徑 '+diameter+' mm）'+result.error);
  return result;
 }
 
