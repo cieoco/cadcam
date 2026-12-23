@@ -25,7 +25,7 @@ export async function load(examples, lessons, id) {
       await (await import('./design-instance-runtime.js')).loadDesignInstances();
       return (await import('./json-examples.js')).loadJsonEntry(entry, examples, lessons);
     }
-    if (typeof window === 'undefined' || index.native?.some(e => e.id === id)) return loadNative(examples, lessons);
+    if (new URL(import.meta.url).protocol === 'file:' || index.native?.some(e => e.id === id)) return loadNative(examples, lessons);
     return;
   }
   // 相容明確要求完整原生範例集的 Node 測試、MCP 與既有呼叫者。

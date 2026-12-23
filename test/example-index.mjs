@@ -2,19 +2,25 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { BLOCK_EXAMPLES, getExample, loadUnitStarts } from '../js/blocks/examples.js';
-import { listExampleNames } from '../js/blocks/example-index.js';
+import { listExampleNames, readExampleIndex } from '../js/blocks/example-index.js';
 
 execFileSync(process.execPath,['tools/update-example-index.mjs','--check']);
 const manifest=JSON.parse(readFileSync('examples/index.json','utf8'));
 const namesBefore=BLOCK_EXAMPLES.length;
 const requested=[];
-globalThis.window={};
+const originalFetch=globalThis.fetch;
+
 globalThis.fetch=async url=>{
   const relative=new URL(url).pathname.split('/examples/').at(-1);
   requested.push(relative);
   return new Response(readFileSync('examples/'+relative),{status:200});
 };
 try {
+  globalThis.window={};
+  assert.deepEqual(await readExampleIndex(),{examples:[],native:[]});
+  assert.deepEqual(requested,[],'DOM 夾具不發出 file: 網路請求');
+  delete globalThis.window;
+  await readExampleIndex(globalThis.fetch);
   const names=await listExampleNames(BLOCK_EXAMPLES);
   assert.deepEqual(requested,['index.json']);
   assert.equal(BLOCK_EXAMPLES.length,namesBefore);
@@ -38,4 +44,4 @@ try {
   assert.equal(requested.length,2,'native lesson does not load JSON works');
   assert.ok(getExample('unit5-start').snapshot);
   console.log('PASS 範例清單只讀名稱索引、選取單檔、合併重複請求、原生範例及通用名稱');
-} finally {delete globalThis.window;}
+} finally {globalThis.fetch=originalFetch;delete globalThis.window;}
