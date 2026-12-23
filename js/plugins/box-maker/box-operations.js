@@ -26,7 +26,7 @@ export async function planBoxChange(source,settings,{rootPart=null}={}){
   options={ids,origin:{x:base.p1.x+newLength/2,y:base.p1.y}};
  }else if(source.modules.length+boxRoles(normalizeBoxSettings(settings)).length>COMPOSITE_MAX_MODULES)return fail(`作品最多 ${COMPOSITE_MAX_MODULES} 個設計；新增盒體需要 ${boxRoles(normalizeBoxSettings(settings)).length} 個。`);
  const preview=await checkedBox(settings,options);
- if(!preview.ok||!preview.saveable)return fail(preview.reason || '這組尺寸無法通過板件／五金檢查，請調整榫距或螺絲長度。');
+ if(!preview.ok||!preview.saveable)return fail(preview.reason || (settings.jointKind==='finger'?'指接榫的組立幾何未通過材料檢查。':'這組尺寸無法通過板件／五金檢查，請調整榫距或螺絲長度。'));
  let added={comps:preview.work.comps,modules:preview.work.modules,params:preview.work.params,counter:source.counter || 0};
  if(!base){
   const tokens=new Set(),visit=v=>{if(typeof v==='string')tokens.add(v);else if(v&&typeof v==='object')Object.values(v).forEach(visit);};visit(source);

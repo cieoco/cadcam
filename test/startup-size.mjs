@@ -1,8 +1,8 @@
 import {startupSize} from '../tools/startup-size.mjs';
 import {check,report} from './_harness.mjs';
 const r=startupSize();
-check('首屏只載入模組目錄，範本建構與轉換按需載入',
-  r.paths.includes('js/blocks/builtin-module-list.js') &&
+check('範例確認、模組目錄、範本建構與轉換均按需載入',
+  !r.paths.includes('js/blocks/builtin-module-list.js') && !r.paths.includes('js/blocks/example-entry.js') && r.lazyEntries.includes('js/blocks/example-entry.js') &&
   ['builtin-templates','module-block-recipes','bucket-module-templates'].every(name=>!r.paths.includes('js/blocks/'+name+'.js')));
 check('基本2D不載入Three.js',!r.paths.includes('js/vendor/three.module.js'));
 check('基本2D不載入錄影套件',!r.paths.includes('js/vendor/mediabunny/mediabunny.mjs'));

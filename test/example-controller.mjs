@@ -78,12 +78,14 @@ controller.restoreLesson('');
 check('復原到非課程作品會清除任務', controller.activeExampleId === '');
 globalThis.window = { document: globalThis.document };
 const previous = applied;
-check('清單要求載入時先詢問、不直接套用', controller.requestLoad('parallel-fourbar') && applied === previous);
+const opening=controller.requestLoad('parallel-fourbar');
+check('載入確認視窗時擋下重複點擊',controller.requestLoad('gear-gripper')===false);
+check('清單要求載入時先詢問、不直接套用', await opening && applied === previous);
 check('對話框開啟時不重複建立', controller.requestLoad('gear-gripper') === false && document.body.children.length === 1);
 const pending = document.body.children[0];
 pending.children.find(e => e.textContent === '保留目前作品').onclick();
 check('取消保留作品', applied === previous && pending.removed);
-controller.requestLoad('parallel-fourbar');
+await controller.requestLoad('parallel-fourbar');
 document.body.children[1].children.find(e => e.textContent === '載入此範例').onclick();
 check('取消後可重選同一範例並確認載入', applied !== previous && controller.activeExampleId === 'parallel-fourbar');
 

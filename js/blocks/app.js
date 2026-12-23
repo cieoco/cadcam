@@ -76,7 +76,6 @@ import { invalidPoseStatus, isMechanismEdit } from './status-text.js';
 import { ownedParamKeys } from './part-types.js';   // 零件型別表：擁有的參數 key
 import { dropLiftState } from './lift-state.js';   // 輸送架軸組狀態跟著背板刪除
 import { unsolvedMovingPoints, motionPoseIssue, inspectMotionRange } from './solve-health.js';   // S3 漏解警示：找出 solver 沒解出的活動接點
-import { offerExampleFromUrl } from './example-entry.js?v=20261005_unit2';
 import * as Motion from './motion.js';
 import { memberSweepSegments } from './member-sweep.js';
 let sweepMemberId = null; // 顯示偏好，不寫入作品格式。
@@ -1241,7 +1240,7 @@ async function openBoxMaker() {
       if(!confirmMountingChange(source,normalized,{notify:transient}))return '已保留原孔位，請繼續調整。';
       applySnapshot(normalized,{fit:false,source:'box-maker'});
       presetDesignFocus(plan.rootModule);await bench.setMode('bench');fitView();
-      transient('盒體已加入組立；可從「卡榫盒子」再改尺寸。');return '';
+      transient('已加入組立。選取板件可修改整個盒體。');return '';
     }});
   }catch(e){console.error(e);transient('卡榫盒子載入失敗，請重試。');}
 }
@@ -3562,7 +3561,9 @@ async function init() {
   if (!loaded) { rebuild(); draw(); }
   setMobilePanel('build', {expandTools:false});
   updateUndoBtn();
-  offerExampleFromUrl({ loadExample, insertModule: id => moduleEditor.insertBuiltin(id), notify: transient });
+  if(!location.hash&&new URLSearchParams(location.search).has('example')){
+    import('./example-entry.js').then(m=>m.offerExampleFromUrl({loadExample,insertModule:id=>moduleEditor.insertBuiltin(id),notify:transient})).catch(()=>transient('範例載入失敗，請重試。'));
+  }
   let seen = true; try { seen = Boolean(localStorage.getItem('blocks.startGallerySeen')); } catch (_) { /* 讀不到儲存空間：不自動跳出 */ }
   if (!seen && !loaded && !benchmarkSession && !gripperPilotSession && !new URLSearchParams(location.search).has('example')) openStartGallery(true);
 }

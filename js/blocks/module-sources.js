@@ -4,6 +4,7 @@
  *  整機裡可單獨取用的設計登記在 parts（鍵是模組 id），整機本身仍是僅供開啟。
  *  幾何、孔位與馬達一律取自範例本身，這裡不抄任何尺寸。只隨模組面板載入，不進啟動。 */
 export const MODULE_SOURCES = {
+  'finger-organizer': { kind: 'composite', module: 'finger-organizer', status: '通過' },
   'block-gear-gripper': { kind: 'single', module: 'block-gear-gripper', status: '通過' },
   'four-wheel-chassis': { kind: 'composite', module: 'four-wheel-chassis', status: '通過' },
   'four-wheel-gripper-car': { kind: 'open', status: '不適用', note: '整車；底盤與夾爪已各自登記，不重複列作夾爪。' },

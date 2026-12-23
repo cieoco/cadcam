@@ -14,6 +14,12 @@ const CHASSIS_FORWARD_AXIS = Object.freeze({
 const COMMON_CUT_UNVERIFIED = ['雷射切縫補償與實體組裝'];
 
 export const MODULE_SPEC_META = Object.freeze({
+  'finger-organizer': {
+    primaryUse:'收納',secondaryUses:[],motionKind:'靜態五板指接榫',gripKind:null,payload:null,forwardAxis:null,
+    mountRoles:{attachToHost:'底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},
+    evidenceIndex:{tests:['test/box-finger-geometry.mjs','test/box-finger-export.mjs'],physicalTested:false,unverified:['實物配合','承載能力']},
+    catalogHint:'修改整盒內長、寬、高與板厚，核對 CNC 或雷射切割輪廓。'
+  },
   'block-gear-gripper': {
     primaryUse: '夾取',
     secondaryUses: [],

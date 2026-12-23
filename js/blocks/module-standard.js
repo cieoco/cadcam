@@ -417,7 +417,7 @@ function buildInterfaces({ work, workComps, workMods, workParams, workExportSett
     for (const out of m.outputs || []) {
       const bodyComp = out?.body?.id ? ownComps.find(c => c.id === out.body.id) : null;
       const fixedHost = bodyComp && isFixedMountPart(bodyComp);
-      if (fixedHost && String(out.id).startsWith('face-part-')) continue;
+      if (bodyComp?.boxPanel || (fixedHost && String(out.id).startsWith('face-part-'))) continue;
       const isOccupied = occupiedByExternal.some(e => e.hostModuleId === m.id && e.hostOutputId === out.id);
       motionOutputs.push({
         moduleId: m.id,
@@ -730,7 +730,7 @@ function buildParameters({ memberComps, workParams, rootMod, stockMm, liftGuideI
 
   for (const c of memberComps) {
     const modId = c.moduleId || rootMod.id;
-    if (c.type === 'bar' && c.shape !== 'disk' && c.lenParam && Object.hasOwn(workParams, c.lenParam)) {
+    if (!c.boxPanel && c.type === 'bar' && c.shape !== 'disk' && c.lenParam && Object.hasOwn(workParams, c.lenParam)) {
       adjustable.push({
         key: c.lenParam,
         compId: c.id,
@@ -918,6 +918,13 @@ function buildParameters({ memberComps, workParams, rootMod, stockMm, liftGuideI
 function computeStatic2dBounds(memberComps) {
   const coords = pointCoords(memberComps);
   const pts = Object.values(coords).filter(p => p && Number.isFinite(p.x) && Number.isFinite(p.y));
+  // Box datum points span the centreline, so include the panel width.
+  for(const c of memberComps.filter(c=>c.boxPanel)){
+    const {p1:a,p2:b}=c,dx=b.x-a.x,dy=b.y-a.y;
+    const scale=c.stock?.widthMm/(2*Math.hypot(dx,dy));
+    if(Number.isFinite(scale))for(const p of [a,b])for(const sign of [-1,1])
+      pts.push({x:p.x-sign*dy*scale,y:p.y+sign*dx*scale});
+  }
   if (!pts.length) return null;
   const xs = pts.map(p => p.x);
   const ys = pts.map(p => p.y);

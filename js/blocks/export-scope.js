@@ -106,6 +106,11 @@ export function prepareScopedExport(source,options,format) {
   for(let i=files.length-1;i>=0;i--)if(files[i].sourceIds?.some(id=>blocked.has(id)))files.splice(i,1);
   if(!files.length)throw Error(warnings.filter(w=>w.startsWith('未輸出 ')).join(' ')||'這個範圍沒有可匯出的板材零件；請選板身，不是接點。');
   if(new Set(files.map(f=>f.name)).size!==files.length)throw Error('零件檔名重複，請調整零件名稱後再匯出。');
+  for(const file of files){
+    const panel=context.comps.find(c=>c.boxPanel&&file.sourceIds?.includes(c.id))?.boxPanel;
+    if(panel)file.boxPanel=panel;
+  }
+  if(files.some(f=>f.boxPanel))notices.push('逐件檔為原尺寸輪廓，未補切縫。CNC 加工請選合併銑削檢查刀徑與避空。');
   // cncWarnings 另列一份，供合併 CNC 排版顯示；逐件輸出內容不變。
   return {files,warnings:[...new Set(warnings)],notices,scope,hardware,cncWarnings:[...new Set(cncList)]};
 }

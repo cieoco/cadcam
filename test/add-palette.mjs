@@ -10,15 +10,15 @@ ok(ADD_SECTIONS.filter(s=>s.primary).map(s=>s.id).join()==='common'&&!ADD_SECTIO
 const add=COMMANDS.filter(c=>c.group==='add');
 const where={
  common:["window.blocks.startPin","window.blocks.openStandardBlank('bar')","window.blocks.openStandardBlank('plate')","window.blocks.openStandardBlank('l')"],
- other:["window.blocks.openWheel","window.blocks.startDrawDisk","window.blocks.openMotorChoice","window.blocks.addAnchor","window.blocks.startDrawRail","window.blocks.pickMotorType('mg995')","window.blocks.pickMotorType('linear')","window.blocks.addFixedSyringe","window.blocks.addGearPair","window.blocks.addRackPinion","window.blocks.startChainDrive"]};
+ other:["window.blocks.openBoxMaker","window.blocks.openWheel","window.blocks.startDrawDisk","window.blocks.openMotorChoice","window.blocks.addAnchor","window.blocks.startDrawRail","window.blocks.pickMotorType('mg995')","window.blocks.pickMotorType('linear')","window.blocks.addFixedSyringe","window.blocks.addGearPair","window.blocks.addRackPinion","window.blocks.startChainDrive"]};
 for(const [sec,runs] of Object.entries(where))for(const r of runs){
   const c=add.find(x=>x.run===r||`${x.run}(${(x.args||[]).map(a=>`'${a}'`).join(',')})`===r);
   if(!c)assert.fail(`缺少新增指令 ${r}`);if(c.section!==sec)assert.fail(`${r} 應在 ${sec}，現在在 ${c.section}`);
 }
 ok(true,'每個新增指令在正確分類');
 ok(add.filter(c=>c.section==='common').map(c=>c.id).join()==='pin,bar,plate,lshape,arms','第一層提供插銷與四類基本結構');
-ok(add.length===16&&new Set(add.map(c=>c.id)).size===16&&new Set(add.map(c=>JSON.stringify([c.run,c.args||[]]))).size===16,'16個新增動作完整、同一指令參數不重複');
-ok(!add.some(c=>['window.blocks.pickLinkTool','window.blocks.startDrawPolygon','window.blocks.openBoxMaker'].includes(c.run)),'新增選單不再有自由畫桿／自訂板件／三角板／折線桿與卡榫盒子');
+ok(add.length===17&&new Set(add.map(c=>c.id)).size===17&&new Set(add.map(c=>JSON.stringify([c.run,c.args||[]]))).size===17,'17個新增動作完整、同一指令參數不重複');
+ok(!add.some(c=>['window.blocks.pickLinkTool','window.blocks.startDrawPolygon'].includes(c.run)),'新增選單不再有自由畫桿／自訂板件／三角板／折線桿');
 ok(add.every(c=>c.run!=='window.blocks.openPowerMenu'),'不再先點「動力來源」再選');
 ok(add.every(c=>ADD_SECTIONS.some(s=>s.id===c.section)),'所有新增指令都有分類');
 const html=readFileSync(new URL('../blocks.html',import.meta.url),'utf8');

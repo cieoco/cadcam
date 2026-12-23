@@ -1,4 +1,4 @@
-// 外掛 P1：卡榫盒子改為外掛——程式在 js/plugins/box-maker/，用到才載入；舊作品照常開啟。2026-11-27 起取消新建入口，只保留舊盒體的修改。
+// 外掛 P1：卡榫盒子改為外掛——程式在 js/plugins/box-maker/，用到才載入；舊作品照常開啟。整理盒沿用同一工具。
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {startupSize} from '../tools/startup-size.mjs';
@@ -13,12 +13,12 @@ ok(true,'盒子程式搬到 js/plugins/box-maker/');
 const mod=await box.load();
 ok(typeof mod.openBoxMaker==='function'||typeof mod.open==='function','載入後可開啟盒子工具');
 const s=startupSize();
-ok(!s.paths.some(p=>p.startsWith('js/plugins/box-maker/')&&!/contract/.test(p)),'外掛主體不在啟動載入（只允許存讀用的小合約檔）');
+ok(!s.paths.some(p=>p.startsWith('js/plugins/box-maker/')&&!['box-contract.js','finger-geometry.js'].includes(p.split('/').pop())),'外掛主體不在啟動載入（只允許存讀合約與同步板件輪廓）');
 ok(s.paths.includes('js/plugins/registry.js')||s.lazyEntries.includes('js/plugins/registry.js'),'外掛清單本身很小，可在啟動時列出');
 const html=readFileSync(new URL('../blocks.html',import.meta.url),'utf8');
 const {ADD_SECTIONS}=await import('../js/blocks/ui-commands.js');   // 新增面板改由分類清單產生（palette-1）
 const ids=ADD_SECTIONS.map(x=>x.id);
 ok(/data-add-sections/.test(html)&&!ids.includes('plugin'),'「新增」面板不再有「外掛」區（2026-11-27 數位積木為主：取消新建卡榫盒子）');
 const ui=readFileSync(new URL('../js/blocks/ui-commands.js',import.meta.url),'utf8');
-ok(!/openBoxMaker/.test(ui),'指令清單不再提供新建卡榫盒子；舊作品的盒體仍可開啟並從盒體板件修改');
+ok((ui.match(/openBoxMaker/g)||[]).length===1&&ui.includes("'organizer','整理盒'"),'整理盒只有一個新增入口，舊盒體沿用同一工具');
 console.log(`plugin-box: ${pass} passed`);

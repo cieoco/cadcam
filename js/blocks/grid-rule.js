@@ -99,7 +99,7 @@ function barIssues(c, comps, params, pitch, tol, out) {
     return;
   }
   const d = pitchDeviation(L, pitch, tol);
-  if (!d.ok) out.push(issue(c, 'R1', '孔距', { valueMm: L, nearestMm: d.nearestMm, deviationMm: d.deviationMm, message: `孔距 ${fmt(L)} mm 不是 ${pitch} mm 的倍數（最近 ${d.nearestMm} mm、${d.holes} 孔，差 ${fmt(d.deviationMm)} mm）` }));
+  if (!d.ok && !c.boxPanel) out.push(issue(c, 'R1', '孔距', { valueMm: L, nearestMm: d.nearestMm, deviationMm: d.deviationMm, message: `孔距 ${fmt(L)} mm 不是 ${pitch} mm 的倍數（最近 ${d.nearestMm} mm、${d.holes} 孔，差 ${fmt(d.deviationMm)} mm）` }));
   for (const h of attachedHoles(comps, c)) {
     const du = pitchDeviation(h.x, pitch, tol), off = Math.abs(h.y);
     const dev = Math.max(Math.abs(h.x) < tol ? 0 : du.deviationMm, off);

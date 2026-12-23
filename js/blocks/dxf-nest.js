@@ -1,6 +1,7 @@
 // 合併排版 DXF（雷射／CNC 共用邊）。
 // 幾何只從「每個零件一份」的 DXF 文字讀回，與逐件檔同源；本模組由匯出對話框懶載入，不增加啟動大小。
 import {FABRICATION_DEFAULTS} from './fabrication-profile.js';
+import {checkBoxTools,boxToolPath} from '../plugins/box-maker/box-machining.js';
 import {ringDistance} from './tab-nut-geometry.js';
 
 export const OUTLINE_LAYERS=Object.freeze(['CUT','GEAR_CUT','RACK_CUT','FRAME_CUT']);
@@ -328,11 +329,19 @@ export function buildNestedDxf(files,{method='laser',sheetW=NEST_DEFAULTS.sheetW
   if(cnc&&!(Number.isFinite(D)&&D>0))throw Error('刀具直徑無效，請到加工設定修正。');
   const dxfFiles=files.filter(f=>/\.dxf$/i.test(f.name));
   if(!dxfFiles.length)throw Error('沒有可合併的 DXF 零件。');
-  const gap=cnc?D:0,margin=Math.max(NEST_DEFAULTS.marginMm,cnc?D:0);
+  const separate=dxfFiles.some(f=>f.boxPanel?.settings.jointKind==='finger');
+  if(cnc)checkBoxTools(dxfFiles,D);
+  // Keep independent contours. Leave 2 mm of stock between swept envelopes.
+  const gap=separate?(cnc?2*D:0)+2:cnc?D:0,margin=Math.max(NEST_DEFAULTS.marginMm,cnc?D:0);
   const parts=[];
   for(const f of dxfFiles) {
     const part=partFromDxf(f);
-    if(cnc){const paths=part.outer.map(r=>offsetRing(r,D/2));part.fallbackReason=paths.find(r=>!r.ok)?.reason||(part.outer.some((r,i)=>part.outer.slice(i+1).some(q=>ringDistance(r,q)<D-TOL))?'同件分離輪廓間距小於刀徑':null);part.toolPaths=part.fallbackReason?null:paths.map(r=>r.points);}
+    if(cnc&&f.boxPanel?.settings.jointKind==='finger'){
+      if(part.outer.length!==1||part.inner.length)throw Error(part.name+' 有附加切口，請先拆下外接件再核對指接輪廓。');
+      const cut=boxToolPath(f.boxPanel,part.outer[0],D);
+      part.outer=[cut.outline];part.toolPaths=[cut.path];
+    }else if(cnc){const paths=part.outer.map(r=>offsetRing(r,D/2));part.fallbackReason=paths.find(r=>!r.ok)?.reason||(part.outer.some((r,i)=>part.outer.slice(i+1).some(q=>ringDistance(r,q)<D-TOL))?'同件分離輪廓間距小於刀徑':null);part.toolPaths=part.fallbackReason?null:paths.map(r=>r.points);}
+    if(f.boxPanel&&part.fallbackReason)throw Error(part.name+' 無法驗證刀心路徑，請換小刀再試。'+part.fallbackReason);
     const bb=bboxOf(part.outer.flat());
     for(let k=1;k<=part.quantity;k++)parts.push({...part,label:part.quantity>1?`${part.name} (${k}/${part.quantity})`:part.name,bb,pad:cnc&&part.fallbackReason?D/2:0,thicknessMm:part.thicknessMm??defaultThicknessMm});
   }
@@ -352,11 +361,12 @@ export function buildNestedDxf(files,{method='laser',sheetW=NEST_DEFAULTS.sheetW
     });
   }
   const cutRings=cnc?parts.filter(p=>p.placedPaths).flatMap(p=>p.placedPaths):parts.flatMap(p=>p.placedOuter);
-  const merged=mergeCommonLines(cutRings);
+  const length=cutRings.reduce((sum,r)=>sum+pathLength(r,true),0);
+  const merged=separate?{before:length,after:length,paths:cutRings.map(points=>({points,closed:true}))}:mergeCommonLines(cutRings);
   const fallback=parts.filter(p=>cnc&&p.fallbackReason),unlabeled=[];
   const rows=[],note=s=>rows.push('999',clean(s));
   note(`CADCAM NESTED DXF method=${method} units=mm sheets=${sheets.length} sheet=${num(sheetW)}x${num(sheetH)} margin=${num(margin)} gap=${num(gap)}${cnc?` toolDiameter=${num(D)}`:''}`);
-  for(const line of ASCII_LAYER_NOTES[method])note('LAYER '+line);
+  for(const line of ASCII_LAYER_NOTES[method])note('LAYER '+(separate?line.replace('common lines drawn ONCE','independent outlines'):line));
   note(`OUTER CUT LENGTH before=${num(merged.before)} after=${num(merged.after)} saved=${num(merged.before-merged.after)}`);
   for(const part of parts.filter((p,i)=>parts.findIndex(q=>q.file===p.file)===i))for(const sourceNote of part.sourceNotes)note(`SOURCE ${part.file}: ${sourceNote}`);
   for(const p of parts)note(`PART ${p.label} sheet=${p.sheet.index+1} rot=${p.place.rot} dx=${num(p.place.dx)} dy=${num(p.place.dy)} thickness=${num(p.thicknessMm)} source=${p.file}${p.stock?` ${p.stock}`:''}${p.fallbackReason?' CNC_OUTSIDE':''}`);
@@ -383,20 +393,23 @@ export function buildNestedDxf(files,{method='laser',sheetW=NEST_DEFAULTS.sheetW
     sourceIds:[...new Set(parts.flatMap(p=>p.sourceIds))],sourceFiles:dxfFiles.map(f=>f.name),parts:parts.map(p=>p.label),
     sheets:sheets.length,thicknesses,materials,cutBeforeMm:merged.before,cutAfterMm:merged.after,savedMm:merged.before-merged.after,
     fallback:fallback.map(p=>({name:p.label,reason:p.fallbackReason})),fallbackLengthMm:fallbackLength,unlabeled:unlabeled.map(p=>p.label),
-    toolDiameterMm:cnc?D:null,gapMm:gap,marginMm:margin,
+    separate,toolDiameterMm:cnc?D:null,gapMm:gap,marginMm:margin,
     placements:parts.map(p=>({name:p.label,sheet:p.sheet.index,rot:p.place.rot,bbox:bboxOf(p.placedOuter.flat()),pad:p.pad}))};
 }
 
 // 對話框用：逐件匯出結果 → 合併檔與要顯示的說明。
 export function nestedExportSummary(nested) {
   const lines=[`共 ${nested.sheets} 張板材`,`共用邊省下 ${fmt(nested.savedMm)} mm 切割路徑（${nested.method==='cnc'?'刀心路徑':'外形切割'} ${fmt(nested.cutBeforeMm)} → ${fmt(nested.cutAfterMm)} mm${nested.fallback.length?'，不含 CNC_OUTSIDE 零件':''}）`];
-  if(nested.method==='laser')lines.push('零件緊貼排列（間距 0），共用直邊只畫一次。雷射切縫（kerf）補償沒有計入，請在雷射軟體設定。');
+  if(nested.separate){
+    lines.pop();
+    lines.push('指接盒獨立排版，間距 '+nested.gapMm+' mm。'+(nested.method==='laser'?'切縫請在雷射端補償一次。':'刀徑 '+nested.toolDiameterMm+' mm，CNC_ONLINE 沿線切，勿再偏移。未加固定橋，榫根留料與配合須試切。'));
+  }else if(nested.method==='laser')lines.push('零件緊貼排列（間距 0），共用直邊只畫一次。雷射切縫（kerf）補償沒有計入，請在雷射軟體設定。');
   else lines.push(`刀具直徑 D = ${Math.round(nested.toolDiameterMm*1000)/1000} mm（加工設定）；零件間距 D，CNC_ONLINE 是已偏移 D/2 的刀心路徑，CAM 請設「沿線切割」不要再偏移；孔與內部開口照原圖層由 CAM 向內加工。沒有加固定橋（tabs），請用螺絲、雙面膠或真空吸附固定料件。`);
   if(nested.thicknesses.length>1)lines.push(`零件板厚不同（${nested.thicknesses.map(t=>`${t} mm`).join('、')}），已分開排在不同板材。`);
   if(nested.materials.length>1)lines.push(`零件材質不同（${nested.materials.map(m=>m==='unspecified'?'未指定':m).join('、')}），已分開排在不同板材。`);
   if(nested.fallback.length)lines.push(`以下零件外形無法安全預先偏移，改放 CNC_OUTSIDE 圖層（由 CAM 向外偏移）並多留間距：${nested.fallback.map(f=>`${f.name}（${f.reason}）`).join('、')}`);
   if(nested.unlabeled.length)lines.push(`零件內放不下名稱：${nested.unlabeled.join('、')}；名稱改列在板材下方的圖例。`);
-  lines.push('圖層：'+NEST_LAYER_NOTES[nested.method].map(([k,v])=>`${k}＝${v}`).join('；'));
+  lines.push('圖層：'+NEST_LAYER_NOTES[nested.method].map(([k,v])=>k+'＝'+(nested.separate?v.replace('共用邊只畫一次','獨立輪廓'):v)).join('；'));
   return lines;
 }
 

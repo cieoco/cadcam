@@ -2,6 +2,24 @@
   "version": 1,
   "examples": [
     {
+      "id": "finger-organizer",
+      "title": "可調式整理盒",
+      "file": "examples/finger-organizer.json",
+      "catalog": "blocks",
+      "capability": "組立試作",
+      "note": "五片指接榫開口盒。點板件修改整盒尺寸，展開核對 CNC 避空或雷射輪廓。實物配合待試切。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "製作桌面收納盒",
+        "learn": "內尺寸、板厚與指接榫的關係",
+        "try": [
+          "將內寬改為 110 mm，觀察底板和側板。",
+          "比較 3.175 mm、2 mm 銑刀與雷射切割的內角。"
+        ]
+      }
+    },
+    {
       "id": "roller-frame",
       "title": "四軸垂直輸送架",
       "file": "examples/roller-frame.json",

@@ -1,4 +1,4 @@
-// Stage M4: 21 筆可加入模組逐一實測稽核、12 筆舊模組與「我的模組」/舊作品保留、及模組庫 UI 說明呈現（SDD-MODULE-TO-MACHINE §3–§7）。
+// Stage M4: 22 筆可加入模組逐一實測稽核、12 筆舊模組與「我的模組」/舊作品保留、及模組庫 UI 說明呈現（SDD-MODULE-TO-MACHINE §3–§7）。
 import { readFileSync } from 'node:fs';
 import { check, report } from './_harness.mjs';
 
@@ -109,13 +109,13 @@ const instantiateFromTemplate = template => {
   };
 };
 
-// ---------- 1. 全數 21 筆可加入模組直接對照來源範本稽核 ----------
+// ---------- 1. 全數 22 筆可加入模組直接對照來源範本稽核 ----------
 const sBeforeReadOnly = snapshotS();
-const VALID_USES = new Set(['移動', '升降', '夾取', '輸送與推送', '轉向與開閉']);
+const VALID_USES = new Set(['移動', '升降', '夾取', '輸送與推送', '轉向與開閉','收納']);
 const VALID_GRIP_KINDS = new Set(['單側', '雙側', '平行']);
 
 const catalog = listStandardModules();
-check('M4.1 listStandardModules 列舉 21 筆可加入模組', catalog.acceptedCount === 21 && catalog.entries.length === 21);
+check('M4.1 listStandardModules 列舉 22 筆可加入模組', catalog.acceptedCount === 22 && catalog.entries.length === 22);
 
 const auditFailures = [];
 for (const entry of catalog.entries) {
@@ -162,7 +162,7 @@ for (const entry of catalog.entries) {
     ['dxf === 已檢查 & >= 1', ins.fabrication?.exportSupport?.dxf === '已檢查' && (ins.fabrication?.exportSupport?.dxfFileCount || 0) >= 1],
     ['physicalTested === false & unverified >= 1', ins.evidence?.physicalTested === false && (ins.evidence?.unverified?.length || 0) >= 1],
     [`checkModuleJoin (${joinRes.status})`, joinRes.status === VERDICT.PASS],
-    [`checkModuleDrive (${driveRes.status}: ${driveRes.reason})`, driveRes.status === VERDICT.PASS],
+    [`checkModuleDrive (${driveRes.status}: ${driveRes.reason})`, driveRes.status === (entry.id==='finger-organizer'?VERDICT.NOT_APPLICABLE:VERDICT.PASS)],
     [`checkModuleFabrication platesExport (${fabRes.details?.platesExport?.status})`, fabRes.details?.platesExport?.status === VERDICT.PASS],
     [`checkModuleFabrication physicalTest (${fabRes.details?.physicalTest?.status})`, fabRes.details?.physicalTest?.status === VERDICT.NEEDS_CHECK]
   ];
@@ -172,7 +172,7 @@ for (const entry of catalog.entries) {
   }
 }
 
-check('M4.1 全數 21 筆可加入模組對照來源範本解析、包絡、驅動與 DXF 加工稽核全數通過',
+check('M4.1 全數 22 筆可加入模組對照來源範本解析、包絡、驅動與 DXF 加工稽核全數通過',
   auditFailures.length === 0,
   auditFailures.join(' | '));
 
@@ -327,7 +327,7 @@ check('M4 只讀檢查與驗證全程未改動全域 S', snapshotS() === sBefore
   const legacyButtons = groups[2].children.filter(c => c.attrs.role === 'button');
 
   const uiFailures = [];
-  if (blocksButtons.length !== 21) uiFailures.push(`blocks 按鈕數=${blocksButtons.length}`);
+  if (blocksButtons.length !== 22) uiFailures.push(`blocks 按鈕數=${blocksButtons.length}`);
   if (localButtons.length !== 1) uiFailures.push(`local 按鈕數=${localButtons.length}`);
   if (legacyButtons.length !== 12) uiFailures.push(`legacy 按鈕數=${legacyButtons.length}`);
 
@@ -350,7 +350,7 @@ check('M4 只讀檢查與驗證全程未改動全域 S', snapshotS() === sBefore
 
   check('M4.4 moduleLibrary 維持 blocks,local,legacy 分組順序與預設收合、無新增步驟或必填欄位',
     groupOrderOk && collapseOk);
-  check('M4.4 21 個積木模組按鈕皆於 .role 顯示主要用途（含夾爪類型）與誠實限制提示，並保留我的模組與舊模組',
+  check('M4.4 22 個積木模組按鈕皆於 .role 顯示主要用途（含夾爪類型）與誠實限制提示，並保留我的模組與舊模組',
     uiFailures.length === 0 && localRoleOk && legacyRoleOk,
     uiFailures.join(' | '));
   check('M4.4 editor.sync() 只讀渲染不改動全域狀態 S', sBeforeUi === sAfterUi);

@@ -6,7 +6,6 @@
 
 import { BLOCK_EXAMPLES, EXAMPLE_GROUPS, getExample, getExampleLesson, loadUnitStarts } from './examples.js';
 import { normalizeSnapshot } from './schema.js';
-import { offerExample } from './example-entry.js';
 import { isPracticeLesson } from './status-text.js';
 
 export function createExampleController({ applySnapshot, insertModule, notify, closeExamples = () => {}, isMobile, showBuildPanel, onLesson = () => {} }) {
@@ -23,8 +22,12 @@ export function createExampleController({ applySnapshot, insertModule, notify, c
     }
     // 範例含彎桿時，趁使用者看說明先載入彎桿外形，按「載入」後不必再重建一次。
     if (example.snapshot?.comps?.some(c => c?.standardBlank?.kind === 'arms')) import('./arm-blank.js').catch(() => {});
-    pendingDialog = offerExample({ example, loadExample: load, insertModule: moduleId => { closeExamples(); return insertModule(moduleId); }, onDismiss: () => { pendingDialog = null; } });
-    return true;
+    // Lock immediately so a second tap cannot open a duplicate while loading.
+    pendingDialog = true;
+    return import('./example-entry.js').then(({offerExample})=>{
+      pendingDialog = offerExample({ example, loadExample: load, insertModule: moduleId => { closeExamples(); return insertModule(moduleId); }, onDismiss: () => { pendingDialog = null; } });
+      return true;
+    }).catch(()=>{pendingDialog=null;notify('範例載入失敗，請重試。');return false;});
   }
 
   function renderLessonCard(example) {
