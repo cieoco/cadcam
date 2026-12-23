@@ -1,4 +1,5 @@
 import {fingerCut} from './finger-cut.js';
+import {dividerCut} from './divider-cut.js';
 import {fingerOutline,defaultFingerSegments} from './finger-geometry.js';
 import {BOX_NAMES} from './box-config.js';
 import {TAB_NUT_DEFAULTS} from '../../blocks/tab-nut-geometry.js';
@@ -16,7 +17,7 @@ export function checkBoxTools(files,diameter){
 }
 
 export function boxToolPath(panel,outline,diameter){
- const result=fingerCut(outline,diameter);
+ const result=(panel.role.startsWith('divider')?dividerCut:fingerCut)(outline,diameter);
  if(!result.ok)throw Error(BOX_NAMES[panel.role]+'（刀徑 '+diameter+' mm）'+result.error);
  return result;
 }

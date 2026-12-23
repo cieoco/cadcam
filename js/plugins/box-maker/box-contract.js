@@ -1,4 +1,6 @@
 import {defaultFingerSegments,fingerOutline} from './finger-geometry.js';
+import {normalizeDivider,dividerSize,dividerOutline} from './divider-geometry.js';
+const dividers=['dividerLong','dividerShort'];
 /** Saved-data contract (eager); defaults, names and joint layout are in box-config.js (lazy). */
 const bounds={lengthMm:[60,400],widthMm:[60,400],heightMm:[25,120],thicknessMm:[2.5,3.5],flangeMm:[4,20],tabWidthMm:[4,20],tabPitchMm:[12,200],clearanceMm:[0,1],screwLengthMm:[8,30],maxJointSpacingMm:[30,200],jointEndMarginMm:[5,40]},legacy={maxJointSpacingMm:80,jointEndMarginMm:15},sides=['front','back','left','right'];
 export {bounds as BOX_BOUNDS};
@@ -19,7 +21,10 @@ export function normalizeBoxSettings(raw){
    if(!Number.isInteger(n)||n<3||n%2!==1||n>99||out[k+'Mm']/n<=out.clearanceMm)return null;
    fingerSegments[k]=n;
   }
-  return {...out,jointKind:'finger',fingerSegments,panels:{lid:false,front:true,back:true,left:true,right:true}};
+  // 十字隔板是選用件；給了但尺寸不合法就整筆拒絕，不靜默丟掉。
+  const divider=raw.divider===undefined?null:normalizeDivider({...out,divider:raw.divider});
+  if(raw.divider!==undefined&&!divider)return null;
+  return {...out,jointKind:'finger',fingerSegments,...(divider?{divider}:{}),panels:{lid:false,front:true,back:true,left:true,right:true}};
  }
  const out={};for(const [k,[min,max]] of Object.entries(bounds)){const v=raw[k]??legacy[k];if(typeof v!=='number'||!Number.isFinite(v)||v<min||v>max)return null;out[k]=v;}
  const n=raw.jointsPerEdge??1,P=['lid',...sides],p=raw.panels??Object.fromEntries(P.map(k=>[k,k!=='lid']));
@@ -27,11 +32,12 @@ export function normalizeBoxSettings(raw){
  return {...out,jointsPerEdge:n,panels:Object.fromEntries(P.map(k=>[k,p[k]]))};
 }
 export function normalizeBoxPanel(raw){
- if(!raw||raw.v!==1||!['base','lid',...sides].includes(raw.role)||typeof raw.rootPart!=='string'||!/^\w[\w.-]*$/.test(raw.rootPart))return null;
- const settings=normalizeBoxSettings(raw.settings);return settings&&!(settings.jointKind==='finger'&&raw.role==='lid')?{v:1,role:raw.role,rootPart:raw.rootPart,settings,...(raw.role==='lid'&&raw.closures&&typeof raw.closures==='object'?{closures:structuredClone(raw.closures)}:{})}:null;
+ if(!raw||raw.v!==1||!['base','lid',...sides,...dividers].includes(raw.role)||typeof raw.rootPart!=='string'||!/^\w[\w.-]*$/.test(raw.rootPart))return null;
+ const settings=normalizeBoxSettings(raw.settings);return settings&&!(settings.jointKind==='finger'&&raw.role==='lid')&&!(dividers.includes(raw.role)&&!settings.divider)?{v:1,role:raw.role,rootPart:raw.rootPart,settings,...(raw.role==='lid'&&raw.closures&&typeof raw.closures==='object'?{closures:structuredClone(raw.closures)}:{})}:null;
 }
 export function boxPanelSize(panel){
  const p=panel.settings,t=p.thicknessMm;
+ if(dividers.includes(panel.role))return dividerSize(p,panel.role);
  if(p.jointKind==='finger')return panel.role==='base'?
  {length:p.lengthMm+2*t,width:p.widthMm+2*t}:{length:(['front','back'].includes(panel.role)?p.lengthMm:p.widthMm)+2*t,width:p.heightMm+t};
  return panel.role==='base'||panel.role==='lid'?{length:p.lengthMm+2*t+2*p.flangeMm,width:p.widthMm+2*t+2*p.flangeMm}:
@@ -41,6 +47,6 @@ export function boxPanelSize(panel){
 export function boxPanelGeometry(comp){
  const p=normalizeBoxPanel(comp?.boxPanel);if(!p)return null;
  const {length,width}=boxPanelSize(p);
- if(p.settings.jointKind==='finger')return {outlines:[fingerOutline(p.settings,p.role).map(({x,y})=>({x:x+length/2,y}))],holes:[],cutouts:[]};
+ if(p.settings.jointKind==='finger')return {outlines:[(dividers.includes(p.role)?dividerOutline:fingerOutline)(p.settings,p.role).map(({x,y})=>({x:x+length/2,y}))],holes:[],cutouts:[]};
  return {outlines:[[{x:0,y:-width/2},{x:length,y:-width/2},{x:length,y:width/2},{x:0,y:width/2}]],holes:[],cutouts:[]};
 }

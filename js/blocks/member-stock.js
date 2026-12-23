@@ -50,7 +50,7 @@ export function memberStock(comp) {
   if(comp?.wheelWidthMm!==undefined)return {widthMm:comp.diameterMm,thicknessMm:comp.wheelWidthMm,material:'unspecified'};
   const normalized = normalizeMemberStock(isRecord(comp) ? comp.stock : undefined);
   const box=normalizeBoxPanel(comp?.boxPanel);
-  if(box)return {...(normalized || DEFAULT_STOCK),widthMm:boxPanelSize(box).width,thicknessMm:box.settings.thicknessMm};
+  if(box)return {...(normalized || DEFAULT_STOCK),widthMm:boxPanelSize(box).width,thicknessMm:box.role.startsWith('divider')?box.settings.divider.thicknessMm:box.settings.thicknessMm};
   return normalized || { ...DEFAULT_STOCK };
 }
 

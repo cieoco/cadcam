@@ -336,6 +336,8 @@ export function buildNestedDxf(files,{method='laser',sheetW=NEST_DEFAULTS.sheetW
   const parts=[];
   for(const f of dxfFiles) {
     const part=partFromDxf(f);
+    // 隔板可用另一種實測板厚：依隔板設定分板排版。
+    if(f.boxPanel?.role.startsWith('divider'))part.thicknessMm=f.boxPanel.settings.divider.thicknessMm;
     if(cnc&&f.boxPanel?.settings.jointKind==='finger'){
       if(part.outer.length!==1||part.inner.length)throw Error(part.name+' 有附加切口，請先拆下外接件再核對指接輪廓。');
       const cut=boxToolPath(f.boxPanel,part.outer[0],D);
