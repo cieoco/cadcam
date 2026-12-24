@@ -14,6 +14,24 @@ const CHASSIS_FORWARD_AXIS = Object.freeze({
 const COMMON_CUT_UNVERIFIED = ['雷射切縫補償與實體組裝'];
 
 export const MODULE_SPEC_META = Object.freeze({
+  'stackable-organizer': {
+    primaryUse:'收納',secondaryUses:[],motionKind:'靜態十二板指接榫與定位板',gripKind:null,payload:null,forwardAxis:null,
+    mountRoles:{attachToHost:'底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},
+    evidenceIndex:{tests:['test/panel-products.mjs'],physicalTested:false,unverified:['實物配合與拆裝','堆疊穩定性']},
+    catalogHint:'上盒垂直提放；實物配合未測。'
+  },
+  'drawer-cabinet': {
+    primaryUse:'收納',secondaryUses:[],motionKind:'靜態十五板指接榫盒櫃',gripKind:null,payload:null,forwardAxis:null,
+    mountRoles:{attachToHost:'底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},
+    evidenceIndex:{tests:['test/panel-products.mjs'],physicalTested:false,unverified:['實物配合與拆裝','抽屜滑動與防脫']},
+    catalogHint:'抽屜行程為模擬限制；實物配合與防脫未測。'
+  },
+  'modular-tool-rack': {
+    primaryUse:'收納',secondaryUses:[],motionKind:'靜態十板支架與可換附件',gripKind:null,payload:null,forwardAxis:null,
+    mountRoles:{attachToHost:'底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},
+    evidenceIndex:{tests:['test/panel-products.mjs'],physicalTested:false,unverified:['實物配合與拆裝','承載能力與穩定性']},
+    catalogHint:'A、B 位可換附件；實物配合未測。'
+  },
   'cross-divider-box': {
     primaryUse:'收納',secondaryUses:[],motionKind:'靜態七板指接榫與半搭接',gripKind:null,payload:null,forwardAxis:null,
     mountRoles:{attachToHost:'底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},

@@ -2,6 +2,54 @@
   "version": 1,
   "examples": [
     {
+      "id": "stackable-organizer",
+      "title": "可堆疊收納盒",
+      "file": "examples/stackable-organizer.json",
+      "catalog": "blocks",
+      "category": "panels",
+      "capability": "組立試作",
+      "note": "兩個指接榫盒及兩片可拆定位板，零五金；板厚 3.2 mm、槽寬 3.35 mm。實物配合未測。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "上下兩層收納",
+        "learn": "定位板如何限制上盒移動",
+        "try": ["移開上盒，核對定位板留在下盒。", "比較 3 mm 與 3.2 mm 板搭配 3.175 mm 銑刀的槽寬。"]
+      }
+    },
+    {
+      "id": "drawer-cabinet",
+      "title": "多層抽屜櫃",
+      "file": "examples/drawer-cabinet.json",
+      "catalog": "blocks",
+      "category": "panels",
+      "capability": "組立試作",
+      "note": "兩層抽屜與五片櫃體，零五金；盒 3 mm、櫃板 3.2 mm。實物配合未測，模擬限位不代表實體防脫。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "分層抽屜收納",
+        "learn": "淨空與抽出行程",
+        "try": ["拉開一層，核對另一層不動。", "改側隙或頂隙，觀察櫃體外尺寸。"]
+      }
+    },
+    {
+      "id": "modular-tool-rack",
+      "title": "模組化工具架",
+      "file": "examples/modular-tool-rack.json",
+      "catalog": "blocks",
+      "category": "panels",
+      "capability": "組立試作",
+      "note": "四片支架、一個整理盒與一片有 4 個工具槽的托板；盒 3 mm、支架 3.2 mm。實物配合未測，不可視為承重驗證。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "桌上工具收納",
+        "learn": "同一接口更換附件",
+        "try": ["拆下盒子與托板，交換 A、B 位。", "改工具槽寬度，核對與接口槽的距離。"]
+      }
+    },
+    {
       "id": "cross-divider-box",
       "title": "十字插接分隔盒",
       "file": "examples/cross-divider-box.json",

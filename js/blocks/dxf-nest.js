@@ -341,7 +341,7 @@ export function buildNestedDxf(files,{method='laser',sheetW=NEST_DEFAULTS.sheetW
     if(f.boxPanel?.role==='sheet')part.thicknessMm=f.boxPanel.settings.thicknessMm;
     if(cnc&&(f.boxPanel?.cuts||f.boxPanel?.settings.lap||f.boxPanel?.settings.jointKind==='finger')){
       if(part.outer.length!==1||part.inner.length)throw Error(part.name+' 有附加切口，請先拆下外接件再核對指接輪廓。');
-      const cut=boxToolPath(f.boxPanel,part.outer[0],D);
+      let cut;try{cut=boxToolPath(f.boxPanel,part.outer[0],D);}catch(e){throw Error(f.boxPanel.item?part.name+'：'+e.message:e.message);}
       part.outer=[cut.outline];part.toolPaths=[cut.path];
     }else if(cnc){const paths=part.outer.map(r=>offsetRing(r,D/2));part.fallbackReason=paths.find(r=>!r.ok)?.reason||(part.outer.some((r,i)=>part.outer.slice(i+1).some(q=>ringDistance(r,q)<D-TOL))?'同件分離輪廓間距小於刀徑':null);part.toolPaths=part.fallbackReason?null:paths.map(r=>r.points);}
     if(f.boxPanel&&part.fallbackReason)throw Error(part.name+' 無法驗證刀心路徑，請換小刀再試。'+part.fallbackReason);

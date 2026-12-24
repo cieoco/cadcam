@@ -1,0 +1,1717 @@
+{
+  "kind": "blocks-envelope",
+  "v": 1,
+  "requires": [
+    "face-relations-v1",
+    "sheet-v1",
+    "box-panel-v1",
+    "box-finger-v1",
+    "box-cuts-v1"
+  ],
+  "project": {
+    "kind": "blocks",
+    "v": 1,
+    "counter": 10,
+    "comps": [
+      {
+        "type": "bar",
+        "id": "lower_base",
+        "moduleId": "M_lower_base",
+        "p1": {
+          "id": "lower_baseA",
+          "type": "fixed",
+          "x": -63.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "lower_baseB",
+          "type": "fixed",
+          "x": 63.2,
+          "y": 0
+        },
+        "lenParam": "lower_baseLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#3498db",
+        "boxPanel": {
+          "v": 1,
+          "role": "base",
+          "rootPart": "lower_base",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3.2,
+            "clearanceMm": 0.15,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          },
+          "item": "lower",
+          "product": {
+            "kind": "stack",
+            "settings": {
+              "l": 120,
+              "w": 80,
+              "h1": 50,
+              "h2": 50,
+              "t": 3.2,
+              "c": 0.15,
+              "o": 10,
+              "d": 20,
+              "y": 0,
+              "plateT": 3.2,
+              "upper": 1
+            }
+          }
+        },
+        "stock": {
+          "widthMm": 86.4,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "lower_front",
+        "moduleId": "M_lower_front",
+        "p1": {
+          "id": "lower_frontA",
+          "type": "fixed",
+          "x": -63.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "lower_frontB",
+          "type": "fixed",
+          "x": 63.2,
+          "y": 0
+        },
+        "lenParam": "lower_frontLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#e79a45",
+        "boxPanel": {
+          "v": 1,
+          "role": "front",
+          "rootPart": "lower_base",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3.2,
+            "clearanceMm": 0.15,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          },
+          "item": "lower"
+        },
+        "stock": {
+          "widthMm": 53.2,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "lower_back",
+        "moduleId": "M_lower_back",
+        "p1": {
+          "id": "lower_backA",
+          "type": "fixed",
+          "x": -63.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "lower_backB",
+          "type": "fixed",
+          "x": 63.2,
+          "y": 0
+        },
+        "lenParam": "lower_backLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#e79a45",
+        "boxPanel": {
+          "v": 1,
+          "role": "back",
+          "rootPart": "lower_base",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3.2,
+            "clearanceMm": 0.15,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          },
+          "item": "lower"
+        },
+        "stock": {
+          "widthMm": 53.2,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "lower_left",
+        "moduleId": "M_lower_left",
+        "p1": {
+          "id": "lower_leftA",
+          "type": "fixed",
+          "x": -43.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "lower_leftB",
+          "type": "fixed",
+          "x": 43.2,
+          "y": 0
+        },
+        "lenParam": "lower_leftLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#e79a45",
+        "boxPanel": {
+          "v": 1,
+          "role": "left",
+          "rootPart": "lower_base",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3.2,
+            "clearanceMm": 0.15,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          },
+          "cuts": [
+            {
+              "x": -1.675,
+              "y": 16.6,
+              "w": 3.35,
+              "h": 10,
+              "src": "locL_sheet"
+            }
+          ],
+          "item": "lower"
+        },
+        "stock": {
+          "widthMm": 53.2,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "lower_right",
+        "moduleId": "M_lower_right",
+        "p1": {
+          "id": "lower_rightA",
+          "type": "fixed",
+          "x": -43.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "lower_rightB",
+          "type": "fixed",
+          "x": 43.2,
+          "y": 0
+        },
+        "lenParam": "lower_rightLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#e79a45",
+        "boxPanel": {
+          "v": 1,
+          "role": "right",
+          "rootPart": "lower_base",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3.2,
+            "clearanceMm": 0.15,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          },
+          "cuts": [
+            {
+              "x": -1.675,
+              "y": 16.6,
+              "w": 3.35,
+              "h": 10,
+              "src": "locR_sheet"
+            }
+          ],
+          "item": "lower"
+        },
+        "stock": {
+          "widthMm": 53.2,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "upper_base",
+        "moduleId": "M_upper_base",
+        "p1": {
+          "id": "upper_baseA",
+          "type": "fixed",
+          "x": -63.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "upper_baseB",
+          "type": "fixed",
+          "x": 63.2,
+          "y": 0
+        },
+        "lenParam": "upper_baseLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#3498db",
+        "boxPanel": {
+          "v": 1,
+          "role": "base",
+          "rootPart": "upper_base",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3.2,
+            "clearanceMm": 0.15,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          },
+          "cuts": [
+            {
+              "x": -63.2,
+              "y": -1.675,
+              "w": 13.275,
+              "h": 3.35,
+              "src": "locL_sheet"
+            },
+            {
+              "x": 49.925,
+              "y": -1.675,
+              "w": 13.275,
+              "h": 3.35,
+              "src": "locR_sheet"
+            }
+          ],
+          "item": "upper"
+        },
+        "stock": {
+          "widthMm": 86.4,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "upper_front",
+        "moduleId": "M_upper_front",
+        "p1": {
+          "id": "upper_frontA",
+          "type": "fixed",
+          "x": -63.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "upper_frontB",
+          "type": "fixed",
+          "x": 63.2,
+          "y": 0
+        },
+        "lenParam": "upper_frontLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#e79a45",
+        "boxPanel": {
+          "v": 1,
+          "role": "front",
+          "rootPart": "upper_base",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3.2,
+            "clearanceMm": 0.15,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          },
+          "item": "upper"
+        },
+        "stock": {
+          "widthMm": 53.2,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "upper_back",
+        "moduleId": "M_upper_back",
+        "p1": {
+          "id": "upper_backA",
+          "type": "fixed",
+          "x": -63.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "upper_backB",
+          "type": "fixed",
+          "x": 63.2,
+          "y": 0
+        },
+        "lenParam": "upper_backLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#e79a45",
+        "boxPanel": {
+          "v": 1,
+          "role": "back",
+          "rootPart": "upper_base",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3.2,
+            "clearanceMm": 0.15,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          },
+          "item": "upper"
+        },
+        "stock": {
+          "widthMm": 53.2,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "upper_left",
+        "moduleId": "M_upper_left",
+        "p1": {
+          "id": "upper_leftA",
+          "type": "fixed",
+          "x": -43.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "upper_leftB",
+          "type": "fixed",
+          "x": 43.2,
+          "y": 0
+        },
+        "lenParam": "upper_leftLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#e79a45",
+        "boxPanel": {
+          "v": 1,
+          "role": "left",
+          "rootPart": "upper_base",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3.2,
+            "clearanceMm": 0.15,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          },
+          "cuts": [
+            {
+              "x": -1.675,
+              "y": -26.6,
+              "w": 3.35,
+              "h": 10,
+              "src": "locL_sheet"
+            }
+          ],
+          "item": "upper"
+        },
+        "stock": {
+          "widthMm": 53.2,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "upper_right",
+        "moduleId": "M_upper_right",
+        "p1": {
+          "id": "upper_rightA",
+          "type": "fixed",
+          "x": -43.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "upper_rightB",
+          "type": "fixed",
+          "x": 43.2,
+          "y": 0
+        },
+        "lenParam": "upper_rightLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#e79a45",
+        "boxPanel": {
+          "v": 1,
+          "role": "right",
+          "rootPart": "upper_base",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3.2,
+            "clearanceMm": 0.15,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          },
+          "cuts": [
+            {
+              "x": -1.675,
+              "y": -26.6,
+              "w": 3.35,
+              "h": 10,
+              "src": "locR_sheet"
+            }
+          ],
+          "item": "upper"
+        },
+        "stock": {
+          "widthMm": 53.2,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "locL_sheet",
+        "moduleId": "M_locL_sheet",
+        "p1": {
+          "id": "locL_sheetA",
+          "type": "fixed",
+          "x": -11.6,
+          "y": 0
+        },
+        "p2": {
+          "id": "locL_sheetB",
+          "type": "fixed",
+          "x": 11.6,
+          "y": 0
+        },
+        "lenParam": "locL_sheetLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "snapLength": false,
+        "color": "#c0a060",
+        "boxPanel": {
+          "v": 1,
+          "role": "sheet",
+          "settings": {
+            "lengthMm": 23.2,
+            "widthMm": 40,
+            "thicknessMm": 3.2
+          },
+          "cuts": [
+            {
+              "x": -1.675,
+              "y": -20,
+              "w": 3.35,
+              "h": 10,
+              "src": "lower_left"
+            },
+            {
+              "x": -1.675,
+              "y": 10,
+              "w": 3.35,
+              "h": 10,
+              "src": "upper_left"
+            }
+          ],
+          "item": "locL"
+        },
+        "stock": {
+          "widthMm": 40,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "locR_sheet",
+        "moduleId": "M_locR_sheet",
+        "p1": {
+          "id": "locR_sheetA",
+          "type": "fixed",
+          "x": -11.6,
+          "y": 0
+        },
+        "p2": {
+          "id": "locR_sheetB",
+          "type": "fixed",
+          "x": 11.6,
+          "y": 0
+        },
+        "lenParam": "locR_sheetLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "snapLength": false,
+        "color": "#c0a060",
+        "boxPanel": {
+          "v": 1,
+          "role": "sheet",
+          "settings": {
+            "lengthMm": 23.2,
+            "widthMm": 40,
+            "thicknessMm": 3.2
+          },
+          "cuts": [
+            {
+              "x": -1.675,
+              "y": -20,
+              "w": 3.35,
+              "h": 10,
+              "src": "lower_right"
+            },
+            {
+              "x": -1.675,
+              "y": 10,
+              "w": 3.35,
+              "h": 10,
+              "src": "upper_right"
+            }
+          ],
+          "item": "locR"
+        },
+        "stock": {
+          "widthMm": 40,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      }
+    ],
+    "modules": [
+      {
+        "id": "M_lower_base",
+        "name": "下盒・底板",
+        "base": "lower_baseA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "底板",
+            "at": "lower_baseA",
+            "body": {
+              "kind": "bar",
+              "id": "lower_base"
+            }
+          }
+        ],
+        "mount": null
+      },
+      {
+        "id": "M_lower_front",
+        "name": "下盒・前板",
+        "base": "lower_frontA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "前板",
+            "at": "lower_frontA",
+            "body": {
+              "kind": "bar",
+              "id": "lower_front"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_lower_base",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -63.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "lower_front",
+            "rotation": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                -1
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 0,
+              "y": 41.6,
+              "z": 25.000000000000004
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3.2
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 0,
+              "offsetV": 41.6,
+              "gap": 0,
+              "quarterTurns": 0
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      },
+      {
+        "id": "M_lower_back",
+        "name": "下盒・後板",
+        "base": "lower_backA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "後板",
+            "at": "lower_backA",
+            "body": {
+              "kind": "bar",
+              "id": "lower_back"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_lower_base",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -63.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "lower_back",
+            "rotation": [
+              [
+                -1,
+                0,
+                1.2246467991473532e-16
+              ],
+              [
+                1.2246467991473532e-16,
+                0,
+                1
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 0,
+              "y": -41.6,
+              "z": 25.000000000000004
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3.2
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 0,
+              "offsetV": -41.6,
+              "gap": 0,
+              "quarterTurns": 2
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      },
+      {
+        "id": "M_lower_left",
+        "name": "下盒・左板",
+        "base": "lower_leftA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "左板",
+            "at": "lower_leftA",
+            "body": {
+              "kind": "bar",
+              "id": "lower_left"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_lower_base",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -63.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "lower_left",
+            "rotation": [
+              [
+                6.123233995736766e-17,
+                0,
+                1
+              ],
+              [
+                1,
+                0,
+                -6.123233995736766e-17
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": -61.6,
+              "y": 0,
+              "z": 25.000000000000007
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3.2
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": -61.6,
+              "offsetV": 0,
+              "gap": 0,
+              "quarterTurns": 1
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      },
+      {
+        "id": "M_lower_right",
+        "name": "下盒・右板",
+        "base": "lower_rightA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "右板",
+            "at": "lower_rightA",
+            "body": {
+              "kind": "bar",
+              "id": "lower_right"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_lower_base",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -63.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "lower_right",
+            "rotation": [
+              [
+                -1.8369701987210297e-16,
+                0,
+                -1
+              ],
+              [
+                -1,
+                0,
+                1.8369701987210297e-16
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 61.6,
+              "y": 0,
+              "z": 25.000000000000004
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3.2
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 61.6,
+              "offsetV": 0,
+              "gap": 0,
+              "quarterTurns": 3
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      },
+      {
+        "id": "M_upper_base",
+        "name": "上盒・底板",
+        "base": "upper_baseA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "底板",
+            "at": "upper_baseA",
+            "body": {
+              "kind": "bar",
+              "id": "upper_base"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_lower_base",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -63.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "upper_base",
+            "rotation": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                1
+              ]
+            ],
+            "translation": {
+              "x": 0,
+              "y": 0,
+              "z": 53.2
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "bottom"
+                  ],
+                  "offsetMm": 50
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "bottom",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 0,
+              "offsetV": 0,
+              "gap": 0,
+              "quarterTurns": 0
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      },
+      {
+        "id": "M_upper_front",
+        "name": "上盒・前板",
+        "base": "upper_frontA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "前板",
+            "at": "upper_frontA",
+            "body": {
+              "kind": "bar",
+              "id": "upper_front"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_upper_base",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -63.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "upper_front",
+            "rotation": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                -1
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 0,
+              "y": 41.6,
+              "z": 25.000000000000004
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3.2
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 0,
+              "offsetV": 41.6,
+              "gap": 0,
+              "quarterTurns": 0
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      },
+      {
+        "id": "M_upper_back",
+        "name": "上盒・後板",
+        "base": "upper_backA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "後板",
+            "at": "upper_backA",
+            "body": {
+              "kind": "bar",
+              "id": "upper_back"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_upper_base",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -63.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "upper_back",
+            "rotation": [
+              [
+                -1,
+                0,
+                1.2246467991473532e-16
+              ],
+              [
+                1.2246467991473532e-16,
+                0,
+                1
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 0,
+              "y": -41.6,
+              "z": 25.000000000000004
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3.2
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 0,
+              "offsetV": -41.6,
+              "gap": 0,
+              "quarterTurns": 2
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      },
+      {
+        "id": "M_upper_left",
+        "name": "上盒・左板",
+        "base": "upper_leftA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "左板",
+            "at": "upper_leftA",
+            "body": {
+              "kind": "bar",
+              "id": "upper_left"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_upper_base",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -63.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "upper_left",
+            "rotation": [
+              [
+                6.123233995736766e-17,
+                0,
+                1
+              ],
+              [
+                1,
+                0,
+                -6.123233995736766e-17
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": -61.6,
+              "y": 0,
+              "z": 25.000000000000007
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3.2
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": -61.6,
+              "offsetV": 0,
+              "gap": 0,
+              "quarterTurns": 1
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      },
+      {
+        "id": "M_upper_right",
+        "name": "上盒・右板",
+        "base": "upper_rightA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "右板",
+            "at": "upper_rightA",
+            "body": {
+              "kind": "bar",
+              "id": "upper_right"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_upper_base",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -63.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "upper_right",
+            "rotation": [
+              [
+                -1.8369701987210297e-16,
+                0,
+                -1
+              ],
+              [
+                -1,
+                0,
+                1.8369701987210297e-16
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 61.6,
+              "y": 0,
+              "z": 25.000000000000004
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3.2
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 61.6,
+              "offsetV": 0,
+              "gap": 0,
+              "quarterTurns": 3
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      },
+      {
+        "id": "M_locL_sheet",
+        "name": "左定位板",
+        "base": "locL_sheetA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "左定位板",
+            "at": "locL_sheetA",
+            "body": {
+              "kind": "bar",
+              "id": "locL_sheet"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_lower_left",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -43.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "locL_sheet",
+            "rotation": [
+              [
+                0,
+                1.8369701987210297e-16,
+                -1
+              ],
+              [
+                0,
+                1,
+                1.8369701987210297e-16
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ],
+            "translation": {
+              "x": -7.102951435054649e-16,
+              "y": 26.599999999999994,
+              "z": 0
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "left"
+                  ],
+                  "offsetMm": -13.2
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "left",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": -7.102951435054649e-16,
+              "offsetV": 26.599999999999998,
+              "gap": 0,
+              "quarterTurns": 3
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      },
+      {
+        "id": "M_locR_sheet",
+        "name": "右定位板",
+        "base": "locR_sheetA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "右定位板",
+            "at": "locR_sheetA",
+            "body": {
+              "kind": "bar",
+              "id": "locR_sheet"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_lower_right",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -43.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "locR_sheet",
+            "rotation": [
+              [
+                0,
+                6.123233995736766e-17,
+                1
+              ],
+              [
+                0,
+                1,
+                -6.123233995736766e-17
+              ],
+              [
+                -1,
+                0,
+                0
+              ]
+            ],
+            "translation": {
+              "x": -2.1308854305163945e-15,
+              "y": 26.599999999999998,
+              "z": 0
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "right"
+                  ],
+                  "offsetMm": -13.2
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "right",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": -2.1308854305163945e-15,
+              "offsetV": 26.599999999999998,
+              "gap": 0,
+              "quarterTurns": 1
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      }
+    ],
+    "params": {
+      "lower_baseLength": 126.4,
+      "lower_frontLength": 126.4,
+      "lower_backLength": 126.4,
+      "lower_leftLength": 86.4,
+      "lower_rightLength": 86.4,
+      "upper_baseLength": 126.4,
+      "upper_frontLength": 126.4,
+      "upper_backLength": 126.4,
+      "upper_leftLength": 86.4,
+      "upper_rightLength": 86.4,
+      "locL_sheetLength": 23.2,
+      "locR_sheetLength": 23.2
+    },
+    "stockMm": 3.2,
+    "exportSettings": {
+      "holeDiameterMm": 3.4
+    },
+    "topo": {
+      "params": {
+        "lower_baseLength": 126.4,
+        "lower_frontLength": 126.4,
+        "lower_backLength": 126.4,
+        "lower_leftLength": 86.4,
+        "lower_rightLength": 86.4,
+        "upper_baseLength": 126.4,
+        "upper_frontLength": 126.4,
+        "upper_backLength": 126.4,
+        "upper_leftLength": 86.4,
+        "upper_rightLength": 86.4,
+        "locL_sheetLength": 23.2,
+        "locR_sheetLength": 23.2,
+        "theta": 0
+      },
+      "bodyJoint": true
+    },
+    "joint": {
+      "defaultKind": "printed",
+      "bracket": {
+        "widthMm": 7,
+        "thicknessMm": 1.2,
+        "longLegMm": 13,
+        "shortLegMm": 9.5,
+        "holeEndMm": 3.5
+      }
+    },
+    "fabrication": {
+      "v": 1,
+      "syringeMount": {
+        "clearanceMm": 0.5,
+        "marginMm": 8,
+        "strapSpacingMm": 24
+      },
+      "export": {
+        "barWidthMm": 13,
+        "holeDiameterMm": 3.2,
+        "frameMarginMm": 18,
+        "frameHoleDiameterMm": 3.2,
+        "ttShaftFlatDiameterMm": 5.4,
+        "ttShaftFlatThicknessMm": 3.7
+      },
+      "ttMount": {
+        "shaftDiameterMm": 6,
+        "screwDiameterMm": 3,
+        "screwOffsetXMm": -20.6,
+        "screwSpacingMm": 17.3,
+        "locatorDiameterMm": 4,
+        "locatorOffsetXMm": -11.18,
+        "locatorOffsetYMm": 0
+      },
+      "n20Mount": {
+        "bossDiameterMm": 4.2,
+        "screwDiameterMm": 1.8,
+        "screwSpacingMm": 9
+      },
+      "mg995Mount": {
+        "bodyLengthMm": 41.2,
+        "bodyWidthMm": 20.2,
+        "shaftOffsetMm": 10,
+        "screwDiameterMm": 3.2,
+        "screwSpanMm": 49.5,
+        "screwSpacingMm": 10,
+        "cableNotchWidthMm": 6,
+        "cableNotchDepthMm": 2
+      },
+      "cnc": {
+        "toolDiameterMm": 3.175,
+        "stockThicknessMm": 3.2
+      },
+      "drive": {
+        "n20Spec": 0,
+        "n20HubCenterMm": 3.2,
+        "n20HubScrewMm": 3.2,
+        "n20HubCircleMm": 12.7,
+        "ttHubCenterMm": 6,
+        "ttHubScrewMm": 3.2,
+        "ttHubScrewSpacingMm": 12,
+        "hornCenterMm": 6,
+        "hornScrewMm": 2.2,
+        "hornScrewCount": 4,
+        "hornScrewCircleMm": 14
+      },
+      "joint": {
+        "defaultKind": "printed",
+        "bracket": {
+          "widthMm": 7,
+          "thicknessMm": 1.2,
+          "longLegMm": 13,
+          "shortLegMm": 9.5,
+          "holeEndMm": 3.5
+        }
+      }
+    },
+    "projectName": "可堆疊收納盒",
+    "assemblyMembers": [
+      "M_lower_base",
+      "M_lower_front",
+      "M_lower_back",
+      "M_lower_left",
+      "M_lower_right",
+      "M_upper_base",
+      "M_upper_front",
+      "M_upper_back",
+      "M_upper_left",
+      "M_upper_right",
+      "M_locL_sheet",
+      "M_locR_sheet"
+    ]
+  }
+}

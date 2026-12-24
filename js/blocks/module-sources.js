@@ -4,6 +4,9 @@
  *  整機裡可單獨取用的設計登記在 parts（鍵是模組 id），整機本身仍是僅供開啟。
  *  幾何、孔位與馬達一律取自範例本身，這裡不抄任何尺寸。只隨模組面板載入，不進啟動。 */
 export const MODULE_SOURCES = {
+  'stackable-organizer': { kind: 'composite', module: 'stackable-organizer', status: '通過' },
+  'drawer-cabinet': { kind: 'composite', module: 'drawer-cabinet', status: '通過' },
+  'modular-tool-rack': { kind: 'composite', module: 'modular-tool-rack', status: '通過' },
   'cross-divider-box': { kind: 'composite', module: 'cross-divider-box', status: '通過' },
   'finger-organizer': { kind: 'composite', module: 'finger-organizer', status: '通過' },
   'block-gear-gripper': { kind: 'single', module: 'block-gear-gripper', status: '通過' },

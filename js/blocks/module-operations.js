@@ -570,12 +570,14 @@ export function referencedParamKeys(comps) {
   return keys;
 }
 
+const ownCuts = list => panelCuts?.unmount(list, new Set(list.map(c => c.id))) ?? list;
+
 // 匯出成模板：零件去掉 moduleId；params 只保留零件參照到的 key。
 export function moduleToTemplate(comps, modules, params, moduleId) {
   const list = Array.isArray(comps) ? comps : [];
   const modList = Array.isArray(modules) ? modules : [];
   const mod = modList.find(m => m.id === moduleId);
-  const moduleComps = list.filter(c => c.moduleId === moduleId).map(c => {
+  const moduleComps = ownCuts(list.filter(c => c.moduleId === moduleId)).map(c => {
     const rest = { ...c };
     delete rest.moduleId;
     return rest;
@@ -869,7 +871,7 @@ export function compositeToTemplate(comps, modules, params, rootModuleId, onDrop
     if (m.designInstance && !idSet.has(m.designInstance.sourceId)) delete m.designInstance;
     return m;
   });
-  const outComps = clone(list.filter(c => c && idSet.has(c.moduleId)));
+  const outComps = clone(ownCuts(list.filter(c => c && idSet.has(c.moduleId))));
   const dropped = dropOutsideJoints(outModules, outComps);
   if (dropped) onDropped?.(dropped);
   const refKeys = referencedParamKeys(outComps);
