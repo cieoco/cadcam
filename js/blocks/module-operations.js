@@ -503,7 +503,8 @@ export function unmountModule(comps, modules, moduleId, params, motorState) {
       if(![moduleId,mod.mount.to.module].includes(c.moduleId)||!c.boxPanel?.settings.lap)return c;
       const copy=clone(c);delete copy.boxPanel.settings.lap;return copy;
     }):list;
-    return {ok:true,comps:panelCuts?.unmount(cleared,parts)??cleared,modules:next,reason:'ok'};
+    const out=panelCuts?.unmount(cleared,parts)??cleared;
+    return out.reason?{ok:false,comps:list,modules:modList,reason:out.reason}:{ok:true,comps:out,modules:next,reason:'ok'};
   }
 
   const motor = motorState || {};

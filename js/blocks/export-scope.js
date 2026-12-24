@@ -109,6 +109,9 @@ export function prepareScopedExport(source,options,format) {
   for(const file of files){
     const panel=context.comps.find(c=>c.boxPanel&&file.sourceIds?.includes(c.id))?.boxPanel;
     if(panel)file.boxPanel=panel;
+    // 錯誤訊息用設計名稱稱呼板件，不用內部 id。
+    const owner=panel&&context.comps.find(c=>c.boxPanel===panel)?.moduleId,label=work.modules.find(m=>m.id===owner)?.name;
+    if(label)file.label=label;
   }
   if(files.some(f=>f.boxPanel))notices.push('逐件檔為原尺寸輪廓，未補切縫。CNC 加工請選合併銑削檢查刀徑與避空。');
   // cncWarnings 另列一份，供合併 CNC 排版顯示；逐件輸出內容不變。

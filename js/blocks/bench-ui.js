@@ -791,7 +791,7 @@ export function createBench(deps) {
     const run=scope=>{
       if(before!==JSON.stringify([S.comps,S.modules,S.topo.params])){dialog.close();say('作品已變動，請重新選取');return;}
       const r=detachAssembly(S.comps,S.modules,id,S.topo.params,motorState(),scope);
-      if(!r.ok){say(r.reason);return;}
+      if(!r.ok){dialog.close();say(r.reason);return;}
       pushUndo();S.comps=r.comps;S.modules=r.modules;dialog.close();
       rebuild();draw();say('已解除接合，設計仍保留在作品中。');syncUI(true);drawMarkers();
     };
@@ -1430,8 +1430,9 @@ export function createBench(deps) {
     // 已接好的機構換接法（一筆復原）。
     apply(r, msg) {
       const before=mountingWork(S);
-      if(!confirmMountingChange(before,{...before,comps:r.comps,modules:r.modules},{notify:say}))return false;
+      if(!confirmMountingChange(before,{...before,comps:r.comps,modules:r.modules,params:r.params||before.params},{notify:say}))return false;
       pushUndo(); S.comps = r.comps; S.modules = r.modules;
+      if(r.params)Object.assign(S.topo.params,r.params); if(r.members)S.topo.assemblyMembers=r.members;
       rebuild(); draw(); say(msg, { toast: false }); syncUI(true); drawMarkers();
     }
   });

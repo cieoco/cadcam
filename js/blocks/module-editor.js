@@ -44,7 +44,7 @@ const REASON_MESSAGES = {
   'mounted': '請先拆下再解散。',
   'has-children': '還有模組裝在它上面，無法解散。'
 };
-function reasonMessage(reason) { return REASON_MESSAGES[reason] || '操作失敗。'; }
+function reasonMessage(reason) { return REASON_MESSAGES[reason] || (/。$/.test(reason)?reason:'操作失敗。'); }
 
 // candidateId 是否為 ancestorId 的子孫（沿 mount 鏈往上走）——只給候選清單排除用，不影響 mountModule 本身的檢查。
 function isDescendant(modules, candidateId, ancestorId) {

@@ -1,5 +1,5 @@
 /** 03 stackable boxes: two finger boxes and two removable locating plates across the seam. */
-import {addBox,fingerSettings,setProduct,finite,fail,emptyWork} from './common.js';
+import {addBox,fingerSettings,setProduct,upright,finite,fail,emptyWork} from './common.js';
 import {joinStack} from './joins.js';
 
 export const DEFAULTS=Object.freeze({l:120,w:80,h1:50,h2:50,t:3,c:.15,o:10,d:20,y:0,plateT:3,upper:1});
@@ -19,6 +19,7 @@ export function buildStack(settings,{ids={},origin={x:0,y:0}}={}){
  const p=normalize(settings),problem=error(p);if(problem)return fail(problem);
  const work=emptyWork(p.t),lower=addBox(work,fingerSettings({...p,h:p.h1}),'lower',{ids,origin});if(!lower.ok)return lower;
  setProduct(lower.comp,'stack',{...p,upper:0});
+ upright(work,lower.comp);
  const root=lower.comp.id;
  if(!p.upper)return {ok:true,work,rootPart:root,settings:p};
  const upper=addBox(work,fingerSettings({...p,h:p.h2}),'upper',{ids,origin});if(!upper.ok)return upper;

@@ -227,6 +227,6 @@ for(const [kind,r] of Object.entries(built)){
  if(kind==='rack')continue;
  let message='';
  try{buildNestedDxf(files(r.work),METHODS[0]);}catch(e){message=e.message;}
- check(`${kind}：3 mm 組合配 3.175 刀擋下，訊息含板名、槽寬、刀徑`,(kind==='stack'?/lower_left：左板/:/cabL_sheet：自由板/).test(message)&&message.includes('槽寬 3.15 mm')&&message.includes('刀徑 3.175 mm'),message);
+ check(`${kind}：3 mm 組合配 3.175 刀擋下，訊息含板名、槽寬、刀徑`,(kind==='stack'?/下盒・左板（刀徑/:/櫃左側板（刀徑/).test(message)&&message.includes('槽寬 3.15 mm')&&message.includes('刀徑 3.175 mm'),message);
 }
 report('panel-products');

@@ -1234,7 +1234,7 @@ async function openBoxMaker() {
     const {openBoxMaker:openDialog}=await PLUGINS.find(p=>p.id==='box-maker').load();
     if(snapshotStr()!==before){transient('作品已變更，請重新開啟卡榫盒子。');return;}
     boxMakerDialog?.close();
-    boxMakerDialog=openDialog({source,initialRoot:selected?.boxPanel?.rootPart || '',onConfirm:async plan=>{
+    boxMakerDialog=openDialog({source,initialRoot:selected?.boxPanel?.rootPart || '',selectedPart:selected?.id,onConfirm:async plan=>{
       if(snapshotStr()!==before)return '作品已變更，請取消後重新開啟。';
       const normalized=Store.normalizeSnapshot(plan.work);if(!normalized)return '盒體資料無法保存，尚未修改作品。';
       if(!confirmMountingChange(source,normalized,{notify:transient}))return '已保留原孔位，請繼續調整。';

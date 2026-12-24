@@ -136,7 +136,8 @@ export async function planProductChange(source,settings,{kind,rootPart=null}={})
   added=instantiateComposite({kind:'blocks-composite',...added},{counter:source.counter||0,existingTokens:tokens,place:{x:source.comps.length?right+200:0,y:0}});
  }else{
   added.comps=added.comps.map(c=>({...c,stock:{...c.stock,material:partOf(source,c.id)?.stock?.material||'unspecified'}}));
-  added.modules=added.modules.map(m=>({...moduleOf(source,m.id),...m,name:moduleOf(source,m.id)?.name||m.name}));
+  // What the user already set on a design (name, placement plane) wins over the generated value.
+  added.modules=added.modules.map(m=>{const old=moduleOf(source,m.id);return {...old,...m,name:old?.name||m.name,...(old?.placementPlane?{placementPlane:old.placementPlane}:{})};});
  }
  const merge=(list,next)=>[...list.map(x=>next.find(n=>n.id===x.id)||x),...next.filter(n=>!list.some(x=>x.id===n.id))];
  const work={...structuredClone(original),comps:merge(source.comps,added.comps),modules:merge(source.modules,added.modules),params:{...source.params,...added.params},counter:Math.max(source.counter||0,added.counter)};

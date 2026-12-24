@@ -155,6 +155,8 @@ export function productRoot(work,comp){
   if(root)return root;
  }
 }
+/** A product stands on its base: its root design uses the xy placement plane (3D shows z up). */
+export const upright=(work,comp)=>{moduleOf(work,comp.moduleId).placementPlane||='xy';};
 export function setProduct(root,kind,settings){root.boxPanel={...root.boxPanel,product:{kind,settings}};}
 export const finite=(s,keys)=>keys.find(k=>typeof s[k]!=='number'||!Number.isFinite(s[k]));
 /** Finger segment of a span (centred on 0) that holds [at-half,at+half] with 1 mm to spare. */

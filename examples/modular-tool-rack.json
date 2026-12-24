@@ -3,6 +3,7 @@
   "v": 1,
   "requires": [
     "face-relations-v1",
+    "placement-plane-v1",
     "sheet-v1",
     "box-panel-v1",
     "box-finger-v1",
@@ -688,6 +689,7 @@
       {
         "id": "M_rackBase_sheet",
         "name": "支架底板",
+        "placementPlane": "xy",
         "base": "rackBase_sheetA",
         "outputs": [
           {

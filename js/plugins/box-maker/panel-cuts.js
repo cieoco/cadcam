@@ -74,6 +74,9 @@ function extras({cuts,item,product},out){
 
 /** Axle rule for joint cuts: drop those whose source is on the other side of a detached branch. */
 function unmount(comps,branch){
+ // A locating plate cannot leave while the upper box still sits on it.
+ const held=comps.some(c=>branch.has(c.id)&&['locL','locR'].includes(c.boxPanel?.item)&&comps.some(o=>!branch.has(o.id)&&o.boxPanel?.item==='upper'&&o.boxPanel.cuts?.some(q=>q.src===c.id)));
+ if(held)return {reason:'請先提走上盒，再拆定位板。'};
  return comps.map(c=>{
   const cuts=c.boxPanel?.cuts,keep=cuts?.filter(q=>branch.has(c.id)===branch.has(q.src));
   if(!cuts||keep.length===cuts.length)return c;

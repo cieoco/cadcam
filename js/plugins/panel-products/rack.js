@@ -1,5 +1,5 @@
 /** 05 tool rack: base, back and two stepped supports; position A (low, front) and B (high). */
-import {addSheet,addBox,fingerSettings,setProduct,place,cutBox,setCuts,finite,fmt,fail,emptyWork,FLAT,LEFT,RIGHT,UPRIGHT,FAR} from './common.js';
+import {addSheet,addBox,fingerSettings,setProduct,upright,place,cutBox,setCuts,finite,fmt,fail,emptyWork,FLAT,LEFT,RIGHT,UPRIGHT,FAR} from './common.js';
 import {joinRack} from './joins.js';
 
 export const DEFAULTS=Object.freeze({l:120,w:80,h:50,t:3,c:.15,frameT:3.2,span:66,hA:30,rise:30,slot:15,lip:25,foot:12,web:8,maxW:126,maxD:86,
@@ -76,6 +76,7 @@ export function buildRack(settings,{ids={},origin={x:0,y:0}}={}){
  const p=normalize(settings),problem=error(p);if(problem)return fail(problem);
  let work=emptyWork(p.frameT);
  const made=frame(work,p,ids,origin);if(!made.ok)return made;
+ upright(work,work.comps.find(c=>c.id===made.rootPart));
  setProduct(work.comps.find(c=>c.id===made.rootPart),'rack',{...p,box:0,tray:0});
  for(const [on,at,make] of [['box','boxAt',()=>addBox(work,fingerSettings(p),'rackBox',{ids,origin})],['tray','trayAt',()=>addTray(work,p,{ids,origin})]])if(p[on]){
   const item=make();if(!item.ok)return item;

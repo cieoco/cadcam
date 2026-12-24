@@ -1,6 +1,6 @@
 /** 04 drawer cabinet: five open-ended panels; the drawers are ordinary finger boxes. */
 import {fingerSegmentCount} from '../box-maker/finger-geometry.js';
-import {addSheet,addBox,fingerSettings,setProduct,place,cutBox,setCuts,finite,fmt,fail,emptyWork,freshIds,FLAT,LEFT,RIGHT} from './common.js';
+import {addSheet,addBox,fingerSettings,setProduct,upright,place,cutBox,setCuts,finite,fmt,fail,emptyWork,freshIds,FLAT,LEFT,RIGHT} from './common.js';
 import {joinDrawer} from './joins.js';
 
 export const DEFAULTS=Object.freeze({l:120,w:80,h:50,t:3,c:.15,s:1,u:3,b:4,frameT:3,r:30,drawers:1,drawer1:1,drawer2:1,open1:0,open2:0});
@@ -53,6 +53,7 @@ export function buildCabinet(settings,{ids={},origin={x:0,y:0}}={}){
  let work=emptyWork(p.frameT);
  const made=shell(work,p,ids,origin);if(!made.ok)return made;
  const {open1,open2,drawers,...stored}=p;
+ upright(work,work.comps.find(c=>c.id===made.rootPart));
  setProduct(work.comps.find(c=>c.id===made.rootPart),'cabinet',{...stored,drawers:0,drawer1:0,drawer2:0});
  for(const level of [1,2])if(p['drawer'+level]){
   const box=addBox(work,fingerSettings(p),'drawer'+level,{ids,origin});if(!box.ok)return box;

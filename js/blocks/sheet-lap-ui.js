@@ -4,6 +4,8 @@ import {assemblyRoles} from './assembly-roles.js';
 import {unmountModule} from './module-operations.js';
 
 export function sheetOptions(root,mod,S,active,h,btn){
+ // 盒、托板、櫃體與支架的組合／取下／抽拉（panel products）。
+ import('../plugins/panel-products/join-ui.js').then(m=>{if(root.isConnected)m.joinOptions(root,mod,S,active,h,btn);});
  const sheets=active.comps.filter(c=>c.boxPanel?.role==='sheet');
  const selected=sheets.find(c=>c.moduleId===mod.id);
  if(!selected)return;

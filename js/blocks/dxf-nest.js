@@ -335,24 +335,25 @@ export function buildNestedDxf(files,{method='laser',sheetW=NEST_DEFAULTS.sheetW
   const gap=separate?(cnc?2*D:0)+2:cnc?D:0,margin=Math.max(NEST_DEFAULTS.marginMm,cnc?D:0);
   const parts=[];
   for(const f of dxfFiles) {
-    const part=partFromDxf(f);
+    const part=partFromDxf(f),who=f.label||part.name;
+    if(f.thicknessMm)part.thicknessMm=f.thicknessMm;
     // 隔板可用另一種實測板厚：依隔板設定分板排版。
     if(f.boxPanel?.role.startsWith('divider'))part.thicknessMm=f.boxPanel.settings.divider.thicknessMm;
     if(f.boxPanel?.role==='sheet')part.thicknessMm=f.boxPanel.settings.thicknessMm;
     if(cnc&&(f.boxPanel?.cuts||f.boxPanel?.settings.lap||f.boxPanel?.settings.jointKind==='finger')){
-      if(part.outer.length!==1||part.inner.length)throw Error(part.name+' 有附加切口，請先拆下外接件再核對指接輪廓。');
-      let cut;try{cut=boxToolPath(f.boxPanel,part.outer[0],D);}catch(e){throw Error(f.boxPanel.item?part.name+'：'+e.message:e.message);}
+      if(part.outer.length!==1||part.inner.length)throw Error(who+' 有附加切口，請先拆下外接件再核對指接輪廓。');
+      let cut;try{cut=boxToolPath(f.boxPanel,part.outer[0],D);}catch(e){throw Error(!f.boxPanel.item?e.message:f.label?e.message.replace(/^[^（]*(?=（刀徑)/,who):who+'：'+e.message);}
       part.outer=[cut.outline];part.toolPaths=[cut.path];
     }else if(cnc){const paths=part.outer.map(r=>offsetRing(r,D/2));part.fallbackReason=paths.find(r=>!r.ok)?.reason||(part.outer.some((r,i)=>part.outer.slice(i+1).some(q=>ringDistance(r,q)<D-TOL))?'同件分離輪廓間距小於刀徑':null);part.toolPaths=part.fallbackReason?null:paths.map(r=>r.points);}
-    if(f.boxPanel&&part.fallbackReason)throw Error(part.name+' 無法驗證刀心路徑，請換小刀再試。'+part.fallbackReason);
+    if(f.boxPanel&&part.fallbackReason)throw Error(who+' 無法驗證刀心路徑，請換小刀再試。'+part.fallbackReason);
     const bb=bboxOf(part.outer.flat());
-    for(let k=1;k<=part.quantity;k++)parts.push({...part,label:part.quantity>1?`${part.name} (${k}/${part.quantity})`:part.name,bb,pad:cnc&&part.fallbackReason?D/2:0,thicknessMm:part.thicknessMm??defaultThicknessMm});
+    for(let k=1;k<=part.quantity;k++)parts.push({...part,who:f.label,label:part.quantity>1?`${part.name} (${k}/${part.quantity})`:part.name,bb,pad:cnc&&part.fallbackReason?D/2:0,thicknessMm:part.thicknessMm??defaultThicknessMm});
   }
   const thicknesses=[...new Set(parts.map(p=>p.thicknessMm))].sort((a,b)=>a-b),sheets=[];
   const materials=[...new Set(parts.map(p=>p.material))];
   for(const t of thicknesses)for(const material of materials) {
     const group=parts.filter(p=>p.thicknessMm===t&&p.material===material);if(!group.length)continue;
-    const packed=packRects(group.map(p=>({name:p.label,w:p.bb.x1-p.bb.x0,h:p.bb.y1-p.bb.y0,pad:p.pad})),{sheetW,sheetH,marginMm:margin,gapMm:gap});
+    const packed=packRects(group.map(p=>({name:p.who||p.label,w:p.bb.x1-p.bb.x0,h:p.bb.y1-p.bb.y0,pad:p.pad})),{sheetW,sheetH,marginMm:margin,gapMm:gap});
     const base=sheets.length;
     for(let s=0;s<packed.sheetCount;s++)sheets.push({index:sheets.length,x0:sheets.length*(sheetW+NEST_DEFAULTS.sheetGapMm),thicknessMm:t,material});
     group.forEach((p,i)=>{

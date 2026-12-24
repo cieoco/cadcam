@@ -1,6 +1,6 @@
 /** Pure joins shared by the generators and the assembly view. Each returns {ok,work} or
  * {ok:false,reason} and never changes its input. Detaching stays with unmountModule. */
-import {fail,fmt,fork,partOf,moduleOf,hostModule,subtree,size,relPose,place,placeAt,cutBox,setCuts,addSheet,label,boxUnit,productRoot,setProduct,segmentFit,FLAT,UPRIGHT,FAR,EPS,ITEM_NAMES} from './common.js';
+import {fail,fmt,fork,partOf,moduleOf,hostModule,subtree,size,relPose,place,placeAt,cutBox,setCuts,addSheet,label,boxUnit,productRoot,setProduct,upright,segmentFit,FLAT,UPRIGHT,FAR,EPS,ITEM_NAMES} from './common.js';
 import {defaultFingerSegments} from '../box-maker/finger-geometry.js';
 import {DEFAULTS as STACK,error as stackError} from './stack.js';
 import {cabinetSize} from './cabinet.js';
@@ -26,7 +26,7 @@ export function joinStack(source,{lowerRoot,upperRoot,plates,settings={},ids={}}
  if(product&&product.kind!=='stack')return fail('這個盒體屬於另一件作品。');
  for(const [k,name] of [['lengthMm','內長'],['widthMm','內寬'],['thicknessMm','板厚']])if(Math.abs(a[k]-b[k])>EPS)return fail(`上下盒${name}不同，差 ${fmt(Math.abs(a[k]-b[k]))} mm。`);
  if(a.divider||b.divider)return fail('有十字隔板的盒體暫不支援堆疊。');
- const p={...STACK,...product?.settings,...settings,l:a.lengthMm,w:a.widthMm,t:a.thicknessMm,c:a.clearanceMm,h1:a.heightMm,h2:b.heightMm,upper:1},problem=stackError(p);
+ const p={...STACK,plateT:a.thicknessMm,...product?.settings,...settings,l:a.lengthMm,w:a.widthMm,t:a.thicknessMm,c:a.clearanceMm,h1:a.heightMm,h2:b.heightMm,upper:1},problem=stackError(p);
  if(problem)return fail(problem);
  const {l:L,w:W,t,c,o,d,y,plateT}=p,hw=(plateT+c)/2,fit=segmentFit(W,segments(b).width,c,y,hw);
  if(!fit.ok)return fail(fit.near===null?`榫齒段放不下 ${fmt(2*hw)} mm 的定位板槽，請減少板厚或分段。`:`定位板槽跨過榫齒段，最近可行位置 y=${fmt(fit.near)} mm。`);
@@ -55,6 +55,7 @@ export function joinStack(source,{lowerRoot,upperRoot,plates,settings={},ids={}}
  }
  for(const c of work.comps.filter(q=>q.boxPanel?.rootPart===lowerRoot))label(work,c,'lower');
  for(const c of work.comps.filter(q=>q.boxPanel?.rootPart===upperRoot))label(work,c,'upper');
+ upright(work,partOf(work,lowerRoot));
  setProduct(partOf(work,lowerRoot),'stack',{...p});
  return {ok:true,work};
 }
@@ -151,8 +152,9 @@ export function joinRack(source,{rackRoot,moduleRoot,position}){
 }
 
 /** Joins the unit holding this module can take now. `target` is the other party's root part
- * (lower box, cabinet, rack, box or tray); occupied levels and positions are not listed. */
-export function findJoins(work,moduleId){
+ * (lower box, cabinet, rack, box or tray). Only possible joins are returned; the reasons of the others
+ * are collected in `failed` so the user can be told what to change. */
+export function findJoins(work,moduleId,failed=[]){
  const own=work.comps.find(c=>c.moduleId===moduleId&&c.boxPanel);
  if(!own)return [];
  const rootOf=c=>c.boxPanel.role==='sheet'?c:partOf(work,c.boxPanel.rootPart);
@@ -160,14 +162,16 @@ export function findJoins(work,moduleId){
  const trays=work.comps.filter(c=>c.boxPanel?.item==='rackTray');
  const product=productRoot(work,own),kind=product?.boxPanel.product.kind;
  const unit=kind==='cabinet'||kind==='rack'?product:rootOf(own),name=c=>moduleOf(work,c.moduleId)?.name||c.id;
- const out=[],tryDrawer=(cab,box)=>{for(const level of [1,2])if(joinDrawer(work,{cabinetRoot:cab.id,boxRoot:box.id,level}).ok)out.push({kind:'drawer',target:(unit===cab?box:cab).id,level,label:`放入抽屜櫃第 ${level} 層（${name(unit===cab?box:cab)}）`});};
- const tryRack=(rack,part)=>{for(const position of POSITIONS)if(!moduleOf(work,part.moduleId).mount&&joinRack(work,{rackRoot:rack.id,moduleRoot:part.id,position}).ok)out.push({kind:'rack',target:(unit===rack?part:rack).id,position,label:`裝到工具架 ${position} 位（${name(unit===rack?part:rack)}）`});};
+ const out=[],free=c=>!moduleOf(work,c.moduleId).mount;
+ const attempt=(result,entry)=>{if(result.ok)out.push(entry);else failed.push({label:entry.label,reason:result.reason});};
+ const tryDrawer=(cab,box)=>{if(free(box))for(const level of [1,2])attempt(joinDrawer(work,{cabinetRoot:cab.id,boxRoot:box.id,level}),{kind:'drawer',target:(unit===cab?box:cab).id,level,label:`放入抽屜櫃第 ${level} 層（${name(unit===cab?box:cab)}）`});};
+ const tryRack=(rack,part)=>{if(free(part))for(const position of POSITIONS)attempt(joinRack(work,{rackRoot:rack.id,moduleRoot:part.id,position}),{kind:'rack',target:(unit===rack?part:rack).id,position,label:`裝到工具架 ${position} 位（${name(unit===rack?part:rack)}）`});};
  const products=k=>work.comps.filter(c=>c.boxPanel?.product?.kind===k);
  if(kind==='cabinet'&&unit===product)roots.forEach(box=>tryDrawer(unit,box));
  else if(kind==='rack'&&unit===product)[...roots,...trays].forEach(part=>tryRack(unit,part));
  else if(unit){
   if(unit.boxPanel.role==='base'){
-   for(const other of roots)if(other!==unit&&joinStack(work,{lowerRoot:other.id,upperRoot:unit.id}).ok)out.push({kind:'stack',target:other.id,label:`堆疊到…（${name(other)}）`});
+   if(free(unit))for(const other of roots)if(other!==unit&&free(other))attempt(joinStack(work,{lowerRoot:other.id,upperRoot:unit.id}),{kind:'stack',target:other.id,label:`堆疊到…（${name(other)}）`});
    products('cabinet').forEach(cab=>tryDrawer(cab,unit));
   }
   products('rack').forEach(rack=>tryRack(rack,unit));

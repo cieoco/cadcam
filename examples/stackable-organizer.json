@@ -3,6 +3,7 @@
   "v": 1,
   "requires": [
     "face-relations-v1",
+    "placement-plane-v1",
     "sheet-v1",
     "box-panel-v1",
     "box-finger-v1",
@@ -712,6 +713,7 @@
       {
         "id": "M_lower_base",
         "name": "下盒・底板",
+        "placementPlane": "xy",
         "base": "lower_baseA",
         "outputs": [
           {
