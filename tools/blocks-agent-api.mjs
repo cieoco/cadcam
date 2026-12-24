@@ -1405,11 +1405,16 @@ export async function buildRecipe({ recipe, outPath, check = true } = {}) {
       if (!r.ok) return { ...r, step: { design: designName, part: p }, workId, log };
       log.push({ op: 'add_part', design: designName, partId: r.partId, alias: r.alias });
     }
-    for (const m of spec.motors || []) {
-      const r = mountMotor({ workId, design: designName, ...m });
-      if (!r.ok) return { ...r, step: { design: designName, motor: m }, workId, log };
-      log.push({ op: 'mount_motor', design: designName, motor: r.motor, outputId: r.outputId });
-    }
+    const install = after => {
+      for (const { afterPins, ...m } of spec.motors || []) {
+        if (!!afterPins !== after) continue;
+        const r = mountMotor({ workId, design: designName, ...m });
+        if (!r.ok) return { ...r, step: { design: designName, motor: m }, workId, log };
+        log.push({ op: 'mount_motor', design: designName, motor: r.motor, outputId: r.outputId });
+      }
+    };
+    const before = install(false);
+    if (before) return before;
     for (const pin of spec.pins || []) {
       const req = Array.isArray(pin)
         ? { partA: pin[0], holeA: pin[1], partB: pin[2], holeB: pin[3], ...(pin[4] || {}) }
@@ -1418,6 +1423,9 @@ export async function buildRecipe({ recipe, outPath, check = true } = {}) {
       if (!r.ok) return { ...r, step: { design: designName, pin }, workId, log };
       log.push({ op: 'insert_pin', design: designName, jointId: r.jointId, locked: r.locked });
     }
+    // 裝在活動零件上的馬達（afterPins）要等閉環插銷接好才安裝。
+    const late = install(true);
+    if (late) return late;
   }
 
   for (const step of recipe.assembly || []) {

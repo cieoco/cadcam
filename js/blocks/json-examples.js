@@ -20,6 +20,7 @@ export function registerJsonEntry(entry, rawSnapshot, examples, lessons) {
     note: entry.note || entry.lesson?.use || '',
     catalog: entry.catalog || 'blocks',
     capability: entry.capability || '可試動',
+    ...(entry.task ? { task: entry.task } : {}),
     snapshot: rawSnapshot.kind === 'blocks-envelope' ? toSnapshot(snapshot.comps, snapshot, snapshot.counter, snapshot) : snapshot
   });
   if (entry.lesson) {

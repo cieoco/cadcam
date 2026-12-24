@@ -4,13 +4,14 @@
  *
  * Usage:
  *   node tools/add-example.mjs <work.json> --id <id> --title <名稱> \
- *     [--capability 可試動] [--mode motion|static|practice] \
+ *     [--capability 可試動] [--mode motion|static|practice] [--task collect|grip|...] \
  *     [--use "..."] [--learn "..."] [--try "步驟1"] [--try "步驟2"]
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadWork, checkWork, saveWork } from './blocks-agent-api.mjs';
+import { TASK_GROUPS } from '../js/blocks/example-catalog.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const INDEX_PATH = resolve(ROOT, 'examples/index.json');
@@ -25,6 +26,7 @@ function parseArgs(argv) {
     else if (a === '--capability') out.capability = argv[++i];
     else if (a === '--mode') out.mode = argv[++i];
     else if (a === '--catalog') out.catalog = argv[++i];
+    else if (a === '--task') out.task = argv[++i];
     else if (a === '--note') out.note = argv[++i];
     else if (a === '--use') out.use = argv[++i];
     else if (a === '--learn') out.learn = argv[++i];
@@ -37,7 +39,7 @@ function parseArgs(argv) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (!args.input || !args.id || !args.title) {
-    console.error('用法：node tools/add-example.mjs <work.json> --id <id> --title <名稱> [--capability 可試動] [--mode motion|static|practice] [--use ...] [--learn ...] [--try ...]');
+    console.error('用法：node tools/add-example.mjs <work.json> --id <id> --title <名稱> [--capability 可試動] [--mode motion|static|practice] [--task 流程] [--use ...] [--learn ...] [--try ...]');
     process.exit(1);
   }
   if (!/^[a-z0-9][a-z0-9-]*$/.test(args.id)) {
@@ -47,6 +49,11 @@ async function main() {
   const mode = args.mode || 'motion';
   if (!['motion', 'static', 'practice'].includes(mode)) {
     console.error(`不支援的驗證模式：${mode}`);
+    process.exit(1);
+  }
+
+  if (args.task && !TASK_GROUPS.some(g => g.id === args.task)) {
+    console.error(`不支援的流程分組：${args.task}（可用 ${TASK_GROUPS.map(g => g.id).join(' / ')}）`);
     process.exit(1);
   }
 
@@ -75,8 +82,10 @@ async function main() {
   const manifest = existsSync(INDEX_PATH)
     ? JSON.parse(readFileSync(INDEX_PATH, 'utf8'))
     : { version: 1, examples: [] };
+  const previousTask = manifest.examples.find(e => e.id === args.id)?.task;
   const entry = {
     id: args.id,
+    task: args.task || previousTask || 'other',
     title: args.title,
     file: relFile,
     catalog: args.catalog || 'blocks',

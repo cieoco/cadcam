@@ -15,6 +15,6 @@ export function readExampleIndex(fetchIndex) {
 export async function listExampleNames(examples) {
   const index = await readExampleIndex();
   const items = [...(index.native || []), ...examples, ...(index.examples || [])];
-  return [...new Map(items.map(({id,title,note,catalog,capability,category}) =>
-    [id,{id,title,note,catalog,capability,...(category?{category}:{})}])).values()];
+  return [...new Map(items.map(({id,title,note,catalog,capability,category,task}) =>
+    [id,{id,title,note,catalog,capability,...(category?{category}:{}),...(task?{task}:{})}])).values()];
 }

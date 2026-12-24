@@ -9,6 +9,16 @@ export const CATALOG_GROUPS = [
   { id: 'handling', label: '夾取與搬運' },
   { id: 'motion', label: '往復與特殊運動' }
 ];
+// 「積木範例」依得分流程分組（docs/SDD-FTC-FRC-COVERAGE.md 第 4 節）；空組不顯示。
+export const TASK_GROUPS = [['collect','收集'],['grip','夾取'],['move','輸送'],['store','儲存分度'],['release','放行'],['transfer','轉移'],
+  ['aim','瞄準'],['launch','發射'],['lift','升降'],['extend','伸展'],['drive','底盤與整機'],['panels','收納與工具'],['other','其他機構']]
+  .map(([id, label]) => ({ id, label }));
+// 未寫在 examples/index.json 的原生積木範例。
+const NATIVE_TASKS = { 'block-gear-gripper': 'grip', 'four-wheel-chassis': 'drive', 'four-wheel-gripper-car': 'drive' };
+export const exampleTask = e => {
+  const task = e.category === 'panels' ? 'panels' : e.task || NATIVE_TASKS[e.id];
+  return TASK_GROUPS.some(g => g.id === task) ? task : 'other';
+};
 const variant = (id, title, capability = '可試動', source = '') => ({ id, title, capability, source });
 const family = (id, group, title, note, variants) => ({ id, group, title, note, variants });
 // 來源標籤僅指已核對案例的結構參考，不表示尺寸、加工或實物已驗證。
@@ -96,14 +106,13 @@ export function renderExampleCatalog(list, examples, requestLoad, doc = document
   };
   const blocks = examples.filter(example => example.catalog === 'blocks');
   const current = section(list, 'blocks', '積木範例');
-  const products=blocks.filter(e=>e.category==='panels');
-  const card=e=>button(variant(e.id,e.title,e.capability || '可試動'));
-  if(products.length){
-    current.append(el('h4','example-group-title','收納與工具'));
-    products.forEach(e=>current.append(card(e)));
-    if(products.length<blocks.length)current.append(el('h4','example-group-title','機構與傳動'));
+  for(const group of TASK_GROUPS){
+    const members=blocks.filter(e=>exampleTask(e)===group.id);
+    if(!members.length)continue;
+    const heading=el('h4','example-group-title',group.label);heading.dataset.exampleTask=group.id;
+    current.append(heading);
+    members.forEach(e=>current.append(button(variant(e.id,e.title,e.capability || '可試動'))));
   }
-  for(const e of blocks)if(e.category!=='panels')current.append(card(e));
   if (!blocks.length) current.append(el('p', 'example-family-note', '目前沒有積木範例。'));
   const legacy = el('details', 'example-legacy'); legacy.dataset.exampleCatalog = 'legacy';
   legacy.append(el('summary', 'example-group-title', '舊範例')); list.append(legacy);

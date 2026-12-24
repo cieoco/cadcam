@@ -289,6 +289,66 @@ export const MODULE_SPEC_META = Object.freeze({
     },
     catalogHint: '四連桿升降柵欄模組，長臂重心承載與切縫補償未測。'
   },
+  'linkage-roller-intake': {
+    primaryUse: '輸送與推送',
+    secondaryUses: [],
+    motionKind: '舵機經四連桿收放擺臂，TT 馬達帶滾輪連續旋轉',
+    gripKind: null,
+    payload: null,
+    forwardAxis: null,
+    mountRoles: {
+      attachToHost: '以水平固定底座安裝於平台',
+      hostForOthers: '固定底座與進料側板可作固定基準，擺臂與滾輪為活動件',
+      toolEnd: '擺臂末端的滾輪',
+      transferNote: null
+    },
+    evidenceIndex: {
+      tests: ['test/module-catalog.mjs', 'test/ftc-frc-batch1.mjs'],
+      physicalTested: false,
+      unverified: ['球的接觸與輸送', '擺臂單側支承剛性', '承載能力', ...COMMON_CUT_UNVERIFIED]
+    },
+    catalogHint: '四連桿收放滾輪進料，收料接觸與支承剛性未測。'
+  },
+  'ball-indexer': {
+    primaryUse: '輸送與推送',
+    secondaryUses: [],
+    motionKind: '舵機直驅三臂轉盤，每 60° 分度',
+    gripKind: null,
+    payload: null,
+    forwardAxis: null,
+    mountRoles: {
+      attachToHost: '以兩片支撐腳架高放置於平台',
+      hostForOthers: '頂板與支撐腳可作固定基準，三臂轉盤為旋轉件',
+      toolEnd: '三臂轉盤臂間的分格',
+      transferNote: null
+    },
+    evidenceIndex: {
+      tests: ['test/module-catalog.mjs', 'test/ftc-frc-batch1.mjs'],
+      physicalTested: false,
+      unverified: ['球的滾動與接觸', '分度精度', '承載能力', ...COMMON_CUT_UNVERIFIED]
+    },
+    catalogHint: '三格分球盤，球的接觸、出球口與定位精度未測。'
+  },
+  'escapement-gate': {
+    primaryUse: '轉向與開閉',
+    secondaryUses: [],
+    motionKind: '舵機擺動搖臂，使兩支擋球指交替抬起',
+    gripKind: null,
+    payload: null,
+    forwardAxis: null,
+    mountRoles: {
+      attachToHost: '以球道底板安裝於平台',
+      hostForOthers: '球道底板與側板可作固定基準，搖臂與擋球指為擺動件',
+      toolEnd: '兩支擋球指',
+      transferNote: null
+    },
+    evidenceIndex: {
+      tests: ['test/module-catalog.mjs', 'test/ftc-frc-batch1.mjs'],
+      physicalTested: false,
+      unverified: ['球的接觸與放行節奏', '擋球指撞擊強度', '承載能力', ...COMMON_CUT_UNVERIFIED]
+    },
+    catalogHint: '交替放行閘，球的接觸與放行節奏未測。'
+  },
   'block-servo-sweeper': {
     primaryUse: '輸送與推送',
     secondaryUses: [],

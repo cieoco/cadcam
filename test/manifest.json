@@ -408,6 +408,7 @@
     "test/motor-part-plans.mjs",
     "test/motor-part-save.mjs",
     "test/example-catalog.mjs",
+    "test/ftc-frc-batch1.mjs",
     "test/block-built-example.mjs",
     "test/geared-lift-fixed.mjs",
     "test/mixed-fastener-drilling.mjs",
