@@ -1,4 +1,5 @@
 import {fingerCut} from './finger-cut.js';
+import {panelCut} from './panel-cut.js';
 import {dividerCut} from './divider-cut.js';
 import {fingerOutline,defaultFingerSegments} from './finger-geometry.js';
 import {BOX_NAMES} from './box-config.js';
@@ -17,7 +18,7 @@ export function checkBoxTools(files,diameter){
 }
 
 export function boxToolPath(panel,outline,diameter){
- const result=(panel.settings.lap||panel.role.startsWith('divider')?dividerCut:fingerCut)(outline,diameter);
+ const result=(panel.cuts?panelCut:panel.settings.lap||panel.role.startsWith('divider')?dividerCut:fingerCut)(outline,diameter);
  if(!result.ok)throw Error((BOX_NAMES[panel.role]||'自由板')+'（刀徑 '+diameter+' mm）'+result.error);
  return result;
 }

@@ -31,15 +31,19 @@ export function normalizeBoxSettings(raw){
  if(n!=='auto'&&!(Number.isInteger(n)&&n>=1&&n<=6)||P.some(k=>typeof p[k]!=='boolean'))return null;
  return {...out,jointsPerEdge:n,panels:Object.fromEntries(P.map(k=>[k,p[k]]))};
 }
+// panel-cuts.js registers itself when loaded (see prepareMotorParts); unloaded, the new fields reject.
+export let panelCuts;
+export const registerPanelCuts=c=>{panelCuts=c;};
+const extras=(raw,out)=>raw.cuts===undefined&&raw.item===undefined&&raw.product===undefined?out:panelCuts?.extras(raw,out)??null;
 export function normalizeBoxPanel(raw){
  if(raw?.v===1&&raw.role==='sheet'&&raw.settings){
   const {lengthMm:l,widthMm:w,thicknessMm:t,lap:a}=raw.settings;
   if(![l,w,t].every(Number.isFinite)||l<8||l>10000||w<8||w>10000||t<2.5||t>3.5)return null;
   if(a!==undefined&&(!a||![a.at,a.width,a.gap].every(Number.isFinite)||typeof a.upper!=='boolean'||a.width<=0||a.gap<0||a.gap>t/4||Math.min(a.at,l-a.at)<=a.width/2))return null;
-  return {v:1,role:'sheet',settings:{lengthMm:l,widthMm:w,thicknessMm:t,...(a?{lap:{at:a.at,width:a.width,gap:a.gap,upper:a.upper}}:{})}};
+  return extras(raw,{v:1,role:'sheet',settings:{lengthMm:l,widthMm:w,thicknessMm:t,...(a?{lap:{at:a.at,width:a.width,gap:a.gap,upper:a.upper}}:{})}});
  }
  if(!raw||raw.v!==1||!['base','lid',...sides,...dividers].includes(raw.role)||typeof raw.rootPart!=='string'||!/^\w[\w.-]*$/.test(raw.rootPart))return null;
- const settings=normalizeBoxSettings(raw.settings);return settings&&!(settings.jointKind==='finger'&&raw.role==='lid')&&!(dividers.includes(raw.role)&&!settings.divider)?{v:1,role:raw.role,rootPart:raw.rootPart,settings,...(raw.role==='lid'&&raw.closures&&typeof raw.closures==='object'?{closures:structuredClone(raw.closures)}:{})}:null;
+ const settings=normalizeBoxSettings(raw.settings);return settings&&!(settings.jointKind==='finger'&&raw.role==='lid')&&!(dividers.includes(raw.role)&&!settings.divider)?extras(raw,{v:1,role:raw.role,rootPart:raw.rootPart,settings,...(raw.role==='lid'&&raw.closures&&typeof raw.closures==='object'?{closures:structuredClone(raw.closures)}:{})}):null;
 }
 export function boxPanelSize(panel){
  const p=panel.settings,t=p.thicknessMm;
@@ -55,6 +59,7 @@ export function boxPanelGeometry(comp){
  const p=normalizeBoxPanel(comp?.boxPanel);if(!p)return null;
  const {length,width}=boxPanelSize(p);
  const a=p.settings.lap;
+ if(p.cuts)return {outlines:[panelCuts.outline(p).map(({x,y})=>({x:x+length/2,y}))],holes:[],cutouts:[]};
  if(a)return {outlines:[halfLap(length,width,a.at,a.width,a.upper).map(p=>({x:p.x+length/2,y:p.y}))],holes:[],cutouts:[]};
  if(p.settings.jointKind==='finger')return {outlines:[(dividers.includes(p.role)?dividerOutline:fingerOutline)(p.settings,p.role).map(({x,y})=>({x:x+length/2,y}))],holes:[],cutouts:[]};
  return {outlines:[[{x:0,y:-width/2},{x:length,y:-width/2},{x:length,y:width/2},{x:0,y:width/2}]],holes:[],cutouts:[]};

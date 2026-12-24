@@ -12,6 +12,7 @@ import { BUILTIN_MODULES } from './builtin-module-list.js';
 import { isAcceptedModule } from './module-sources.js';
 import { moduleSpecMeta } from './module-spec-meta.js';
 import { prepareMotorParts } from './project-envelope.js';
+import '../plugins/box-maker/panel-cuts.js'; // parseLibrary is synchronous
 import { FABRICATION_DEFAULTS } from './fabrication-profile.js';
 import { pointKeysFor } from './part-types.js';
 import { selectionModule, compsInPlane } from './assembly.js';

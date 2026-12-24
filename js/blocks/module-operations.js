@@ -4,6 +4,7 @@
  * 模組操作的純函式（SDD-ASSEMBLY-MODULES §4.3a、M1c 刀 1）：存成模組、宣告輸出端、
  * 安裝／拆下／解散、匯出模板、插入實例、模組庫序列化。不碰 DOM、不碰 localStorage。
  */
+import {panelCuts} from '../plugins/box-maker/box-contract.js';
 import { compileAssembly, solveAssembly, outputPose, transformComp, planeOf, orthogonalHostEdge, hostPlateThickness } from './assembly.js?v=20261007_m5a';
 import { pointKeysFor } from './part-types.js';
 import {readStoredProject,storedProject} from './project-envelope.js';
@@ -18,7 +19,7 @@ const clone = v => JSON.parse(JSON.stringify(v));
 // 「相連」與「重新命名」共用：略過列舉型欄位與馬達編號欄位（SDD §4.3a）。
 const CONNECTIVITY_EXCLUDED_KEYS = new Set([
   'type', 'color', 'shape', 'shapeMode', 'profile', 'kind', 'motorType', 'role', 'orientation', 'ref', 'baseEnd', 'name', 'id',
-  'physicalMotor', 'motor'
+  'physicalMotor', 'motor', 'cuts', 'item'
 ]);
 const MOTOR_KEYS = new Set(['physicalMotor', 'motor']);
 const BODY_COMP_TYPES = new Set(['bar', 'triangle', 'rack', 'slider']);
@@ -502,7 +503,7 @@ export function unmountModule(comps, modules, moduleId, params, motorState) {
       if(![moduleId,mod.mount.to.module].includes(c.moduleId)||!c.boxPanel?.settings.lap)return c;
       const copy=clone(c);delete copy.boxPanel.settings.lap;return copy;
     }):list;
-    return {ok:true,comps:cleared,modules:next,reason:'ok'};
+    return {ok:true,comps:panelCuts?.unmount(cleared,parts)??cleared,modules:next,reason:'ok'};
   }
 
   const motor = motorState || {};
