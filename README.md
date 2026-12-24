@@ -41,6 +41,32 @@ python -m http.server 8000
 
 > 備註：線上 demo 若尚未同步更名，路徑可能仍沿用舊的 `cadcam` URL。
 
+## 讓 AI 幫忙設計
+
+需要電腦上有 Node.js 與本 repo。AI 在自己的草稿修改，送到畫面變成「AI 提案」，只有你按「套用」才會改到作品（[規格](docs/SDD-AI-LIVE-PROPOSALS.md)）。公開試用站沒有這個功能。
+
+- **Claude Code**：在 repo 資料夾開啟即可，會讀取 `.mcp.json`（第一次詢問時同意使用）。
+- **Claude 桌面版**：「設定 → 開發者 → 編輯設定」，在 `claude_desktop_config.json` 加入下面內容（路徑改成你的 repo 位置），存檔後重新啟動：
+
+```json
+{
+  "mcpServers": {
+    "cadcam-blocks": {
+      "command": "node",
+      "args": ["C:\\project\\cadcam\\tools\\blocks-mcp.mjs"]
+    }
+  }
+}
+```
+
+對 AI 可以直接說：
+
+1. 「打開畫布，幫我做一個兩層的抽屜櫃。」
+2. 「看看我畫布上的作品，把抽屜加寬到能放 130 mm 的工具。」
+3. 「用 MG995 做一個擺臂，擺動 0 到 30 度，並檢查能不能加工。」
+
+AI 給的網址是本機位址（`http://127.0.0.1:8791/blocks.html`），瀏覽器的自動暫存與公開站分開；要保留作品請照常存檔。
+
 ## H02／H03：固定筒身抬臂與夾具
 
 [針筒延伸教程](teaching-hydraulic.html) 參考教師提供的 F3D 孔距與管夾、片狀推桿外形。H02 比較 144／176 mm 驅動孔；H03 觀察一體式夾臂開合。0–20 mm 是教學區間，非實物行程；影片附採樣結果，完整裝配及加工仍待核對。

@@ -422,6 +422,8 @@
     "test/module-standard-m4.mjs",
     "test/preview-zlift.mjs",
     "test/blocks-agent-mcp.mjs",
+    "test/blocks-live.mjs",
+    "test/work-diff.mjs",
     "test/module-composer-stage2.mjs",
     "test/json-examples.mjs",
     "test/json-examples-2.mjs"

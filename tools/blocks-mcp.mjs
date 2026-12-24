@@ -9,11 +9,74 @@
  */
 import { createInterface } from 'node:readline';
 import { APP_VERSION } from '../js/version.js';
-import { TOOL_HANDLERS } from './blocks-agent-api.mjs';
+import { TOOL_HANDLERS, closeCanvas, panelSettingsHelp } from './blocks-agent-api.mjs';
 
 const PROTOCOL_VERSION = '2024-11-05';
 
+const INSTRUCTIONS = `機構積木（cadcam）：8 mm 標準積木與板件傢俱的設計工具。繁體中文回覆使用者。
+流程：open_canvas → 請使用者開啟回傳網址 → read_canvas → 用 workId 在草稿修改 → check_work → propose_to_canvas → proposal_status。
+畫布空白時也可以 create_work 再提案。
+規則：
+- 先讀後改；使用者改過作品、套用或退回之後要重新 read_canvas。
+- 一次只提一案，新提案會取代尚未決定的舊提案。
+- 你不能套用、覆蓋或存檔使用者的作品，只有使用者在畫面按「套用」。
+- 孔距固定 8 mm，孔位用 1-based 座標。板厚沿用作品設定（預設 3 mm）；板件傢俱板厚 2.5–3.5 mm。
+- 誠實回報：check 的錯誤與加工警告照實轉告；實物配合、承載、磨耗一律未驗證。`;
+
+const workIdOnly = { type: 'string' };
 export const MCP_TOOLS = [
+  {
+    name: 'open_canvas',
+    description: 'Start the local bridge (127.0.0.1 only) and return the URL the user opens in a browser; reports whether a page is connected.',
+    inputSchema: { type: 'object', properties: {} }
+  },
+  {
+    name: 'read_canvas',
+    description: 'Read the work currently on the user page into a new session. Returns workId, summary, root parts, panel products and the selected parts. Edit that workId, then propose_to_canvas.',
+    inputSchema: { type: 'object', properties: {} }
+  },
+  {
+    name: 'propose_to_canvas',
+    description: 'Send a draft to the page as a proposal. The software re-checks it and lists the changes; only the user can apply it. A new proposal replaces an undecided one.',
+    inputSchema: {
+      type: 'object',
+      required: ['workId', 'title'],
+      properties: {
+        workId: { type: 'string', description: 'From read_canvas (or create_work when the canvas is empty).' },
+        title: { type: 'string', maxLength: 80, description: '繁體中文短標題。' },
+        reason: { type: 'string', maxLength: 600, description: '給使用者看的說明（會標示為 AI 說明）。' }
+      }
+    }
+  },
+  {
+    name: 'proposal_status',
+    description: 'waiting / applied / rejected (with the user reason) / stale / superseded. Optionally wait up to 60 seconds for a decision.',
+    inputSchema: { type: 'object', required: ['proposalId'], properties: { proposalId: { type: 'string' }, waitSeconds: { type: 'number', minimum: 0, maximum: 60 } } }
+  },
+  {
+    name: 'list_panel_products',
+    description: 'List panel furniture kinds (organizer, stack, cabinet, rack) with their settings, and with workId the ones already in the work.',
+    inputSchema: { type: 'object', properties: { workId: workIdOnly } }
+  },
+  {
+    name: 'panel_product',
+    description: `Add a finger-jointed panel product, or change one as a whole (give part = any panel id of it). Only pass the settings to change.\n${panelSettingsHelp()}`,
+    inputSchema: {
+      type: 'object',
+      required: ['workId'],
+      properties: {
+        workId: workIdOnly,
+        kind: { type: 'string', enum: ['organizer', 'stack', 'cabinet', 'rack'], description: 'Required when adding.' },
+        settings: { type: 'object' },
+        part: { type: 'string', description: 'Existing panel part id; omit to add a new product.' }
+      }
+    }
+  },
+  {
+    name: 'set_drawer_open',
+    description: 'Set how far (mm) a drawer of a cabinet is pulled out. part = a panel id of that drawer box.',
+    inputSchema: { type: 'object', required: ['workId', 'part', 'open'], properties: { workId: workIdOnly, part: { type: 'string' }, open: { type: 'number', minimum: 0 } } }
+  },
   {
     name: 'create_work',
     description: 'Create a new blank 8 mm standard-block project session (blocks v1).',
@@ -203,6 +266,7 @@ export const MCP_TOOLS = [
         workId: { type: 'string' },
         checkExport: { type: 'boolean' },
         checkMaterial: { type: 'boolean' },
+        cncDiameterMm: { type: 'number', description: 'CNC tool diameter for the machinability warnings (default: the work fabrication setting).' },
         sampleAngles: { type: 'array', items: { type: 'number' } }
       }
     }
@@ -335,7 +399,8 @@ export async function handleJsonRpc(msg) {
       result: {
         protocolVersion: PROTOCOL_VERSION,
         serverInfo: { name: 'cadcam-blocks', version: APP_VERSION },
-        capabilities: { tools: {} }
+        capabilities: { tools: {} },
+        instructions: INSTRUCTIONS
       }
     };
   }
@@ -374,8 +439,11 @@ export async function handleJsonRpc(msg) {
 }
 
 if (import.meta.url === `file://${process.argv[1]?.replaceAll('\\', '/')}` || process.argv[1]?.endsWith('blocks-mcp.mjs')) {
+  // stdout 只放 JSON-RPC；其他模組的輸出改走 stderr。
+  console.log = console.info = console.debug = console.error;
   const rl = createInterface({ input: process.stdin, crlfDelay: Infinity });
-  rl.on('line', async line => {
+  const running = new Set();
+  const answer = async line => {
     const trimmed = line.trim();
     if (!trimmed || /^Content-Length:/i.test(trimmed)) return;
     let msg;
@@ -387,5 +455,16 @@ if (import.meta.url === `file://${process.argv[1]?.replaceAll('\\', '/')}` || pr
     }
     const response = await handleJsonRpc(msg);
     if (response) process.stdout.write(JSON.stringify(response) + '\n');
+  };
+  rl.on('line', line => {
+    const job = answer(line).catch(error => console.error(error)).finally(() => running.delete(job));
+    running.add(job);
+  });
+  // AI 端關閉輸入：關掉橋接、回完手上的請求後結束，不留孤兒行程。
+  rl.on('close', async () => {
+    await closeCanvas().catch(error => console.error(error));
+    await Promise.allSettled([...running]);
+    await closeCanvas().catch(() => {});
+    process.stdout.write('', () => process.exit(0));
   });
 }

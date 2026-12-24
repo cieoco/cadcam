@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "cadcam-blocks": {
+      "command": "node",
+      "args": ["tools/blocks-mcp.mjs"]
+    }
+  }
+}

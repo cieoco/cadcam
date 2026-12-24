@@ -322,7 +322,7 @@ async function testMcpStage2EndToEnd() {
 
     const listed = await call(2, 'tools/list');
     const toolNames = (listed.result?.tools || []).map(t => t.name);
-    check('S4.1 MCP tools/list 回傳 17 個工具', toolNames.length === 17);
+    check('S4.1 MCP tools/list 回傳 24 個工具', toolNames.length === 24);
 
     const loaded = await callTool(3, 'load_work', { json: clone(chassisSnap) });
     assert.equal(loaded.isError, false);
