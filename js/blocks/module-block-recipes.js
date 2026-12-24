@@ -54,7 +54,7 @@ export function blockifyHydraulicGripper(t){
  return t;
 }
 
-/** 針筒旋轉底盤模組：圓盤屬專用機件不轉；連桿改 13 mm 標準桿（2026.11.28.7）。 */
+/** 針筒旋轉底盤模組：圓盤屬動力與傳動不轉；連桿改 13 mm 標準桿（2026.11.28.7）。 */
 export function blockifyHydraulicBase(t){
  const c=t.comps.find(c=>c.id==='H7Coupler');c.stock={...c.stock,widthMm:13};
  if(!standardizePlainBar(c,t.params))throw Error('H7Coupler 無法轉成標準桿');

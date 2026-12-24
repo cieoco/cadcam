@@ -6,7 +6,8 @@ export const COMMAND_GROUPS = [
 // 常用零件直接呈現，少用零件再展開；不要求初學者先理解機構分類。
 export const ADD_SECTIONS = [
   { id: 'common', label: '基本結構', hint: '孔數決定大小，再點畫布放置', primary: true },
-  { id: 'other', label: '專用機件', hint: '動力、圓盤、滑軌與傳動' },
+  { id: 'other', label: '動力與傳動', hint: '馬達、齒輪、滑軌與輪子' },
+  { id: 'case', label: '箱體與傢俱', hint: '整理盒、抽屜櫃、工具架' },
   { id: 'modules', label: '加入模組', hint: '從完整機構開始' }
 ];
 const B = 'window.blocks.';
@@ -15,7 +16,7 @@ const add = (section, rows) => rows.map(([id, label, icon, tip, run, ...args]) =
 export const COMMANDS = [
   ...add('common',[['pin','插銷','⊙','點兩個孔連接；可轉、鎖固或拔除','startPin']]),
   ...add('common',[['bar','桿件','🔵','單排孔數','openStandardBlank','bar'],['plate','板材','🟩','長×寬孔數','openStandardBlank','plate'],['lshape','L型件','Ⅼ','兩臂孔數與臂寬；同平面','openStandardBlank','l'],['arms','彎桿／多臂件','Y','2-3臂','openStandardBlank','arms']]),
-  ...add('other', [['organizer','整理盒','▤','調整內長、內寬、內高及板厚','openBoxMaker']]),
+  ...add('case', [['organizer','整理盒','▤','調內尺寸與板厚'],['stack','堆疊盒','☰','兩層'],['cabinet','抽屜櫃','▥','兩層'],['rack','工具架','╘','可換位']].map(r=>[...r,'openBoxMaker',r[0]])),
   ...add('other', [['wheel', 'TT 輪子', '🛞', '獨立輪子 65×15 mm，新增後可調尺寸', 'openWheel'], ['disk', '圓盤', '⚪', '中心孔與工作孔', 'startDrawDisk'], ['motor', '馬達', '🔴', 'TT／N20', 'openMotorChoice']]),
   ...add('other', [['anchor', '固定支點', '📌', '新增獨立固定點；也可點現有孔固定', 'addAnchor'],
     ['rail', '滑軌', '🟩', '畫軌道讓滑塊走', 'startDrawRail'],

@@ -82,7 +82,7 @@ async function render(host) {
   const snap = snapshot(), motors = c.findMotors(snap.comps);
   const head = `<header><b>⚖ 扭力估算</b><small>目前設計；靜態估算，不含摩擦與慣量</small><button class="tq-close" data-act="close" aria-label="關閉">×</button></header>`;
   if(S.mode!=='design'){panel.innerHTML=head+'<p class="tq-note">組立扭力估算尚未支援；請回設計頁，只估目前獨立平面機構。</p>';return;}
-  if (!motors.length) { panel.innerHTML = head + '<p class="tq-note">作品中還沒有馬達或舵機。先從「新增 → 專用機件」加入動力，這裡才會估算。</p>'; return; }
+  if (!motors.length) { panel.innerHTML = head + '<p class="tq-note">作品中還沒有馬達或舵機。先從「新增 → 動力與傳動」加入動力，這裡才會估算。</p>'; return; }
   const motor = motors.find(m => m.id === ui.motorId) || motors[0]; ui.motorId = motor.id;
   const specId = ui.specs[motor.id] || c.defaultSpecIdForMotorType(motor.motorType), spec = c.getActuatorSpec(specId) || c.getActuatorSpec(c.defaultSpecIdForMotorType('tt'));
   const gravity = S.topo.gravity === 'flat' ? 'flat' : 'vertical';

@@ -39,9 +39,9 @@ const widths=(process.env.WIDTHS||'1366,390').split(',').map(Number);
 
     async function addCommand(){
      await design();
-     if(mobile&&!await page.locator('[data-add-section=other]').isVisible())await tap('[data-tab=build]');
-     if(!await page.locator('[data-add-section=other] summary').isVisible())await tap('#creationTools > summary');
-     if(!await page.locator('[data-command=organizer]').isVisible())await tap('[data-add-section=other] summary');
+     if(mobile&&!await page.locator('[data-add-section=case]').isVisible())await tap('[data-tab=build]');
+     if(!await page.locator('[data-add-section=case] summary').isVisible())await tap('#creationTools > summary');
+     if(!await page.locator('[data-command=organizer]').isVisible())await tap('[data-add-section=case] summary');
      await tap('[data-command=organizer]');
      await page.locator('dialog.box-maker').waitFor();
     }

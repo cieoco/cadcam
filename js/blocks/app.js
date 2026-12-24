@@ -386,7 +386,7 @@ const designGuide=createDesignGuide({frame:setGuideFrame,next:stage=>{
   if(stage==='frame'){setGuideFrame();return;}
   if(stage==='try'){togglePlay();return;}
   setMobilePanel('build');document.getElementById('creationTools').open=true;
-  document.querySelector(`[data-add-section="${stage==='draw'?'member':'power'}"]`).open=true;
+  if(stage!=='draw')document.querySelector('[data-add-section=other]').open=true;
 }});
 function setGuideFrame(){
   const comps=viewComps(),nodeId=S.selectedNodeId;
@@ -1227,14 +1227,14 @@ function openStartGallery(auto = false) {
   return import('./start-gallery.js').then(m => m.openStartGallery({ auto, requestExample, hasWork: () => S.comps.length > 0 || S.modules.length > 0, startBar: () => window.blocks.openStandardBlank('bar') }))
     .catch(e => { console.error(e); transient('功能範例載入失敗，請重試。'); });
 }
-async function openBoxMaker() {
+async function openBoxMaker(kind) {
   if(bench.inCandidate?.()){transient('請先確認或取消接合預覽。');return;}
   pause();const before=snapshotStr(),source=JSON.parse(before),selected=S.comps.find(c=>c.id===(S.selectedLinkId || S.selectedTriangleId));
   try{
     const {openBoxMaker:openDialog}=await PLUGINS.find(p=>p.id==='box-maker').load();
     if(snapshotStr()!==before){transient('作品已變更，請重新開啟卡榫盒子。');return;}
     boxMakerDialog?.close();
-    boxMakerDialog=openDialog({source,initialRoot:selected?.boxPanel?.rootPart || '',selectedPart:selected?.id,onConfirm:async plan=>{
+    boxMakerDialog=openDialog({source,kind,initialRoot:selected?.boxPanel?.rootPart || '',selectedPart:selected?.id,onConfirm:async plan=>{
       if(snapshotStr()!==before)return '作品已變更，請取消後重新開啟。';
       const normalized=Store.normalizeSnapshot(plan.work);if(!normalized)return '盒體資料無法保存，尚未修改作品。';
       if(!confirmMountingChange(source,normalized,{notify:transient}))return '已保留原孔位，請繼續調整。';
@@ -1727,6 +1727,9 @@ function gearMeshHasWarning() {
 }
 
 function updateMechanismStatus(sol = null) {
+  const all=S.comps,b=document.body;   // CSS 收起無用按鈕
+  b.toggleAttribute('data-drive',!!Model.motorPointIds(all).size||all.some(c=>c.isInput||c.type==='syringe'));
+  b.toggleAttribute('data-gears',all.some(c=>c.type==='gear'));
   const el = document.getElementById('mechanismStatus');
   if (!el) return;
   const seatIssue=motorFabricationIssues.find(i=>simulationScope().comps.some(c=>c.id===i.hostId));
