@@ -34,7 +34,7 @@ export function normalizeBoxSettings(raw){
 // panel-cuts.js registers itself when loaded (see prepareMotorParts); unloaded, the new fields reject.
 export let panelCuts;
 export const registerPanelCuts=c=>{panelCuts=c;};
-const extras=(raw,out)=>raw.cuts===undefined&&raw.item===undefined&&raw.product===undefined?out:panelCuts?.extras(raw,out)??null;
+const extras=(raw,out)=>['cuts','item','product','shape','openings'].every(k=>raw[k]===undefined)?out:panelCuts?.extras(raw,out)??null;
 export function normalizeBoxPanel(raw){
  if(raw?.v===1&&raw.role==='sheet'&&raw.settings){
   const {lengthMm:l,widthMm:w,thicknessMm:t,lap:a}=raw.settings;
@@ -59,6 +59,7 @@ export function boxPanelGeometry(comp){
  const p=normalizeBoxPanel(comp?.boxPanel);if(!p)return null;
  const {length,width}=boxPanelSize(p);
  const a=p.settings.lap;
+ if(p.shape||p.openings){const g=panelCuts.geometry(p),at=r=>r.map(({x,y})=>({x:x+length/2,y}));return {outlines:[at(g.outline)],holes:[],cutouts:g.openings.map(o=>({layer:'PANEL_SLOT',points:at(o)}))};}
  if(p.cuts)return {outlines:[panelCuts.outline(p).map(({x,y})=>({x:x+length/2,y}))],holes:[],cutouts:[]};
  if(a)return {outlines:[halfLap(length,width,a.at,a.width,a.upper).map(p=>({x:p.x+length/2,y:p.y}))],holes:[],cutouts:[]};
  if(p.settings.jointKind==='finger')return {outlines:[(dividers.includes(p.role)?dividerOutline:fingerOutline)(p.settings,p.role).map(({x,y})=>({x:x+length/2,y}))],holes:[],cutouts:[]};

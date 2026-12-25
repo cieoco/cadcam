@@ -2,6 +2,7 @@
 import {buildStack,normalize as stackSettings,DEFAULTS as STACK} from './stack.js';
 import {buildCabinet,normalize as cabinetSettings,cabinetSize,DEFAULTS as CABINET} from './cabinet.js';
 import {buildRack,normalize as rackSettings,DEFAULTS as RACK,POSITIONS} from './rack.js';
+import {buildNapkin,normalize as napkinSettings,DEFAULTS as NAPKIN} from './napkin.js';
 import {drawerState,setDrawerOpen,rackPosition} from './joins.js';
 import {fail,fork,partOf,moduleOf,hostModule,subtree,relPose,productRoot,ITEM_NAMES,EPS} from './common.js';
 import {validateFaceCandidate,faceSourceRevision} from '../../blocks/face-candidate.js';
@@ -16,9 +17,12 @@ export const PRODUCTS=Object.freeze([
   field('frameT','櫃板厚',2.5,3.5,.1,'櫃體'),field('s','左右側隙',0,50,.5,'櫃體'),field('u','頂隙',0,50,.5,'櫃體'),field('b','後方餘量',0,50,.5,'櫃體'),field('r','最小支承重疊',5,100,1,'櫃體')]},
  {kind:'rack',name:'模組化工具架',defaults:RACK,fields:[...boxFields,field('h','盒內高',25,120,1,'盒體'),
   field('frameT','支架板厚',2.5,3.5,.1,'支架'),field('span','支撐間距',20,400,1,'支架'),field('hA','A 位高度',8,100,1,'支架'),field('rise','階高差',8,100,1,'支架'),field('maxW','可放寬度',40,500,.5,'支架'),field('maxD','可放深度',40,500,.5,'支架'),
-  field('toolCount','工具槽數量',0,12,1,'托板'),field('toolW','工具槽寬',1,60,.5,'托板'),field('toolDepth','工具槽深',1,80,1,'托板')]}
+  field('toolCount','工具槽數量',0,12,1,'托板'),field('toolW','工具槽寬',1,60,.5,'托板'),field('toolDepth','工具槽深',1,80,1,'托板')]},
+ {kind:'napkin',name:'餐巾架',defaults:NAPKIN,fields:[field('l','內長',80,300,1,'外形'),field('g','放置厚度',15,120,1,'外形'),field('h','側板高',50,200,1,'外形'),
+  field('scoop','取用缺口深',0,60,1,'外形'),field('round','側板圓角',3,30,1,'外形'),field('bar','橫檔高',20,80,1,'橫檔'),field('lift','橫檔離底',4,100,1,'橫檔'),
+  field('t','板厚',2.5,3.5,.1,'板厚與配合'),field('c','配合總間隙',0,1,.05,'板厚與配合')]}
 ]);
-const KINDS={stack:[buildStack,stackSettings],cabinet:[buildCabinet,cabinetSettings],rack:[buildRack,rackSettings]};
+const KINDS={stack:[buildStack,stackSettings],cabinet:[buildCabinet,cabinetSettings],rack:[buildRack,rackSettings],napkin:[buildNapkin,napkinSettings]};
 export function buildProduct(kind,settings={},options={}){
  if(!KINDS[kind])return fail('未知的作品種類。');
  return KINDS[kind][0](settings,options);
@@ -56,7 +60,7 @@ function stateOf(work,root,members){
  }else if(kind==='cabinet'){
   for(const level of [1,2]){const d=has(`drawer${level}:base`),state=d&&drawerState(work,d.id);out['drawer'+level]=state?.level===level?1:0;out['open'+level]=state?.level===level?state.open:0;}
   out.drawers=out.drawer1||out.drawer2?1:0;
- }else for(const [name,key] of [['box','rackBox:base'],['tray','rackTray']]){
+ }else if(kind==='rack')for(const [name,key] of [['box','rackBox:base'],['tray','rackTray']]){
   const part=has(key),at=part&&rackPosition(work,part,root);
   out[name]=part?1:0;if(at)out[name+'At']=POSITIONS.indexOf(at)+1;
  }
@@ -75,9 +79,9 @@ function shaped(kind,state,options){
 const near=(a,b)=>Array.isArray(a)?a.length===b.length&&a.every((v,i)=>near(v,b[i])):Math.abs(a-b)<1e-5;
 /** Compare one actual panel with the freshly generated one, ignoring ids. */
 function signature(work,c,root){
- const byId=id=>{const o=partOf(work,id);return o?keyOf(o):'?';},host=hostModule(work,c),{product,cuts=[],rootPart,...panel}=c.boxPanel;
+ const byId=id=>{const o=partOf(work,id);return o?keyOf(o):'?';},host=hostModule(work,c),{product,cuts=[],rootPart,shape,openings,...panel}=c.boxPanel,flat=r=>r.map(q=>[q.x,q.y,q.r||0].map(v=>Math.round(v*1e4)/1e4));
  const {R,p}=relPose(work,c,root);
- return {panel:JSON.stringify([panel.role,panel.settings,c.stock.thicknessMm]),host:host?byId(work.comps.find(o=>o.moduleId===host)?.id):'',R,p,
+ return {panel:JSON.stringify([panel.role,panel.settings,c.stock.thicknessMm,shape&&flat(shape),openings?.map(flat)]),host:host?byId(work.comps.find(o=>o.moduleId===host)?.id):'',R,p,
   cuts:cuts.map(q=>[byId(q.src),q.x,q.y,q.w,q.h]).sort((a,b)=>a[0].localeCompare(b[0])||a[1]-b[1]||a[2]-b[2])};
 }
 export function productAt(source,partId){

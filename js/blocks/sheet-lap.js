@@ -7,7 +7,7 @@ export function lapCandidate(source,hostId,childId,x,y,gap){
  const [a,b]=panels.map(c=>c.boxPanel.settings);
  if(a.widthMm!==b.widthMm)return fail('兩片板的寬度須相同，底緣才能齊平。');
  if(![gap,x,y].every(Number.isFinite)||gap<0||gap>Math.min(a.thicknessMm,b.thicknessMm)/4)return fail('請核對位置，間隙不可超過薄板厚度的四分之一。');
- if(panels.some(c=>c.holes?.length||c.standardBlank||c.motorMount||c.boxPanel.settings.lap||c.boxPanel.cuts||work.comps.some(o=>o!==c&&o.moduleId===c.moduleId)))return fail('請使用兩片獨立、無孔且尚未開槽的自由板。');
+ if(panels.some(c=>c.holes?.length||c.standardBlank||c.motorMount||c.boxPanel.settings.lap||c.boxPanel.cuts||c.boxPanel.shape||c.boxPanel.openings||work.comps.some(o=>o!==c&&o.moduleId===c.moduleId)))return fail('請使用兩片獨立、無孔且尚未開槽的自由板。');
  if(work.modules.some(m=>m.id===childId&&m.mount||[hostId,childId].includes(m.mount?.to?.module)))return fail('請先解除原有接合。');
  a.lap={at:x,width:b.thicknessMm+gap,gap,upper:true};
  b.lap={at:y,width:a.thicknessMm+gap,gap,upper:false};

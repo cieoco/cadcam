@@ -32,6 +32,12 @@ export const MODULE_SPEC_META = Object.freeze({
     evidenceIndex:{tests:['test/panel-products.mjs'],physicalTested:false,unverified:['實物配合與拆裝','承載能力與穩定性']},
     catalogHint:'A、B 位可換附件；實物配合未測。'
   },
+  'napkin-holder': {
+    primaryUse:'收納',secondaryUses:[],motionKind:'靜態五板貫穿榫',gripKind:null,payload:null,forwardAxis:null,
+    mountRoles:{attachToHost:'底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},
+    evidenceIndex:{tests:['test/panel-tenon.mjs'],physicalTested:false,unverified:['榫頭鬆緊與拆裝','提起時底板是否鬆脫']},
+    catalogHint:'底板靠榫頭摩擦固定；實物配合未測。'
+  },
   'cross-divider-box': {
     primaryUse:'收納',secondaryUses:[],motionKind:'靜態七板指接榫與半搭接',gripKind:null,payload:null,forwardAxis:null,
     mountRoles:{attachToHost:'底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},

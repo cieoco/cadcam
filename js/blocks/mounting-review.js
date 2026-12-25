@@ -59,7 +59,8 @@ function footprint(part,s,relation,catalog){
       const host=part.binding.framePointIds&&s.comps.find(c=>c.id===part.id),h=host?Math.atan2(host.p2.y-host.p1.y,host.p2.x-host.p1.x):0;
       local=p=>{if(host)p={x:host.p1.x+p.x*Math.cos(h)-p.y*Math.sin(h),y:host.p1.y+p.x*Math.sin(h)+p.y*Math.cos(h)};return {x:(p.x-a.x)*c+(p.y-a.y)*t,y:-(p.x-a.x)*t+(p.y-a.y)*c};};}
   }
-  let holes=part.holes,cutouts=part.cutouts;
+  // A tenon slot is the panel's own shape, rebuilt together with its tenon; it is not a mounting hole.
+  let holes=part.holes,cutouts=part.cutouts.filter(c=>c.layer!=='PANEL_SLOT');
   if(relation.id.startsWith('syringe:')){
     const prefix=`${relation.id.slice(8)}_clamp_`;
     holes=holes.filter(h=>h.id?.startsWith(prefix)||h.mountIds?.some(id=>id.startsWith(prefix)));cutouts=[];

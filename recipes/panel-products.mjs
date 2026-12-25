@@ -1,4 +1,4 @@
-/** 由 js/plugins/panel-products 生成三件板材作品範例（SDD-PANEL-PRODUCT-LIBRARY 5b）。
+/** 由 js/plugins/panel-products 生成板材作品範例（SDD-PANEL-PRODUCT-LIBRARY 5b、SDD-PANEL-TENON）。
  * 執行：node recipes/panel-products.mjs。同一輸入的輸出固定；實物配合未測。 */
 import {readFileSync,writeFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
@@ -9,7 +9,8 @@ import {storedProject} from '../js/blocks/project-envelope.js';
 export const PANEL_EXAMPLES=Object.freeze({
  'stackable-organizer':{kind:'stack',name:'可堆疊收納盒',settings:{t:3.2,plateT:3.2}},
  'drawer-cabinet':{kind:'cabinet',name:'多層抽屜櫃',settings:{frameT:3.2}},
- 'modular-tool-rack':{kind:'rack',name:'模組化工具架',settings:{toolCount:4,toolW:10}}
+ 'modular-tool-rack':{kind:'rack',name:'模組化工具架',settings:{toolCount:4,toolW:10}},
+ 'napkin-holder':{kind:'napkin',name:'貫穿榫餐巾架',settings:{}}
 });
 export async function panelExample(id){
  const {kind,name,settings}=PANEL_EXAMPLES[id],built=await checkedProduct(kind,settings);

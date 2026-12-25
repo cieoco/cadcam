@@ -62,6 +62,26 @@
       }
     },
     {
+      "id": "napkin-holder",
+      "task": "panels",
+      "title": "貫穿榫餐巾架",
+      "file": "examples/napkin-holder.json",
+      "catalog": "blocks",
+      "category": "panels",
+      "capability": "組立試作",
+      "note": "五片 3.2 mm 板，榫頭穿過另一片板中間的榫孔，零五金。先把兩根橫檔插進兩片側板，再一起插入底板。底板靠摩擦固定；實物配合未測。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "桌上餐巾收納",
+        "learn": "貫穿榫的肩部定位、互鎖順序與銑刀避空",
+        "try": [
+          "改放置厚度，看橫檔與底板一起變寬、榫孔跟著移動",
+          "刀徑維持 3.175 mm，把板厚改成 3 mm，看榫孔為什麼切不出來"
+        ]
+      }
+    },
+    {
       "id": "cross-divider-box",
       "task": "panels",
       "title": "十字插接分隔盒",

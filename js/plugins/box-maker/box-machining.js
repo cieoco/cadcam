@@ -1,6 +1,7 @@
 import {fingerCut} from './finger-cut.js';
 import {panelCut} from './panel-cut.js';
 import {dividerCut} from './divider-cut.js';
+import {shapeCut} from './shape-cut.js';
 import {fingerOutline,defaultFingerSegments} from './finger-geometry.js';
 import {BOX_NAMES} from './box-config.js';
 import {TAB_NUT_DEFAULTS} from '../../blocks/tab-nut-geometry.js';
@@ -17,8 +18,8 @@ export function checkBoxTools(files,diameter){
  if(failures.size)throw Error([...failures].join('、')+'，刀徑 '+diameter+' mm 過大，請換小刀再核對。');
 }
 
-export function boxToolPath(panel,outline,diameter){
- const result=(panel.cuts?panelCut:panel.settings.lap||panel.role.startsWith('divider')?dividerCut:fingerCut)(outline,diameter);
+export function boxToolPath(panel,outline,diameter,openings=[]){
+ const result=panel.shape||panel.openings?shapeCut(outline,openings,diameter):(panel.cuts?panelCut:panel.settings.lap||panel.role.startsWith('divider')?dividerCut:fingerCut)(outline,diameter);
  if(!result.ok)throw Error((BOX_NAMES[panel.role]||'自由板')+'（刀徑 '+diameter+' mm）'+result.error);
  return result;
 }

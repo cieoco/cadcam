@@ -2,6 +2,7 @@
  * demand: it registers itself with box-contract.js, which rejects these fields until then. */
 import {fingerOutline} from './finger-geometry.js';
 import {boxPanelSize,registerPanelCuts} from './box-contract.js';
+import {normalizeShape,shapeRings} from './panel-shape.js';
 
 /** Orthogonal ring minus rectangles [x0,y0,x1,y1]: one ring in the same direction (CCW), or
  * null when the cuts leave a hole, a second piece, a point contact or a smaller bounding box. */
@@ -54,11 +55,17 @@ function outline(p){
 }
 
 /** Adds the optional fields to a normalized panel; anything invalid rejects the whole panel. */
-function extras({cuts,item,product},out){
+function extras({cuts,item,product,shape,openings},out){
  if(out.role!=='sheet'&&(out.settings.jointKind!=='finger'||!['base','front','back','left','right'].includes(out.role)))return null;
  if(cuts!==undefined){
   if(out.settings.lap||!Array.isArray(cuts)||!cuts.length||cuts.length>64||cuts.some(c=>!c||![c.x,c.y,c.w,c.h].every(Number.isFinite)||c.w<=0||c.h<=0||typeof c.src!=='string'||!/^\w[\w.-]*$/.test(c.src)))return null;
   out.cuts=cuts.map(({x,y,w,h,src})=>({x,y,w,h,src}));
+ }
+ if(shape!==undefined||openings!==undefined){
+  // Free outline: loose panels only, never mixed with edge cuts.
+  const own=out.role==='sheet'&&!out.settings.lap&&cuts===undefined&&normalizeShape({shape,openings},boxPanelSize(out));
+  if(!own)return null;
+  Object.assign(out,own);
  }
  if(item!==undefined){
   if(typeof item!=='string'||!/^\w[\w-]{0,15}$/.test(item))return null;
@@ -66,10 +73,18 @@ function extras({cuts,item,product},out){
  }
  if(product!==undefined){
   const s=product?.settings;
-  if(!['stack','cabinet','rack'].includes(product?.kind)||!s||typeof s!=='object'||Array.isArray(s)||Object.keys(s).length>40||!Object.values(s).every(Number.isFinite))return null;
+  if(!['stack','cabinet','rack','napkin'].includes(product?.kind)||!s||typeof s!=='object'||Array.isArray(s)||Object.keys(s).length>40||!Object.values(s).every(Number.isFinite))return null;
   out.product={kind:product.kind,settings:{...s}};
  }
  return !out.cuts||outline(out)?out:null;
+}
+
+const shapes=new Map();
+/** Outline and openings of a free panel, cached like the edge cuts. */
+function geometry(p){
+ const size=boxPanelSize(p),key=JSON.stringify([size,p.shape,p.openings]);
+ if(!shapes.has(key)){if(shapes.size>99)shapes.clear();shapes.set(key,shapeRings(p,size));}
+ return shapes.get(key);
 }
 
 /** Axle rule for joint cuts: drop those whose source is on the other side of a detached branch. */
@@ -86,4 +101,4 @@ function unmount(comps,branch){
   return copy;
  });
 }
-registerPanelCuts({extras,outline,unmount});
+registerPanelCuts({extras,outline,unmount,geometry});

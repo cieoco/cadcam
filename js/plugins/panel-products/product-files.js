@@ -19,7 +19,7 @@ export function productLayout(work,options,wrap=560){
  let x=0,y=0,row=0,width=0;
  for(const {comp,name,g} of panelGeometry(work)){
   let outlines=g.outlines;
-  if(cnc)try{outlines=[boxToolPath(comp.boxPanel,g.outlines[0],options.toolDiameterMm).outline];}catch(e){throw Error(e.message.replace(/^[^（]*(?=（刀徑)/,name));}
+  if(cnc)try{outlines=[boxToolPath(comp.boxPanel,g.outlines[0],options.toolDiameterMm,g.cutouts.map(c=>c.points)).outline];}catch(e){throw Error(e.message.replace(/^[^（]*(?=（刀徑)/,name));}
   const points=outlines.flat(),xs=points.map(p=>p.x),ys=points.map(p=>p.y),w=Math.max(...xs)-Math.min(...xs),h=Math.max(...ys)-Math.min(...ys);
   if(x&&x+w>wrap){x=0;y+=row+18;row=0;}
   const move=p=>({x:x+p.x-Math.min(...xs),y:y+p.y-Math.min(...ys)}),part={name,x,y,width:w,height:h,outlines:outlines.map(r=>r.map(move)),holes:g.holes.map(o=>({...o,...move(o)})),cutouts:g.cutouts.map(c=>({...c,points:c.points.map(move)}))};

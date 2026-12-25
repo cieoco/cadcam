@@ -8,7 +8,7 @@ import {dimensionHandle} from '../../blocks/dimension-handle.js';
 import {normalizeFabricationProfile,planFabricationProfile} from '../../blocks/fabrication-profile.js';
 import {candidateMaterialFaces} from '../../blocks/face-candidate-view.js';
 
-const MAIN={stack:['l','w','h1','h2'],cabinet:['l','w','h'],rack:['l','w','h','span','hA','rise']};
+const MAIN={stack:['l','w','h1','h2'],cabinet:['l','w','h'],rack:['l','w','h','span','hA','rise'],napkin:['l','g','h','scoop']};
 const BODY_ONLY={cabinet:['drawers'],rack:['box','tray']};
 
 export function openProductDialog({source,kind,rootPart=null,problem='',onConfirm,onKind}){
@@ -133,7 +133,8 @@ export function openProductDialog({source,kind,rootPart=null,problem='',onConfir
     list.push(['l',along.x,{x:at.x+half,y:front,z:g.zA}],['w',{x:.7,y:-.35},{x:at.x+half,y:back,z:top}],['h',up(1),{x:at.x-half,y:back,z:top}]);
    }
    list.push(['span',along.x,{x:at.x-g.x,y:at.y+g.depth/2,z:0}],['hA',up(1),{x:at.x-g.x,y:at.y+g.yA,z:g.zA}],['rise',up(1),{x:at.x+g.x,y:at.y-g.depth/2,z:g.zB}]);
-  }else{
+  }else if(kind==='napkin')list.push(['l',along.x,{x:x1,y:mid('y'),z:z0}],['g',along.y,{x:mid('x'),y:y1,z:z0}],['h',up(1),{x:x0,y:y1,z:z1}]);
+  else{
    list.push(['l',along.x,{x:x1,y:mid('y'),z:z0}],['w',along.y,{x:mid('x'),y:y1,z:z0}]);
    if(kind==='stack')list.push(['h1',up(1),{x:x0,y:y1,z:mid('z')}],['h2',up(1),{x:x0,y:y1,z:z1}]);
    else list.push(['h',up(2),{x:x1,y:y0,z:z1}]);

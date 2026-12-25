@@ -10,7 +10,7 @@ import {solveFaceMate} from '../../blocks/face-mate.js';
 export const FAR=1e5,EPS=1e-6;
 export const fail=reason=>({ok:false,reason});
 export const fmt=n=>Number(n.toFixed(3));
-export const ITEM_NAMES={lower:'下盒',upper:'上盒',locL:'左定位板',locR:'右定位板',cabBase:'櫃底板',cabTop:'櫃頂板',cabL:'櫃左側板',cabR:'櫃右側板',cabShelf:'中間層板',drawer1:'第 1 層抽屜',drawer2:'第 2 層抽屜',rackBase:'支架底板',rackBack:'支架背板',rackL:'左支撐',rackR:'右支撐',rackBox:'架上整理盒',rackTray:'工具托板'};
+export const ITEM_NAMES={lower:'下盒',upper:'上盒',locL:'左定位板',locR:'右定位板',cabBase:'櫃底板',cabTop:'櫃頂板',cabL:'櫃左側板',cabR:'櫃右側板',cabShelf:'中間層板',drawer1:'第 1 層抽屜',drawer2:'第 2 層抽屜',rackBase:'支架底板',rackBack:'支架背板',rackL:'左支撐',rackR:'右支撐',rackBox:'架上整理盒',rackTray:'工具托板',napBase:'餐巾架底板',napFront:'前側板',napBack:'後側板',napL:'左橫檔',napR:'右橫檔'};
 
 /** Orientations: images of the panel's x, y, z axes (z = x × y). */
 const basis=(x,y)=>{const z=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];return [0,1,2].map(i=>[x[i],y[i],z[i]]);};
@@ -90,6 +90,13 @@ export function setCuts(work,partId,cuts){
  if(!boxPanel.cuts.length)delete boxPanel.cuts;
  const out=normalizeBoxPanel(boxPanel);
  if(!out)return fail(`${moduleOf(work,comp.moduleId)?.name||partId} 的槽口會切斷板件或破壞外形，請調整尺寸或位置。`);
+ comp.boxPanel=out;
+ return {ok:true};
+}
+/** Give a loose panel its own outline and closed openings. */
+export function setShape(work,partId,{shape,openings}){
+ const comp=partOf(work,partId),out=normalizeBoxPanel({...comp.boxPanel,shape,openings});
+ if(!out)return fail(`${moduleOf(work,comp.moduleId)?.name||partId}的外形或榫孔放不下，請調整尺寸。`);
  comp.boxPanel=out;
  return {ok:true};
 }

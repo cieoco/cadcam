@@ -5,7 +5,7 @@ import {productAt} from '../panel-products/products.js';
 
 export function openBoxMaker(options){
  let dialog;
- // 整理盒與三種板材作品共用同一入口；切換「作品」即換視窗。
+ // 整理盒與其他板材作品共用同一入口；切換「作品」即換視窗。
  const organizer=()=>{dialog=openBoxDialog({...options,...found&&{initialRoot:''},onKind:product});};
  const product=(kind,more)=>{dialog=openProductDialog({...options,...more,kind,onKind:next=>next==='organizer'?organizer():product(next)});};
  const part=options.source.comps.find(c=>c.id===options.selectedPart)?.boxPanel;

@@ -19,7 +19,7 @@ const widths=(process.env.WIDTHS||'1366,390').split(',').map(Number);
     const context=await browser.newContext({viewport:{width,height:900},hasTouch:mobile,isMobile:mobile,acceptDownloads:true});
     const page=await context.newPage();page.setDefaultTimeout(20000);
     page.on('pageerror',e=>errors.push(`${width} ${e.message}`));
-    page.on('dialog',d=>{console.log(width,'dialog:',d.message().slice(0,80));d.accept();});
+    page.on('dialog',d=>{console.log(width,'dialog:',d.message().slice(0,80));if(/固定孔位/.test(d.message()))errors.push(width+' panel products have no mounting holes');d.accept();});
     const wait=ms=>page.waitForTimeout(ms);
     const tap=async target=>{const l=typeof target==='string'?page.locator(target):target;await l[mobile?'tap':'click']();};
     const open=async()=>{
@@ -107,7 +107,7 @@ const widths=(process.env.WIDTHS||'1366,390').split(',').map(Number);
    }
 
    if(only.includes('a')){
-    for(const [kind,count,numberKey,handle,move] of [['stack',12,'w','h1',[0,-24]],['cabinet',15,'w','h',[0,-30]],['rack',10,'rise','hA',[0,-18]]].filter(k=>!kinds||kinds.includes(k[0]))){
+    for(const [kind,count,numberKey,handle,move] of [['stack',12,'w','h1',[0,-24]],['cabinet',15,'w','h',[0,-30]],['rack',10,'rise','hA',[0,-18]],['napkin',5,'g','h',[0,-24]]].filter(k=>!kinds||kinds.includes(k[0]))){
      const s=await session(),{page}=s;
      // cancel leaves the work untouched
      await s.openProduct(kind);await s.layout(kind+' new');await s.shot(`a-${kind}-new`);
@@ -146,11 +146,11 @@ const widths=(process.env.WIDTHS||'1366,390').split(',').map(Number);
      const edit=page.locator('#boxEditButton');
      if(!await edit.isVisible()&&mobile){for(const more of ['[data-tab=edit]','#memberMore summary']){const l=page.locator(more);if(await l.count()&&await l.first().isVisible())await s.tap(l.first());await s.wait(300);}}
      await edit.scrollIntoViewIfNeeded();await s.shot(`a-${kind}-selected`);await s.tap(edit);await s.ready();
-     assert.equal(await page.locator('.product-maker h2').innerText(),{stack:'可堆疊收納盒',cabinet:'多層抽屜櫃',rack:'模組化工具架'}[kind]);
+     assert.equal(await page.locator('.product-maker h2').innerText(),{stack:'可堆疊收納盒',cabinet:'多層抽屜櫃',rack:'模組化工具架',napkin:'餐巾架'}[kind]);
      assert.equal(await s.field(numberKey).inputValue(),kind==='rack'?'32.5':'90.5','existing values');
      await s.field('l').fill('119.5');await s.ready();await s.confirmProduct();
      st=await s.state();assert.equal(st.comps.length,count,'rebuild keeps the panel count');assert.equal((await s.settings()).l,119.5);
-     await s.undo();assert.equal((await s.settings()).l,120,'one undo of the change');
+     await s.undo();assert.equal((await s.settings()).l,(kind==="napkin"?130:120),'one undo of the change');
      await s.redo();assert.equal((await s.settings()).l,119.5);
      await s.wait(1800);await s.open();
      st=await s.state();assert.equal(st.comps.length,count,'reload');assert.equal((await s.settings()).l,119.5,'reload keeps values');
@@ -254,7 +254,7 @@ const widths=(process.env.WIDTHS||'1366,390').split(',').map(Number);
    }
 
    if(only.includes('f')){
-    for(const [id,count] of [['stackable-organizer',12],['drawer-cabinet',15],['modular-tool-rack',10]]){
+    for(const [id,count] of [['stackable-organizer',12],['drawer-cabinet',15],['modular-tool-rack',10],['napkin-holder',5]]){
      const s=await session(),{page}=s;
      await s.tap(page.locator('summary:visible, button:visible').filter({hasText:/^\W*專案/}).first());await s.wait(300);
      await s.tap(page.locator('button:visible').filter({hasText:'範例…'}).first());

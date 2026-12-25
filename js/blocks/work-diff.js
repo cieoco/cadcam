@@ -30,7 +30,7 @@ export function workKey(snapshot) {
   return JSON.stringify(stable({ ...rest, params: lengths, assemblyMembers: assemblyMembers && [...assemblyMembers].sort() }));
 }
 
-const PRODUCT_NAMES = { stack: '堆疊收納盒', cabinet: '抽屜櫃', rack: '工具架' };
+const PRODUCT_NAMES = { stack: '堆疊收納盒', cabinet: '抽屜櫃', rack: '工具架', napkin: '餐巾架' };
 const TYPE_NAMES = { bar: '連桿', triangle: '板件', gear: '齒輪', rack: '齒條', slider: '滑軌', syringe: '針筒', motor: '馬達', anchor: '固定點', pulley: '皮帶輪', belt: '皮帶', cam: '凸輪' };
 const BOX_LABELS = { lengthMm: '內長', widthMm: '內寬', heightMm: '內高', thicknessMm: '板厚', clearanceMm: '配合間隙', jointKind: '接合方式', divider: '十字隔板', panels: '組成板件', flangeMm: '耳緣', tabWidthMm: '榫寬', tabPitchMm: '榫距', screwLengthMm: '螺絲長', jointsPerEdge: '每邊接合數', maxJointSpacingMm: '最大接合間距', jointEndMarginMm: '端距' };
 const FLAG_LABELS = { drawers: '抽屜', drawer1: '第 1 層抽屜', drawer2: '第 2 層抽屜', upper: '上盒', locators: '定位板', box: '架上整理盒', tray: '工具托板', boxAt: '整理盒位置', trayAt: '托板位置' };

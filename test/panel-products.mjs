@@ -220,7 +220,7 @@ for(const id of Object.keys(PANEL_EXAMPLES)){
   try{nested=buildNestedDxf(exported,options);}catch(e){message=e.message;}
   const layer=options.method==='cnc'?'CNC_ONLINE':'CUT',thick=[...new Set(work.comps.map(c=>c.stock.thicknessMm))].sort();
   check(`${id} ${options.method} ${options.toolDiameterMm||''}：${work.comps.length} 片、按板厚分板`,!!nested&&nested.parts.length===work.comps.length&&!nested.fallback.length&&
-   json(nested.thicknesses)===json(thick)&&readDxf(nested.text).entities.filter(e=>e.layer===layer&&e.type==='LWPOLYLINE').length===work.comps.length,message);
+   json(nested.thicknesses)===json(thick)&&readDxf(nested.text).entities.filter(e=>e.layer===layer&&e.type==='LWPOLYLINE').length===work.comps.length+(options.method==='cnc'?work.comps.reduce((n,c)=>n+(c.boxPanel.openings?.length||0),0):0),message);
  }
 }
 for(const [kind,r] of Object.entries(built)){

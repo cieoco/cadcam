@@ -67,6 +67,7 @@
     "test/divider-box.mjs",
     "test/sheet-lap.mjs",
     "test/panel-products.mjs",
+    "test/panel-tenon.mjs",
     "test/box-maker.mjs",
     "test/box-panels-joints.mjs",
     "test/box-lid-closure.mjs",

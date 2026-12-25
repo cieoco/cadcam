@@ -1,0 +1,1073 @@
+{
+  "kind": "blocks-envelope",
+  "v": 1,
+  "requires": [
+    "face-relations-v1",
+    "placement-plane-v1",
+    "sheet-v1",
+    "box-panel-v1",
+    "box-cuts-v1",
+    "panel-shape-v1"
+  ],
+  "project": {
+    "kind": "blocks",
+    "v": 1,
+    "counter": 10,
+    "comps": [
+      {
+        "type": "bar",
+        "id": "napBase_sheet",
+        "moduleId": "M_napBase_sheet",
+        "p1": {
+          "id": "napBase_sheetA",
+          "type": "fixed",
+          "x": -80.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "napBase_sheetB",
+          "type": "fixed",
+          "x": 80.2,
+          "y": 0
+        },
+        "lenParam": "napBase_sheetLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "snapLength": false,
+        "color": "#8d6e63",
+        "boxPanel": {
+          "v": 1,
+          "role": "sheet",
+          "settings": {
+            "lengthMm": 160.4,
+            "widthMm": 66.4,
+            "thicknessMm": 3.2
+          },
+          "shape": [
+            {
+              "x": -80.2,
+              "y": -33.2,
+              "r": 8
+            },
+            {
+              "x": 80.2,
+              "y": -33.2,
+              "r": 8
+            },
+            {
+              "x": 80.2,
+              "y": 33.2,
+              "r": 8
+            },
+            {
+              "x": -80.2,
+              "y": 33.2,
+              "r": 8
+            }
+          ],
+          "openings": [
+            [
+              {
+                "x": -44.575,
+                "y": -23.275000000000002
+              },
+              {
+                "x": -20.425,
+                "y": -23.275000000000002
+              },
+              {
+                "x": -20.425,
+                "y": -19.925
+              },
+              {
+                "x": -44.575,
+                "y": -19.925
+              }
+            ],
+            [
+              {
+                "x": 20.425,
+                "y": -23.275000000000002
+              },
+              {
+                "x": 44.575,
+                "y": -23.275000000000002
+              },
+              {
+                "x": 44.575,
+                "y": -19.925
+              },
+              {
+                "x": 20.425,
+                "y": -19.925
+              }
+            ],
+            [
+              {
+                "x": -44.575,
+                "y": 19.925
+              },
+              {
+                "x": -20.425,
+                "y": 19.925
+              },
+              {
+                "x": -20.425,
+                "y": 23.275000000000002
+              },
+              {
+                "x": -44.575,
+                "y": 23.275000000000002
+              }
+            ],
+            [
+              {
+                "x": 20.425,
+                "y": 19.925
+              },
+              {
+                "x": 44.575,
+                "y": 19.925
+              },
+              {
+                "x": 44.575,
+                "y": 23.275000000000002
+              },
+              {
+                "x": 20.425,
+                "y": 23.275000000000002
+              }
+            ]
+          ],
+          "item": "napBase",
+          "product": {
+            "kind": "napkin",
+            "settings": {
+              "l": 130,
+              "g": 40,
+              "h": 80,
+              "t": 3.2,
+              "c": 0.15,
+              "bar": 24,
+              "lift": 20,
+              "scoop": 16,
+              "round": 14
+            }
+          }
+        },
+        "stock": {
+          "widthMm": 66.4,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "napFront_sheet",
+        "moduleId": "M_napFront_sheet",
+        "p1": {
+          "id": "napFront_sheetA",
+          "type": "fixed",
+          "x": -80.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "napFront_sheetB",
+          "type": "fixed",
+          "x": 80.2,
+          "y": 0
+        },
+        "lenParam": "napFront_sheetLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "snapLength": false,
+        "color": "#d4b483",
+        "boxPanel": {
+          "v": 1,
+          "role": "sheet",
+          "settings": {
+            "lengthMm": 160.4,
+            "widthMm": 83.2,
+            "thicknessMm": 3.2
+          },
+          "shape": [
+            {
+              "x": -80.2,
+              "y": -38.4
+            },
+            {
+              "x": -44.5,
+              "y": -38.4
+            },
+            {
+              "x": -44.5,
+              "y": -41.6
+            },
+            {
+              "x": -20.5,
+              "y": -41.6
+            },
+            {
+              "x": -20.5,
+              "y": -38.4
+            },
+            {
+              "x": 20.5,
+              "y": -38.4
+            },
+            {
+              "x": 20.5,
+              "y": -41.6
+            },
+            {
+              "x": 44.5,
+              "y": -41.6
+            },
+            {
+              "x": 44.5,
+              "y": -38.4
+            },
+            {
+              "x": 80.2,
+              "y": -38.4
+            },
+            {
+              "x": 80.2,
+              "y": 41.6,
+              "r": 14
+            },
+            {
+              "x": 39,
+              "y": 41.6,
+              "r": 8
+            },
+            {
+              "x": 23,
+              "y": 25.6,
+              "r": 8
+            },
+            {
+              "x": -23,
+              "y": 25.6,
+              "r": 8
+            },
+            {
+              "x": -39,
+              "y": 41.6,
+              "r": 8
+            },
+            {
+              "x": -80.2,
+              "y": 41.6,
+              "r": 14
+            }
+          ],
+          "openings": [
+            [
+              {
+                "x": -68.27499999999999,
+                "y": -12.474999999999998
+              },
+              {
+                "x": -64.925,
+                "y": -12.474999999999998
+              },
+              {
+                "x": -64.925,
+                "y": -0.3249999999999984
+              },
+              {
+                "x": -68.27499999999999,
+                "y": -0.3249999999999984
+              }
+            ],
+            [
+              {
+                "x": 64.925,
+                "y": -12.474999999999998
+              },
+              {
+                "x": 68.27499999999999,
+                "y": -12.474999999999998
+              },
+              {
+                "x": 68.27499999999999,
+                "y": -0.3249999999999984
+              },
+              {
+                "x": 64.925,
+                "y": -0.3249999999999984
+              }
+            ]
+          ],
+          "item": "napFront"
+        },
+        "stock": {
+          "widthMm": 83.2,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "napBack_sheet",
+        "moduleId": "M_napBack_sheet",
+        "p1": {
+          "id": "napBack_sheetA",
+          "type": "fixed",
+          "x": -80.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "napBack_sheetB",
+          "type": "fixed",
+          "x": 80.2,
+          "y": 0
+        },
+        "lenParam": "napBack_sheetLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "snapLength": false,
+        "color": "#d4b483",
+        "boxPanel": {
+          "v": 1,
+          "role": "sheet",
+          "settings": {
+            "lengthMm": 160.4,
+            "widthMm": 83.2,
+            "thicknessMm": 3.2
+          },
+          "shape": [
+            {
+              "x": -80.2,
+              "y": -38.4
+            },
+            {
+              "x": -44.5,
+              "y": -38.4
+            },
+            {
+              "x": -44.5,
+              "y": -41.6
+            },
+            {
+              "x": -20.5,
+              "y": -41.6
+            },
+            {
+              "x": -20.5,
+              "y": -38.4
+            },
+            {
+              "x": 20.5,
+              "y": -38.4
+            },
+            {
+              "x": 20.5,
+              "y": -41.6
+            },
+            {
+              "x": 44.5,
+              "y": -41.6
+            },
+            {
+              "x": 44.5,
+              "y": -38.4
+            },
+            {
+              "x": 80.2,
+              "y": -38.4
+            },
+            {
+              "x": 80.2,
+              "y": 41.6,
+              "r": 14
+            },
+            {
+              "x": 39,
+              "y": 41.6,
+              "r": 8
+            },
+            {
+              "x": 23,
+              "y": 25.6,
+              "r": 8
+            },
+            {
+              "x": -23,
+              "y": 25.6,
+              "r": 8
+            },
+            {
+              "x": -39,
+              "y": 41.6,
+              "r": 8
+            },
+            {
+              "x": -80.2,
+              "y": 41.6,
+              "r": 14
+            }
+          ],
+          "openings": [
+            [
+              {
+                "x": -68.27499999999999,
+                "y": -12.474999999999998
+              },
+              {
+                "x": -64.925,
+                "y": -12.474999999999998
+              },
+              {
+                "x": -64.925,
+                "y": -0.3249999999999984
+              },
+              {
+                "x": -68.27499999999999,
+                "y": -0.3249999999999984
+              }
+            ],
+            [
+              {
+                "x": 64.925,
+                "y": -12.474999999999998
+              },
+              {
+                "x": 68.27499999999999,
+                "y": -12.474999999999998
+              },
+              {
+                "x": 68.27499999999999,
+                "y": -0.3249999999999984
+              },
+              {
+                "x": 64.925,
+                "y": -0.3249999999999984
+              }
+            ]
+          ],
+          "item": "napBack"
+        },
+        "stock": {
+          "widthMm": 83.2,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "napL_sheet",
+        "moduleId": "M_napL_sheet",
+        "p1": {
+          "id": "napL_sheetA",
+          "type": "fixed",
+          "x": -23.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "napL_sheetB",
+          "type": "fixed",
+          "x": 23.2,
+          "y": 0
+        },
+        "lenParam": "napL_sheetLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "snapLength": false,
+        "color": "#5d8aa8",
+        "boxPanel": {
+          "v": 1,
+          "role": "sheet",
+          "settings": {
+            "lengthMm": 46.4,
+            "widthMm": 24,
+            "thicknessMm": 3.2
+          },
+          "shape": [
+            {
+              "x": -20,
+              "y": -12
+            },
+            {
+              "x": 20,
+              "y": -12
+            },
+            {
+              "x": 20,
+              "y": -6
+            },
+            {
+              "x": 23.2,
+              "y": -6
+            },
+            {
+              "x": 23.2,
+              "y": 6
+            },
+            {
+              "x": 20,
+              "y": 6
+            },
+            {
+              "x": 20,
+              "y": 12
+            },
+            {
+              "x": -20,
+              "y": 12
+            },
+            {
+              "x": -20,
+              "y": 6
+            },
+            {
+              "x": -23.2,
+              "y": 6
+            },
+            {
+              "x": -23.2,
+              "y": -6
+            },
+            {
+              "x": -20,
+              "y": -6
+            }
+          ],
+          "item": "napL"
+        },
+        "stock": {
+          "widthMm": 24,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "napR_sheet",
+        "moduleId": "M_napR_sheet",
+        "p1": {
+          "id": "napR_sheetA",
+          "type": "fixed",
+          "x": -23.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "napR_sheetB",
+          "type": "fixed",
+          "x": 23.2,
+          "y": 0
+        },
+        "lenParam": "napR_sheetLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "snapLength": false,
+        "color": "#5d8aa8",
+        "boxPanel": {
+          "v": 1,
+          "role": "sheet",
+          "settings": {
+            "lengthMm": 46.4,
+            "widthMm": 24,
+            "thicknessMm": 3.2
+          },
+          "shape": [
+            {
+              "x": -20,
+              "y": -12
+            },
+            {
+              "x": 20,
+              "y": -12
+            },
+            {
+              "x": 20,
+              "y": -6
+            },
+            {
+              "x": 23.2,
+              "y": -6
+            },
+            {
+              "x": 23.2,
+              "y": 6
+            },
+            {
+              "x": 20,
+              "y": 6
+            },
+            {
+              "x": 20,
+              "y": 12
+            },
+            {
+              "x": -20,
+              "y": 12
+            },
+            {
+              "x": -20,
+              "y": 6
+            },
+            {
+              "x": -23.2,
+              "y": 6
+            },
+            {
+              "x": -23.2,
+              "y": -6
+            },
+            {
+              "x": -20,
+              "y": -6
+            }
+          ],
+          "item": "napR"
+        },
+        "stock": {
+          "widthMm": 24,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      }
+    ],
+    "modules": [
+      {
+        "id": "M_napBase_sheet",
+        "name": "餐巾架底板",
+        "base": "napBase_sheetA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "餐巾架底板",
+            "at": "napBase_sheetA",
+            "body": {
+              "kind": "bar",
+              "id": "napBase_sheet"
+            }
+          }
+        ],
+        "mount": null,
+        "placementPlane": "xy"
+      },
+      {
+        "id": "M_napFront_sheet",
+        "name": "前側板",
+        "base": "napFront_sheetA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "前側板",
+            "at": "napFront_sheetA",
+            "body": {
+              "kind": "bar",
+              "id": "napFront_sheet"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_napBase_sheet",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -80.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "napFront_sheet",
+            "rotation": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                -1
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 0,
+              "y": 21.6,
+              "z": 40
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3.2000000000000015
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 0,
+              "offsetV": 21.6,
+              "gap": 0,
+              "quarterTurns": 0
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      },
+      {
+        "id": "M_napBack_sheet",
+        "name": "後側板",
+        "base": "napBack_sheetA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "後側板",
+            "at": "napBack_sheetA",
+            "body": {
+              "kind": "bar",
+              "id": "napBack_sheet"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_napBase_sheet",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -80.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "napBack_sheet",
+            "rotation": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                -1
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 0,
+              "y": -21.6,
+              "z": 40
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3.2000000000000015
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 0,
+              "offsetV": -21.6,
+              "gap": 0,
+              "quarterTurns": 0
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      },
+      {
+        "id": "M_napL_sheet",
+        "name": "左橫檔",
+        "base": "napL_sheetA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "左橫檔",
+            "at": "napL_sheetA",
+            "body": {
+              "kind": "bar",
+              "id": "napL_sheet"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_napFront_sheet",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -80.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "napL_sheet",
+            "rotation": [
+              [
+                0,
+                6.123233995736766e-17,
+                1
+              ],
+              [
+                0,
+                1,
+                -6.123233995736766e-17
+              ],
+              [
+                -1,
+                0,
+                0
+              ]
+            ],
+            "translation": {
+              "x": -66.6,
+              "y": -6.399999999999999,
+              "z": 21.6
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "right"
+                  ],
+                  "offsetMm": -3.199999999999998
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "right",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": -66.6,
+              "offsetV": -6.399999999999999,
+              "gap": 0,
+              "quarterTurns": 1
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      },
+      {
+        "id": "M_napR_sheet",
+        "name": "右橫檔",
+        "base": "napR_sheetA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "右橫檔",
+            "at": "napR_sheetA",
+            "body": {
+              "kind": "bar",
+              "id": "napR_sheet"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_napFront_sheet",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -80.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "napR_sheet",
+            "rotation": [
+              [
+                0,
+                6.123233995736766e-17,
+                1
+              ],
+              [
+                0,
+                1,
+                -6.123233995736766e-17
+              ],
+              [
+                -1,
+                0,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 66.6,
+              "y": -6.399999999999999,
+              "z": 21.6
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "right"
+                  ],
+                  "offsetMm": -3.199999999999998
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "right",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 66.6,
+              "offsetV": -6.399999999999999,
+              "gap": 0,
+              "quarterTurns": 1
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      }
+    ],
+    "params": {
+      "napBase_sheetLength": 160.4,
+      "napFront_sheetLength": 160.4,
+      "napBack_sheetLength": 160.4,
+      "napL_sheetLength": 46.4,
+      "napR_sheetLength": 46.4
+    },
+    "stockMm": 3.2,
+    "exportSettings": {
+      "holeDiameterMm": 3.4
+    },
+    "topo": {
+      "params": {
+        "napBase_sheetLength": 160.4,
+        "napFront_sheetLength": 160.4,
+        "napBack_sheetLength": 160.4,
+        "napL_sheetLength": 46.4,
+        "napR_sheetLength": 46.4,
+        "theta": 0
+      },
+      "bodyJoint": true
+    },
+    "joint": {
+      "defaultKind": "printed",
+      "bracket": {
+        "widthMm": 7,
+        "thicknessMm": 1.2,
+        "longLegMm": 13,
+        "shortLegMm": 9.5,
+        "holeEndMm": 3.5
+      }
+    },
+    "fabrication": {
+      "v": 1,
+      "syringeMount": {
+        "clearanceMm": 0.5,
+        "marginMm": 8,
+        "strapSpacingMm": 24
+      },
+      "export": {
+        "barWidthMm": 13,
+        "holeDiameterMm": 3.2,
+        "frameMarginMm": 18,
+        "frameHoleDiameterMm": 3.2,
+        "ttShaftFlatDiameterMm": 5.4,
+        "ttShaftFlatThicknessMm": 3.7
+      },
+      "ttMount": {
+        "shaftDiameterMm": 6,
+        "screwDiameterMm": 3,
+        "screwOffsetXMm": -20.6,
+        "screwSpacingMm": 17.3,
+        "locatorDiameterMm": 4,
+        "locatorOffsetXMm": -11.18,
+        "locatorOffsetYMm": 0
+      },
+      "n20Mount": {
+        "bossDiameterMm": 4.2,
+        "screwDiameterMm": 1.8,
+        "screwSpacingMm": 9
+      },
+      "mg995Mount": {
+        "bodyLengthMm": 41.2,
+        "bodyWidthMm": 20.2,
+        "shaftOffsetMm": 10,
+        "screwDiameterMm": 3.2,
+        "screwSpanMm": 49.5,
+        "screwSpacingMm": 10,
+        "cableNotchWidthMm": 6,
+        "cableNotchDepthMm": 2
+      },
+      "cnc": {
+        "toolDiameterMm": 3.175,
+        "stockThicknessMm": 3.2
+      },
+      "drive": {
+        "n20Spec": 0,
+        "n20HubCenterMm": 3.2,
+        "n20HubScrewMm": 3.2,
+        "n20HubCircleMm": 12.7,
+        "ttHubCenterMm": 6,
+        "ttHubScrewMm": 3.2,
+        "ttHubScrewSpacingMm": 12,
+        "hornCenterMm": 6,
+        "hornScrewMm": 2.2,
+        "hornScrewCount": 4,
+        "hornScrewCircleMm": 14
+      },
+      "joint": {
+        "defaultKind": "printed",
+        "bracket": {
+          "widthMm": 7,
+          "thicknessMm": 1.2,
+          "longLegMm": 13,
+          "shortLegMm": 9.5,
+          "holeEndMm": 3.5
+        }
+      }
+    },
+    "projectName": "貫穿榫餐巾架",
+    "assemblyMembers": [
+      "M_napBase_sheet",
+      "M_napFront_sheet",
+      "M_napBack_sheet",
+      "M_napL_sheet",
+      "M_napR_sheet"
+    ]
+  }
+}

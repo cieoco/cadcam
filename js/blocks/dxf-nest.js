@@ -329,7 +329,8 @@ export function buildNestedDxf(files,{method='laser',sheetW=NEST_DEFAULTS.sheetW
   if(cnc&&!(Number.isFinite(D)&&D>0))throw Error('刀具直徑無效，請到加工設定修正。');
   const dxfFiles=files.filter(f=>/\.dxf$/i.test(f.name));
   if(!dxfFiles.length)throw Error('沒有可合併的 DXF 零件。');
-  const separate=dxfFiles.some(f=>f.boxPanel?.cuts||f.boxPanel?.settings.lap||f.boxPanel?.settings.jointKind==='finger');
+  const shaped=f=>f.boxPanel?.shape||f.boxPanel?.openings;
+  const separate=dxfFiles.some(f=>shaped(f)||f.boxPanel?.cuts||f.boxPanel?.settings.lap||f.boxPanel?.settings.jointKind==='finger');
   if(cnc)checkBoxTools(dxfFiles,D);
   // Keep independent contours. Leave 2 mm of stock between swept envelopes.
   const gap=separate?(cnc?2*D:0)+2:cnc?D:0,margin=Math.max(NEST_DEFAULTS.marginMm,cnc?D:0);
@@ -340,7 +341,12 @@ export function buildNestedDxf(files,{method='laser',sheetW=NEST_DEFAULTS.sheetW
     // 隔板可用另一種實測板厚：依隔板設定分板排版。
     if(f.boxPanel?.role.startsWith('divider'))part.thicknessMm=f.boxPanel.settings.divider.thicknessMm;
     if(f.boxPanel?.role==='sheet')part.thicknessMm=f.boxPanel.settings.thicknessMm;
-    if(cnc&&(f.boxPanel?.cuts||f.boxPanel?.settings.lap||f.boxPanel?.settings.jointKind==='finger')){
+    if(cnc&&shaped(f)){
+      // Closed openings get their own reliefs and centre paths, cut before the outline.
+      if(part.outer.length!==1||part.inner.some(e=>e.type!=='LWPOLYLINE'||!e.closed))throw Error(who+' 的外形或開口無法核對刀路。');
+      let cut;try{cut=boxToolPath(f.boxPanel,part.outer[0],D,part.inner.map(e=>e.points));}catch(e){throw Error(f.label?e.message.replace(/^[^（]*(?=（刀徑)/,who):who+'：'+e.message);}
+      part.outer=[cut.outline];part.inner=cut.openings.map(o=>({type:'LWPOLYLINE',layer:'PART_REF',closed:true,points:o.outline}));part.toolPaths=[...cut.openings.map(o=>o.path),cut.path];
+    }else if(cnc&&(f.boxPanel?.cuts||f.boxPanel?.settings.lap||f.boxPanel?.settings.jointKind==='finger')){
       if(part.outer.length!==1||part.inner.length)throw Error(who+' 有附加切口，請先拆下外接件再核對指接輪廓。');
       let cut;try{cut=boxToolPath(f.boxPanel,part.outer[0],D);}catch(e){throw Error(!f.boxPanel.item?e.message:f.label?e.message.replace(/^[^（]*(?=（刀徑)/,who):who+'：'+e.message);}
       part.outer=[cut.outline];part.toolPaths=[cut.path];

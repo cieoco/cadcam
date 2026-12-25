@@ -17,6 +17,7 @@ export const BUILTIN_MODULES = [
   { id: 'stackable-organizer', name: '可堆疊收納盒', source: 'stackable-organizer', root: 'M_lower_base', description: '兩個指接榫盒及兩片可拆定位板，共十二片；實物配合未測。' },
   { id: 'drawer-cabinet', name: '多層抽屜櫃', source: 'drawer-cabinet', root: 'M_cabBase_sheet', description: '五片櫃體與兩個抽屜，共十五片，零五金；實物配合未測。' },
   { id: 'modular-tool-rack', name: '模組化工具架', source: 'modular-tool-rack', root: 'M_rackBase_sheet', description: '四片支架、整理盒與工具托板，A、B 位可換；實物配合未測，承重未驗證。' },
+  { id: 'napkin-holder', name: '貫穿榫餐巾架', source: 'napkin-holder', root: 'M_napBase_sheet', description: '底板、兩片側板與兩根橫檔，以貫穿榫互鎖，零五金；實物配合未測。' },
   { id: 'cross-divider-box', name: '十字插接分隔盒', source: 'cross-divider-box', root: 'BoxModbase', description: '五片指接榫盒及兩片可拆半搭接隔板，可改分隔位置與板厚；實物配合未測。' },
   { id: 'finger-organizer', name: '可調式整理盒', source: 'finger-organizer', root: 'BoxModbase', description: '五片指接榫盒，可修改內尺寸與板厚。' },
   { id: 'roller-frame', name: '四軸垂直輸送架', source: 'roller-frame', root: 'Mod1', description: '五板、四軸、鏈傳動與送球示意整組加入，可逐軸拆裝；負載與鏈張力未驗證。' },
