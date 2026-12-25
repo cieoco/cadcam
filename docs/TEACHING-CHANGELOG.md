@@ -1,5 +1,11 @@
 # 教學與操作更新紀錄
 
+## 2026-12-25 — FTC／FRC 涵蓋表與第 1 批球類流程範例（本地）
+
+- 依 [涵蓋表](SDD-FTC-FRC-COVERAGE.md) 對照 Game Manual 0、FIRST 課程與 FRCDesign 的分類，找出現有庫的缺口，新增六件範例與模組。
+- 驗收量由求解後的 3D 幾何量出，各附反例與「試改」實測，見 `test/ftc-frc-batch1.mjs`。
+- 範例目錄依得分流程分組。舊 ID 與深連結不變。
+
 ## 2026-12-25 — 本地 AI 提案接到畫面（本地）
 
 - 依 [AI 提案 SDD](SDD-AI-LIVE-PROPOSALS.md) 完成本機橋接、七個新 MCP 工具與提案面板。AI 只能提案，套用只在畫面按鈕，一步復原。

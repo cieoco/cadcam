@@ -169,6 +169,94 @@ const CASES = [
       const seven = read(resized(resized(work, '左側擋球指', 'g', 48), '右側擋球指', 'g', 48), 0), now = read(work, 0);
       check('試改：兩指改 7 孔，中間指底由約 40 升到約 56 mm', Math.abs(now.left - 40) < 1 && Math.abs(seven.left - 56) < 1 && Math.abs(seven.right - 56) < 1, `${fmt(now.left)} → ${fmt(seven.left)} mm`);
     }
+  },
+  {
+    id: 'flip-transfer', task: 'transfer', servo: [-80, 80], pieces: 7, motors: 1,
+    async run({ work, poses }) {
+      const read = at => {
+        const tray = at.named('托座底板'), tower = at.named('翻轉塔後側板'), base = at.named('固定式桌面底座');
+        return { x: mid(tray, 'x') - mid(tower, 'x'), z: mid(tray, 'z') - hi(base, 'z') };
+      };
+      const first = read(poses[0].at), last = read(poses.at(-1).at);
+      // 轉角由托座底板同一頂點對樞軸（左右兩端與最高點求出的圓心）的方向量出。
+      const top = read(scene(work, { 1: 0 })), r = ((first.x ** 2) + (top.z - first.z) ** 2) / (2 * (top.z - first.z));
+      const dir = q => Math.atan2(q.x, q.z - (top.z - r)) * 180 / Math.PI;
+      const turn = Math.abs(dir(first) - dir(last));
+      check('交接臂：轉角至少 150°', turn >= 150, `${fmt(turn)}°`);
+      check('交接臂：兩端左右對稱、離底板同高（誤差小於 2 mm）', first.x * last.x < 0 && Math.abs(first.x + last.x) < 2 && Math.abs(first.z - last.z) < 2, `x ${fmt(first.x)}/${fmt(last.x)}，高 ${fmt(first.z)}/${fmt(last.z)} mm`);
+      const stops = work.comps.filter(c => c.name === '托座擋片'), up = scene(work, { 1: 0 });
+      const xs = up.named('托座擋片').map(p => p.x).sort((m, n) => m - n), center = mid(up.named('托座底板'), 'x');
+      const gap = Math.min(...xs.filter(x => x > center)) - Math.max(...xs.filter(x => x < center));
+      check('交接臂：兩片擋片間淨距容得下 76 mm', stops.length === 2 && gap >= BALL, `${fmt(gap)} mm`);
+      const sixty = read(scene(work, { 1: 60 }));
+      check('試改：終角 60° 時左側停得較高、兩邊不對稱', sixty.z - first.z > 10 && Math.abs(Math.abs(sixty.x) - Math.abs(first.x)) > 2, `高 ${fmt(first.z)} → ${fmt(sixty.z)} mm`);
+      let blocked = '';
+      try {
+        const low = await built('flip-transfer', x => {
+          const d = x.designs.翻轉塔, tower = d.parts.find(q => q.id === '塔板'), arm = d.parts.find(q => q.id === '臂');
+          x.designs.固定底座.parts[0].cols = 27; tower.manufacturedHoles = []; x.axles = {}; tower.rows = 6; arm.origin.y -= 40; d.motors[0].hole = [7, 5];
+          delete x.designs.前側板;
+          x.assembly = x.assembly.filter(q => q.place !== '前側板' && q.mate !== '前側座');
+        });
+        const r2 = await checkWork({ workId: (await loadWork({ json: toSnapshot(low.comps, low, low.counter, low) })).workId, checkExport: false, sampleAngles: span(-80, 80) });
+        blocked = r2.material.status;
+      } catch (e) { blocked = e.message; }
+      check('反例：塔高降 40 mm 且底座延伸到托座下方時互撞', blocked === 'fail', blocked);
+    }
+  },
+  {
+    id: 'gear-turret', task: 'aim', servo: [-80, 80], pieces: 6, motors: 1,
+    async run({ work, poses }) {
+      const turnOf = name => {
+        const c0 = poses[0].at.named(name), n = c0.length, center = at => { const v = at.named(name); return { x: v.reduce((q, p) => q + p.x, 0) / n, y: v.reduce((q, p) => q + p.y, 0) / n }; };
+        const far = c0.reduce((best, p, i) => { const c = center(poses[0].at), d = Math.hypot(p.x - c.x, p.y - c.y); return d > best.d ? { d, i } : best; }, { d: 0, i: 0 }).i;
+        let total = 0, prev = null;
+        for (const { at } of poses) {
+          const c = center(at), p = at.named(name)[far], a = Math.atan2(p.y - c.y, p.x - c.x) * 180 / Math.PI;
+          if (prev !== null) total += ((a - prev) % 360 + 540) % 360 - 180;
+          prev = a;
+        }
+        return { total, center: center(poses[0].at) };
+      };
+      const small = turnOf('12 齒主動小齒輪'), big = turnOf('24 齒轉台大齒輪'), deck = turnOf('上層轉台板');
+      check('轉台：減速比至少 2:1，方向相反', Math.abs(small.total / big.total) >= 1.999 && small.total * big.total < 0, `小輪 ${fmt(small.total)}°／大輪 ${fmt(big.total)}°`);
+      check('轉台：上層板跟大齒輪同轉，全程 80°', Math.abs(deck.total - big.total) < 0.1 && Math.abs(Math.abs(deck.total) - 80) < 0.5, `${fmt(deck.total)}°`);
+      const distance = Math.hypot(small.center.x - big.center.x, small.center.y - big.center.y);
+      check('轉台：中心距等於兩節圓半徑和 72 mm', Math.abs(distance - 72) < 0.3, `${fmt(distance)} mm`);
+      check('轉台：上層板至少 4 個安裝孔', (c => [c.p1, c.p2, c.p3, ...c.holes].filter(h => h.manufactured).length >= 4)(part(work, '上層轉台板')));
+      let bad = '';
+      try { await built('gear-turret', x => { x.designs.轉台座.parts.find(q => q.id === '大輪').teeth = 30; }); bad = '竟然建立成功'; } catch (e) { bad = e.message; }
+      check('反例：中心距不變、大輪改 30 齒，不能嚙合', bad !== '竟然建立成功', bad);
+    }
+  },
+  {
+    id: 'flywheel-hood', task: 'launch', servo: [0, 28], extraMotors: ['2'], pieces: 6, motors: 2,
+    async run({ work }) {
+      // 導板下表面由四個下緣頂點定出平面，再量到輪心的垂直距離。
+      const read = (w, angle) => {
+        const s = scene(w, { 1: 0, 2: angle }), wheel = s.named('發射飛輪'), hood = s.named('仰角導板');
+        const c = { x: mid(wheel, 'x'), z: mid(wheel, 'z') }, R = (hi(wheel, 'z') - lo(wheel, 'z')) / 2;
+        let u = null, best = 0;
+        for (const p of hood) for (const q of hood) { const d = Math.hypot(p.x - q.x, p.z - q.z); if (Math.abs(p.y - q.y) < 1 && d > best) { best = d; u = { p, q }; } }
+        // 取板長方向：所有頂點沿此方向法線的展開應等於板厚 3 mm。
+        let dir = null;
+        for (let t = -1; t <= 45; t += 0.05) { const n = { x: -Math.sin(t * Math.PI / 180), z: Math.cos(t * Math.PI / 180) }, v = hood.map(p => p.x * n.x + p.z * n.z), w2 = Math.max(...v) - Math.min(...v); if (!dir || w2 < dir.w) dir = { t, w: w2, low: Math.min(...v), n }; }
+        const distance = dir.low - (c.x * dir.n.x + c.z * dir.n.z);
+        return { tilt: dir.t, gap: distance - R, thick: dir.w, s, wheel, hood };
+      };
+      const rows = span(0, 28, 9).map(a => read(work, a));
+      check('發射座：導板仰角變化至少 25°', rows.at(-1).tilt - rows[0].tilt >= 25 && rows.every(q => Math.abs(q.thick - 3) < 0.1), `${fmt(rows[0].tilt)}° → ${fmt(rows.at(-1).tilt)}°`);
+      const squeeze = rows.map(q => BALL - q.gap);
+      check('發射座：全程壓縮量 4 到 12 mm', Math.min(...squeeze) >= 4 && Math.max(...squeeze) <= 12, `${fmt(Math.min(...squeeze))}～${fmt(Math.max(...squeeze))} mm`);
+      const s0 = rows[0], ballY = mid(s0.wheel, 'y'), top = hi(s0.wheel, 'z'), low = s0.s.named('飛輪座板'), servo = [...s0.s.named('導板舵機座板'), ...s0.s.named('導板舵臂')];
+      check('發射座：球道側面容得下 76 mm 球', hi(low, 'z') < top && lo(servo, 'y') - ballY >= BALL / 2 && lo(s0.hood, 'y') <= ballY && hi(s0.hood, 'y') >= ballY, `側向 ${fmt(lo(servo, 'y') - ballY)} mm，需 38`);
+      const spin = [0, 90].map(a => scene(work, { 1: a, 2: 0 }).named('發射飛輪'));
+      check('發射座：TT 帶飛輪轉動', Math.abs(mid(spin[0], 'x') - mid(spin[1], 'x')) < 0.5 && spin[0].some((p, i) => Math.hypot(p.x - spin[1][i].x, p.z - spin[1][i].z) > 20));
+      const big = clone(work); part(big, '發射飛輪').diameterMm = 80;
+      check('試改：輪徑 80 mm，間隙小約 7.5 mm', Math.abs(s0.gap - read(big, 0).gap - 7.5) < 0.3, `${fmt(s0.gap)} → ${fmt(read(big, 0).gap)} mm`);
+      const tiny = clone(work); part(tiny, '發射飛輪').diameterMm = 48;
+      check('反例：輪徑 48 mm 時間隙大於球徑，壓不到球', read(tiny, 0).gap > BALL, `${fmt(read(tiny, 0).gap)} mm`);
+    }
   }
 ];
 
@@ -183,9 +271,9 @@ for (const item of CASES) {
   const poses = angles.map(angle => ({ angle, at: scene(work, Object.fromEntries(['1', ...(item.extraMotors || [])].map(m => [m, angle]))) }));
   check(`${item.id}：${angles.length} 個舵機角度皆可求解`, poses.every(p => p.at));
   const loaded = await loadWork({ json: clone(raw) });
-  const r = await checkWork({ workId: loaded.workId, sampleAngles: angles });
+  const r = await checkWork({ workId: loaded.workId, sampleAngles: angles, checkPivotHardware: true });
   check(`${item.id}：健檢通過`, r.ok, r.issues.slice(0, 3).map(i => i.message).join('；'));
-  check(`${item.id}：各取樣姿態互撞已檢查且無互撞`, r.material.checked && r.material.status === 'pass' && !r.material.notChecked.length && !r.material.findings.length);
+  check(`${item.id}：各取樣姿態含軸端五金已檢查且無互撞`, r.material.checked && r.material.status === 'pass' && !r.material.notChecked.length && !r.material.findings.length);
   check(`${item.id}：SVG／DXF 各 ${item.pieces} 片、${item.motors} 顆馬達`, r.export.svg?.fileCount === item.pieces && r.export.dxf?.fileCount === item.pieces && r.motion.motors.length === item.motors,
     `${r.export.svg?.fileCount}/${r.export.dxf?.fileCount} 片，${r.motion.motors.length} 顆`);
   const shared = normalizeSnapshot(decodeShareString(encodeSnapshot(toSnapshot(work.comps, work, work.counter, work))));

@@ -329,6 +329,66 @@ export const MODULE_SPEC_META = Object.freeze({
     },
     catalogHint: '三格分球盤，球的接觸、出球口與定位精度未測。'
   },
+  'flip-transfer': {
+    primaryUse: '輸送與推送',
+    secondaryUses: [],
+    motionKind: '舵機帶托座翻轉 160°',
+    gripKind: null,
+    payload: null,
+    forwardAxis: null,
+    mountRoles: {
+      attachToHost: '以水平固定底座安裝於平台',
+      hostForOthers: '底座與兩片側板可作固定基準，翻轉臂與托座為活動件',
+      toolEnd: '托座底板與左右擋片',
+      transferNote: null
+    },
+    evidenceIndex: {
+      tests: ['test/module-catalog.mjs', 'test/ftc-frc-batch1.mjs'],
+      physicalTested: false,
+      unverified: ['球的接觸與脫離', '承載能力', ...COMMON_CUT_UNVERIFIED]
+    },
+    catalogHint: '翻轉交接臂，球的接觸與脫離未測。'
+  },
+  'gear-turret': {
+    primaryUse: '轉向與開閉',
+    secondaryUses: [],
+    motionKind: '小齒輪帶大齒輪轉台，2:1 減速、方向相反',
+    gripKind: null,
+    payload: null,
+    forwardAxis: null,
+    mountRoles: {
+      attachToHost: '以兩片支撐腳架高放置於平台',
+      hostForOthers: '底板與支撐腳可作固定基準，上層轉台板為旋轉件',
+      toolEnd: '上層轉台板的安裝孔',
+      transferNote: null
+    },
+    evidenceIndex: {
+      tests: ['test/module-catalog.mjs', 'test/ftc-frc-batch1.mjs'],
+      physicalTested: false,
+      unverified: ['單軸支承與偏心負載', '齒隙', '承載能力', ...COMMON_CUT_UNVERIFIED]
+    },
+    catalogHint: '2:1 齒輪轉台，偏心承載與齒隙未測。'
+  },
+  'flywheel-hood': {
+    primaryUse: '輸送與推送',
+    secondaryUses: [],
+    motionKind: 'TT 飛輪連續轉，舵機調整導板仰角 0° 到 28°',
+    gripKind: null,
+    payload: null,
+    forwardAxis: null,
+    mountRoles: {
+      attachToHost: '以水平固定底座安裝於平台',
+      hostForOthers: '底座、飛輪座與舵機座可作固定基準，飛輪與導板為活動件',
+      toolEnd: '飛輪與導板之間的球道出口',
+      transferNote: null
+    },
+    evidenceIndex: {
+      tests: ['test/module-catalog.mjs', 'test/ftc-frc-batch1.mjs'],
+      physicalTested: false,
+      unverified: ['球的壓縮與彈道', '飛輪轉速與平衡', '承載能力', ...COMMON_CUT_UNVERIFIED]
+    },
+    catalogHint: '單飛輪與導板，只示範構造，不能實際發射。'
+  },
   'escapement-gate': {
     primaryUse: '轉向與開閉',
     secondaryUses: [],
