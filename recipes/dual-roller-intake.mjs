@@ -1,3 +1,4 @@
+import { intakeRecipe } from '../js/blocks/machines/ball-car.js';
 /**
  * 標準 8 mm 積木配方：雙滾輪進料（TT 馬達＋1:1 齒輪對＋兩片吊掛圓盤滾輪）
  *
@@ -11,33 +12,12 @@
  * 界限：摩擦、軟墊壓縮、球的動向、地面與實際安裝高度未模擬；隔柱晃動與從動軸磨耗待實物確認。
  */
 export const BALL_MM = 42;
-const Y = 48;
-const roller = (id, x, name) => ({ id, kind: 'disk', diameterMm: 53, pinRadius: 16, extraHoles: [[-16, 0]], origin: { x, y: Y }, zlift: 4, color: '#f59e0b', name });
 
 export default {
   name: '標準積木：雙滾輪進料',
   thicknessMm: 3,
   sampleAngles: [0, 45, 90, 135, 180, 225, 270, 315],
-  designs: {
-    雙滾輪進料: {
-      parts: [
-        { id: '座板', kind: 'plate', cols: 19, rows: 10, ground: true, color: '#475569', name: '進料座板' },
-        { id: '主動輪', kind: 'gear', on: '座板', hole: [4, 7], teeth: 24, module: 4, color: '#e74c3c', name: '24 齒主動齒輪（TT）' },
-        { id: '從動輪', kind: 'gear', on: '座板', hole: [16, 7], mesh: '主動輪', teeth: 24, module: 4, color: '#3b82f6', name: '24 齒從動齒輪' },
-        roller('左滾輪', 24, '左滾輪（Ø53）'),
-        roller('右滾輪', 120, '右滾輪（Ø53）')
-      ],
-      motors: [
-        { id: 'M1', motorType: 'tt', on: '座板', hole: [4, 7], face: 'back', angleDeg: 270, drives: '主動輪' }
-      ],
-      pins: [
-        ['左滾輪', [16, 0], '主動輪', [16, 0]],
-        ['左滾輪', [-16, 0], '主動輪', [-16, 0]],
-        ['右滾輪', [16, 0], '從動輪', [16, 0]],
-        ['右滾輪', [-16, 0], '從動輪', [-16, 0]]
-      ]
-    }
-  }
+  designs: intakeRecipe({ ballMm: BALL_MM }).designs   // 撿球車用同一支函式改尺寸
 };
 
 /** 稽核腳本逐姿態呼叫：反向同速、滾輪不偏心、間隙固定、球的通道淨空、同一設計內的板件干涉。 */

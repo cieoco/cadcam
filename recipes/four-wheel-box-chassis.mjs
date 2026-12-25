@@ -1,3 +1,4 @@
+import { chassisRecipe } from '../js/blocks/machines/ball-car.js';
 /**
  * 標準 8 mm 積木 3D 組立配方：四輪外包立板雙層 TT 底盤（Four-Wheel Box Chassis）
  *
@@ -17,78 +18,12 @@
  * - M1～M4 僅模擬四顆 TT 輪子原地旋轉，尚未模擬車體地面行進與輪胎摩擦；
  * - 雷射切縫、TT 雙扁軸鬆緊度、M3 螺絲頭實物干涉與載重強度須實切試裝確認。
  */
-const mate = (host, child, offsetMm = 0) => ({ kind: 'mate', host, child, offsetMm });
-const flush = (host, child, offsetMm = 0) => ({ kind: 'flush', host, child, offsetMm });
-const center = (host, child, offsetMm = 0) => ({ kind: 'center', host, child, offsetMm });
-const x = ['left', 'right'];
+const { designs, assembly } = chassisRecipe();   // 25×18 孔；撿球車用同一支函式改尺寸
 
 export default {
   name: '標準積木：四輪外包立板雙層 TT 底盤',
   thicknessMm: 3,
   sampleAngles: [0, 90, 180, 270],
-  designs: {
-    水平底頂板: {
-      parts: [
-        { id: '水平板', kind: 'plate', cols: 25, rows: 18, ground: true, color: '#64748b', name: '雙層車架水平板（205×149）' }
-      ]
-    },
-    外包輪架側板: {
-      parts: [
-        { id: '側板', kind: 'plate', cols: 25, rows: 7, ground: true, color: '#94a3b8', name: '外包 TT 輪架側板（205×61）' },
-        { id: '後輪', kind: 'wheel', diameterMm: 65, widthMm: 15, name: '後驅 TT 輪子（Ø65）' },
-        { id: '前輪', kind: 'wheel', diameterMm: 65, widthMm: 15, name: '前驅 TT 輪子（Ø65）' }
-      ],
-      motors: [
-        { motorType: 'tt', on: '側板', hole: [3, 4], face: 'back', orientation: 'follow-frame', angleDeg: 0, drives: '後輪' },
-        { motorType: 'tt', on: '側板', hole: [23, 4], face: 'back', orientation: 'follow-frame', angleDeg: 180, drives: '前輪' }
-      ]
-    }
-  },
-  assembly: [
-    { place: '水平底頂板', as: '下底板', plane: 'xy' },
-    { place: '外包輪架側板', as: '左側板', plane: 'xz' },
-    {
-      mate: '左側板',
-      to: '下底板',
-      hostPart: '雙層車架水平板（205×149）',
-      childPart: '外包 TT 輪架側板（205×61）',
-      relations: [
-        mate('front', 'bottom'),
-        flush('bottom', 'back', 8),
-        center(x, x)
-      ],
-      fastener: { kind: 'tab-nut', setCount: 2 }
-    },
-    { place: '外包輪架側板', as: '右側板', plane: 'xz' },
-    {
-      mate: '右側板',
-      to: '下底板',
-      hostPart: '雙層車架水平板（205×149）',
-      childPart: '外包 TT 輪架側板（205×61）',
-      quarterTurns: 2,
-      relations: [
-        mate('back', 'bottom'),
-        flush('bottom', 'back', 8),
-        center(x, x)
-      ],
-      fastener: { kind: 'tab-nut', setCount: 2 }
-    },
-    { place: '水平底頂板', as: '上頂板', plane: 'xy' },
-    {
-      mate: '上頂板',
-      to: '左側板',
-      hostPart: '外包 TT 輪架側板（205×61）',
-      childPart: '雙層車架水平板（205×149）',
-      relations: [
-        mate('bottom', 'front'),
-        flush('front', 'top', -8),
-        center(x, x)
-      ],
-      fastener: {
-        kind: 'tab-nut',
-        setCount: 2,
-        peers: [{ module: '右側板', part: '外包 TT 輪架側板（205×61）', setCount: 2 }]
-      }
-    }
-  ]
+  designs,
+  assembly
 };

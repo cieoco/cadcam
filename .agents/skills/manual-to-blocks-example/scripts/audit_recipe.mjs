@@ -143,7 +143,9 @@ function inspect(motorAngles) {
     if (shells.length !== (recipeMod.auditServoCount ?? 0) ||
         shells.some(p => !report.coverage.checkedPartIds.includes(p.partId))) throw Error('Missing MG995 body');
     if (report.findings.length) throw Error(key + ' material collision ' + JSON.stringify(report.findings.map(f => f.partIds)));
-    if (recipe.axles && (report.status !== 'pass' || (recipeMod.auditPartCount && report.coverage.checkedPartIds.length !== recipeMod.auditPartCount)))
+    // 樞軸插銷沒有實體外形可比對，屬已知限制並列在 coverage；其餘未涵蓋項目一律視為失敗。
+    const gaps = report.coverage.notSupported.filter(n => n.kind !== 'pins');
+    if (recipe.axles && (gaps.length || (recipeMod.auditPartCount && report.coverage.checkedPartIds.length !== recipeMod.auditPartCount)))
       throw Error(key + ' incomplete coverage ' + JSON.stringify(report.coverage));
     coverage.push({ motorAngles, status:report.status, checked:report.coverage.checkedPartIds.length,
       unsupported:report.coverage.notSupported });

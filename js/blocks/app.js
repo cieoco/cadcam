@@ -1230,22 +1230,22 @@ function openStartGallery(auto = false) {
   return import('./start-gallery.js').then(m => m.openStartGallery({ auto, requestExample, hasWork: () => S.comps.length > 0 || S.modules.length > 0, startBar: () => window.blocks.openStandardBlank('bar') }))
     .catch(e => { console.error(e); transient('功能範例載入失敗，請重試。'); });
 }
-async function openBoxMaker() {
+async function openBoxMaker(car) {   // car：撿球車（由上到下），與盒櫃共用寫入流程
   if(bench.inCandidate?.()){transient('請先確認或取消接合預覽。');return;}
   pause();const before=snapshotStr(),source=JSON.parse(before),selected=S.comps.find(c=>c.id===(S.selectedLinkId || S.selectedTriangleId));
   try{
-    const {openBoxMaker:openDialog}=await PLUGINS.find(p=>p.id==='box-maker').load();
+    const openDialog=car?(await import('./machines/car-dialog.js')).openCarDialog:(await PLUGINS.find(p=>p.id==='box-maker').load()).openBoxMaker;
     if(snapshotStr()!==before){transient('作品已變更，請重新開啟卡榫盒子。');return;}
     boxMakerDialog?.close();
-    boxMakerDialog=openDialog({source,initialRoot:selected?.boxPanel?.rootPart || '',onConfirm:async plan=>{
+    boxMakerDialog=await openDialog({source,initialRoot:selected?.boxPanel?.rootPart || '',initialCar:selected?.moduleId,onConfirm:async plan=>{
       if(snapshotStr()!==before)return '作品已變更，請取消後重新開啟。';
       const normalized=Store.normalizeSnapshot(plan.work);if(!normalized)return '盒體資料無法保存，尚未修改作品。';
       if(!confirmMountingChange(source,normalized,{notify:transient}))return '已保留原孔位，請繼續調整。';
       applySnapshot(normalized,{fit:false,source:'box-maker'});
       presetDesignFocus(plan.rootModule);await bench.setMode('bench');fitView();
-      transient('已加入組立。選取板件可修改整個盒體。');return '';
+      transient(car?'已加入組立。再按「撿球車」可改整車尺寸。':'已加入組立。選取板件可修改整個盒體。');return '';
     }});
-  }catch(e){console.error(e);transient('卡榫盒子載入失敗，請重試。');}
+  }catch(e){console.error(e);transient('載入失敗，請重試。');}
 }
 // ---- 模組拖曳安裝（D9）：邏輯在 ./module-drag.js；points() 取 draw()／renderFrame() 最近一次的求解點 ----
 let lastFramePts = null;
