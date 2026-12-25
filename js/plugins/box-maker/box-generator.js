@@ -88,5 +88,5 @@ export async function checkedBox(settings,options){
 }
 
 export function boxesInWork(work){
- return work.comps.filter(c=>c.boxPanel?.role==='base'&&c.boxPanel.settings.jointKind!=='cabinet'&&c.boxPanel.rootPart===c.id).map(c=>({id:c.id,name:(work.modules || []).find(m=>m.id===c.moduleId)?.name || '卡榫盒子',settings:c.boxPanel.settings,moduleId:c.moduleId}));
+ return work.comps.filter(c=>c.boxPanel?.role==='base'&&!['cabinet','rack'].includes(c.boxPanel.settings.jointKind)&&c.boxPanel.rootPart===c.id).map(c=>({id:c.id,name:(work.modules || []).find(m=>m.id===c.moduleId)?.name || '卡榫盒子',settings:c.boxPanel.settings,moduleId:c.moduleId}));
 }

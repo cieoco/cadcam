@@ -59,6 +59,25 @@
       }
     },
     {
+      "id": "modular-tool-rack",
+      "title": "模組化工具架",
+      "file": "examples/modular-tool-rack.json",
+      "catalog": "blocks",
+      "category": "panels",
+      "capability": "組立試作",
+      "note": "四片 3.2 mm 支架、一片盒用托板、一片工具托板和一個 3 mm 收納盒，共 11 片。A、B 兩位共用同一種插槽，托板可互換。插接鬆緊、防脫與承重待實物驗證。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "製作可換附件的桌上工具架",
+        "learn": "共用接口與附件互換",
+        "try": [
+          "把工具托板換到 A 位，核對收納盒跟著托板換到 B 位。",
+          "量測工具柄直徑，改工具孔直徑與孔數，核對最小留料。"
+        ]
+      }
+    },
+    {
       "id": "roller-frame",
       "title": "四軸垂直輸送架",
       "file": "examples/roller-frame.json",

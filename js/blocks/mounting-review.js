@@ -59,7 +59,8 @@ function footprint(part,s,relation,catalog){
       const host=part.binding.framePointIds&&s.comps.find(c=>c.id===part.id),h=host?Math.atan2(host.p2.y-host.p1.y,host.p2.x-host.p1.x):0;
       local=p=>{if(host)p={x:host.p1.x+p.x*Math.cos(h)-p.y*Math.sin(h),y:host.p1.y+p.x*Math.sin(h)+p.y*Math.cos(h)};return {x:(p.x-a.x)*c+(p.y-a.y)*t,y:-(p.x-a.x)*t+(p.y-a.y)*c};};}
   }
-  let holes=part.holes,cutouts=part.cutouts;
+  // 工具架的工具孔不是固定孔，改孔徑或孔數不必確認安裝。
+  let holes=part.holes.filter(h=>!String(h.id).startsWith('rack-tool-')),cutouts=part.cutouts;
   if(relation.id.startsWith('syringe:')){
     const prefix=`${relation.id.slice(8)}_clamp_`;
     holes=holes.filter(h=>h.id?.startsWith(prefix)||h.mountIds?.some(id=>id.startsWith(prefix)));cutouts=[];

@@ -46,6 +46,8 @@ check('較深留櫃量縮小行程時，已拉出的抽屜退回上限',st((awai
 const outside=await planBoxChange(w,{...D,widthMm:90},{rootPart:drawers[0].id});
 check('在櫃內的抽屜須先拆下才能改尺寸',!outside.ok&&/先拆下/.test(outside.reason));
 const off=unmountModule(w.comps,w.modules,drawers[0].moduleId,w.params),loose={...w,...off};
+const other=await G.planDrawer(loose,drawers[1].id,st(w,1).host.id,30);
+check('拆下一個抽屜後，另一個仍可拉動',other.ok&&st(other.work,1).open===30,other.reason);
 const again=await G.planDrawer(loose,drawers[0].id,st(w,0).host.id,0);
 check('拆下後可放回原層，零件不增減',!G.drawerState(loose,drawers[0].moduleId)&&again.ok&&st(again.work,0).open===0&&again.work.comps.length===w.comps.length,again.reason);
 

@@ -329,7 +329,7 @@ export function buildNestedDxf(files,{method='laser',sheetW=NEST_DEFAULTS.sheetW
   if(cnc&&!(Number.isFinite(D)&&D>0))throw Error('刀具直徑無效，請到加工設定修正。');
   const dxfFiles=files.filter(f=>/\.dxf$/i.test(f.name));
   if(!dxfFiles.length)throw Error('沒有可合併的 DXF 零件。');
-  const separate=dxfFiles.some(f=>f.boxPanel?.settings.lap||['finger','cabinet'].includes(f.boxPanel?.settings.jointKind));
+  const separate=dxfFiles.some(f=>f.boxPanel?.settings.lap||['finger','cabinet','rack'].includes(f.boxPanel?.settings.jointKind));
   if(cnc)checkBoxTools(dxfFiles,D);
   // Keep independent contours. Leave 2 mm of stock between swept envelopes.
   const gap=separate?(cnc?2*D:0)+2:cnc?D:0,margin=Math.max(NEST_DEFAULTS.marginMm,cnc?D:0);
@@ -338,11 +338,12 @@ export function buildNestedDxf(files,{method='laser',sheetW=NEST_DEFAULTS.sheetW
     const part=partFromDxf(f);
     // 隔板可用另一種實測板厚：依隔板設定分板排版。
     // 櫃體與抽屜可用不同板厚，各依自己的設定。
-    if(['finger','cabinet'].includes(f.boxPanel?.settings.jointKind))part.thicknessMm=f.boxPanel.settings.thicknessMm;
+    if(['finger','cabinet','rack'].includes(f.boxPanel?.settings.jointKind))part.thicknessMm=f.boxPanel.settings.thicknessMm;
     if(f.boxPanel?.role.startsWith('divider'))part.thicknessMm=f.boxPanel.settings.divider.thicknessMm;
     if(f.boxPanel?.role==='sheet')part.thicknessMm=f.boxPanel.settings.thicknessMm;
-    if(cnc&&(f.boxPanel?.settings.lap||['finger','cabinet'].includes(f.boxPanel?.settings.jointKind))){
-      if(part.outer.length!==1||part.inner.length)throw Error(part.name+' 有附加切口，請先拆下外接件再核對指接輪廓。');
+    if(cnc&&(f.boxPanel?.settings.lap||['finger','cabinet','rack'].includes(f.boxPanel?.settings.jointKind))){
+      // 工具架托板的工具孔是圓孔，另走內孔圖層。
+      if(part.outer.length!==1||part.inner.length&&f.boxPanel.role!=='tray')throw Error(part.name+' 有附加切口，請先拆下外接件再核對指接輪廓。');
       const cut=boxToolPath(f.boxPanel,part.outer[0],D);
       part.outer=[cut.outline];part.toolPaths=[cut.path];
     }else if(cnc){const paths=part.outer.map(r=>offsetRing(r,D/2));part.fallbackReason=paths.find(r=>!r.ok)?.reason||(part.outer.some((r,i)=>part.outer.slice(i+1).some(q=>ringDistance(r,q)<D-TOL))?'同件分離輪廓間距小於刀徑':null);part.toolPaths=part.fallbackReason?null:paths.map(r=>r.points);}

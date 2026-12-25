@@ -46,9 +46,9 @@ export function renderMountAdjust(root,mod,{btn,el,say=()=>{},open,row},ops){
  // 面板已重畫（這次的列已不在畫面上）就不插入，避免重複。
  if(!root.isConnected||row&&!row.isConnected||mod.mount?.face?.selection?.pin)return;
  // 未固定：固定方式直接列出，點了就在原位置預覽，不必先進設定頁。
- // 抽屜要能拉動，不列固定五金；位置由抽屜面板調整。
- const drawer=drawerRoot(opsSource(ops),mod.id);
- if(open&&!drawer&&!root.querySelector('#mateFixChoices')){const fix=el('div','bench-row');fix.id='mateFixChoices';for(const [kind,label] of [['tab-nut','雙榫＋M3'],['bracket','金屬角碼']])fix.appendChild(btn(label,'primary',()=>open(mod,true,true,'vertical',kind)));row?root.insertBefore(fix,row):root.appendChild(fix);}
+ // 抽屜要能拉動、工具架托板要能換位，不列固定五金；位置由各自的面板調整。
+ const drawer=drawerRoot(opsSource(ops),mod.id),plate=ops.S.comps.some(c=>c.moduleId===mod.id&&c.boxPanel?.settings.jointKind==='rack'&&['carrier','tray'].includes(c.boxPanel.role));
+ if(open&&!drawer&&!plate&&!root.querySelector('#mateFixChoices')){const fix=el('div','bench-row');fix.id='mateFixChoices';for(const [kind,label] of [['tab-nut','雙榫＋M3'],['bracket','金屬角碼']])fix.appendChild(btn(label,'primary',()=>open(mod,true,true,'vertical',kind)));row?root.insertBefore(fix,row):root.appendChild(fix);}
  const deps={...ops,source:()=>opsSource(ops),pose:()=>opsPose(ops),busy:()=>ops.bench.inCandidate(),refresh:()=>ops.bench.syncUI(true),
   commit:work=>{ops.pushUndo();const {comps,modules,topo,counter}=work;Object.assign(ops.S,{comps,modules,topo,counter});ops.rebuild();ops.draw();ops.bench.select(mod.id);}};
  if(!drawer&&!canAdjustMount(mod))return;

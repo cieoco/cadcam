@@ -1,0 +1,1408 @@
+{
+ "kind": "blocks-envelope",
+ "v": 1,
+ "requires": [
+  "face-relations-v1",
+  "placement-plane-v1",
+  "box-panel-v1",
+  "box-finger-v1",
+  "box-rack-v1"
+ ],
+ "project": {
+  "kind": "blocks",
+  "v": 1,
+  "lessonSequence": null,
+  "comps": [
+   {
+    "type": "bar",
+    "id": "RackBase_1",
+    "color": "#9db7c9",
+    "p1": {
+     "id": "RackBaseA_1",
+     "type": "fixed",
+     "x": 0,
+     "y": 0
+    },
+    "p2": {
+     "id": "RackBaseB_1",
+     "type": "fixed",
+     "x": 134.4,
+     "y": 0
+    },
+    "lenParam": "RackBaseLength_1",
+    "isInput": false,
+    "fixedLen": true,
+    "frameSeparate": true,
+    "boxPanel": {
+     "v": 1,
+     "role": "base",
+     "rootPart": "RackBase_1",
+     "settings": {
+      "lengthMm": 128,
+      "widthMm": 92,
+      "heightMm": 56,
+      "thicknessMm": 3.2,
+      "clearanceMm": 0.15,
+      "toolMm": 8,
+      "toolCount": 5,
+      "jointKind": "rack"
+     }
+    },
+    "stock": {
+     "widthMm": 92,
+     "thicknessMm": 3.2,
+     "material": "unspecified"
+    },
+    "moduleId": "Mod1"
+   },
+   {
+    "type": "bar",
+    "id": "Rackleft_1",
+    "color": "#9db7c9",
+    "p1": {
+     "id": "RackleftA_1",
+     "type": "fixed",
+     "x": -46,
+     "y": 0
+    },
+    "p2": {
+     "id": "RackleftB_1",
+     "type": "fixed",
+     "x": 46,
+     "y": 0
+    },
+    "lenParam": "RackleftLength_1",
+    "isInput": false,
+    "fixedLen": true,
+    "frameSeparate": true,
+    "boxPanel": {
+     "v": 1,
+     "role": "left",
+     "rootPart": "RackBase_1",
+     "settings": {
+      "lengthMm": 128,
+      "widthMm": 92,
+      "heightMm": 56,
+      "thicknessMm": 3.2,
+      "clearanceMm": 0.15,
+      "toolMm": 8,
+      "toolCount": 5,
+      "jointKind": "rack"
+     }
+    },
+    "stock": {
+     "widthMm": 177.60000000000002,
+     "thicknessMm": 3.2,
+     "material": "unspecified"
+    },
+    "moduleId": "Mod2"
+   },
+   {
+    "type": "bar",
+    "id": "Rackright_1",
+    "color": "#9db7c9",
+    "p1": {
+     "id": "RackrightA_1",
+     "type": "fixed",
+     "x": -46,
+     "y": 0
+    },
+    "p2": {
+     "id": "RackrightB_1",
+     "type": "fixed",
+     "x": 46,
+     "y": 0
+    },
+    "lenParam": "RackrightLength_1",
+    "isInput": false,
+    "fixedLen": true,
+    "frameSeparate": true,
+    "boxPanel": {
+     "v": 1,
+     "role": "right",
+     "rootPart": "RackBase_1",
+     "settings": {
+      "lengthMm": 128,
+      "widthMm": 92,
+      "heightMm": 56,
+      "thicknessMm": 3.2,
+      "clearanceMm": 0.15,
+      "toolMm": 8,
+      "toolCount": 5,
+      "jointKind": "rack"
+     }
+    },
+    "stock": {
+     "widthMm": 177.60000000000002,
+     "thicknessMm": 3.2,
+     "material": "unspecified"
+    },
+    "moduleId": "Mod3"
+   },
+   {
+    "type": "bar",
+    "id": "Rackback_1",
+    "color": "#9db7c9",
+    "p1": {
+     "id": "RackbackA_1",
+     "type": "fixed",
+     "x": -67.2,
+     "y": 0
+    },
+    "p2": {
+     "id": "RackbackB_1",
+     "type": "fixed",
+     "x": 67.2,
+     "y": 0
+    },
+    "lenParam": "RackbackLength_1",
+    "isInput": false,
+    "fixedLen": true,
+    "frameSeparate": true,
+    "boxPanel": {
+     "v": 1,
+     "role": "back",
+     "rootPart": "RackBase_1",
+     "settings": {
+      "lengthMm": 128,
+      "widthMm": 92,
+      "heightMm": 56,
+      "thicknessMm": 3.2,
+      "clearanceMm": 0.15,
+      "toolMm": 8,
+      "toolCount": 5,
+      "jointKind": "rack"
+     }
+    },
+    "stock": {
+     "widthMm": 174.40000000000003,
+     "thicknessMm": 3.2,
+     "material": "unspecified"
+    },
+    "moduleId": "Mod4"
+   },
+   {
+    "type": "bar",
+    "id": "Rackcarrier_1",
+    "color": "#c9a27a",
+    "p1": {
+     "id": "RackcarrierA_1",
+     "type": "fixed",
+     "x": -67.2,
+     "y": 0
+    },
+    "p2": {
+     "id": "RackcarrierB_1",
+     "type": "fixed",
+     "x": 67.2,
+     "y": 0
+    },
+    "lenParam": "RackcarrierLength_1",
+    "isInput": false,
+    "fixedLen": true,
+    "frameSeparate": true,
+    "boxPanel": {
+     "v": 1,
+     "role": "carrier",
+     "rootPart": "RackBase_1",
+     "settings": {
+      "lengthMm": 128,
+      "widthMm": 92,
+      "heightMm": 56,
+      "thicknessMm": 3.2,
+      "clearanceMm": 0.15,
+      "toolMm": 8,
+      "toolCount": 5,
+      "jointKind": "rack"
+     }
+    },
+    "stock": {
+     "widthMm": 88.64999999999999,
+     "thicknessMm": 3.2,
+     "material": "unspecified"
+    },
+    "moduleId": "Mod5"
+   },
+   {
+    "type": "bar",
+    "id": "Racktray_1",
+    "color": "#8fbf6a",
+    "p1": {
+     "id": "RacktrayA_1",
+     "type": "fixed",
+     "x": -67.2,
+     "y": 0
+    },
+    "p2": {
+     "id": "RacktrayB_1",
+     "type": "fixed",
+     "x": 67.2,
+     "y": 0
+    },
+    "lenParam": "RacktrayLength_1",
+    "isInput": false,
+    "fixedLen": true,
+    "frameSeparate": true,
+    "boxPanel": {
+     "v": 1,
+     "role": "tray",
+     "rootPart": "RackBase_1",
+     "settings": {
+      "lengthMm": 128,
+      "widthMm": 92,
+      "heightMm": 56,
+      "thicknessMm": 3.2,
+      "clearanceMm": 0.15,
+      "toolMm": 8,
+      "toolCount": 5,
+      "jointKind": "rack"
+     }
+    },
+    "stock": {
+     "widthMm": 88.64999999999999,
+     "thicknessMm": 3.2,
+     "material": "unspecified"
+    },
+    "moduleId": "Mod6"
+   },
+   {
+    "type": "bar",
+    "id": "Toolbase_1",
+    "color": "#3498db",
+    "p1": {
+     "id": "ToolbaseA_1",
+     "type": "fixed",
+     "x": -63,
+     "y": -300
+    },
+    "p2": {
+     "id": "ToolbaseB_1",
+     "type": "fixed",
+     "x": 63,
+     "y": -300
+    },
+    "lenParam": "ToolbaseLength_1",
+    "isInput": false,
+    "fixedLen": true,
+    "frameSeparate": true,
+    "boxPanel": {
+     "v": 1,
+     "role": "base",
+     "rootPart": "Toolbase_1",
+     "settings": {
+      "lengthMm": 120,
+      "widthMm": 80,
+      "heightMm": 50,
+      "thicknessMm": 3,
+      "clearanceMm": 0,
+      "jointKind": "finger",
+      "fingerSegments": {
+       "length": 11,
+       "width": 7,
+       "height": 5
+      },
+      "panels": {
+       "lid": false,
+       "front": true,
+       "back": true,
+       "left": true,
+       "right": true
+      }
+     }
+    },
+    "stock": {
+     "widthMm": 86,
+     "thicknessMm": 3,
+     "material": "unspecified"
+    },
+    "moduleId": "Mod7"
+   },
+   {
+    "type": "bar",
+    "id": "Toolfront_1",
+    "color": "#e79a45",
+    "p1": {
+     "id": "ToolfrontA_1",
+     "type": "fixed",
+     "x": -63,
+     "y": -300
+    },
+    "p2": {
+     "id": "ToolfrontB_1",
+     "type": "fixed",
+     "x": 63,
+     "y": -300
+    },
+    "lenParam": "ToolfrontLength_1",
+    "isInput": false,
+    "fixedLen": true,
+    "frameSeparate": true,
+    "boxPanel": {
+     "v": 1,
+     "role": "front",
+     "rootPart": "Toolbase_1",
+     "settings": {
+      "lengthMm": 120,
+      "widthMm": 80,
+      "heightMm": 50,
+      "thicknessMm": 3,
+      "clearanceMm": 0,
+      "jointKind": "finger",
+      "fingerSegments": {
+       "length": 11,
+       "width": 7,
+       "height": 5
+      },
+      "panels": {
+       "lid": false,
+       "front": true,
+       "back": true,
+       "left": true,
+       "right": true
+      }
+     }
+    },
+    "stock": {
+     "widthMm": 53,
+     "thicknessMm": 3,
+     "material": "unspecified"
+    },
+    "moduleId": "Mod8"
+   },
+   {
+    "type": "bar",
+    "id": "Toolback_1",
+    "color": "#e79a45",
+    "p1": {
+     "id": "ToolbackA_1",
+     "type": "fixed",
+     "x": -63,
+     "y": -300
+    },
+    "p2": {
+     "id": "ToolbackB_1",
+     "type": "fixed",
+     "x": 63,
+     "y": -300
+    },
+    "lenParam": "ToolbackLength_1",
+    "isInput": false,
+    "fixedLen": true,
+    "frameSeparate": true,
+    "boxPanel": {
+     "v": 1,
+     "role": "back",
+     "rootPart": "Toolbase_1",
+     "settings": {
+      "lengthMm": 120,
+      "widthMm": 80,
+      "heightMm": 50,
+      "thicknessMm": 3,
+      "clearanceMm": 0,
+      "jointKind": "finger",
+      "fingerSegments": {
+       "length": 11,
+       "width": 7,
+       "height": 5
+      },
+      "panels": {
+       "lid": false,
+       "front": true,
+       "back": true,
+       "left": true,
+       "right": true
+      }
+     }
+    },
+    "stock": {
+     "widthMm": 53,
+     "thicknessMm": 3,
+     "material": "unspecified"
+    },
+    "moduleId": "Mod9"
+   },
+   {
+    "type": "bar",
+    "id": "Toolleft_1",
+    "color": "#e79a45",
+    "p1": {
+     "id": "ToolleftA_1",
+     "type": "fixed",
+     "x": -43,
+     "y": -300
+    },
+    "p2": {
+     "id": "ToolleftB_1",
+     "type": "fixed",
+     "x": 43,
+     "y": -300
+    },
+    "lenParam": "ToolleftLength_1",
+    "isInput": false,
+    "fixedLen": true,
+    "frameSeparate": true,
+    "boxPanel": {
+     "v": 1,
+     "role": "left",
+     "rootPart": "Toolbase_1",
+     "settings": {
+      "lengthMm": 120,
+      "widthMm": 80,
+      "heightMm": 50,
+      "thicknessMm": 3,
+      "clearanceMm": 0,
+      "jointKind": "finger",
+      "fingerSegments": {
+       "length": 11,
+       "width": 7,
+       "height": 5
+      },
+      "panels": {
+       "lid": false,
+       "front": true,
+       "back": true,
+       "left": true,
+       "right": true
+      }
+     }
+    },
+    "stock": {
+     "widthMm": 53,
+     "thicknessMm": 3,
+     "material": "unspecified"
+    },
+    "moduleId": "Mod10"
+   },
+   {
+    "type": "bar",
+    "id": "Toolright_1",
+    "color": "#e79a45",
+    "p1": {
+     "id": "ToolrightA_1",
+     "type": "fixed",
+     "x": -43,
+     "y": -300
+    },
+    "p2": {
+     "id": "ToolrightB_1",
+     "type": "fixed",
+     "x": 43,
+     "y": -300
+    },
+    "lenParam": "ToolrightLength_1",
+    "isInput": false,
+    "fixedLen": true,
+    "frameSeparate": true,
+    "boxPanel": {
+     "v": 1,
+     "role": "right",
+     "rootPart": "Toolbase_1",
+     "settings": {
+      "lengthMm": 120,
+      "widthMm": 80,
+      "heightMm": 50,
+      "thicknessMm": 3,
+      "clearanceMm": 0,
+      "jointKind": "finger",
+      "fingerSegments": {
+       "length": 11,
+       "width": 7,
+       "height": 5
+      },
+      "panels": {
+       "lid": false,
+       "front": true,
+       "back": true,
+       "left": true,
+       "right": true
+      }
+     }
+    },
+    "stock": {
+     "widthMm": 53,
+     "thicknessMm": 3,
+     "material": "unspecified"
+    },
+    "moduleId": "Mod11"
+   }
+  ],
+  "params": {
+   "RackBaseLength_1": 134.4,
+   "RackleftLength_1": 92,
+   "RackrightLength_1": 92,
+   "RackbackLength_1": 134.4,
+   "RackcarrierLength_1": 134.4,
+   "RacktrayLength_1": 134.4,
+   "ToolbaseLength_1": 126,
+   "ToolfrontLength_1": 126,
+   "ToolbackLength_1": 126,
+   "ToolleftLength_1": 86,
+   "ToolrightLength_1": 86,
+   "theta_1": 0
+  },
+  "counter": 11,
+  "tracePoint": "",
+  "tracePoints": [],
+  "referencePoint": "",
+  "activeMotor": "1",
+  "motorAngles": {},
+  "fabrication": {
+   "v": 1,
+   "syringeMount": {
+    "clearanceMm": 0.5,
+    "marginMm": 8,
+    "strapSpacingMm": 24
+   },
+   "export": {
+    "barWidthMm": 13,
+    "holeDiameterMm": 3.2,
+    "frameMarginMm": 18,
+    "frameHoleDiameterMm": 3.2,
+    "ttShaftFlatDiameterMm": 5.4,
+    "ttShaftFlatThicknessMm": 3.7
+   },
+   "ttMount": {
+    "shaftDiameterMm": 6,
+    "screwDiameterMm": 3,
+    "screwOffsetXMm": -20.6,
+    "screwSpacingMm": 17.3,
+    "locatorDiameterMm": 4,
+    "locatorOffsetXMm": -11.18,
+    "locatorOffsetYMm": 0
+   },
+   "n20Mount": {
+    "bossDiameterMm": 4.2,
+    "screwDiameterMm": 1.8,
+    "screwSpacingMm": 9
+   },
+   "mg995Mount": {
+    "bodyLengthMm": 41.2,
+    "bodyWidthMm": 20.2,
+    "shaftOffsetMm": 10,
+    "screwDiameterMm": 3.2,
+    "screwSpanMm": 49.5,
+    "screwSpacingMm": 10,
+    "cableNotchWidthMm": 6,
+    "cableNotchDepthMm": 2
+   },
+   "cnc": {
+    "toolDiameterMm": 3.175,
+    "stockThicknessMm": 3
+   },
+   "drive": {
+    "n20Spec": 0,
+    "n20HubCenterMm": 3.2,
+    "n20HubScrewMm": 3.2,
+    "n20HubCircleMm": 12.7,
+    "ttHubCenterMm": 6,
+    "ttHubScrewMm": 3.2,
+    "ttHubScrewSpacingMm": 12,
+    "hornCenterMm": 6,
+    "hornScrewMm": 2.2,
+    "hornScrewCount": 4,
+    "hornScrewCircleMm": 14
+   },
+   "joint": {
+    "defaultKind": "printed",
+    "bracket": {
+     "widthMm": 7,
+     "thicknessMm": 1.2,
+     "longLegMm": 13,
+     "shortLegMm": 9.5,
+     "holeEndMm": 3.5
+    }
+   }
+  },
+  "modules": [
+   {
+    "id": "Mod1",
+    "name": "模組化工具架・底板",
+    "placementPlane": "xy",
+    "base": "RackBaseA_1",
+    "outputs": [
+     {
+      "id": "panel",
+      "name": "架底板",
+      "at": "RackBaseA_1",
+      "body": {
+       "kind": "bar",
+       "id": "RackBase_1"
+      }
+     }
+    ],
+    "mount": null
+   },
+   {
+    "id": "Mod2",
+    "name": "架左側板",
+    "base": "RackleftA_1",
+    "outputs": [
+     {
+      "id": "panel",
+      "name": "架左側板",
+      "at": "RackleftA_1",
+      "body": {
+       "kind": "bar",
+       "id": "Rackleft_1"
+      }
+     }
+    ],
+    "mount": {
+     "to": {
+      "module": "Mod1",
+      "output": "panel"
+     },
+     "ref": {
+      "x": 0,
+      "y": 0,
+      "a": 0
+     },
+     "home": {},
+     "face": {
+      "version": 1,
+      "childPart": "Rackleft_1",
+      "rotation": [
+       [
+        6.123233995736766e-17,
+        0,
+        1
+       ],
+       [
+        1,
+        0,
+        -6.123233995736766e-17
+       ],
+       [
+        0,
+        1,
+        0
+       ]
+      ],
+      "translation": {
+       "x": 1.6000000000000085,
+       "y": 0,
+       "z": 87.2
+      },
+      "selection": {
+       "faceRelations": [
+        {
+         "kind": "mate",
+         "hostFaces": [
+          "top"
+         ],
+         "childFaces": [
+          "back"
+         ],
+         "offsetMm": -3.2
+        }
+       ],
+       "hostFace": "top",
+       "childFace": "back",
+       "alignU": 0,
+       "alignV": 0,
+       "offsetU": -65.6,
+       "offsetV": 0,
+       "gap": 0,
+       "quarterTurns": 1
+      },
+      "hostThicknessMm": 3.2,
+      "childThicknessMm": 3.2
+     }
+    }
+   },
+   {
+    "id": "Mod3",
+    "name": "架右側板",
+    "base": "RackrightA_1",
+    "outputs": [
+     {
+      "id": "panel",
+      "name": "架右側板",
+      "at": "RackrightA_1",
+      "body": {
+       "kind": "bar",
+       "id": "Rackright_1"
+      }
+     }
+    ],
+    "mount": {
+     "to": {
+      "module": "Mod1",
+      "output": "panel"
+     },
+     "ref": {
+      "x": 0,
+      "y": 0,
+      "a": 0
+     },
+     "home": {},
+     "face": {
+      "version": 1,
+      "childPart": "Rackright_1",
+      "rotation": [
+       [
+        -1.8369701987210297e-16,
+        0,
+        -1
+       ],
+       [
+        -1,
+        0,
+        1.8369701987210297e-16
+       ],
+       [
+        0,
+        1,
+        0
+       ]
+      ],
+      "translation": {
+       "x": 132.8,
+       "y": 0,
+       "z": 87.2
+      },
+      "selection": {
+       "faceRelations": [
+        {
+         "kind": "mate",
+         "hostFaces": [
+          "top"
+         ],
+         "childFaces": [
+          "back"
+         ],
+         "offsetMm": -3.2
+        }
+       ],
+       "hostFace": "top",
+       "childFace": "back",
+       "alignU": 0,
+       "alignV": 0,
+       "offsetU": 65.6,
+       "offsetV": 0,
+       "gap": 0,
+       "quarterTurns": 3
+      },
+      "hostThicknessMm": 3.2,
+      "childThicknessMm": 3.2
+     }
+    }
+   },
+   {
+    "id": "Mod4",
+    "name": "架背板",
+    "base": "RackbackA_1",
+    "outputs": [
+     {
+      "id": "panel",
+      "name": "架背板",
+      "at": "RackbackA_1",
+      "body": {
+       "kind": "bar",
+       "id": "Rackback_1"
+      }
+     }
+    ],
+    "mount": {
+     "to": {
+      "module": "Mod1",
+      "output": "panel"
+     },
+     "ref": {
+      "x": 0,
+      "y": 0,
+      "a": 0
+     },
+     "home": {},
+     "face": {
+      "version": 1,
+      "childPart": "Rackback_1",
+      "rotation": [
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ],
+       [
+        0,
+        1,
+        0
+       ]
+      ],
+      "translation": {
+       "x": 67.2,
+       "y": 44.4,
+       "z": 88.80000000000001
+      },
+      "selection": {
+       "hostFace": "top",
+       "childFace": "back",
+       "alignU": 0,
+       "alignV": 0,
+       "offsetU": 0,
+       "offsetV": 44.4,
+       "gap": 0,
+       "quarterTurns": 0
+      },
+      "hostThicknessMm": 3.2,
+      "childThicknessMm": 3.2
+     }
+    }
+   },
+   {
+    "id": "Mod5",
+    "name": "盒用托板",
+    "base": "RackcarrierA_1",
+    "outputs": [
+     {
+      "id": "panel",
+      "name": "盒用托板",
+      "at": "RackcarrierA_1",
+      "body": {
+       "kind": "bar",
+       "id": "Rackcarrier_1"
+      }
+     }
+    ],
+    "mount": {
+     "to": {
+      "module": "Mod2",
+      "output": "panel"
+     },
+     "ref": {
+      "x": -46,
+      "y": 0,
+      "a": 0
+     },
+     "home": {},
+     "face": {
+      "version": 1,
+      "childPart": "Rackcarrier_1",
+      "rotation": [
+       [
+        0,
+        1,
+        1.2246467991473532e-16
+       ],
+       [
+        0,
+        -1.2246467991473532e-16,
+        1
+       ],
+       [
+        1,
+        0,
+        0
+       ]
+      ],
+      "translation": {
+       "x": -1.675,
+       "y": -29.6,
+       "z": 65.6
+      },
+      "selection": {
+       "faceRelations": [
+        {
+         "kind": "mate",
+         "hostFaces": [
+          "top"
+         ],
+         "childFaces": [
+          "left"
+         ],
+         "offsetMm": -3.2
+        }
+       ],
+       "hostFace": "top",
+       "childFace": "left",
+       "alignU": 0,
+       "alignV": 0,
+       "offsetU": -1.675,
+       "offsetV": -29.6,
+       "gap": 0,
+       "quarterTurns": 2
+      },
+      "hostThicknessMm": 3.2,
+      "childThicknessMm": 3.2
+     }
+    }
+   },
+   {
+    "id": "Mod6",
+    "name": "工具托板",
+    "base": "RacktrayA_1",
+    "outputs": [
+     {
+      "id": "panel",
+      "name": "工具托板",
+      "at": "RacktrayA_1",
+      "body": {
+       "kind": "bar",
+       "id": "Racktray_1"
+      }
+     }
+    ],
+    "mount": {
+     "to": {
+      "module": "Mod2",
+      "output": "panel"
+     },
+     "ref": {
+      "x": -46,
+      "y": 0,
+      "a": 0
+     },
+     "home": {},
+     "face": {
+      "version": 1,
+      "childPart": "Racktray_1",
+      "rotation": [
+       [
+        0,
+        1,
+        1.2246467991473532e-16
+       ],
+       [
+        0,
+        -1.2246467991473532e-16,
+        1
+       ],
+       [
+        1,
+        0,
+        0
+       ]
+      ],
+      "translation": {
+       "x": -1.675,
+       "y": 29.6,
+       "z": 65.6
+      },
+      "selection": {
+       "faceRelations": [
+        {
+         "kind": "mate",
+         "hostFaces": [
+          "top"
+         ],
+         "childFaces": [
+          "left"
+         ],
+         "offsetMm": -3.2
+        }
+       ],
+       "hostFace": "top",
+       "childFace": "left",
+       "alignU": 0,
+       "alignV": 0,
+       "offsetU": -1.675,
+       "offsetV": 29.6,
+       "gap": 0,
+       "quarterTurns": 2
+      },
+      "hostThicknessMm": 3.2,
+      "childThicknessMm": 3.2
+     }
+    }
+   },
+   {
+    "id": "Mod7",
+    "name": "收納盒・底板",
+    "base": "ToolbaseA_1",
+    "outputs": [
+     {
+      "id": "panel",
+      "name": "底板",
+      "at": "ToolbaseA_1",
+      "body": {
+       "kind": "bar",
+       "id": "Toolbase_1"
+      }
+     }
+    ],
+    "mount": {
+     "to": {
+      "module": "Mod5",
+      "output": "panel"
+     },
+     "ref": {
+      "x": -67.2,
+      "y": 0,
+      "a": 0
+     },
+     "home": {},
+     "face": {
+      "version": 1,
+      "childPart": "Toolbase_1",
+      "rotation": [
+       [
+        -1,
+        -1.2246467991473532e-16,
+        0
+       ],
+       [
+        1.2246467991473532e-16,
+        -1,
+        0
+       ],
+       [
+        0,
+        0,
+        1
+       ]
+      ],
+      "translation": {
+       "x": -3.6739403974420595e-14,
+       "y": -300,
+       "z": 3.1
+      },
+      "selection": {
+       "hostFace": "top",
+       "childFace": "bottom",
+       "alignU": 0,
+       "alignV": 0,
+       "offsetU": 0,
+       "offsetV": 0,
+       "gap": 0,
+       "quarterTurns": 2
+      },
+      "hostThicknessMm": 3.2,
+      "childThicknessMm": 3
+     }
+    }
+   },
+   {
+    "id": "Mod8",
+    "name": "收納盒・前板",
+    "base": "ToolfrontA_1",
+    "outputs": [
+     {
+      "id": "panel",
+      "name": "前板",
+      "at": "ToolfrontA_1",
+      "body": {
+       "kind": "bar",
+       "id": "Toolfront_1"
+      }
+     }
+    ],
+    "mount": {
+     "to": {
+      "module": "Mod7",
+      "output": "panel"
+     },
+     "ref": {
+      "x": -63,
+      "y": -300,
+      "a": 0
+     },
+     "home": {},
+     "face": {
+      "version": 1,
+      "childPart": "Toolfront_1",
+      "rotation": [
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ],
+       [
+        0,
+        1,
+        0
+       ]
+      ],
+      "translation": {
+       "x": 0,
+       "y": -258.5,
+       "z": 325
+      },
+      "selection": {
+       "faceRelations": [
+        {
+         "kind": "mate",
+         "hostFaces": [
+          "top"
+         ],
+         "childFaces": [
+          "back"
+         ],
+         "offsetMm": -3
+        }
+       ],
+       "hostFace": "top",
+       "childFace": "back",
+       "alignU": 0,
+       "alignV": 0,
+       "offsetU": 0,
+       "offsetV": 41.5,
+       "gap": 0,
+       "quarterTurns": 0
+      },
+      "hostThicknessMm": 3,
+      "childThicknessMm": 3
+     }
+    }
+   },
+   {
+    "id": "Mod9",
+    "name": "收納盒・後板",
+    "base": "ToolbackA_1",
+    "outputs": [
+     {
+      "id": "panel",
+      "name": "後板",
+      "at": "ToolbackA_1",
+      "body": {
+       "kind": "bar",
+       "id": "Toolback_1"
+      }
+     }
+    ],
+    "mount": {
+     "to": {
+      "module": "Mod7",
+      "output": "panel"
+     },
+     "ref": {
+      "x": -63,
+      "y": -300,
+      "a": 0
+     },
+     "home": {},
+     "face": {
+      "version": 1,
+      "childPart": "Toolback_1",
+      "rotation": [
+       [
+        -1,
+        0,
+        1.2246467991473532e-16
+       ],
+       [
+        1.2246467991473532e-16,
+        0,
+        1
+       ],
+       [
+        0,
+        1,
+        0
+       ]
+      ],
+      "translation": {
+       "x": 0,
+       "y": -341.5,
+       "z": 325
+      },
+      "selection": {
+       "faceRelations": [
+        {
+         "kind": "mate",
+         "hostFaces": [
+          "top"
+         ],
+         "childFaces": [
+          "back"
+         ],
+         "offsetMm": -3
+        }
+       ],
+       "hostFace": "top",
+       "childFace": "back",
+       "alignU": 0,
+       "alignV": 0,
+       "offsetU": 0,
+       "offsetV": -41.5,
+       "gap": 0,
+       "quarterTurns": 2
+      },
+      "hostThicknessMm": 3,
+      "childThicknessMm": 3
+     }
+    }
+   },
+   {
+    "id": "Mod10",
+    "name": "收納盒・左板",
+    "base": "ToolleftA_1",
+    "outputs": [
+     {
+      "id": "panel",
+      "name": "左板",
+      "at": "ToolleftA_1",
+      "body": {
+       "kind": "bar",
+       "id": "Toolleft_1"
+      }
+     }
+    ],
+    "mount": {
+     "to": {
+      "module": "Mod7",
+      "output": "panel"
+     },
+     "ref": {
+      "x": -63,
+      "y": -300,
+      "a": 0
+     },
+     "home": {},
+     "face": {
+      "version": 1,
+      "childPart": "Toolleft_1",
+      "rotation": [
+       [
+        6.123233995736766e-17,
+        0,
+        1
+       ],
+       [
+        1,
+        0,
+        -6.123233995736766e-17
+       ],
+       [
+        0,
+        1,
+        0
+       ]
+      ],
+      "translation": {
+       "x": -61.5,
+       "y": -300,
+       "z": 325
+      },
+      "selection": {
+       "faceRelations": [
+        {
+         "kind": "mate",
+         "hostFaces": [
+          "top"
+         ],
+         "childFaces": [
+          "back"
+         ],
+         "offsetMm": -3
+        }
+       ],
+       "hostFace": "top",
+       "childFace": "back",
+       "alignU": 0,
+       "alignV": 0,
+       "offsetU": -61.5,
+       "offsetV": 0,
+       "gap": 0,
+       "quarterTurns": 1
+      },
+      "hostThicknessMm": 3,
+      "childThicknessMm": 3
+     }
+    }
+   },
+   {
+    "id": "Mod11",
+    "name": "收納盒・右板",
+    "base": "ToolrightA_1",
+    "outputs": [
+     {
+      "id": "panel",
+      "name": "右板",
+      "at": "ToolrightA_1",
+      "body": {
+       "kind": "bar",
+       "id": "Toolright_1"
+      }
+     }
+    ],
+    "mount": {
+     "to": {
+      "module": "Mod7",
+      "output": "panel"
+     },
+     "ref": {
+      "x": -63,
+      "y": -300,
+      "a": 0
+     },
+     "home": {},
+     "face": {
+      "version": 1,
+      "childPart": "Toolright_1",
+      "rotation": [
+       [
+        -1.8369701987210297e-16,
+        0,
+        -1
+       ],
+       [
+        -1,
+        0,
+        1.8369701987210297e-16
+       ],
+       [
+        0,
+        1,
+        0
+       ]
+      ],
+      "translation": {
+       "x": 61.5,
+       "y": -300,
+       "z": 325
+      },
+      "selection": {
+       "faceRelations": [
+        {
+         "kind": "mate",
+         "hostFaces": [
+          "top"
+         ],
+         "childFaces": [
+          "back"
+         ],
+         "offsetMm": -3
+        }
+       ],
+       "hostFace": "top",
+       "childFace": "back",
+       "alignU": 0,
+       "alignV": 0,
+       "offsetU": 61.5,
+       "offsetV": 0,
+       "gap": 0,
+       "quarterTurns": 3
+      },
+      "hostThicknessMm": 3,
+      "childThicknessMm": 3
+     }
+    }
+   }
+  ],
+  "warnings": [],
+  "projectName": "模組化工具架",
+  "assemblyMembers": [
+   "Mod1",
+   "Mod2",
+   "Mod3",
+   "Mod4",
+   "Mod5",
+   "Mod6",
+   "Mod7",
+   "Mod8",
+   "Mod9",
+   "Mod10",
+   "Mod11"
+  ]
+ }
+}

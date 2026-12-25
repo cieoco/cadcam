@@ -65,6 +65,7 @@
     "test/divider-pair.mjs",
     "test/divider-box.mjs",
     "test/drawer-cabinet.mjs",
+    "test/tool-rack.mjs",
     "test/sheet-lap.mjs",
     "test/box-maker.mjs",
     "test/box-panels-joints.mjs",

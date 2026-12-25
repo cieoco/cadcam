@@ -3,7 +3,8 @@ import {boxPanelSize,normalizeBoxSettings,FINGER_BOX_DEFAULTS} from './box-confi
 import {CABINET_ROLES,normalizeCabinet} from './cabinet-geometry.js';
 import {CABINET_NAMES} from './cabinet-names.js';
 import {buildBox,boxRoles} from './box-generator.js';
-import {buildFaceCandidate,validateFaceCandidate} from '../../blocks/face-candidate.js';
+import {checkConnected} from './connected-check.js';
+import {buildFaceCandidate} from '../../blocks/face-candidate.js';
 import {instantiateComposite,COMPOSITE_MAX_MODULES} from '../../blocks/module-operations.js';
 
 export {CABINET_NAMES};
@@ -85,11 +86,7 @@ export function buildCabinet(settings,{ids={},origin={x:0,y:0}}={}){
  ]){last=join(work,by(role),by(host),selection);if(!last.ok)return last;work=last.work;}
  return {...last,settings:s,rootPart,work};
 }
-async function verified(built){
- if(!built.ok)return built;
- const r=await validateFaceCandidate(built);
- return r.validation.status==='pass'&&r.saveable?r:fail(r.reason||'櫃體組立幾何未通過材料檢查。');
-}
+const verified=(built,moduleId)=>checkConnected(built,moduleId,'櫃體組立幾何未通過材料檢查。');
 /** 新櫃：櫃體與兩個同尺寸抽屜（drawer 為 null 時只做櫃體）。 */
 export async function buildDrawerCabinet(settings,drawer=FINGER_BOX_DEFAULTS,open=[0,0]){
  let built=buildCabinet(settings);if(!built.ok)return built;
@@ -100,7 +97,7 @@ export async function buildDrawerCabinet(settings,drawer=FINGER_BOX_DEFAULTS,ope
   const next=seatDrawer(work,ids.base.part,built.work.comps.find(c=>isCabinet(c)&&c.boxPanel.role===role).id,open[i]);if(!next.ok)return next;
   built={...next,settings:built.settings,rootPart:built.rootPart};
  }
- const checked=await verified(built);
+ const checked=await verified(built,built.work.modules[0].id);
  return checked.ok?{...checked,settings:built.settings,rootPart:built.rootPart}:checked;
 }
 export const cabinetsInWork=work=>work.comps.filter(c=>isCabinet(c)&&c.boxPanel.role==='base'&&c.boxPanel.rootPart===c.id).map(c=>({id:c.id,moduleId:c.moduleId,name:work.modules.find(m=>m.id===c.moduleId)?.name||'抽屜櫃',settings:c.boxPanel.settings}));
@@ -141,13 +138,13 @@ export async function planCabinetChange(source,settings,{rootPart=null,drawer=FI
   const max=drawerTravel(settings,state.box.boxPanel.settings);
   candidate=seatDrawer(work,state.box.id,state.host.id,Math.min(state.open,Math.max(0,max)));if(!candidate.ok)return candidate;work=candidate.work;
  }
- const preview=await verified(candidate||cab);if(!preview.ok)return preview;
+ const preview=await verified(candidate||cab,base.moduleId);if(!preview.ok)return preview;
  delete work.topo;
  return {ok:true,work,preview:{...preview,settings:cab.settings},rootPart,rootModule:base.moduleId};
 }
 /** 抽屜只改自己的位置；另一層及櫃體不動。 */
 export async function planDrawer(source,boxId,hostId,open){
  const r=seatDrawer(source,boxId,hostId,open);if(!r.ok)return r;
- const checked=await verified(r);if(!checked.ok)return checked;
+ const checked=await verified(r,source.comps.find(c=>c.id===hostId).moduleId);if(!checked.ok)return checked;
  const work={...r.work};delete work.topo;return {ok:true,work,preview:checked};
 }
