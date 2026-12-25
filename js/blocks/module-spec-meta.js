@@ -482,6 +482,26 @@ export const MODULE_SPEC_META = Object.freeze({
       unverified: ['夾持力', '齒側間隙', '長槽摩擦', '物件接觸', ...COMMON_CUT_UNVERIFIED]
     },
     catalogHint: '單齒輪雙齒條直線開合夾爪，夾持力、齒隙與長槽摩擦未測。'
+  },
+  'dual-roller-intake': {
+    primaryUse: '輸送與推送',
+    secondaryUses: [],
+    motionKind: 'TT 馬達經 1:1 外嚙合齒輪對，帶兩個滾輪反向同速連續旋轉',
+    gripKind: null,
+    payload: null,
+    forwardAxis: null,
+    mountRoles: {
+      attachToHost: '以座板水平安裝於車頭上方，滾輪朝下',
+      hostForOthers: '座板可作安裝基準，齒輪與滾輪為活動端',
+      toolEnd: '兩滾輪之間供 Ø42 mm 球通過，外緣須貼約 3 mm 軟墊',
+      transferNote: '只把球拉進滾輪後方，不含導槽與儲存'
+    },
+    evidenceIndex: {
+      tests: ['test/module-catalog.mjs', 'test/dual-roller-intake.mjs'],
+      physicalTested: false,
+      unverified: ['抓取摩擦', '軟墊壓縮', '安裝離地高度', '隔柱晃動', ...COMMON_CUT_UNVERIFIED]
+    },
+    catalogHint: '單馬達雙滾輪反向進料，外緣須貼軟墊，抓取與安裝高度未測。'
   }
 });
 

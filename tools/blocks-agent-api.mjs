@@ -219,6 +219,12 @@ export function resolveHole(comp, spec) {
   if (comp.shape === 'disk' && (spec === 1 || spec === '1' || spec === 'center' || spec === undefined)) {
     return points.find(p => p.key === 'p1') || null;
   }
+  if (comp.shape === 'disk' && Array.isArray(spec) && spec.length === 2 && spec.every(Number.isFinite)) {
+    const [u, v] = spec, L = Math.hypot(comp.p2.x - comp.p1.x, comp.p2.y - comp.p1.y);
+    if (Math.hypot(u, v) < 1e-4) return points.find(p => p.key === 'p1') || null;
+    if (Math.hypot(u - L, v) < 1e-4) return points.find(p => p.key === 'p2') || null;
+    return points.find(p => Math.hypot((p.u ?? -999) - u, (p.v ?? -999) - v) < 1e-4) || null;
+  }
   if (comp.type === 'bar' && (typeof spec === 'number' || /^\d+$/.test(String(spec)))) {
     const k = Number(spec);
     if (!Number.isInteger(k) || k < 1) return null;
@@ -465,6 +471,7 @@ export function addPart({
   phase = 0,
   mesh,
   mountHoles,
+  extraHoles,
   standard = true,
   pinion,
   length = 128,
@@ -486,8 +493,8 @@ export function addPart({
 } = {}) {
   const session = getSession(workId);
   if (!session) return fail('work_not_found', `找不到工作階段 ${workId}。`);
-  if (!['plate', 'bar', 'lshape', 'arms', 'wheel', 'gear', 'rack', 'slider'].includes(kind)) {
-    return fail('invalid_kind', `不支援的零件種類 "${kind}"，請用 plate / bar / lshape / arms / wheel / gear / rack / slider。`);
+  if (!['plate', 'bar', 'lshape', 'arms', 'wheel', 'disk', 'gear', 'rack', 'slider'].includes(kind)) {
+    return fail('invalid_kind', `不支援的零件種類 "${kind}"，請用 plate / bar / lshape / arms / wheel / disk / gear / rack / slider。`);
   }
   const draft = clone(session.work);
   const tempSession = { ...session, work: draft, designs: new Map(session.designs), parts: new Map([...session.parts].map(([k, v]) => [k, new Map(v)])), instances: new Map(session.instances) };
@@ -513,6 +520,24 @@ export function addPart({
     }
     if (Number.isFinite(Number(zlift))) createdComp.zlift = Math.round(Number(zlift));
     if (name) createdComp.name = name;
+  } else if (kind === 'disk') {
+    // 切割圓盤：中心孔＋工作孔（距中心 pinRadius）。extraHoles 為相對中心的 [u, v] 毫米座標。
+    const D = Number(diameterMm), pr = Number(pinRadius) || 16;
+    const spots = [[pr, 0], ...(Array.isArray(extraHoles) ? extraHoles : [])];
+    if (!(D >= 20 && D <= 2000) || spots.some(h => !Array.isArray(h) || !h.every(Number.isFinite) || Math.hypot(...h) + 1.6 + 3 > D / 2))
+      return fail('invalid_disk', '圓盤直徑須為 20–2000 mm，工作孔到外緣至少留 3 mm 材料。');
+    const n = nextCounter(draft), lenParam = `DiskPin${n}`, cx = Number(origin.x) || 0, cy = Number(origin.y) || 0;
+    createdComp = {
+      type: 'bar', id: `Disk${n}`, name: name || '圓盤', shape: 'disk', diameterMm: D, moduleId: modId,
+      color: (color && /^#[0-9a-fA-F]{6}$/.test(color)) ? color : '#374151',
+      frameSeparate: true, fixedLen: true, snapLength: false, isInput: false, lenParam,
+      p1: { id: `Disk${n}.A`, type: 'floating', x: cx, y: cy },
+      p2: { id: `Disk${n}.B`, type: 'floating', x: cx + pr, y: cy },
+      ...(spots.length > 1 ? { holes: spots.slice(1).map(([u, v], i) => ({ id: `Disk${n}.H${i}`, u, v, diameter: 3.2, type: 'floating' })) } : {}),
+      ...(Number.isFinite(Number(zlift)) ? { zlift: Math.round(Number(zlift)) } : {})
+    };
+    draft.comps.push(createdComp);
+    draft.params[lenParam] = pr;
   } else if (kind === 'gear') {
     const n = nextCounter(draft);
     const t = Math.max(6, Math.round(Number(teeth) || 16));

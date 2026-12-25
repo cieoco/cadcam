@@ -37,5 +37,6 @@ export const BUILTIN_MODULES = [
   { id: 'four-wheel-box-chassis', name: '外包側板底盤', source: 'four-wheel-box-chassis', root: 'Mod1', description: '四顆 TT 輪與封閉箱體整組加入，頂面平整；側板離地約 2 mm，承載未驗證。' },
   { id: 'compact-parallel-claw', name: '平行內折夾爪', source: 'compact-parallel-claw', description: 'MG995 帶平行四連桿，開口約 5–57 mm；夾持力未驗證。' },
   { id: 'compact-crab-claw', name: '雙齒輪蟹爪', source: 'compact-crab-claw', description: 'MG995 帶兩片內勾爪旋轉開合，開口約 2–140 mm；夾持力未驗證。' },
-  { id: 'rack-parallel-gripper', name: '齒條平行夾爪', source: 'rack-parallel-gripper', description: 'MG995 帶上下齒條直線開合，開口約 1–101 mm；夾持力未驗證。' }
+  { id: 'rack-parallel-gripper', name: '齒條平行夾爪', source: 'rack-parallel-gripper', description: 'MG995 帶上下齒條直線開合，開口約 1–101 mm；夾持力未驗證。' },
+  { id: 'dual-roller-intake', name: '雙滾輪進料', source: 'dual-roller-intake', description: 'TT 馬達帶一對齒輪，兩滾輪反向夾入 Ø42 mm 球；外緣須貼軟墊，抓取未驗證。' }
 ];

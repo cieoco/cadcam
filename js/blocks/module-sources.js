@@ -35,6 +35,7 @@ export const MODULE_SOURCES = {
   'four-wheel-box-chassis': { kind: 'composite', module: 'four-wheel-box-chassis', status: '通過' },
   'compact-parallel-claw': { kind: 'single', module: 'compact-parallel-claw', status: '通過' },
   'rack-parallel-gripper': { kind: 'single', module: 'rack-parallel-gripper', status: '通過' },
+  'dual-roller-intake': { kind: 'single', module: 'dual-roller-intake', status: '通過' },
   'compact-crab-claw': { kind: 'single', module: 'compact-crab-claw', status: '通過' },
   'four-wheel-claw-rover': { kind: 'open', status: '不適用', note: '整車；底盤與蟹爪已各自登記。' },
   'vex-v5-clawbot-3d': { kind: 'open', status: '不適用', note: '整車；底盤與夾爪已各自登記，舉臂未單獨界定。' }
