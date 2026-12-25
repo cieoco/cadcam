@@ -5,6 +5,7 @@ const G=await import(B+'shell-generator.js'),S=await import(B+'shell-geometry.js
 const {boxPanelGeometry,normalizeBoxPanel}=await import(B+'box-contract.js'),{boxesInWork}=await import(B+'box-generator.js'),{planBoxChange}=await import(B+'box-operations.js');
 const {unmountModule}=await import('../js/blocks/module-operations.js'),{storedProject,readStoredProject}=await import('../js/blocks/project-envelope.js'),{normalizeSnapshot}=await import('../js/blocks/schema.js');
 const {prepareScopedExport}=await import('../js/blocks/export-scope.js'),{buildNestedDxf}=await import('../js/blocks/dxf-nest.js'),{FABRICATION_DEFAULTS}=await import('../js/blocks/fabrication-profile.js');
+const {slotCount}=await import('../js/blocks/module-slots.js');
 const {candidateMaterialFaces}=await import('../js/blocks/face-candidate-view.js');
 const empty={kind:'blocks',v:1,counter:0,comps:[],modules:[],params:{},fabrication:structuredClone(FABRICATION_DEFAULTS)};
 const make=(open,uses,patch={},clears,source=empty,opts)=>{const o={...G.SHELL_DEFAULTS,...patch},sh=G.shellShape(open);return G.planShell(source,G.shellSettings(o,sh,clears||G.evenClears(o,sh,uses.length)),uses.map(u=>typeof u==='string'?{use:u}:u),opts);};
@@ -26,13 +27,19 @@ check('只拆頂面成為整理盒，外形等於外框',box.ok&&box.work.comps.
 // 3 不支援的開面
 for(const [open,word] of [[[],'拿不到'],[['back'],'改拆前面'],[['back','top'],'轉向'],[['front','back','top'],'歪斜'],[['left'],'先保留']]){const r=G.shellShape(open);check(`拆「${open.join('、')||'無'}」拒絕並給建議`,!r.ok&&r.reason.includes(word));}
 // 4 片數與尺寸必敗例
-const crowd=await make(['front','back'],['drawer','drawer','drawer'],{heightMm:180});
-check('三層三抽屜需要 21 片，拒絕並說明',!crowd.ok&&/需要 21 片/.test(crowd.reason),crowd.reason);
-const seventeen=await make(['front'],['drawer','drawer','open'],{heightMm:180,depthMm:100});
-check('有背板三層兩抽屜 17 片也拒絕',!seventeen.ok&&/17 片/.test(seventeen.reason),seventeen.reason);
+const three3=await make(['front','back'],['drawer','drawer','drawer'],{heightMm:180});
+check('三層三抽屜 21 片、四件可做',three3.ok&&three3.work.modules.length===21&&slotCount(three3.work.comps,three3.work.modules)===4&&size(three3)==='134×90×180',three3.reason);
+const six=await make(['front'],Array(6).fill('drawer'),{heightMm:360,depthMm:100});
+check('前開六層六抽屜 40 片、七件可做且無干涉',six.ok&&six.work.modules.length===40&&slotCount(six.work.comps,six.work.modules)===7,six.reason);
+const saved=storedProject({kind:'blocks',v:1,...normalizeSnapshot(structuredClone(six.work))}),reread=normalizeSnapshot(readStoredProject(JSON.parse(JSON.stringify(saved))));
+check('超過 16 片標記 module-groups-v1，重開一片不少',saved.requires.includes('module-groups-v1')&&reread.modules.length===40&&reread.comps.length===40&&cells(reread,six.rootPart).every(c=>c.use==='drawer'));
+check('16 片以下不加標記，舊版仍可開啟',!storedProject({kind:'blocks',v:1,...normalizeSnapshot(structuredClone(w))}).requires.includes('module-groups-v1'));
+const more=await make(['front'],Array(6).fill('drawer'),{heightMm:360,depthMm:100},null,six.work);
+check('第二座六抽屜櫃超過 64 片，拒絕並說明',!more.ok&&/最多 64 片，目前 40 片，還要加 40 片/.test(more.reason),more.reason);
+const busy=await make(['front','back'],['drawer','drawer'],{},null,{...empty,modules:Array.from({length:14},(_,i)=>({id:'a'+i}))});
+check('其他設計已占 14 件時拒絕',!busy.ok&&/目前 14 件，還要加 3 件/.test(busy.reason),busy.reason);
 check('外框太窄說明抽屜少多少',/內寬只剩 .*少 6 mm/.test((await make(['front','back'],['drawer'],{widthMm:68,heightMm:60})).reason));
 check('層太矮時拒絕',/每層淨高至少 15/.test((await make(['front','back'],['open','open','open'],{heightMm:50})).reason));
-check('同一作品已有其他零件時計入上限',/其他零件已用 15 片/.test((await make(['front','back'],['open'],{},null,w)).reason));
 // 5 改尺寸：外框不變、抽屜跟著變
 const edit=(work,patch,uses,open=['front','back'],clears)=>make(open,uses,patch,clears,work,{rootPart:root}),keep=(work=w)=>cells(work,root).map(c=>({use:c.use,boxId:c.boxId}));
 const thick=await edit(w,{thicknessMm:3.2},keep());

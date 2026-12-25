@@ -1,4 +1,5 @@
 /** 模組化工具架：四片支架、盒用托板（可載整理盒）與工具托板。A／B 位共用同一接口。 */
+import {slotProblem} from '../../blocks/module-slots.js';
 import {boxPanelSize,normalizeBoxSettings,FINGER_BOX_DEFAULTS} from './box-config.js';
 import {RACK_NAMES} from './cabinet-names.js';
 import {RACK_ROLES,normalizeRack,rackSize,rackHeight,rackLevels,rackHoleWeb} from './rack-geometry.js';
@@ -6,7 +7,7 @@ import {buildBox,boxRoles} from './box-generator.js';
 import {drawerOuter} from './cabinet-generator.js';
 import {checkConnected} from './connected-check.js';
 import {buildFaceCandidate} from '../../blocks/face-candidate.js';
-import {instantiateComposite,COMPOSITE_MAX_MODULES} from '../../blocks/module-operations.js';
+import {instantiateComposite} from '../../blocks/module-operations.js';
 
 export {RACK_NAMES};
 export const RACK_PLATES=Object.freeze(['carrier','tray']),RACK_POSITIONS=Object.freeze(['A','B']);
@@ -111,8 +112,8 @@ export async function planRackChange(source,settings,{rootPart=null,drawer=FINGE
  source={...source,modules:source.modules||[]};
  const params=source.params||source.topo?.params||{},bad=rackProblem(settings);if(bad)return fail(bad);
  if(!rootPart){
-  const need=RACK_ROLES.length+(drawer?boxRoles(normalizeBoxSettings(drawer)||{panels:{}}).length:0),room=COMPOSITE_MAX_MODULES-source.modules.length;
-  if(need>room)return fail(`作品最多 ${COMPOSITE_MAX_MODULES} 個設計，這組需要 ${need} 個，目前剩 ${Math.max(0,room)} 個。請另開新作品，或取消附收納盒。`);
+  const need=RACK_ROLES.length+(drawer?boxRoles(normalizeBoxSettings(drawer)||{panels:{}}).length:0),full=slotProblem(source,drawer?2:1,need);
+  if(full)return fail(full);
   const preview=await buildToolRack(settings,drawer);if(!preview.ok)return preview;
   const tokens=new Set();(function visit(v){if(typeof v==='string')tokens.add(v);else if(v&&typeof v==='object')Object.values(v).forEach(visit);})(source);
   const right=Math.max(0,...source.comps.flatMap(c=>[c.p1?.x,c.p2?.x,c.p3?.x].filter(Number.isFinite)));

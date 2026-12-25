@@ -25,6 +25,9 @@ const shots=process.env.SHOT_DIR;
    assert.equal((await snap()).modules.length,15);
    await click('#modeBtnBench');
    // 2 點前板就能控制整個抽屜；上層不影響下層
+   const wall=page.locator('.mate-tree-row').filter({hasText:'抽屜 2・前板'}).first();
+   await page.locator('.mate-tree-row').first().waitFor();assert.equal(await wall.isVisible(),false,'牆板預設收合');
+   await hit(page.locator('.mate-tree-row').filter({hasText:'抽屜 2・底板'}).locator('.mate-tree-toggle'));
    await pick('抽屜 2・前板');
    assert.equal(await page.locator('#mateFixChoices').count(),0,'抽屜不列固定五金');
    await page.locator('[aria-label="抽屜拉出量（mm）"]').fill('28.5');await page.keyboard.press('Tab');

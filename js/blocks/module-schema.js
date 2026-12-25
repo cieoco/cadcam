@@ -10,7 +10,7 @@ import { normalizeMates } from './mates-schema.js';
 import { normalizeRigidGroups } from './rigid-groups.js';
 
 const SAFE_ID = /^[\w.-]+$/u;
-const MAX_MODULES = 16;
+import {keptModules} from './module-slots.js';
 const MAX_NAME_LEN = 40;
 const BODY_KINDS = new Set(['bar', 'triangle', 'rack', 'slider']);
 
@@ -246,11 +246,12 @@ export function normalizeModules(rawModules, comps) {
   let outComps = srcComps.map(c => ({ ...c }));
   const rawList = Array.isArray(rawModules) ? rawModules : [];
 
-  // 最多 16 個模組。
+  // 件數與片數上限見 module-slots.js。
   let list = rawList;
-  if (list.length > MAX_MODULES) {
-    warnings.push(`模組數量超過 ${MAX_MODULES} 個，多出的已捨棄。`);
-    list = list.slice(0, MAX_MODULES);
+  const keep = keptModules(srcComps, list);
+  if (list.length > keep) {
+    warnings.push(`模組數量超過上限，保留前 ${keep} 個，多出的已捨棄。`);
+    list = list.slice(0, keep);
   }
 
   // id 安全且不重複。

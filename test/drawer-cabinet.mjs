@@ -51,8 +51,8 @@ check('拆下一個抽屜後，另一個仍可拉動',other.ok&&st(other.work,1)
 const again=await G.planDrawer(loose,drawers[0].id,st(w,0).host.id,0);
 check('拆下後可放回原層，零件不增減',!G.drawerState(loose,drawers[0].moduleId)&&again.ok&&st(again.work,0).open===0&&again.work.comps.length===w.comps.length,again.reason);
 
-const crowded=await G.planCabinetChange({...empty,modules:[{id:'a'},{id:'b'}]},s);
-check('超過 16 個設計整筆拒絕並列出數量',!crowded.ok&&/需要 15 個，目前剩 14/.test(crowded.reason),crowded.reason);
+const crowded=await G.planCabinetChange({...empty,modules:Array.from({length:14},(_,i)=>({id:'a'+i}))},s);
+check('櫃體與兩個抽屜算三件，超過 16 件整筆拒絕',!crowded.ok&&/目前 14 件，還要加 3 件/.test(crowded.reason),crowded.reason);
 const only=await G.planCabinetChange(empty,s,{drawer:null});
 check('可只做五片櫃體',only.ok&&only.work.modules.length===5,only.reason);
 check('M3 外伸盒不可當抽屜',!G.seatDrawer({...w,comps:w.comps.map(c=>c.id===drawers[0].id?{...c,boxPanel:{...c.boxPanel,settings:BOX_DEFAULTS}}:c)},drawers[0].id,st(w,0).host.id).ok);

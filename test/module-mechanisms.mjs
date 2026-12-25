@@ -55,7 +55,7 @@ const exported = (x, scope, extra = {}) => prepareScopedExport({ ...x, topo: { p
 // 板件、樞軸五金與馬達本體一起檢查；回傳干涉的零件對。
 const withHardware = (x, motorAngles) => { const s = faceCandidateModel({ ok: true, work: x, validation: { checks: [] } }, { theta: motorAngles['1'] || 0, motorAngles }); if (!s.solveValidity.valid) return ['無解']; const d = withPivotHardware(s.model), have = new Set((d.collisionParts || []).map(p => p.partId)); return checkMaterialInterference({ ...d, collisionParts: [...(d.collisionParts || []), ...motorCollisionParts(d, x.fabrication).filter(p => !have.has(p.partId))] }).findings.map(f => f.pairId); };
 const chassis = getExample('four-wheel-chassis').snapshot;
-// 十字隔板盒七個設計，兩組加底盤超過 16 上限；由 module-catalog 驗收跨作品與副本。
+// 十字隔板盒七個設計，由 module-catalog 驗收跨作品與副本。
 const entries = BUILTIN_MODULES.filter(m => isAcceptedModule(m) && !['block-gear-gripper', 'four-wheel-chassis', 'roller-frame', 'cross-divider-box'].includes(m.id));
 const only = process.env.ONLY?.split(',');
 for (const entry of entries.filter(e => !only || only.includes(e.id))) {
@@ -71,7 +71,7 @@ for (const entry of entries.filter(e => !only || only.includes(e.id))) {
   const [ia, ib] = [A, B].map(idsOf), [ra, rb] = [strings([A, MA]), strings([B, MB])];
   check(`${label}：兩組的零件、孔、參數互不引用，也不指向底盤`, ![...ia].some(id => rb.has(id)) && ![...ib].some(id => ra.has(id)) && ![...idsOf(S.comps.slice(0, n))].some(id => ra.has(id)));
   const [ma, mb] = [A, B].map(motors), ms = motors(srcComps);
-  check(`${label}：馬達數相同且編號不重複`, (entry.id === 'finger-organizer' || ma.length > 0) && ma.length === ms.length && new Set([...motors(S.comps.slice(0, n)), ...ma, ...mb].map(m => m[0])).size === motors(S.comps.slice(0, n)).length + ma.length + mb.length);
+  check(`${label}：馬達數相同且編號不重複`, (['finger-organizer', 'drawer-cabinet', 'modular-tool-rack'].includes(entry.id) || ma.length > 0) && ma.length === ms.length && new Set([...motors(S.comps.slice(0, n)), ...ma, ...mb].map(m => m[0])).size === motors(S.comps.slice(0, n)).length + ma.length + mb.length);
   // 運動：同一角度下與來源逐點比較，另一組不動。
   const suffix = /_\d+$/, bare = id => id.replace(suffix, ''); let worst = 0, still = 0, valid = true; const rest = shape(B, solve(S.comps, S.modules, S.topo.params, {}), bare);
   ma.forEach(([id, [lo, hi]], i) => { for (let k = 0; k <= 6; k++) {

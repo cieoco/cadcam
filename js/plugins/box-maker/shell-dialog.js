@@ -2,7 +2,7 @@
 import {dimensionHandle} from '../../blocks/dimension-handle.js';
 import {candidateMaterialFaces} from '../../blocks/face-candidate-view.js';
 import {normalizeFabricationProfile} from '../../blocks/fabrication-profile.js';
-import {SHELL_DEFAULTS,SHELL_FACES,shellsInWork,shellShape,shellClearTotal,evenClears,shellSettings,shellProblem,shellBox,shellCells,planShell} from './shell-generator.js';
+import {SHELL_LAYERS,SHELL_DEFAULTS,SHELL_FACES,shellsInWork,shellShape,shellClearTotal,evenClears,shellSettings,shellProblem,shellBox,shellCells,planShell} from './shell-generator.js';
 import {drawerOuter,drawerTravel,drawerState} from './cabinet-generator.js';
 import {planBoxChange} from './box-operations.js';
 import {cabinetFile} from './cabinet-files.js';
@@ -70,7 +70,7 @@ export function openShellDialog({source,initialRoot='',onConfirm,onInner=null}){
    drop.type='button';drop.textContent='✕';drop.disabled=cells.length<2;drop.setAttribute('aria-label',`移除第 ${i+1} 層`);drop.onclick=()=>{cells=cells.filter((_,k)=>k!==i);clears=null;schedule();};
    row.append(name,height,use,drop);return row;
   }).reverse());
-  q('[data-add]').disabled=cells.length>=3;
+  q('[data-add]').disabled=cells.length>=SHELL_LAYERS;
  }
  // 切到開放再切回來，沿用原本的抽屜。
  function toggle(i,use){cells=cells.map((c,k)=>k===i?{...c,use}:c);schedule();}

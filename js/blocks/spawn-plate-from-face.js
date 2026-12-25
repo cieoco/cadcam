@@ -1,3 +1,4 @@
+import {slotProblem} from './module-slots.js';
 import {selectableMountSurfaces} from './mount-surfaces.js';
 import {faceBoundaryEdges} from './face-edge-relations.js';
 import {boxFaces} from './face-mate.js';
@@ -103,7 +104,7 @@ function positioning(surface,face,{mode,align,flip}){
 }
 
 export async function buildSpawnPlateCandidate(source,{surface,face,columns,rows,mode,align,flip},pose={}){
-  if(source.modules.length>=16)return fail('設計與組立用件已達 16 個上限。');
+  const full=slotProblem(source);if(full)return fail(full);
   if(!surface?.straightFaces?.length || !broad(face)&&!surface.straightFaces.includes(face))return fail('僅支援從直線板面／板邊建立新板。');
   if(!Number.isInteger(columns)||!Number.isInteger(rows)||columns<3||rows<2)return fail('長度至少 3 孔，高度至少 2 孔，請輸入整數。');
   if(columns*rows>BLANK_HOLE_LIMIT)return fail(`每片最多 ${BLANK_HOLE_LIMIT} 孔，請減少孔數。`);

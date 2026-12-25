@@ -1,4 +1,5 @@
 /** 兩層抽屜櫃：五片櫃體＋兩個既有整理盒。所有資料在確認前都是候選。 */
+import {slotProblem} from '../../blocks/module-slots.js';
 import {boxPanelSize,normalizeBoxSettings,FINGER_BOX_DEFAULTS} from './box-config.js';
 import {CABINET_ROLES,normalizeCabinet} from './cabinet-geometry.js';
 import {CABINET_NAMES} from './cabinet-names.js';
@@ -6,7 +7,7 @@ import {shellSize} from './shell-geometry.js';
 import {buildBox,boxRoles} from './box-generator.js';
 import {checkConnected} from './connected-check.js';
 import {buildFaceCandidate} from '../../blocks/face-candidate.js';
-import {instantiateComposite,COMPOSITE_MAX_MODULES} from '../../blocks/module-operations.js';
+import {instantiateComposite} from '../../blocks/module-operations.js';
 
 export {CABINET_NAMES};
 export const CABINET_GAPS=Object.freeze({side:1,top:3,rear:4,overlap:30});
@@ -119,8 +120,8 @@ export async function planCabinetChange(source,settings,{rootPart=null,drawer=FI
  source={...source,modules:source.modules||[]};
  const params=source.params||source.topo?.params||{},bad=cabinetProblem(settings);if(bad)return fail(bad);
  if(!rootPart){
-  const need=5+(drawer?2*boxRoles(normalizeBoxSettings(drawer)||{panels:{}}).length:0),room=COMPOSITE_MAX_MODULES-source.modules.length;
-  if(need>room)return fail(`作品最多 ${COMPOSITE_MAX_MODULES} 個設計，這組需要 ${need} 個，目前剩 ${Math.max(0,room)} 個。請另開新作品，或取消附抽屜。`);
+  const need=5+(drawer?2*boxRoles(normalizeBoxSettings(drawer)||{panels:{}}).length:0),full=slotProblem(source,drawer?3:1,need);
+  if(full)return fail(full);
   const preview=await buildDrawerCabinet(settings,drawer);if(!preview.ok)return preview;
   const tokens=new Set();(function visit(v){if(typeof v==='string')tokens.add(v);else if(v&&typeof v==='object')Object.values(v).forEach(visit);})(source);
   const right=Math.max(0,...source.comps.flatMap(c=>[c.p1?.x,c.p2?.x,c.p3?.x].filter(Number.isFinite)));

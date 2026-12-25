@@ -32,6 +32,7 @@ export function createMateWizard(h) {
   let pv = null;   // 預覽：{ childId, mateId, host, name, refs, cand:{comps,modules}, hits, rev }
   let cache = { key: '', targets: new Map(), styles: new Map() };
   let treeSig = '', panelSig = '', panelAt = '';
+  const seenBoxes = new Set();         // 盒子的牆板預設收合一次；使用者展開後不再收回。
   const collapsedBranches = new Set(); // 僅收合清單，不改作品、3D 可見性或組立成員。
   const liveLine = el('details', 'mate-live'); liveLine.id = 'mateLive';   // 摘要與檢查細節共用一個入口。
   const liveSummary=el('summary'),liveMessage=el('div','mate-live-message');
@@ -136,6 +137,10 @@ export function createMateWizard(h) {
       for (let p = parents.get(id); p && !seen.has(p); p = parents.get(p)) { chain.push(p); seen.add(p); }
       return chain;
     };
+    for (const c of S.comps) if (c.boxPanel?.role === 'base' && c.boxPanel.settings.jointKind === 'finger' && parents.has(c.moduleId) && !seenBoxes.has(c.moduleId)) {
+      seenBoxes.add(c.moduleId);
+      if (!ancestors(st.selected).includes(c.moduleId)) collapsedBranches.add(c.moduleId);
+    }
     // 從 3D 或其他入口選取時，自動展開通往該板件的路徑。
     if (tree.dataset.selection !== (st.selected || '')) {
       ancestors(st.selected).forEach(id => collapsedBranches.delete(id));
@@ -462,5 +467,5 @@ export function createMateWizard(h) {
     if (cs.length === 1) h.select(cs[0].id);
   }
 
-  return { holdView(){keepReturnView=true;}, resetTree() { collapsedBranches.clear(); treeSig = ''; }, advanced: () => adv, render, markers, pickKey, cancel, previewOf: () => pv ? pv.childId : null, ensureToggle, onEnter, debug, fit, syncLive };
+  return { holdView(){keepReturnView=true;}, resetTree() { collapsedBranches.clear(); seenBoxes.clear(); treeSig = ''; }, advanced: () => adv, render, markers, pickKey, cancel, previewOf: () => pv ? pv.childId : null, ensureToggle, onEnter, debug, fit, syncLive };
 }

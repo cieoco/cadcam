@@ -54,8 +54,10 @@ const one=await G.planRackChange(empty,s,{drawer:null}),two=await G.planRackChan
 check('同作品可放兩組無盒工具架',two.ok&&two.work.modules.length===12&&G.racksInWork(two.work).length===2,two.reason);
 const changed=await G.planPlate(two.work,of(two.work,'tray',1).moduleId,0);
 check('兩組獨立：換第二組不影響第一組',changed.ok&&pos(changed.work,'tray',0)===1&&pos(changed.work,'tray',1)===0,changed.reason);
-const crowd=await G.planRackChange(w,s);
-check('超過 16 個設計整筆拒絕',!crowd.ok&&/需要 11 個，目前剩 5/.test(crowd.reason),crowd.reason);
+const pair=await G.planRackChange(w,s);
+check('含收納盒的工具架也可放兩組（四件、22 片）',pair.ok&&pair.work.modules.length===22&&G.racksInWork(pair.work).length===2,pair.reason);
+const crowd=await G.planRackChange({...empty,modules:Array.from({length:15},(_,i)=>({id:'a'+i}))},s);
+check('超過 16 件整筆拒絕',!crowd.ok&&/目前 15 件，還要加 2 件/.test(crowd.reason),crowd.reason);
 
 const stored=storedProject({kind:'blocks',v:1,...normalizeSnapshot(structuredClone(swapped.work))}),read=normalizeSnapshot(readStoredProject(JSON.parse(JSON.stringify(stored))));
 check('保存標記 box-rack-v1，重開保留位置與工具孔',stored.requires.includes('box-rack-v1')&&pos(read,'tray')===0&&boxPanelGeometry(of(read,'tray')).holes.length===5);

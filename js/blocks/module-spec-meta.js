@@ -20,6 +20,18 @@ export const MODULE_SPEC_META = Object.freeze({
     evidenceIndex:{tests:['test/module-catalog.mjs','test/box-finger-export.mjs'],physicalTested:false,unverified:['實物試切與拆裝','承載能力']},
     catalogHint:'可改盒尺寸、隔板厚度及分隔位置；須依實測板厚與刀徑核對槽寬。'
   },
+  'drawer-cabinet': {
+    primaryUse:'收納',secondaryUses:[],motionKind:'抽屜手動直線拉出，無動力',gripKind:null,payload:null,forwardAxis:null,
+    mountRoles:{attachToHost:'櫃底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},
+    evidenceIndex:{tests:['test/drawer-cabinet.mjs','test/browser/drawer-cabinet.cjs'],physicalTested:false,unverified:['滑動與防脫','承載能力']},
+    catalogHint:'櫃體算一件、每個抽屜算一件，共 15 片；可改淨空與留櫃量。'
+  },
+  'modular-tool-rack': {
+    primaryUse:'收納',secondaryUses:[],motionKind:'靜態，托板可在兩個位置互換',gripKind:null,payload:null,forwardAxis:null,
+    mountRoles:{attachToHost:'架底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},
+    evidenceIndex:{tests:['test/tool-rack.mjs','test/browser/tool-rack.cjs'],physicalTested:false,unverified:['插接鬆緊與防脫','承載能力']},
+    catalogHint:'架體與托板算一件、收納盒算一件，共 11 片；工具孔依實際工具直徑設定。'
+  },
   'finger-organizer': {
     primaryUse:'收納',secondaryUses:[],motionKind:'靜態五板指接榫',gripKind:null,payload:null,forwardAxis:null,
     mountRoles:{attachToHost:'底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},

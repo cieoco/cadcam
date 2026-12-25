@@ -30,6 +30,7 @@ const shots=process.env.SHOT_DIR;
    const seconds=(Date.now()-start)/1000;console.log(width,`抽屜櫃：${actions} 次點按，自動操作 ${seconds.toFixed(1)} 秒`);assert(seconds<60);
    await page.locator('.mate-tree-row').first().waitFor();assert.equal(await rows(),15);
    // 2 修改既有作品：組立選任一片板 → 修改整組尺寸
+   await hit(page.locator('.mate-tree-row').filter({hasText:'抽屜 2・底板'}).locator('.mate-tree-toggle'));
    await hit(page.locator('.mate-tree-row').filter({hasText:'抽屜 2・前板'}).first());
    await hit('#boxGroupEdit');await ready();assert.equal(await d.locator('h2').innerText(),'修改外框作品');
    await d.locator('[data-shell=widthMm]').fill('150');await d.getByText(/第 1 層抽屜外形 126 × 86 × 53 → 142 × 86 × 53 mm/).waitFor();await ready();
@@ -44,7 +45,7 @@ const shots=process.env.SHOT_DIR;
    await page.evaluate(()=>blocks.redo());await page.waitForTimeout(1000);assert.equal(await rows(),10);
    // 3 保存重開後仍可拉抽屜
    await page.waitForTimeout(1500);assert(await page.evaluate(()=>Object.values(localStorage).some(v=>v.includes('box-shell-v1'))),'saved');
-   await page.reload();await page.waitForTimeout(2500);await hit('#modeBtnBench');await hit(page.locator('.mate-tree-row').filter({hasText:'抽屜 1・前板'}).first());
+   await page.reload();await page.waitForTimeout(2500);await hit('#modeBtnBench');await hit(page.locator('.mate-tree-row').filter({hasText:'抽屜 1・底板'}).first());
    await page.locator('[data-drawer="1"]').getByRole('button',{name:'拉到底'})[mobile?'tap':'click']();await page.getByText('抽屜拉出 56 mm').first().waitFor();
    await context.close();
 
@@ -60,13 +61,26 @@ const shots=process.env.SHOT_DIR;
    await tap(n.locator('[data-iso-face=right]'));await n.getByText(/左面、右面與底面要承接其他板/).waitFor();
    await tap(n.locator('[data-face=back]'));await n.getByText('形狀：前開櫃').waitFor();await ok();await n.getByText(/16 片板/).waitFor();
    if(shots)await tab.screenshot({path:`${shots}/shell-front-${width}.png`});
-   await tap(n.locator('[data-add]'));await n.locator('[data-shell=heightMm]').fill('180');await n.getByText(/需要 17 片板/).waitFor();
-   await tap(n.locator('[data-layer="3"] button'));await ok();
+   // 三層三抽屜：21＋1 片，仍可加入
+   await tap(n.locator('[data-add]'));await n.locator('[data-shell=heightMm]').fill('180');await ok();
+   await n.locator('[data-layer="3"] select').selectOption('drawer');await n.getByText(/22 片板，外形 134 × 90 × 180 mm/).waitFor();await ok();
+   if(shots)await tab.screenshot({path:`${shots}/shell-three-${width}.png`});
+   for(let i=0;i<3;i++)await tap(n.locator('[data-add]'));assert.equal(await n.locator('[data-add]').isDisabled(),true,'最多六層');
+   await n.getByText(/至少要 25 mm/).waitFor();assert.equal(await n.locator('.shell-confirm').isDisabled(),true);
+   for(let i=6;i>3;i--)await tap(n.locator(`[data-layer="${i}"] button`));await ok();
    await n.locator('[data-tool]').fill('2');await n.locator('[data-file=dxf]:enabled').waitFor();
-   const [file]=await Promise.all([tab.waitForEvent('download'),tap(n.locator('[data-file=dxf]'))]);assert.equal(fs.readFileSync(await file.path(),'utf8').split('\nCNC_ONLINE\n').length-1,16);
+   const [file]=await Promise.all([tab.waitForEvent('download'),tap(n.locator('[data-file=dxf]'))]);assert.equal(fs.readFileSync(await file.path(),'utf8').split('\nCNC_ONLINE\n').length-1,22);
    await tap(n.locator('[data-face=front]'));await n.getByText(/六面全封閉/).waitFor();await tap(n.locator('[data-face=top]'));await n.getByText('形狀：開口盒').waitFor();await n.getByText(/內部是 128 × 84 × 177 mm.*高 25–120/).waitFor();
    await n.locator('[data-shell=heightMm]').fill('100');await ok();await n.getByText(/5 片板，外形 134 × 90 × 100 mm/).waitFor();
    if(shots)await tab.screenshot({path:`${shots}/shell-box-${width}.png`});
+   // 改回三抽屜櫃加入作品，量開啟與拉抽屜的反應
+   await tap(n.locator('[data-face=front]'));await tap(n.locator('[data-face=top]'));await n.locator('[data-shell=heightMm]').fill('180');await n.getByText('形狀：前開櫃').waitFor();await ok();
+   await tap(n.locator('.shell-confirm'));await n.waitFor({state:'detached'});await tab.locator('.mate-tree-row').first().waitFor();assert.equal(await tab.locator('.mate-tree-row').count(),22);
+   assert.equal(await tab.locator('.mate-tree-row:visible').count(),10,'清單只列櫃體七片與三個抽屜');
+   await tap(tab.locator('.mate-tree-row').filter({hasText:'抽屜 3・底板'}).first());const t0=Date.now();
+   await tap(tab.locator('[data-drawer="3"]').getByRole('button',{name:'拉到底'}));await tab.getByText(/抽屜拉出 5/).first().waitFor();console.log(width,`22 片時拉出抽屜 ${Date.now()-t0} ms`);
+   await tab.waitForTimeout(2000);if(shots)await tab.screenshot({path:`${shots}/shell-three-bench-${width}.png`});
+   await tab.reload();await tab.waitForTimeout(2500);await tap('#modeBtnBench');await tab.locator('.mate-tree-row').first().waitFor();assert.equal(await tab.locator('.mate-tree-row').count(),22,'重開不少片');
    assert.deepEqual(errors,[]);await fresh.close();
    console.log(width,'PASS create, edit, drag line, type, toggle, undo/redo, reload, faces, limits, export');
   }

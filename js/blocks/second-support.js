@@ -1,4 +1,5 @@
-import {compositeToTemplate,instantiateComposite,COMPOSITE_MAX_MODULES} from './module-operations.js';
+import {slotProblem} from './module-slots.js';
+import {compositeToTemplate,instantiateComposite} from './module-operations.js';
 import {buildFaceCandidate,faceCandidateModel} from './face-candidate.js';
 import {loadAssemblyPinScene} from '../blocks3d/assembly-pin-runtime.js';
 import {checkMaterialInterference} from './material-interference.js';
@@ -57,7 +58,7 @@ export async function addSupport(source,id,example,pose={}){
     !m.mount.face.selection.axles?.some(a=>!a.locked)))return fail('已有補強板但孔位不同軸，請先調整右軸座。');
  const axle=full.modules.find(m=>m.id==='Sleeve').mount.face.selection.axles.find(a=>!a.locked);
  const makePin=part=>({...structuredClone(axle),a:[arm.id,...axle.a.slice(1)],b:[part,...axle.b.slice(1)]});
- if(w.modules.length+2>COMPOSITE_MAX_MODULES)return fail('右軸座和補強板需要兩個設計，已超過上限。');
+ if(slotProblem(w,2))return fail('右軸座和補強板需要兩個設計，已超過上限。');
  const templateLeft=full.modules.find(m=>m.id==='ClawLift').mount.face;
  const templateRight=full.modules.find(m=>m.id==='Bearing').mount.face;
  const spacing=templateRight.translation.y-templateLeft.translation.y;

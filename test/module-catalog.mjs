@@ -143,7 +143,7 @@ const reopen = () => normalizeSnapshot(clone(toSnapshot(S.comps, S.topo, S.count
 {
   load('four-wheel-chassis');
   for (let i = 0; i < 11; i++) await editor.insertBuiltin('block-gear-gripper');
-  check('可加到 15 個設計；再加四個設計的底盤會超限並說明', S.modules.length === 15 && await (async () => { const w = work(), u = S.undoStack.length; const r = await editor.insertBuiltin('four-wheel-chassis'); return r === false && work() === w && S.undoStack.length === u && /上限 16/.test(toasts.at(-1)); })());
+  check('可加到 15 個設計；再加四個設計的底盤會超限並說明', S.modules.length === 15 && await (async () => { const w = work(), u = S.undoStack.length; const r = await editor.insertBuiltin('four-wheel-chassis'); return r === false && work() === w && S.undoStack.length === u && /最多 16 件/.test(toasts.at(-1)); })());
   check('剛好 16 個可加入，重開一個不少', await editor.insertBuiltin('block-gear-gripper') === true && reopen().modules.length === 16);
   const w = work(), u = S.undoStack.length, sel = S.selectedTriangleId;
   check('第 17 個被擋下，作品、選取與復原不變', await editor.insertBuiltin('block-gear-gripper') === false && work() === w && S.undoStack.length === u && S.selectedTriangleId === sel);
@@ -167,7 +167,25 @@ const reopen = () => normalizeSnapshot(clone(toSnapshot(S.comps, S.topo, S.count
     A.length === 7 && B.length === 7 && [A,B].every(G => G.every(c => c.boxPanel.rootPart === G[0].id && c.boxPanel.settings.thicknessMm === 3 && c.boxPanel.settings.divider.thicknessMm === 3.2)) &&
     JSON.stringify(S.comps.slice(0,n)) === before && ![...idsOf(A)].some(id => strings(B).has(id)));
   check('兩盒各一次復原且保存重開仍有七片各自引用', S.undoStack.length === 2 && reopen().comps.filter(c => c.boxPanel).length === 14);
-  const w = work(), u = S.undoStack.length;
-  check('再加入七片超過 16 設計上限，拒絕且不改作品', await editor.insertBuiltin('cross-divider-box') === false && work() === w && S.undoStack.length === u);
+  // 一盒算一件：夾爪 1 件＋盒 2 件，可再加到 9 盒（9 盒 63 片），第 10 盒會超過 64 片。
+  let more = 0; while (more < 20 && await editor.insertBuiltin('cross-divider-box')) more++;
+  check('一盒算一件，加到 64 片為止', more === 7 && S.modules.length === 63 && reopen().modules.length === 63);
+  const w2 = work(), u2 = S.undoStack.length;
+  check('超過 64 片時拒絕且不改作品', await editor.insertBuiltin('cross-divider-box') === false && work() === w2 && S.undoStack.length === u2 && /最多 64 片/.test(toasts.at(-1)));
+}
+// 抽屜櫃與工具架加進底盤：各自獨立副本，加入後抽屜仍可拉、托板仍可換。
+{
+  const C = await import('../js/plugins/box-maker/cabinet-generator.js'), G = await import('../js/plugins/box-maker/rack-generator.js');
+  load('four-wheel-chassis');
+  const n = S.comps.length, before = JSON.stringify(S.comps);
+  check('抽屜櫃與工具架可加進底盤', await editor.insertBuiltin('drawer-cabinet') === true && await editor.insertBuiltin('modular-tool-rack') === true && await editor.insertBuiltin('drawer-cabinet') === true);
+  const now = () => ({ comps: S.comps, modules: S.modules, params: S.topo.params, fabrication: S.fabrication });
+  const drawers = S.modules.map(m => C.drawerState(now(), m.id)).filter(Boolean);
+  check('兩座櫃共四個抽屜、一座工具架，底盤不變', drawers.length === 4 && C.cabinetsInWork(now()).length === 2 && G.racksInWork(now()).length === 1 && JSON.stringify(S.comps.slice(0, n)) === before && S.undoStack.length === 3);
+  const pull = await C.planDrawer(now(), drawers[3].box.id, drawers[3].host.id, 40);
+  check('加入後可拉其中一個抽屜，其他不動', pull.ok && S.modules.map(m => C.drawerState(pull.work, m.id)).filter(Boolean).map(d => d.open).join() === '0,0,0,40', pull.reason);
+  const tray = S.comps.find(c => G.isRack(c) && c.boxPanel.role === 'tray'), swap = await G.planPlate(now(), tray.moduleId, 0);
+  check('加入後托板可互換', swap.ok && G.plateState(swap.work, tray.moduleId).index === 0, swap.reason);
+  check('重開後片數與關係不變', reopen().modules.length === S.modules.length && C.cabinetsInWork(reopen()).length === 2);
 }
 report('module-catalog');

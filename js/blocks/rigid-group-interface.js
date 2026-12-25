@@ -1,3 +1,4 @@
+import {slotProblem} from './module-slots.js';
 import { planParallelLift } from './parallel-lift-workflow.js';
 import { buildFaceCandidate } from './face-candidate.js';
 import { buildMountSurfaces, findMountSurface } from './mount-surfaces.js';
@@ -28,7 +29,7 @@ export function rigidGroupInterface(comps, modules, hostId, groupId) {
 function extract(work, info) {
   const { host, group, body } = info;
   if (info.independent) return fail('此群組已經獨立，可直接拆下或安裝。');
-  if (host.mount || body.type !== 'triangle' || group.output !== info.output.id || info.output.at !== body.p1.id || work.modules.length >= 16) return fail('本輪只支援未安裝宿主中、以第一孔作轉軸的多孔板。');
+  if (host.mount || body.type !== 'triangle' || group.output !== info.output.id || info.output.at !== body.p1.id || slotProblem(work)) return fail('本輪只支援未安裝宿主中、以第一孔作轉軸的多孔板。');
   const carrier = work.comps.find(c => c.moduleId === host.id && c.type === 'bar' && c.isInput
     && c.p1.id === body.p1.id && c.p2.id === body.p2.id);
   if (!carrier) return fail('找不到與基準板同軸同向的驅動桿；不能推測抽離後的運動。');

@@ -2,12 +2,13 @@
  *  無背板時橫板由後緣推入（同抽屜櫃）；有背板時由前緣推入（同工具架）。 */
 import {cabinetOutline} from './cabinet-geometry.js';
 import {rackOutline} from './rack-geometry.js';
+export const SHELL_LAYERS=6;
 const limits={widthMm:[40,420],depthMm:[40,420],heightMm:[20,420],thicknessMm:[2.5,3.5],clearanceMm:[0,.5],overlapMm:[20,200]};
-export const isShellRole=(s,r)=>['base','left','right'].includes(r)||r==='top'&&s.top||r==='back'&&s.back||/^shelf[12]$/.test(r)&&+r[5]<s.clears.length;
+export const isShellRole=(s,r)=>['base','left','right'].includes(r)||r==='top'&&s.top||r==='back'&&s.back||/^shelf[1-5]$/.test(r)&&+r[5]<s.clears.length;
 export function normalizeShell(s){
  const o={jointKind:'shell'};
  for(const k in limits){const v=s[k],[a,b]=limits[k];if(!Number.isFinite(v)||v<a||v>b)return null;o[k]=v;}
- if(typeof s.back!=='boolean'||typeof s.top!=='boolean'||!s.back&&!s.top||!Array.isArray(s.clears)||!s.clears.length||s.clears.length>3||s.clears.some(v=>!Number.isFinite(v)||v<15))return null;
+ if(typeof s.back!=='boolean'||typeof s.top!=='boolean'||!s.back&&!s.top||!Array.isArray(s.clears)||!s.clears.length||s.clears.length>SHELL_LAYERS||s.clears.some(v=>!Number.isFinite(v)||v<15))return null;
  const {thicknessMm:t,clears}=s=Object.assign(o,{back:s.back,top:s.top,clears:[...s.clears]});
  return Math.abs(clears.reduce((a,b)=>a+b,0)+(clears.length+(s.top?1:0))*t-s.heightMm)<1e-4?s:null;
 }

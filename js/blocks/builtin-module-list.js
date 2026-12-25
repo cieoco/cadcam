@@ -15,6 +15,8 @@ export const BUILTIN_MODULES = [
   { id:'block-gear-gripper',name:'積木夾爪',source:'block-gear-gripper', description: 'MG995 帶兩顆齒輪與彎桿，雙側同步開合；夾持力與承載未驗證。' },
   { id: 'four-wheel-chassis', name: '四輪雙層底盤', source: 'four-wheel-chassis', root: 'Mod2', description: '四顆 TT 輪、上下板與共用側板整組加入，上板可承接機構；承載未驗證。' },
   { id: 'cross-divider-box', name: '十字插接分隔盒', source: 'cross-divider-box', root: 'BoxModbase', description: '五片指接榫盒及兩片可拆半搭接隔板，可改分隔位置與板厚；實物配合未測。' },
+  { id: 'drawer-cabinet', name: '多層抽屜櫃', source: 'drawer-cabinet', root: 'Mod1', description: '五片櫃體與兩個指接榫抽屜，可拉開；滑動與承重未測。' },
+  { id: 'modular-tool-rack', name: '模組化工具架', source: 'modular-tool-rack', root: 'Mod1', description: '四片支架、兩片可互換托板與收納盒；插接與承重未測。' },
   { id: 'finger-organizer', name: '可調式整理盒', source: 'finger-organizer', root: 'BoxModbase', description: '五片指接榫盒，可修改內尺寸與板厚。' },
   { id: 'roller-frame', name: '四軸垂直輸送架', source: 'roller-frame', root: 'Mod1', description: '五板、四軸、鏈傳動與送球示意整組加入，可逐軸拆裝；負載與鏈張力未驗證。' },
   { id: 'geared-lift-arm', name: '減速升降臂', source: 'lifting-claw-car', part: 'ClawLift', description: 'MG995 經 2:1 減速帶動 160 mm 臂，工具端可接夾爪；單側支承，承載未驗證。' },

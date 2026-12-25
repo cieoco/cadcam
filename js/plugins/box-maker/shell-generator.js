@@ -1,17 +1,18 @@
 /** 由外框剝殼產生的櫃體：外框、拆掉的面、各層淨高與用途決定所有板片。 */
+import {slotProblem} from '../../blocks/module-slots.js';
 import {boxPanelSize,normalizeBoxSettings,FINGER_BOX_DEFAULTS} from './box-config.js';
 import {SHELL_NAMES} from './cabinet-names.js';
-import {normalizeShell,isShellRole,shellLevel,shellSize} from './shell-geometry.js';
+import {normalizeShell,isShellRole,shellLevel,shellSize,SHELL_LAYERS} from './shell-geometry.js';
 import {buildBox,boxRoles} from './box-generator.js';
 import {isShell,drawerSpace,drawerOuter,drawerFit,drawerTravel,drawerState,seatDrawer} from './cabinet-generator.js';
 import {buildFaceCandidate} from '../../blocks/face-candidate.js';
 import {checkConnected} from './connected-check.js';
-import {instantiateComposite,COMPOSITE_MAX_MODULES} from '../../blocks/module-operations.js';
+import {instantiateComposite} from '../../blocks/module-operations.js';
 
-export {SHELL_NAMES,isShell};
+export {SHELL_NAMES,SHELL_LAYERS,isShell};
 export const SHELL_FACES=Object.freeze({front:'前面',back:'後面',top:'頂面',left:'左面',right:'右面',bottom:'底面'});
 export const SHELL_DEFAULTS=Object.freeze({widthMm:134,depthMm:90,heightMm:121,thicknessMm:3,clearanceMm:.15,overlapMm:30});
-const ROLES=['base','left','right','back','shelf1','shelf2','top'],GAP={side:1,top:3,rear:4};
+const ROLES=['base','left','right','back',...Array.from({length:SHELL_LAYERS-1},(_,i)=>`shelf${i+1}`),'top'],GAP={side:1,top:3,rear:4};
 const fixed=v=>Math.round(v*1e6)/1e6,fmt=v=>Number(v.toFixed(2)),fail=reason=>({ok:false,reason});
 export const shellRoles=s=>ROLES.filter(r=>isShellRole(s,r));
 
@@ -133,11 +134,9 @@ export async function planShell(source,settings,cells,{rootPart=null}={}){
  const inside=new Set([...group,...now.filter(c=>c.boxId).flatMap(c=>parts(c.boxId).map(p=>p.moduleId))]);
  if(source.modules.some(m=>!inside.has(m.id)&&(group.has(m.mount?.to.module)||touched.has(m.mount?.to.module))))return fail('外框作品上還接有其他零件；請先拆下，再修改。');
  const gone=new Set([...group,...removed.flatMap(id=>parts(id).map(c=>c.moduleId)),...touched]);
- const need=shellRoles(s).length+drawers.reduce((n,d)=>n+(d.keep?0:boxRoles(d.settings).length),0),room=COMPOSITE_MAX_MODULES-source.modules.filter(m=>!gone.has(m.id)).length;
- if(need>room){
-  const total=shellRoles(s).length+drawers.reduce((n,d)=>n+boxRoles(d.settings).length,0),other=source.modules.filter(m=>!inside.has(m.id)).length;
-  return fail(`這樣需要 ${total} 片板，一件作品最多 ${COMPOSITE_MAX_MODULES} 片${other?`，其他零件已用 ${other} 片`:''}。請把一層改為開放或減少分層。`);
- }
+ // 換掉的板片先扣除；櫃體一件，每個抽屜一件。
+ const rest={comps:source.comps.filter(c=>!gone.has(c.moduleId)),modules:source.modules.filter(m=>!gone.has(m.id))},fresher=drawers.filter(d=>!d.keep);
+ const full=slotProblem(rest,1+fresher.length,shellRoles(s).length+fresher.reduce((n,d)=>n+boxRoles(d.settings).length,0));if(full)return fail(full);
  const used=new Set();(function visit(v){if(typeof v==='string')used.add(v);else if(v&&typeof v==='object')Object.values(v).forEach(visit);})(source);
  const fresh=name=>{let id=name,n=1;while(used.has(id))id=`${name}_${n++}`;used.add(id);return id;};
  const idsFor=(roles,old,prefix)=>Object.fromEntries(roles.map(r=>{
