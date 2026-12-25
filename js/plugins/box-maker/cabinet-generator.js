@@ -3,7 +3,7 @@ import {slotProblem} from '../../blocks/module-slots.js';
 import {boxPanelSize,normalizeBoxSettings,FINGER_BOX_DEFAULTS} from './box-config.js';
 import {CABINET_ROLES,normalizeCabinet} from './cabinet-geometry.js';
 import {CABINET_NAMES} from './cabinet-names.js';
-import {shellSize} from './shell-geometry.js';
+import {shellSize,shellWalls} from './shell-geometry.js';
 import {buildBox,boxRoles} from './box-generator.js';
 import {checkConnected} from './connected-check.js';
 import {buildFaceCandidate} from '../../blocks/face-candidate.js';
@@ -15,14 +15,18 @@ const fixed=v=>Math.round(v*1e6)/1e6,fmt=v=>Number(v.toFixed(2));
 export const isCabinet=c=>c?.boxPanel?.settings?.jointKind==='cabinet';
 export const isShell=c=>c?.boxPanel?.settings?.jointKind==='shell';
 const isFrame=c=>isCabinet(c)||isShell(c);
-/** 承接板上方的抽屜空間；不是櫃體的承接板就回 null。seatMm 是該板前後深度，抽屜前緣與它齊平。 */
-export function drawerSpace(host){
- if(!isFrame(host))return null;
+/** 承接板上方的抽屜空間，由左到右每格一筆；不是櫃體的承接板就回空陣列。
+ *  seatMm 是該板前後深度，抽屜前緣與它齊平；centerMm 是該格中心（向右為正）。 */
+export function drawerSpaces(host){
+ if(!isFrame(host))return [];
  const s=host.boxPanel.settings,r=host.boxPanel.role;
- if(isCabinet(host))return r==='base'||r==='shelf'?{...s,seatMm:s.widthMm,tier:r==='base'?1:2}:null;
+ if(isCabinet(host))return r==='base'||r==='shelf'?[{...s,seatMm:s.widthMm,centerMm:0,tier:r==='base'?1:2,column:1,columns:1}]:[];
  const i=r==='base'?0:/^shelf/.test(r)?+r[5]:-1;
- return i<0?null:{lengthMm:fixed(s.widthMm-2*s.thicknessMm),widthMm:s.back?shellSize(s,'shelf1').width:s.depthMm,heightMm:s.clears[i],overlapMm:s.overlapMm,seatMm:shellSize(s,r).width,tier:i+1};
+ if(i<0)return [];
+ const t=s.thicknessMm,inner=fixed(s.widthMm-2*t),widths=s.cols?.[i]||[inner],walls=shellWalls(s,i);
+ return widths.map((w,j)=>({lengthMm:w,widthMm:s.back?shellSize(s,'shelf1').width:s.depthMm,heightMm:s.clears[i],overlapMm:s.overlapMm,seatMm:shellSize(s,r).width,centerMm:fixed(j<walls.length?walls[j]-(t+w)/2:(inner-w)/2),tier:i+1,column:j+1,columns:widths.length}));
 }
+export const drawerSpace=(host,column=1)=>drawerSpaces(host)[column-1]||null;
 /** 抽屜外形：寬 B、深 D、高 A。 */
 export function drawerOuter(p){return {B:p.lengthMm+2*p.thicknessMm,D:p.widthMm+2*p.thicknessMm,A:p.heightMm+p.thicknessMm};}
 /** 由抽屜外形推算櫃內尺寸；只提供建議值，不改抽屜。 */
@@ -49,25 +53,25 @@ function join(work,child,host,selection){
  return r.ok?{...r,work:{...r.work}}:r;
 }
 /** 把盒底放到櫃底板或中層板；open 為拉出量。 */
-export function seatDrawer(work,boxId,hostId,open=0){
+export function seatDrawer(work,boxId,hostId,open=0,column=1){
  const box=work.comps.find(c=>c.id===boxId),host=work.comps.find(c=>c.id===hostId);
- const s=drawerSpace(host);
+ const s=drawerSpace(host,column);
  if(!s||box?.boxPanel?.role!=='base'||isFrame(box))return fail('請選抽屜與櫃內的承接板。');
  const p=box.boxPanel.settings;
  if(p.jointKind!=='finger')return fail('抽屜請使用指接榫整理盒；M3 盒的底板外伸會碰到櫃體。');
  const bad=drawerFit(s,p);if(bad)return fail(bad);
  const max=drawerTravel(s,p);
  if(!Number.isFinite(open)||open<0||open>max+1e-6)return fail(`拉出量請輸入 0–${fmt(max)} mm，至少留 ${fmt(s.overlapMm)} mm 在櫃內。`);
- return join({...work,modules:work.modules.map(m=>m.id===box.moduleId?{...m,mount:null}:m)},box,host,{hostFace:'top',childFace:'bottom',offsetV:-fixed(drawerSeat(s,p)+open),quarterTurns:2});
+ return join({...work,modules:work.modules.map(m=>m.id===box.moduleId?{...m,mount:null}:m)},box,host,{hostFace:'top',childFace:'bottom',offsetU:s.centerMm,offsetV:-fixed(drawerSeat(s,p)+open),quarterTurns:2});
 }
 /** 已放進櫃內的抽屜：承接板、拉出量及上限。 */
 export function drawerState(work,moduleId){
  const mod=work.modules.find(m=>m.id===moduleId),box=work.comps.find(c=>c.moduleId===moduleId&&c.boxPanel?.role==='base'&&!isFrame(c));
- const host=box&&mod?.mount?.face&&work.comps.find(c=>c.moduleId===mod.mount.to.module&&isFrame(c)),s=drawerSpace(host);
+ const host=box&&mod?.mount?.face&&work.comps.find(c=>c.moduleId===mod.mount.to.module&&isFrame(c)),at=mod?.mount?.face?.selection.offsetU,s=drawerSpaces(host).find(p=>p.columns===1||Math.abs(p.centerMm-at)<=p.lengthMm/2);
  if(!s||box.boxPanel.settings.jointKind!=='finger')return null;
  const p=box.boxPanel.settings,f=mod.mount.face.selection;
  if(f.hostFace!=='top'||f.childFace!=='bottom'||f.quarterTurns!==2)return null;
- return {box,host,open:fixed(-f.offsetV-drawerSeat(s,p)),max:drawerTravel(s,p),tier:s.tier};
+ return {box,host,open:fixed(-f.offsetV-drawerSeat(s,p)),max:drawerTravel(s,p),tier:s.tier,column:s.column,columns:s.columns};
 }
 /** 抽屜任一片板所屬、已放進櫃內的抽屜底板；不是抽屜就回 null。 */
 export function drawerRoot(work,moduleId){
@@ -76,8 +80,8 @@ export function drawerRoot(work,moduleId){
 }
 /** 直接拖動抽屜時只沿前後移動，停在關上與拉出上限。 */
 export function drawerSlide(state,offsetV){
- const seat=drawerSeat(drawerSpace(state.host),state.box.boxPanel.settings);
- return {offsetU:0,offsetV:-fixed(Math.min(seat+state.max,Math.max(seat,-offsetV)))};
+ const space=drawerSpace(state.host,state.column),seat=drawerSeat(space,state.box.boxPanel.settings);
+ return {offsetU:space.centerMm,offsetV:-fixed(Math.min(seat+state.max,Math.max(seat,-offsetV)))};
 }
 
 export function buildCabinet(settings,{ids={},origin={x:0,y:0}}={}){
@@ -156,8 +160,9 @@ export async function planCabinetChange(source,settings,{rootPart=null,drawer=FI
  return {ok:true,work,preview:{...preview,settings:cab.settings},rootPart,rootModule:base.moduleId};
 }
 /** 抽屜只改自己的位置；另一層及櫃體不動。 */
-export async function planDrawer(source,boxId,hostId,open){
- const r=seatDrawer(source,boxId,hostId,open);if(!r.ok)return r;
+export async function planDrawer(source,boxId,hostId,open,column){
+ const now=drawerState(source,source.comps.find(c=>c.id===boxId)?.moduleId);
+ const r=seatDrawer(source,boxId,hostId,open,column??(now?.host.id===hostId?now.column:1));if(!r.ok)return r;
  const checked=await verified(r,source.comps.find(c=>c.id===hostId).moduleId);if(!checked.ok)return checked;
  const work={...r.work};delete work.topo;return {ok:true,work,preview:checked};
 }

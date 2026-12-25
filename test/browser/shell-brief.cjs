@@ -27,7 +27,7 @@ const origin=process.env.TEST_URL||'http://127.0.0.1:8196',shots=process.env.SHO
    await d.locator('[data-brief]').fill('放三本 A5 筆記本和文具');await hit(d.locator('[data-copy]'));await d.getByText(/已複製。貼到您用的 AI/).waitFor();
    const prompt=await page.evaluate(()=>navigator.clipboard.readText());assert(prompt.includes('放三本 A5 筆記本和文具')&&prompt.includes('"heightMm":250')&&prompt.includes('cadcam-shell-v1'));
    await read('好的，這是結果：\n```json\n{"format":"cadcam-shell-v1","widthMm":240,"depthMm":170,"heightMm":200,"open":["front"],"layers":[{"use":"drawer","clearMm":60},{"use":"open"}]}\n```');
-   await d.getByText(/已讀取 AI 的回覆/).waitFor();await d.getByText(/外形 240 × 170 × 200 mm/).waitFor();await ready();assert.equal(await d.locator('[data-layer="1"] input').inputValue(),'60');assert.equal(await d.locator('[data-layer="2"] select').inputValue(),'open');
+   await d.getByText(/已讀取 AI 的回覆/).waitFor();await d.getByText(/外形 240 × 170 × 200 mm/).waitFor();await ready();assert.equal(await d.locator('[data-layer="1"] input').inputValue(),'60');assert.equal(await d.locator('[data-layer="2"] select').first().inputValue(),'open');
    await read('{"widthMm":900,"doors":2}');await d.getByText(/沒有套用：.*doors.*超出範圍|沒有套用：.*超出範圍/).waitFor();assert.equal(await value('widthMm'),'240');
    await hit(d.locator('.shell-confirm'));await d.waitFor({state:'detached'});await page.locator('.mate-tree-row').first().waitFor();assert.equal(await page.locator('.mate-tree-row').count(),11);
    // 修改既有作品：抽屜沿用同一組

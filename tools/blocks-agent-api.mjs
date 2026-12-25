@@ -1423,7 +1423,7 @@ export async function buildRecipe({ recipe, outPath, check = true } = {}) {
 /** 由外框需求產生櫃體或開口盒。與畫面「由外框開始」共用格式、檢查與生成。 */
 export async function makeCabinet({ workId, brief, outPath } = {}) {
   const B = '../js/plugins/box-maker/';
-  const [{ readBrief, briefClears }, G, { planBoxChange }, { boxesInWork }] = await Promise.all([import(`${B}shell-brief.js`), import(`${B}shell-generator.js`), import(`${B}box-operations.js`), import(`${B}box-generator.js`)]);
+  const [{ readBrief, briefClears, briefWidths }, G, { planBoxChange }, { boxesInWork }] = await Promise.all([import(`${B}shell-brief.js`), import(`${B}shell-generator.js`), import(`${B}box-operations.js`), import(`${B}box-generator.js`)]);
   const read = readBrief(brief);
   if (!read.ok) return fail('invalid_brief', read.errors.join('；'), { errors: read.errors });
   const missing = ['widthMm', 'depthMm', 'heightMm', 'open'].filter(k => read.brief[k] === undefined);
@@ -1437,8 +1437,10 @@ export async function makeCabinet({ workId, brief, outPath } = {}) {
   else {
     const split = briefClears(outer, shape, layers);
     if (!split.ok) return fail('invalid_brief', split.errors.join('；'), { errors: split.errors });
-    const settings = G.shellSettings(outer, shape, split.clears), bad = G.shellProblem(settings);
-    plan = bad ? { ok: false, reason: bad } : await G.planShell(source, settings, layers.map(l => ({ use: l.use })));
+    const wide = briefWidths(outer, layers);
+    if (!wide.ok) return fail('invalid_brief', wide.errors.join('；'), { errors: wide.errors });
+    const settings = G.shellSettings(outer, shape, split.clears, wide.cols), bad = G.shellProblem(settings);
+    plan = bad ? { ok: false, reason: bad } : await G.planShell(source, settings, layers.map(l => ({ cols: (l.cols || [l]).map(c => ({ use: c.use })) })));
   }
   if (!plan.ok) return fail('cannot_build', plan.reason);
   const target = session || getSession(createWork({ name: `${shape.name}`, thicknessMm: outer.thicknessMm }).workId);
@@ -1449,7 +1451,7 @@ export async function makeCabinet({ workId, brief, outPath } = {}) {
   const cells = shape.kind === 'box' ? [] : G.shellCells(target.work, plan.rootPart);
   const saved = outPath ? saveWork({ workId: target.workId, outPath }) : null;
   return { ok: true, workId: target.workId, rootPart: plan.rootPart, shape: shape.name, outerMm: { width: outer.widthMm, depth: outer.depthMm, height: outer.heightMm }, thicknessMm: outer.thicknessMm,
-    panels: plan.work.modules.length - source.modules.length, layers: cells.map((c, i) => ({ layer: i + 1, use: c.use, clearMm: c.clearMm, ...(c.boxId ? { drawerOuterMm: drawerSize(target.work, c.boxId) } : {}) })), drawers: boxesInWork(target.work).length,
+    panels: plan.work.modules.length - source.modules.length, layers: cells.map((c, i) => ({ layer: i + 1, clearMm: c.clearMm, ...(c.cols.length === 1 ? { use: c.use, ...(c.boxId ? { drawerOuterMm: drawerSize(target.work, c.boxId) } : {}) } : { cols: c.cols.map(v => ({ use: v.use, widthMm: v.widthMm, ...(v.boxId ? { drawerOuterMm: drawerSize(target.work, v.boxId) } : {}) })) }) })), drawers: boxesInWork(target.work).length,
     verified: '幾何與整組干涉；配合鬆緊、防脫與承重未驗', saved };
 }
 function drawerSize(work, boxId) {

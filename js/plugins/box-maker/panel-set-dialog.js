@@ -4,6 +4,7 @@ import {dimensionHandle} from '../../blocks/dimension-handle.js';
 import {candidateMaterialFaces} from '../../blocks/face-candidate-view.js';
 import {normalizeFabricationProfile} from '../../blocks/fabrication-profile.js';
 import {FINGER_BOX_DEFAULTS,normalizeBoxSettings} from './box-config.js';
+import {orderIsoFaces} from './iso-order.js';
 import {cabinetFile} from './cabinet-files.js';
 
 export function openPanelSetDialog(spec,{source,initialRoot='',onConfirm}){
@@ -85,8 +86,7 @@ export function openPanelSetDialog(spec,{source,initialRoot='',onConfirm}){
   const project=p=>({x:.7*p.x+.7*p.y,y:.35*p.x-.35*p.y-.85*p.z}),faces=candidateMaterialFaces(plan.preview.model),pts=faces.flatMap(f=>f.rings.flat()).map(project),xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
   const x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0,pad=.12*Math.max(w,h);
   svg.setAttribute('viewBox',`${x0-pad} ${y0-pad} ${w+2*pad} ${h+2*pad}`);
-  const depth=f=>{const r=f.rings.flat();return r.reduce((n,p)=>n+p.x-p.y+p.z,0)/r.length;};
-  faces.sort((a,b)=>depth(a)-depth(b)).forEach(f=>node('path',{d:f.rings.map(r=>r.map(project).map((p,i)=>`${i?'L':'M'}${p.x},${p.y}`).join(' ')+'Z').join(' '),fill:f.color||'#d7b17b',stroke:'#476775','stroke-width':.35,'fill-rule':'evenodd','fill-opacity':.88}));
+  orderIsoFaces(faces).forEach(f=>node('path',{d:f.rings.map(r=>r.map(project).map((p,i)=>`${i?'L':'M'}${p.x},${p.y}`).join(' ')+'Z').join(' '),fill:f.color||'#d7b17b',stroke:'#476775','stroke-width':.35,'fill-rule':'evenodd','fill-opacity':.88}));
   const s=read(cab);
   const spots=[[{x:.35,y:.175},{x:x0+w*.82,y:y0+h}],[{x:-.35,y:.175},{x:x0+w*.18,y:y0+h}],[{x:0,y:-.85*spec.tiers},{x:x0+w/2,y:y0}]];
   for(const [i,key] of ['lengthMm','widthMm','heightMm'].entries()){

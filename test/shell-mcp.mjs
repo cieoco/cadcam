@@ -22,6 +22,9 @@ try{
  await tool('undo_work',{workId:made.workId});
  const after=await tool('inspect_work',{workId:made.workId});
  check('復原後回到 17 片',after.designs.length===17,String(after.designs?.length));
+ const grid=await tool('make_cabinet',{brief:{widthMm:300,depthMm:200,heightMm:240,open:['front'],layers:[{cols:[{use:'drawer'},{use:'open',widthMm:120}]},{use:'drawer'}]}});
+ check('左右分格：回報各格淨寬與抽屜外形',grid.ok&&grid.layers[0].cols.map(c=>c.widthMm).join()==='171,120'&&grid.layers[0].cols[0].drawerOuterMm.width===169&&grid.panels===17,grid.message);
+ check('分格作品通過 check_work',(await tool('check_work',{workId:grid.workId})).ok);
  for(const [name,b,word] of [['缺外深',{widthMm:300,heightMm:360,open:['front']},'depthMm'],['缺開口',{widthMm:300,depthMm:200,heightMm:360},'open'],['字串尺寸',{widthMm:'30cm',depthMm:200,heightMm:360,open:['front']},'應為數字'],['做不到的功能',{widthMm:300,depthMm:200,heightMm:360,open:['front'],doors:2},'不認識的欄位'],['抽屜太矮',{widthMm:300,depthMm:200,heightMm:80,open:['front'],layers:[{use:'drawer'},{use:'drawer'},{use:'drawer'}]},'至少要 25']]){
   const r=await tool('make_cabinet',{brief:b});check('拒絕並說明：'+name,!r.ok&&r.message.includes(word),r.message);}
 }finally{proc.kill();rmSync(dir,{recursive:true,force:true});}

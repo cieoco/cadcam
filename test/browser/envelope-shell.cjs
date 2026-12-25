@@ -38,7 +38,7 @@ const shots=process.env.SHOT_DIR;
    assert(low>56&&Math.abs(low+high-112)<.02,`layer drag ${low}/${high}`);
    await layer(1).locator('input').fill('62.5');await page.keyboard.press('Tab');await ready();assert.equal(await layer(2).locator('input').inputValue(),'49.5');
    await layer(1).locator('input').fill('110');await page.keyboard.press('Tab');await d.getByText(/第 1 層淨高可用 15–97 mm/).waitFor();
-   await hit(d.locator('[data-cell="2"]'));await ready();await d.getByText(/移除抽屜「抽屜 2・底板」/).waitFor();assert.equal(await layer(2).locator('select').inputValue(),'open');
+   await hit(d.locator('[data-cell="2"]'));await ready();await d.getByText(/移除抽屜「抽屜 2・底板」/).waitFor();assert.equal(await layer(2).locator('select').first().inputValue(),'open');
    await shot('shell-edit');await hit(d.locator('.shell-confirm'));await d.waitFor({state:'detached'});
    await page.waitForTimeout(1500);assert.equal(await rows(),10);await shot('shell-bench');
    await page.evaluate(()=>blocks.undo());await page.waitForTimeout(1000);assert.equal(await rows(),15);
@@ -63,7 +63,7 @@ const shots=process.env.SHOT_DIR;
    if(shots)await tab.screenshot({path:`${shots}/shell-front-${width}.png`});
    // 三層三抽屜：21＋1 片，仍可加入
    await tap(n.locator('[data-add]'));await n.locator('[data-shell=heightMm]').fill('180');await ok();
-   await n.locator('[data-layer="3"] select').selectOption('drawer');await n.getByText(/22 片板，外形 134 × 90 × 180 mm/).waitFor();await ok();
+   await n.locator('[data-layer="3"] select').first().selectOption('drawer');await n.getByText(/22 片板，外形 134 × 90 × 180 mm/).waitFor();await ok();
    if(shots)await tab.screenshot({path:`${shots}/shell-three-${width}.png`});
    for(let i=0;i<3;i++)await tap(n.locator('[data-add]'));assert.equal(await n.locator('[data-add]').isDisabled(),true,'最多六層');
    await n.getByText(/至少要 25 mm/).waitFor();assert.equal(await n.locator('.shell-confirm').isDisabled(),true);

@@ -3,6 +3,7 @@ import {check,report} from './_harness.mjs';
 const B='../js/plugins/box-maker/';
 const G=await import(B+'shell-generator.js'),S=await import(B+'shell-geometry.js'),C=await import(B+'cabinet-generator.js'),{cabinetFile}=await import(B+'cabinet-files.js');
 const {boxPanelGeometry,normalizeBoxPanel}=await import(B+'box-contract.js'),{boxesInWork}=await import(B+'box-generator.js'),{planBoxChange}=await import(B+'box-operations.js');
+const {buildFaceCandidate,validateFaceCandidate}=await import('../js/blocks/face-candidate.js');
 const {unmountModule}=await import('../js/blocks/module-operations.js'),{storedProject,readStoredProject}=await import('../js/blocks/project-envelope.js'),{normalizeSnapshot}=await import('../js/blocks/schema.js');
 const {prepareScopedExport}=await import('../js/blocks/export-scope.js'),{buildNestedDxf}=await import('../js/blocks/dxf-nest.js'),{FABRICATION_DEFAULTS}=await import('../js/blocks/fabrication-profile.js');
 const {slotCount}=await import('../js/blocks/module-slots.js');
@@ -76,6 +77,30 @@ const loose={...w,...unmountModule(w.comps,w.modules,second.id,w.params)},lc=cel
 check('拆下的抽屜保留不動，也不自動裝回',lc[1].use==='open'&&resized.ok&&resized.work.comps.length===15&&!resized.work.modules.find(m=>m.id===second.id).mount&&resized.work.comps.find(c=>c.id===sd.box.id).boxPanel.settings.lengthMm===120,resized.reason);
 const put=await C.planDrawer(loose,sd.box.id,sd.host.id,0);
 check('可放回原層',put.ok&&cells(put.work,root)[1].use==='drawer',put.reason);
+// 左右分格
+const D={use:'drawer'},O={use:'open'},grid=(open,cells,cols,patch={},source=empty,opts)=>{const o={...G.SHELL_DEFAULTS,widthMm:300,depthMm:150,heightMm:cells.length*70,...patch},sh=G.shellShape(open);return G.planShell(source,G.shellSettings(o,sh,G.evenClears(o,sh,cells.length),cells.map((c,i)=>cols?.[i]||G.evenCols(o,c.cols?.length||1))),cells,opts);};
+const two2=await grid(['front'],[{cols:[D,O]},{cols:[O,D]}]);
+check('上下對齊的隔板共用一道槽，外形等於外框且無干涉',two2.ok&&size(two2)==='300×150×140'&&two2.work.modules.length===18&&S.shellPlateSlots(two2.preview.settings,'shelf1').length===1,two2.reason);
+const mix=await grid(['front','back'],[{cols:[D,D,O]},D,{cols:[O,D]}],[null,null,[80,211]]),states=w=>w.modules.map(m=>C.drawerState(w,m.id)).filter(Boolean);
+check('三格、整層、不等寬兩格可混用',mix.ok&&states(mix.work).map(d=>`${d.tier}-${d.column}`).join()==='1-1,1-2,2-1,3-2',mix.reason);
+check('抽屜寬依各格推算',states(mix.work).map(d=>C.drawerOuter(d.box.boxPanel.settings).B).map(v=>+v.toFixed(2)).join()==='94,94,292,209');
+const mroot=mix.rootPart,right=states(mix.work)[3],slide=await C.planDrawer(mix.work,right.box.id,right.host.id,30);
+check('拉出右格抽屜仍留在右格，其他不動',slide.ok&&(d=>d[3].open===30&&d[3].column===2&&d.slice(0,3).every(v=>v.open===0))(states(slide.work)),slide.reason);
+const {checkedMountAdjust}=await import('../js/blocks/mount-adjust.js'),dragged=await checkedMountAdjust(mix.work,right.box.moduleId,{offsetU:-99,offsetV:-999});
+check('3D 直接拖動不會跑到別格，停在行程上限',dragged.ok&&states(dragged.work)[3].column===2&&states(dragged.work)[3].open===right.max,dragged.reason);
+const near=await grid(['front'],[{cols:[O,O]},{cols:[O,O]}],[[140,151],[145,146]]);
+check('上下層隔板太近時說明差距',!near.ok&&/只差 5 mm.*錯開至少 11\.15 mm/.test(near.reason),near.reason);
+check('格子太窄放不下抽屜時說明是哪一格',/第 1 層右格的抽屜內寬只剩/.test((await grid(['front'],[{cols:[O,D]}],[[230,61]])).reason));
+const wallWork=structuredClone(two2.work),wm=wallWork.modules.find(m=>/隔板/.test(m.name)),bent=buildFaceCandidate(wallWork,{childId:wm.id,reselect:true,hostEndpoint:{moduleId:wm.mount.to.module,outputId:'panel',partId:wallWork.comps.find(c=>c.moduleId===wm.mount.to.module).id},childEndpoint:{partId:wallWork.comps.find(c=>c.moduleId===wm.id).id},selection:{...wm.mount.face.selection,offsetU:wm.mount.face.selection.offsetU+2}});
+check('隔板偏離槽口 2 mm 會被干涉檢查擋下',bent.ok&&(await validateFaceCandidate(bent)).validation.status==='fail');
+const gc=G.shellCells(two2.work,two2.rootPart).map(c=>({cols:c.cols.map(({use,boxId})=>({use,boxId}))})),merged=await grid(['front'],[{cols:[gc[0].cols[0]]},gc[1]],null,{},two2.work,{rootPart:two2.rootPart});
+check('取消分格移除隔板，留下的抽屜變成整層寬',merged.ok&&merged.work.modules.length===17&&C.drawerOuter(states(merged.work).find(d=>d.tier===1).box.boxPanel.settings).B===292,merged.reason);
+const undoSplit=merged.ok&&await grid(['front'],[{cols:[{use:'drawer',boxId:gc[0].cols[0].boxId},O]},gc[1]],null,{},merged.work,{rootPart:two2.rootPart});
+check('再分回兩格，抽屜 ID 不變且無殘留參數',undoSplit.ok&&undoSplit.work.modules.length===18&&Object.keys(undoSplit.work.params).filter(k=>k!=='theta').length===18&&states(undoSplit.work).map(d=>d.box.id).sort().join()===states(two2.work).map(d=>d.box.id).sort().join(),undoSplit.reason);
+const gs=storedProject({kind:'blocks',v:1,...normalizeSnapshot(structuredClone(mix.work))}),gr=normalizeSnapshot(readStoredProject(JSON.parse(JSON.stringify(gs))));
+check('分格作品標記 box-shell-cols-v1，重開保留各格',gs.requires.includes('box-shell-cols-v1')&&JSON.stringify(cells(gr,mroot).map(c=>c.cols.map(v=>[v.widthMm,v.use])))===JSON.stringify(cells(mix.work,mroot).map(c=>c.cols.map(v=>[v.widthMm,v.use]))));
+check('沒有分格的作品不加標記',!storedProject({kind:'blocks',v:1,...normalizeSnapshot(structuredClone(w))}).requires.includes('box-shell-cols-v1'));
+
 // 8 保存與加工
 const stored=storedProject({kind:'blocks',v:1,...normalizeSnapshot(structuredClone(uneven.work))}),read=normalizeSnapshot(readStoredProject(JSON.parse(JSON.stringify(stored))));
 check('保存標記 box-shell-v1，重開保留外框與各層',stored.requires.includes('box-shell-v1')&&cells(read,root).map(c=>c.clearMm+c.use).join()==='70drawer,42drawer');
@@ -85,5 +110,6 @@ const nest=(work,method,d)=>[()=>cabinetFile(work,{method,toolDiameterMm:d}),()=
 const framed=(await make(['front'],['drawer','drawer'],{depthMm:100})).work,framed32=(await make(['front'],['drawer','drawer'],{depthMm:100,thicknessMm:3.2})).work;
 check('3.15 槽配 3.175 刀，兩個出口都拒絕',nest(framed,'cnc',3.175).every(r=>/左側板.*3\.15 mm，差 0\.025/.test(r.error||'')));
 for(const [method,d] of [['cnc',2],['laser']])check(`前開櫃 ${method} 十六件`,nest(framed,method,d).every(r=>!r.error&&r.parts.length===16&&!r.parts.some(p=>p.fallbackReason)));
+for(const [method,d,want] of [['cnc',2,true],['laser',undefined,true],['cnc',3.175,false]])check(`分格櫃 ${method} ${d||''} 兩個出口一致`,nest(mix.work,method,d).every(r=>want?!r.error&&r.parts.length===29&&!r.parts.some(p=>p.fallbackReason):/3\.15 mm/.test(r.error||'')),nest(mix.work,method,d).map(r=>r.error||'').join());
 check('3.2 mm 板配 3.175 刀通過',nest(framed32,'cnc',3.175).every(r=>!r.error&&r.parts.length===16),nest(framed32,'cnc',3.175)[0].error);
 report('envelope-shell');

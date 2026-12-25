@@ -1,5 +1,6 @@
 /** 組立面板：拉開櫃內抽屜，或把拆下的整理盒放進指定的一層。 */
-import {drawerState,drawerRoot,drawerSpace,isCabinet,isShell,planDrawer,drawerFit} from './cabinet-generator.js';
+import {drawerState,drawerRoot,drawerSpaces,isCabinet,isShell,planDrawer,drawerFit} from './cabinet-generator.js';
+const place=s=>`第 ${s.tier} 層${s.columns===2?['左格','右格'][s.column-1]:s.columns===3?['左格','中格','右格'][s.column-1]:''}`;
 export function drawerOptions(root,mod,S,active,h,btn){
  sizeButton(root,mod,S,btn);
  // 點抽屜的任何一片板（通常是前板）都控制整個抽屜。
@@ -8,10 +9,10 @@ export function drawerOptions(root,mod,S,active,h,btn){
  const source=()=>({comps:S.comps,modules:S.modules,params:S.topo.params,fabrication:S.fabrication,assemblyMembers:S.topo.assemblyMembers}),stamp=()=>JSON.stringify([S.comps,S.modules,S.topo.params]);
  const text=(tag,value)=>{const t=document.createElement(tag);t.textContent=value;return t;},status=text('p','');status.setAttribute('role','status');
  let busy=false;
- const move=async(host,open,done)=>{
+ const move=async(host,open,done,column)=>{
   if(busy)return false;busy=true;const before=stamp();
   try{
-   const r=await planDrawer(source(),box.id,host,open);
+   const r=await planDrawer(source(),box.id,host,open,column);
    if(!root.isConnected||stamp()!==before)return false;
    if(!r.ok){status.textContent=r.reason;return false;}
    h.apply(structuredClone(r.work),done);return true;
@@ -20,7 +21,7 @@ export function drawerOptions(root,mod,S,active,h,btn){
  const state=drawerState(source(),box.moduleId);
  if(state){
   const max=Math.floor(state.max*100)/100,panel=document.createElement('div');panel.className='bench-section';panel.dataset.drawer=String(state.tier);
-  const label=text('label',`第 ${state.tier} 層 · 拉出量（mm）`),number=document.createElement('input'),range=document.createElement('input');
+  const label=text('label',`${place(state)} · 拉出量（mm）`),number=document.createElement('input'),range=document.createElement('input');
   for(const [i,type] of [[number,'number'],[range,'range']]){i.type=type;i.min='0';i.max=String(max);i.step=type==='range'?'1':'any';i.value=String(state.open);i.style.cssText='width:100%;min-height:44px;font-size:16px';}
   number.setAttribute('aria-label','抽屜拉出量（mm）');range.setAttribute('aria-label','拖曳拉出抽屜');
   const reset=()=>{number.value=range.value=String(state.open);};
@@ -36,14 +37,15 @@ export function drawerOptions(root,mod,S,active,h,btn){
  if(boxMod?.mount||box.boxPanel.settings.jointKind!=='finger')return;
  const list=[];
  for(const host of active.comps){
-  const space=drawerSpace(host);if(!space)continue;
-  const used=S.modules.some(m=>m.mount?.to.module===host.moduleId&&drawerState(source(),m.id));
-  list.push({space,tier:space.tier,host,used});
+  for(const space of drawerSpaces(host)){
+   const used=S.modules.some(m=>m.mount?.to.module===host.moduleId&&drawerState(source(),m.id)?.column===space.column);
+   list.push({space,host,used});
+  }
  }
  if(!list.length)return;
  const row=document.createElement('div');row.className='bench-row';
- for(const {space,tier,host,used} of list.sort((a,b)=>a.tier-b.tier)){
-  const b=btn(used?`第 ${tier} 層已有抽屜`:`放入第 ${tier} 層`,'primary',()=>move(host.id,0,`已放入第 ${tier} 層`)),bad=drawerFit(space,box.boxPanel.settings);
+ for(const {space,host,used} of list.sort((a,b)=>a.space.tier-b.space.tier||a.space.column-b.space.column)){
+  const b=btn(used?`${place(space)}已有抽屜`:`放入${place(space)}`,'primary',()=>move(host.id,0,`已放入${place(space)}`,space.column)),bad=drawerFit(space,box.boxPanel.settings);
   b.disabled=used||!!bad;if(bad)status.textContent=bad;row.append(b);
  }
  root.append(row,status);
