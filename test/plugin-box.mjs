@@ -13,7 +13,7 @@ ok(true,'盒子程式搬到 js/plugins/box-maker/');
 const mod=await box.load();
 ok(typeof mod.openBoxMaker==='function'||typeof mod.open==='function','載入後可開啟盒子工具');
 const s=startupSize();
-ok(!s.paths.some(p=>p.startsWith('js/plugins/box-maker/')&&!['box-contract.js','finger-geometry.js','divider-geometry.js','cabinet-geometry.js','rack-geometry.js'].includes(p.split('/').pop())),'外掛主體不在啟動載入（只允許存讀合約與同步板件輪廓）');
+ok(!s.paths.some(p=>p.startsWith('js/plugins/box-maker/')&&!['box-contract.js','finger-geometry.js','divider-geometry.js','cabinet-geometry.js','rack-geometry.js','shell-geometry.js'].includes(p.split('/').pop())),'外掛主體不在啟動載入（只允許存讀合約與同步板件輪廓）');
 ok(s.paths.includes('js/plugins/registry.js')||s.lazyEntries.includes('js/plugins/registry.js'),'外掛清單本身很小，可在啟動時列出');
 const html=readFileSync(new URL('../blocks.html',import.meta.url),'utf8');
 const {ADD_SECTIONS}=await import('../js/blocks/ui-commands.js');   // 新增面板改由分類清單產生（palette-1）

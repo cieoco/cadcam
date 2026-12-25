@@ -1,0 +1,82 @@
+// 由外框剝殼：外形不超過外框、三種櫃形、分層與用途、抽屜跟著變、片數上限、保存與加工。
+import {check,report} from './_harness.mjs';
+const B='../js/plugins/box-maker/';
+const G=await import(B+'shell-generator.js'),S=await import(B+'shell-geometry.js'),C=await import(B+'cabinet-generator.js'),{cabinetFile}=await import(B+'cabinet-files.js');
+const {boxPanelGeometry,normalizeBoxPanel}=await import(B+'box-contract.js'),{boxesInWork}=await import(B+'box-generator.js'),{planBoxChange}=await import(B+'box-operations.js');
+const {unmountModule}=await import('../js/blocks/module-operations.js'),{storedProject,readStoredProject}=await import('../js/blocks/project-envelope.js'),{normalizeSnapshot}=await import('../js/blocks/schema.js');
+const {prepareScopedExport}=await import('../js/blocks/export-scope.js'),{buildNestedDxf}=await import('../js/blocks/dxf-nest.js'),{FABRICATION_DEFAULTS}=await import('../js/blocks/fabrication-profile.js');
+const {candidateMaterialFaces}=await import('../js/blocks/face-candidate-view.js');
+const empty={kind:'blocks',v:1,counter:0,comps:[],modules:[],params:{},fabrication:structuredClone(FABRICATION_DEFAULTS)};
+const make=(open,uses,patch={},clears,source=empty,opts)=>{const o={...G.SHELL_DEFAULTS,...patch},sh=G.shellShape(open);return G.planShell(source,G.shellSettings(o,sh,clears||G.evenClears(o,sh,uses.length)),uses.map(u=>typeof u==='string'?{use:u}:u),opts);};
+const sorted=v=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
+const cells=(work,root)=>G.shellCells(work,root),size=r=>{const p=candidateMaterialFaces(r.preview.model).flatMap(f=>f.rings.flat());return ['x','y','z'].map(k=>Math.round((Math.max(...p.map(q=>q[k]))-Math.min(...p.map(q=>q[k])))*1e4)/1e4).join('×');};
+
+// 1 與既有抽屜櫃逐片比對
+const made=await make(['front','back'],['drawer','drawer']),w=made.work,root=made.rootPart,cab=await C.planCabinetChange(empty,C.cabinetFor([{lengthMm:120,widthMm:80,heightMm:50,thicknessMm:3}]));
+const rings=work=>work.comps.map(c=>{const q=boxPanelGeometry(c).outlines[0].map(p=>[p.x+0,p.y+0].map(v=>v.toFixed(5).replace('-0.00000','0.00000')).join()),i=q.indexOf([...q].sort()[0]);return [...q.slice(i),...q.slice(0,i)].join(' ');}).sort().join('\n');
+check('134×90×121 前後通兩抽屜：十五片輪廓與抽屜櫃逐片相同',made.ok&&cab.ok&&w.comps.length===15&&rings(w)===rings(cab.work),made.reason);
+check('抽屜外形 126×86×53、最多拉出 56',w.modules.map(m=>C.drawerState(w,m.id)).filter(Boolean).every(d=>d.max===56&&Object.values(C.drawerOuter(d.box.boxPanel.settings)).join()==='126,86,53'));
+// 2 外形不超過外框
+for(const [open,uses,patch] of [[['front','back'],['drawer','open','drawer'],{heightMm:180}],[['front','top'],['drawer','open'],{depthMm:100}],[['front'],['drawer','drawer'],{depthMm:100,thicknessMm:3.2}],[['front'],['open'],{widthMm:80.5,depthMm:60,heightMm:70}]]){
+  const r=await make(open,uses,patch),o={...G.SHELL_DEFAULTS,...patch};
+  check(`${G.shellShape(open).name}（${uses.length} 層）外形等於外框且無干涉`,r.ok&&size(r)===`${o.widthMm}×${o.depthMm}×${o.heightMm}`,r.reason||size(r));
+}
+const box=await planBoxChange(empty,G.shellBox(G.SHELL_DEFAULTS));
+check('只拆頂面成為整理盒，外形等於外框',box.ok&&box.work.comps.length===5&&size(box)==='134×90×121',box.reason);
+// 3 不支援的開面
+for(const [open,word] of [[[],'拿不到'],[['back'],'改拆前面'],[['back','top'],'轉向'],[['front','back','top'],'歪斜'],[['left'],'先保留']]){const r=G.shellShape(open);check(`拆「${open.join('、')||'無'}」拒絕並給建議`,!r.ok&&r.reason.includes(word));}
+// 4 片數與尺寸必敗例
+const crowd=await make(['front','back'],['drawer','drawer','drawer'],{heightMm:180});
+check('三層三抽屜需要 21 片，拒絕並說明',!crowd.ok&&/需要 21 片/.test(crowd.reason),crowd.reason);
+const seventeen=await make(['front'],['drawer','drawer','open'],{heightMm:180,depthMm:100});
+check('有背板三層兩抽屜 17 片也拒絕',!seventeen.ok&&/17 片/.test(seventeen.reason),seventeen.reason);
+check('外框太窄說明抽屜少多少',/內寬只剩 .*少 6 mm/.test((await make(['front','back'],['drawer'],{widthMm:68,heightMm:60})).reason));
+check('層太矮時拒絕',/每層淨高至少 15/.test((await make(['front','back'],['open','open','open'],{heightMm:50})).reason));
+check('同一作品已有其他零件時計入上限',/其他零件已用 15 片/.test((await make(['front','back'],['open'],{},null,w)).reason));
+// 5 改尺寸：外框不變、抽屜跟著變
+const edit=(work,patch,uses,open=['front','back'],clears)=>make(open,uses,patch,clears,work,{rootPart:root}),keep=(work=w)=>cells(work,root).map(c=>({use:c.use,boxId:c.boxId}));
+const thick=await edit(w,{thicknessMm:3.2},keep());
+check('改板厚外框不變，抽屜一起重算並列出新舊外形',thick.ok&&size(thick)==='134×90×121'&&thick.changes.length===2&&/126 × 86 × 53 → 125\.6 × 86 × 52\.7/.test(thick.changes[0]),thick.reason||thick.changes?.join());
+const back=thick.ok&&await edit(thick.work,{},keep(thick.work));
+check('改回原尺寸完全還原',back.ok&&JSON.stringify(back.work.comps)===JSON.stringify(w.comps)&&sorted(back.work.modules)===sorted(w.modules));
+const uneven=await edit(w,{},keep(),undefined,[70,42]);
+check('拖層線改淨高，兩抽屜各自跟著變、零件 ID 不變',uneven.ok&&cells(uneven.work,root).map(c=>c.clearMm).join()==='70,42'&&uneven.work.comps.map(c=>c.id).join()===w.comps.map(c=>c.id).join()&&size(uneven)==='134×90×121',uneven.reason);
+const second=w.modules.find(m=>C.drawerState(w,m.id)?.tier===2),sd=C.drawerState(w,second.id),pulled=(await C.planDrawer(w,sd.box.id,sd.host.id,40)).work;
+const wide=await edit(pulled,{widthMm:150},keep(pulled));
+check('改外寬保留拉出量',wide.ok&&cells(wide.work,root)[1].open===40&&C.drawerState(wide.work,second.id).max===56,wide.reason);
+// 6 用途與層數
+const opened=await edit(w,{},keep().map((c,i)=>i?{use:'open',boxId:c.boxId}:c));
+check('一層改為開放，移除該抽屜 5 片並列出',opened.ok&&opened.work.comps.length===10&&/移除抽屜「抽屜 2・底板」/.test(opened.changes.join()),opened.reason);
+const again=opened.ok&&await edit(opened.work,{},keep(opened.work).map(c=>({...c,use:'drawer'})));
+check('再改回抽屜，共 15 片且無殘留參數',again.ok&&again.work.comps.length===15&&Object.keys(again.work.params).filter(k=>k!=='theta').length===15,again.reason);
+const three=await edit(w,{heightMm:180},[...keep(),{use:'open'}]);
+check('加一層成三層 16 片',three.ok&&three.work.comps.length===16&&cells(three.work,root).length===3,three.reason);
+const two=three.ok&&await edit(three.work,{},keep(three.work).slice(0,2));
+check('移除該層回到 15 片',two.ok&&two.work.comps.length===15&&JSON.stringify(two.work.modules.map(m=>m.id).sort())===JSON.stringify(w.modules.map(m=>m.id).sort()),two.reason);
+const closed=await edit(opened.work,{depthMm:100},keep(opened.work),['front']);
+check('裝回後面成為前開櫃，多一片背板',closed.ok&&closed.work.comps.length===11&&size(closed)==='134×100×121',closed.reason);
+const reopened=closed.ok&&await edit(closed.work,{},keep(closed.work));
+check('再拆後面，背板與其參數一起移除',reopened.ok&&reopened.work.comps.length===10&&!reopened.work.comps.some(c=>G.isShell(c)&&c.boxPanel.role==='back')&&reopened.work.modules.length===10,reopened.reason);
+// 7 自訂抽屜與拆下的抽屜
+const customWork=structuredClone(w);for(const c of customWork.comps)if(c.boxPanel.rootPart===sd.box.id){c.boxPanel.settings.heightMm=40;if(c.boxPanel.role!=='base')c.stock.widthMm=43;}
+const custom=normalizeSnapshot(customWork),cu=cells(custom,root);
+check('單獨改過的抽屜辨識為自訂',cu[1].custom===true&&cu[0].custom===false);
+const grow=await edit(custom,{widthMm:150},keep(custom));
+check('自訂抽屜不跟著變，另一個照常重算',grow.ok&&grow.changes.length===1&&grow.work.comps.find(c=>c.id===sd.box.id).boxPanel.settings.lengthMm===120,grow.reason);
+const small=await edit(custom,{widthMm:120},keep(custom));
+check('自訂抽屜放不下時說明差值',!small.ok&&/您改過的抽屜.*少 12 mm/.test(small.reason),small.reason);
+const loose={...w,...unmountModule(w.comps,w.modules,second.id,w.params)},lc=cells(loose,root),resized=await edit(loose,{widthMm:150},keep(loose));
+check('拆下的抽屜保留不動，也不自動裝回',lc[1].use==='open'&&resized.ok&&resized.work.comps.length===15&&!resized.work.modules.find(m=>m.id===second.id).mount&&resized.work.comps.find(c=>c.id===sd.box.id).boxPanel.settings.lengthMm===120,resized.reason);
+const put=await C.planDrawer(loose,sd.box.id,sd.host.id,0);
+check('可放回原層',put.ok&&cells(put.work,root)[1].use==='drawer',put.reason);
+// 8 保存與加工
+const stored=storedProject({kind:'blocks',v:1,...normalizeSnapshot(structuredClone(uneven.work))}),read=normalizeSnapshot(readStoredProject(JSON.parse(JSON.stringify(stored))));
+check('保存標記 box-shell-v1，重開保留外框與各層',stored.requires.includes('box-shell-v1')&&cells(read,root).map(c=>c.clearMm+c.use).join()==='70drawer,42drawer');
+check('盒體清單不含外框櫃體，角色不可混用',boxesInWork(w).length===2&&!normalizeBoxPanel({v:1,role:'back',rootPart:'x',settings:w.comps[0].boxPanel.settings})&&!normalizeBoxPanel({v:1,role:'shelf2',rootPart:'x',settings:w.comps[0].boxPanel.settings}));
+const files=work=>prepareScopedExport({...work,topo:{params:work.params},fabrication:structuredClone(FABRICATION_DEFAULTS)},{scope:'assembly'},'dxf').files;
+const nest=(work,method,d)=>[()=>cabinetFile(work,{method,toolDiameterMm:d}),()=>buildNestedDxf(files(work),{method,toolDiameterMm:d})].map(f=>{try{return f();}catch(e){return {error:e.message};}});
+const framed=(await make(['front'],['drawer','drawer'],{depthMm:100})).work,framed32=(await make(['front'],['drawer','drawer'],{depthMm:100,thicknessMm:3.2})).work;
+check('3.15 槽配 3.175 刀，兩個出口都拒絕',nest(framed,'cnc',3.175).every(r=>/左側板.*3\.15 mm，差 0\.025/.test(r.error||'')));
+for(const [method,d] of [['cnc',2],['laser']])check(`前開櫃 ${method} 十六件`,nest(framed,method,d).every(r=>!r.error&&r.parts.length===16&&!r.parts.some(p=>p.fallbackReason)));
+check('3.2 mm 板配 3.175 刀通過',nest(framed32,'cnc',3.175).every(r=>!r.error&&r.parts.length===16),nest(framed32,'cnc',3.175)[0].error);
+report('envelope-shell');

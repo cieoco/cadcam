@@ -1,6 +1,7 @@
 /** 櫃體與工具架刀路：缺角沿用指榫避空；窄槽讓刀心走到半深線，內角落在槽底外。 */
 import {fingerCut} from './finger-cut.js';
 import {cabinetOutline,cabinetSize} from './cabinet-geometry.js';
+import {shellSide,shellSlots,shellSlotSide} from './shell-geometry.js';
 import {rackOutline,rackSize,rackLevels} from './rack-geometry.js';
 const fmt=n=>Number(n.toFixed(4));
 /** body 是沒有窄槽的外形；slots 是開在 −x 邊、深到 x=0 的槽中心高度。 */
@@ -31,4 +32,9 @@ export function rackCut({settings:s,role},outline,diameter){
  if(role==='tray'&&s.toolCount&&diameter>s.toolMm+1e-7)return {ok:false,error:'工具孔直徑 '+fmt(s.toolMm)+' mm，小於刀徑。請選較小刀具或加大工具孔。'};
  if(role!=='left'&&role!=='right')return fingerCut(outline,diameter);
  return slotted(rackOutline(s,'left',false),rackSize(s,role).length/2,rackLevels(s).reverse(),s.thicknessMm+s.clearanceMm,outline,diameter,role==='right');
+}
+export function shellCut({settings:s,role},outline,diameter){
+ const slots=shellSlots(s);
+ if(role!=='left'&&role!=='right'||!slots.length)return fingerCut(outline,diameter);
+ return slotted(shellSide(s,false),s.depthMm/2,slots,s.thicknessMm+s.clearanceMm,outline,diameter,role!==shellSlotSide(s));
 }

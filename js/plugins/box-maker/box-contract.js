@@ -1,6 +1,7 @@
 import {defaultFingerSegments,fingerOutline} from './finger-geometry.js';
 import {CABINET_ROLES,normalizeCabinet,cabinetSize,cabinetOutline} from './cabinet-geometry.js';
 import {RACK_ROLES,normalizeRack,rackSize,rackOutline,rackHoles} from './rack-geometry.js';
+import {isShellRole,normalizeShell,shellSize,shellOutline} from './shell-geometry.js';
 import {halfLap,normalizeDivider,dividerSize,dividerOutline} from './divider-geometry.js';
 const dividers=['dividerLong','dividerShort'];
 /** Saved-data contract (eager); defaults, names and joint layout are in box-config.js (lazy). */
@@ -11,6 +12,7 @@ export function normalizeBoxSettings(raw){
  if(!raw||typeof raw!=='object')return null;
  if(raw.jointKind==='cabinet')return normalizeCabinet(raw);
  if(raw.jointKind==='rack')return normalizeRack(raw);
+ if(raw.jointKind==='shell')return normalizeShell(raw);
  if(raw.jointKind!==undefined&&!['m3','finger'].includes(raw.jointKind))return null;
  if(raw.jointKind==='finger'){
   const out={};
@@ -43,13 +45,14 @@ export function normalizeBoxPanel(raw){
   return {v:1,role:'sheet',settings:{lengthMm:l,widthMm:w,thicknessMm:t,...(a?{lap:{at:a.at,width:a.width,gap:a.gap,upper:a.upper}}:{})}};
  }
  if(!raw||raw.v!==1||typeof raw.rootPart!=='string'||!/^\w[\w.-]*$/.test(raw.rootPart))return null;
- const settings=normalizeBoxSettings(raw.settings);return settings&&(settings.jointKind==='cabinet'?CABINET_ROLES:settings.jointKind==='rack'?RACK_ROLES:['base','lid',...sides,...dividers]).includes(raw.role)&&!(settings.jointKind==='finger'&&raw.role==='lid')&&!(dividers.includes(raw.role)&&!settings.divider)?{v:1,role:raw.role,rootPart:raw.rootPart,settings,...(raw.role==='lid'&&raw.closures&&typeof raw.closures==='object'?{closures:structuredClone(raw.closures)}:{})}:null;
+ const settings=normalizeBoxSettings(raw.settings);return settings&&(settings.jointKind==='shell'?isShellRole(settings,raw.role):(settings.jointKind==='cabinet'?CABINET_ROLES:settings.jointKind==='rack'?RACK_ROLES:['base','lid',...sides,...dividers]).includes(raw.role))&&!(settings.jointKind==='finger'&&raw.role==='lid')&&!(dividers.includes(raw.role)&&!settings.divider)?{v:1,role:raw.role,rootPart:raw.rootPart,settings,...(raw.role==='lid'&&raw.closures&&typeof raw.closures==='object'?{closures:structuredClone(raw.closures)}:{})}:null;
 }
 export function boxPanelSize(panel){
  const p=panel.settings,t=p.thicknessMm;
  if(panel.role==='sheet')return {length:p.lengthMm,width:p.widthMm};
  if(p.jointKind==='cabinet')return cabinetSize(p,panel.role);
  if(p.jointKind==='rack')return rackSize(p,panel.role);
+ if(p.jointKind==='shell')return shellSize(p,panel.role);
  if(dividers.includes(panel.role))return dividerSize(p,panel.role);
  if(p.jointKind==='finger')return panel.role==='base'?
  {length:p.lengthMm+2*t,width:p.widthMm+2*t}:{length:(['front','back'].includes(panel.role)?p.lengthMm:p.widthMm)+2*t,width:p.heightMm+t};
@@ -64,6 +67,6 @@ export function boxPanelGeometry(comp){
  if(a)return {outlines:[halfLap(length,width,a.at,a.width,a.upper).map(p=>({x:p.x+length/2,y:p.y}))],holes:[],cutouts:[]};
  const k=p.settings.jointKind;
  if(k==='rack')return {outlines:[rackOutline(p.settings,p.role).map(({x,y})=>({x:x+length/2,y}))],holes:rackHoles(p.settings,p.role).map(h=>({...h,x:h.x+length/2})),cutouts:[]};
- if(k==='finger'||k==='cabinet')return {outlines:[(k==='cabinet'?cabinetOutline:dividers.includes(p.role)?dividerOutline:fingerOutline)(p.settings,p.role).map(({x,y})=>({x:x+length/2,y}))],holes:[],cutouts:[]};
+ if(k==='finger'||k==='cabinet'||k==='shell')return {outlines:[(k==='shell'?shellOutline:k==='cabinet'?cabinetOutline:dividers.includes(p.role)?dividerOutline:fingerOutline)(p.settings,p.role).map(({x,y})=>({x:x+length/2,y}))],holes:[],cutouts:[]};
  return {outlines:[[{x:0,y:-width/2},{x:length,y:-width/2},{x:length,y:width/2},{x:0,y:width/2}]],holes:[],cutouts:[]};
 }

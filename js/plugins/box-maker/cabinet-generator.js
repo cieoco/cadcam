@@ -2,6 +2,7 @@
 import {boxPanelSize,normalizeBoxSettings,FINGER_BOX_DEFAULTS} from './box-config.js';
 import {CABINET_ROLES,normalizeCabinet} from './cabinet-geometry.js';
 import {CABINET_NAMES} from './cabinet-names.js';
+import {shellSize} from './shell-geometry.js';
 import {buildBox,boxRoles} from './box-generator.js';
 import {checkConnected} from './connected-check.js';
 import {buildFaceCandidate} from '../../blocks/face-candidate.js';
@@ -11,6 +12,16 @@ export {CABINET_NAMES};
 export const CABINET_GAPS=Object.freeze({side:1,top:3,rear:4,overlap:30});
 const fixed=v=>Math.round(v*1e6)/1e6,fmt=v=>Number(v.toFixed(2));
 export const isCabinet=c=>c?.boxPanel?.settings?.jointKind==='cabinet';
+export const isShell=c=>c?.boxPanel?.settings?.jointKind==='shell';
+const isFrame=c=>isCabinet(c)||isShell(c);
+/** 承接板上方的抽屜空間；不是櫃體的承接板就回 null。seatMm 是該板前後深度，抽屜前緣與它齊平。 */
+export function drawerSpace(host){
+ if(!isFrame(host))return null;
+ const s=host.boxPanel.settings,r=host.boxPanel.role;
+ if(isCabinet(host))return r==='base'||r==='shelf'?{...s,seatMm:s.widthMm,tier:r==='base'?1:2}:null;
+ const i=r==='base'?0:/^shelf/.test(r)?+r[5]:-1;
+ return i<0?null:{lengthMm:fixed(s.widthMm-2*s.thicknessMm),widthMm:s.back?shellSize(s,'shelf1').width:s.depthMm,heightMm:s.clears[i],overlapMm:s.overlapMm,seatMm:shellSize(s,r).width,tier:i+1};
+}
 /** 抽屜外形：寬 B、深 D、高 A。 */
 export function drawerOuter(p){return {B:p.lengthMm+2*p.thicknessMm,D:p.widthMm+2*p.thicknessMm,A:p.heightMm+p.thicknessMm};}
 /** 由抽屜外形推算櫃內尺寸；只提供建議值，不改抽屜。 */
@@ -27,7 +38,7 @@ export function drawerFit(s,drawer){
 }
 /** 抽出上限 D−r：至少留 r 在櫃內。 */
 export const drawerTravel=(s,drawer)=>fixed(drawerOuter(drawer).D-s.overlapMm);
-export const drawerSeat=(s,drawer)=>fixed((s.widthMm-drawerOuter(drawer).D)/2);
+export const drawerSeat=(s,drawer)=>fixed(((s.seatMm??s.widthMm)-drawerOuter(drawer).D)/2);
 
 const fail=reason=>({ok:false,reason});
 export const cabinetProblem=s=>normalizeCabinet(s)?'':'請輸入有效尺寸：櫃內寬 62–410、深 62–420、每格淨高 28–130、板厚 2.5–3.5、插槽總間隙 0–0.5、最小留櫃量 20–200 mm。';
@@ -39,8 +50,9 @@ function join(work,child,host,selection){
 /** 把盒底放到櫃底板或中層板；open 為拉出量。 */
 export function seatDrawer(work,boxId,hostId,open=0){
  const box=work.comps.find(c=>c.id===boxId),host=work.comps.find(c=>c.id===hostId);
- if(!isCabinet(host)||!['base','shelf'].includes(host.boxPanel.role)||box?.boxPanel?.role!=='base'||isCabinet(box))return fail('請選抽屜與櫃內的承接板。');
- const s=host.boxPanel.settings,p=box.boxPanel.settings;
+ const s=drawerSpace(host);
+ if(!s||box?.boxPanel?.role!=='base'||isFrame(box))return fail('請選抽屜與櫃內的承接板。');
+ const p=box.boxPanel.settings;
  if(p.jointKind!=='finger')return fail('抽屜請使用指接榫整理盒；M3 盒的底板外伸會碰到櫃體。');
  const bad=drawerFit(s,p);if(bad)return fail(bad);
  const max=drawerTravel(s,p);
@@ -49,21 +61,21 @@ export function seatDrawer(work,boxId,hostId,open=0){
 }
 /** 已放進櫃內的抽屜：承接板、拉出量及上限。 */
 export function drawerState(work,moduleId){
- const mod=work.modules.find(m=>m.id===moduleId),box=work.comps.find(c=>c.moduleId===moduleId&&c.boxPanel?.role==='base'&&!isCabinet(c));
- const host=box&&mod?.mount?.face&&work.comps.find(c=>c.moduleId===mod.mount.to.module&&isCabinet(c));
- if(!host||!['base','shelf'].includes(host.boxPanel.role))return null;
- const s=host.boxPanel.settings,p=box.boxPanel.settings,f=mod.mount.face.selection;
+ const mod=work.modules.find(m=>m.id===moduleId),box=work.comps.find(c=>c.moduleId===moduleId&&c.boxPanel?.role==='base'&&!isFrame(c));
+ const host=box&&mod?.mount?.face&&work.comps.find(c=>c.moduleId===mod.mount.to.module&&isFrame(c)),s=drawerSpace(host);
+ if(!s||box.boxPanel.settings.jointKind!=='finger')return null;
+ const p=box.boxPanel.settings,f=mod.mount.face.selection;
  if(f.hostFace!=='top'||f.childFace!=='bottom'||f.quarterTurns!==2)return null;
- return {box,host,open:fixed(-f.offsetV-drawerSeat(s,p)),max:drawerTravel(s,p),tier:host.boxPanel.role==='base'?1:2};
+ return {box,host,open:fixed(-f.offsetV-drawerSeat(s,p)),max:drawerTravel(s,p),tier:s.tier};
 }
 /** 抽屜任一片板所屬、已放進櫃內的抽屜底板；不是抽屜就回 null。 */
 export function drawerRoot(work,moduleId){
- const part=work.comps.find(c=>c.moduleId===moduleId&&c.boxPanel?.rootPart),box=part&&!isCabinet(part)&&work.comps.find(c=>c.id===part.boxPanel.rootPart);
+ const part=work.comps.find(c=>c.moduleId===moduleId&&c.boxPanel?.rootPart),box=part&&!isFrame(part)&&work.comps.find(c=>c.id===part.boxPanel.rootPart);
  return box&&drawerState(work,box.moduleId)?box.moduleId:null;
 }
 /** 直接拖動抽屜時只沿前後移動，停在關上與拉出上限。 */
 export function drawerSlide(state,offsetV){
- const seat=drawerSeat(state.host.boxPanel.settings,state.box.boxPanel.settings);
+ const seat=drawerSeat(drawerSpace(state.host),state.box.boxPanel.settings);
  return {offsetU:0,offsetV:-fixed(Math.min(seat+state.max,Math.max(seat,-offsetV)))};
 }
 

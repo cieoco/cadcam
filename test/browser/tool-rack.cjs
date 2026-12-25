@@ -54,7 +54,7 @@ const shots=process.env.SHOT_DIR;
    await tab.goto(base);await tab.waitForTimeout(1500);
    if(mobile)await tap('[data-tab=build]');
    if(!await tab.locator('[data-add-section=other] summary').isVisible())await tap('#creationTools summary');
-   await tap('[data-add-section=other] summary');await tap('[data-command=organizer]');await tap('dialog.box-maker [data-rack]');
+   await tap('[data-add-section=other] summary');await tap('[data-command=organizer]');await tap('dialog.shell-maker [data-inner]');await tap('dialog.box-maker [data-rack]');
    const n=tab.locator('dialog.cabinet-maker'),ready=()=>n.locator('.cabinet-confirm:enabled').waitFor();await ready();
    await n.getByText(/架外 寬 134 × 深 92 × 高 177 mm/).waitFor();await n.getByText(/工具孔依實際工具直徑填寫後才會開/).waitFor();
    await n.getByText(/架左側板.*差 0\.025 mm/).waitFor();

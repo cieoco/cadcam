@@ -1,8 +1,9 @@
 /** 組立面板：拉開櫃內抽屜，或把拆下的整理盒放進指定的一層。 */
-import {drawerState,cabinetsInWork,isCabinet,planDrawer,drawerFit} from './cabinet-generator.js';
+import {drawerState,drawerRoot,drawerSpace,isCabinet,isShell,planDrawer,drawerFit} from './cabinet-generator.js';
 export function drawerOptions(root,mod,S,active,h,btn){
+ sizeButton(root,mod,S,btn);
  // 點抽屜的任何一片板（通常是前板）都控制整個抽屜。
- const picked=S.comps.find(c=>c.moduleId===mod.id&&c.boxPanel),box=picked&&!isCabinet(picked)&&S.comps.find(c=>c.id===picked.boxPanel.rootPart&&c.boxPanel?.role==='base');if(!box)return;
+ const picked=S.comps.find(c=>c.moduleId===mod.id&&c.boxPanel),box=picked&&!isCabinet(picked)&&!isShell(picked)&&S.comps.find(c=>c.id===picked.boxPanel.rootPart&&c.boxPanel?.role==='base');if(!box)return;
  const boxMod=S.modules.find(m=>m.id===box.moduleId);
  const source=()=>({comps:S.comps,modules:S.modules,params:S.topo.params,fabrication:S.fabrication,assemblyMembers:S.topo.assemblyMembers}),stamp=()=>JSON.stringify([S.comps,S.modules,S.topo.params]);
  const text=(tag,value)=>{const t=document.createElement(tag);t.textContent=value;return t;},status=text('p','');status.setAttribute('role','status');
@@ -34,16 +35,23 @@ export function drawerOptions(root,mod,S,active,h,btn){
  }
  if(boxMod?.mount||box.boxPanel.settings.jointKind!=='finger')return;
  const list=[];
- for(const cab of cabinetsInWork(active))for(const [tier,role] of [[1,'base'],[2,'shelf']]){
-  const host=active.comps.find(c=>isCabinet(c)&&c.boxPanel.rootPart===cab.id&&c.boxPanel.role===role);
-  const used=S.modules.some(m=>m.mount?.to.module===host?.moduleId&&drawerState(source(),m.id));
-  if(host)list.push({cab,tier,host,used});
+ for(const host of active.comps){
+  const space=drawerSpace(host);if(!space)continue;
+  const used=S.modules.some(m=>m.mount?.to.module===host.moduleId&&drawerState(source(),m.id));
+  list.push({space,tier:space.tier,host,used});
  }
  if(!list.length)return;
  const row=document.createElement('div');row.className='bench-row';
- for(const {cab,tier,host,used} of list){
-  const b=btn(used?`第 ${tier} 層已有抽屜`:`放入第 ${tier} 層`,'primary',()=>move(host.id,0,`已放入第 ${tier} 層`)),bad=drawerFit(cab.settings,box.boxPanel.settings);
+ for(const {space,tier,host,used} of list.sort((a,b)=>a.tier-b.tier)){
+  const b=btn(used?`第 ${tier} 層已有抽屜`:`放入第 ${tier} 層`,'primary',()=>move(host.id,0,`已放入第 ${tier} 層`)),bad=drawerFit(space,box.boxPanel.settings);
   b.disabled=used||!!bad;if(bad)status.textContent=bad;row.append(b);
  }
  root.append(row,status);
+}
+/** 直接開啟整組的尺寸視窗；櫃內抽屜開的是櫃體，因為抽屜在櫃內時由櫃體決定位置。 */
+function sizeButton(root,mod,S,btn){
+ const picked=S.comps.find(c=>c.moduleId===mod.id&&c.boxPanel);if(!picked)return;
+ const drawer=drawerRoot(S,mod.id),target=drawer?drawerState(S,drawer).host:picked;
+ const b=btn('修改整組尺寸','',()=>{S.selectedTriangleId=null;S.selectedLinkId=target.id;window.blocks.openBoxMaker();});b.id='boxGroupEdit';
+ const detach=root.parentElement?.querySelector('#mateDetach')?.parentElement;detach?detach.before(b):root.append(b);
 }

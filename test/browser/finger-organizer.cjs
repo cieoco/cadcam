@@ -16,7 +16,7 @@ const url=(process.env.TEST_URL||'http://127.0.0.1:8196')+'/blocks.html?gripperP
    if(width<500)await click('[data-tab=build]');
    if(!await page.locator('[data-add-section=other] summary').isVisible())await click('#creationTools summary');
    await click('[data-add-section=other] summary');
-   await click('[data-command=organizer]');
+   await click('[data-command=organizer]');await click('dialog.shell-maker [data-inner]');
    await page.locator('.box-confirm:enabled').waitFor();
    assert.equal(await page.locator('[data-joint-kind]').inputValue(),'finger');
    await page.locator('#box-lengthMm').fill('120.5');

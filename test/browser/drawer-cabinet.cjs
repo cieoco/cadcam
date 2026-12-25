@@ -78,7 +78,7 @@ const shots=process.env.SHOT_DIR;
    await tab.goto(base);await tab.waitForTimeout(1500);
    if(mobile)await tap('[data-tab=build]');
    if(!await tab.locator('[data-add-section=other] summary').isVisible())await tap('#creationTools summary');
-   await tap('[data-add-section=other] summary');await tap('[data-command=organizer]');
+   await tap('[data-add-section=other] summary');await tap('[data-command=organizer]');await tap('dialog.shell-maker [data-inner]');
    await tap('dialog.box-maker [data-cabinet]');
    const d=tab.locator('dialog.cabinet-maker'),ready=()=>d.locator('.cabinet-confirm:enabled').waitFor();
    await ready();await d.getByText(/櫃外 寬 134 × 深 90 × 高 121 mm/).waitFor();

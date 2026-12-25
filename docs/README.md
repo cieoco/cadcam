@@ -32,7 +32,7 @@
 - [從功能模組組成機器](SDD-MODULE-TO-MACHINE.md) — 第一階段以現有模組標準化用途、接口、可調參數及驗證證據，沿用原新增與組立操作。
 - [新建機構與組立的直接操作](SDD-BLOCK-DIRECT-MANIPULATION.md) — 新增積木、拖放定位、自動對齊、固定與拆卸的 P1–P5 規格，以剪刀升降台接底盤量測操作次數及首次使用卡點。
 - [SDD-EXAMPLE-REBUILD.md](SDD-EXAMPLE-REBUILD.md) — 積木範例從空白作品反向驗收，首案為四軸輸送架。
-- [由外框剝殼產生板材作品](SDD-ENVELOPE-SHELL.md) — 規劃稿：先定最大長寬高，再拆面、分層、給功能，由程式產生板片與接合。
+- [由外框剝殼產生板材作品](SDD-ENVELOPE-SHELL.md) — 先定最大長寬高，再拆面、分層、給功能，由程式產生板片與接合。
 - [積木範例與加入模組共用目錄](SDD-BLOCK-MODULE-CATALOG.md) — 模組分類、來源共用、跨作品加入及驗收門檻。
 - [SDD-RAPID-MECHANISM-VALIDATION.md](SDD-RAPID-MECHANISM-VALIDATION.md) — 在原有流程做減法；現行[可拆裝積木工程準則與分包驗收](SDD-RAPID-MECHANISM-VALIDATION.md#reversible-assembly)：零件獨立、組裝不綁順序、解除與接回、保存／模擬／製作分開檢查；另含全操作族盤點與既有直接／數值規則。
 - [SDD-DESIGN-ASSEMBLY-FLOW.md](SDD-DESIGN-ASSEMBLY-FLOW.md) — 2D 設計與 3D 組立直覺轉換流程（P1–P4 已推送；驗收對照、直接選邊、新板固定重開與碰撞紅圈見第 10–13 節）：鑽入編輯與鄰居淡影、3D 現場落位、從組立面長出新板、定位後銜接固定。
