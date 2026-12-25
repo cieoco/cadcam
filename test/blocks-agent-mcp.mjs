@@ -112,7 +112,7 @@ async function testMcpStdio() {
 
     const listed = await call(2, 'tools/list');
     const names = (listed.result?.tools || []).map(t => t.name);
-    check('MCP tools/list 完整暴露 17 個積木工具', names.length === 17 && ['create_work', 'add_part', 'mount_motor', 'insert_pin', 'place_design', 'mate_designs', 'build_recipe', 'check_work', 'save_work', 'list_modules', 'inspect_module', 'suggest_modules', 'propose_module_composition', 'apply_module_composition', 'undo_work'].every(n => names.includes(n)));
+    check('MCP tools/list 完整暴露 18 個積木工具', names.length === 18 && ['create_work', 'add_part', 'mount_motor', 'insert_pin', 'place_design', 'mate_designs', 'build_recipe', 'check_work', 'save_work', 'list_modules', 'inspect_module', 'suggest_modules', 'propose_module_composition', 'apply_module_composition', 'undo_work'].every(n => names.includes(n)));
 
     const created = await call(3, 'tools/call', { name: 'create_work', arguments: { name: 'MCP 單桿試轉' } });
     const createdObj = JSON.parse(created.result.content[0].text);

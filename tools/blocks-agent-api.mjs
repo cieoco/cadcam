@@ -35,7 +35,7 @@ import { encodeSnapshot, decodeShareString } from '../js/share-codec.js';
 import { assemblyWork } from '../js/blocks/assembly-membership.js';
 import { PLACEMENT_PLANES } from '../js/blocks/placement-plane.js';
 import { listStandardModules, inspectModuleInstance, inspectCatalogModule } from '../js/blocks/module-standard.js';
-import { suggestModules, proposeModuleComposition, applyModuleComposition, undoModuleComposition } from '../js/blocks/module-composer.js';
+import { suggestModules, proposeModuleComposition, applyModuleComposition, undoModuleComposition, workRevision } from '../js/blocks/module-composer.js';
 import { BLOCK_EXAMPLES, loadUnitStarts } from '../js/blocks/examples.js';
 import { MODULE_SOURCES } from '../js/blocks/module-sources.js';
 import { registerJsonEntry } from '../js/blocks/json-examples.js';
@@ -1420,6 +1420,43 @@ export async function buildRecipe({ recipe, outPath, check = true } = {}) {
   };
 }
 
+/** 由外框需求產生櫃體或開口盒。與畫面「由外框開始」共用格式、檢查與生成。 */
+export async function makeCabinet({ workId, brief, outPath } = {}) {
+  const B = '../js/plugins/box-maker/';
+  const [{ readBrief, briefClears }, G, { planBoxChange }, { boxesInWork }] = await Promise.all([import(`${B}shell-brief.js`), import(`${B}shell-generator.js`), import(`${B}box-operations.js`), import(`${B}box-generator.js`)]);
+  const read = readBrief(brief);
+  if (!read.ok) return fail('invalid_brief', read.errors.join('；'), { errors: read.errors });
+  const missing = ['widthMm', 'depthMm', 'heightMm', 'open'].filter(k => read.brief[k] === undefined);
+  if (missing.length) return fail('brief_incomplete', `缺少 ${missing.join('、')}，不代為猜測。`, { missing });
+  const session = workId ? getSession(workId) : null;
+  if (workId && !session) return fail('work_not_found', `找不到工作階段 ${workId}。`);
+  const outer = { ...G.SHELL_DEFAULTS, ...read.brief }, shape = G.shellShape(read.brief.open), layers = read.brief.layers || [{ use: 'open' }];
+  const source = session ? { ...session.work } : { comps: [], modules: [], params: { theta: 0 }, counter: 0, assemblyMembers: [], fabrication: freshFabrication({ thicknessMm: outer.thicknessMm }) };
+  let plan;
+  if (shape.kind === 'box') plan = await planBoxChange(source, G.shellBox(outer));
+  else {
+    const split = briefClears(outer, shape, layers);
+    if (!split.ok) return fail('invalid_brief', split.errors.join('；'), { errors: split.errors });
+    const settings = G.shellSettings(outer, shape, split.clears), bad = G.shellProblem(settings);
+    plan = bad ? { ok: false, reason: bad } : await G.planShell(source, settings, layers.map(l => ({ use: l.use })));
+  }
+  if (!plan.ok) return fail('cannot_build', plan.reason);
+  const target = session || getSession(createWork({ name: `${shape.name}`, thicknessMm: outer.thicknessMm }).workId);
+  const before = session ? clone(session.work) : null;
+  target.work = syncTopo({ ...target.work, comps: plan.work.comps, modules: plan.work.modules, params: plan.work.params, counter: plan.work.counter, assemblyMembers: [...new Set([...(target.work.assemblyMembers || []), ...plan.work.modules.filter(m => !source.modules.some(o => o.id === m.id)).map(m => m.id)])] });
+  reindexSession(target);
+  if (before) session.undoStack.push({ before, appliedRevision: workRevision(target.work) });
+  const cells = shape.kind === 'box' ? [] : G.shellCells(target.work, plan.rootPart);
+  const saved = outPath ? saveWork({ workId: target.workId, outPath }) : null;
+  return { ok: true, workId: target.workId, rootPart: plan.rootPart, shape: shape.name, outerMm: { width: outer.widthMm, depth: outer.depthMm, height: outer.heightMm }, thicknessMm: outer.thicknessMm,
+    panels: plan.work.modules.length - source.modules.length, layers: cells.map((c, i) => ({ layer: i + 1, use: c.use, clearMm: c.clearMm, ...(c.boxId ? { drawerOuterMm: drawerSize(target.work, c.boxId) } : {}) })), drawers: boxesInWork(target.work).length,
+    verified: '幾何與整組干涉；配合鬆緊、防脫與承重未驗', saved };
+}
+function drawerSize(work, boxId) {
+  const s = work.comps.find(c => c.id === boxId).boxPanel.settings, t = s.thicknessMm;
+  return { width: s.lengthMm + 2 * t, depth: s.widthMm + 2 * t, height: s.heightMm + t };
+}
+
 export function listModules() {
   return { ok: true, ...listStandardModules() };
 }
@@ -1527,6 +1564,7 @@ export const TOOL_HANDLERS = {
   place_design: placeDesign,
   mate_designs: mateDesigns,
   build_recipe: buildRecipe,
+  make_cabinet: makeCabinet,
   check_work: checkWork,
   save_work: saveWork,
   list_modules: listModules,

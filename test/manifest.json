@@ -67,6 +67,8 @@
     "test/drawer-cabinet.mjs",
     "test/tool-rack.mjs",
     "test/envelope-shell.mjs",
+    "test/shell-brief.mjs",
+    "test/shell-mcp.mjs",
     "test/sheet-lap.mjs",
     "test/box-maker.mjs",
     "test/box-panels-joints.mjs",

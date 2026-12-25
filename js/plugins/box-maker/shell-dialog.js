@@ -3,6 +3,7 @@ import {dimensionHandle} from '../../blocks/dimension-handle.js';
 import {candidateMaterialFaces} from '../../blocks/face-candidate-view.js';
 import {normalizeFabricationProfile} from '../../blocks/fabrication-profile.js';
 import {SHELL_LAYERS,SHELL_DEFAULTS,SHELL_FACES,shellsInWork,shellShape,shellClearTotal,evenClears,shellSettings,shellProblem,shellBox,shellCells,planShell} from './shell-generator.js';
+import {readText,briefClears,briefPrompt} from './shell-brief.js';
 import {drawerOuter,drawerTravel,drawerState} from './cabinet-generator.js';
 import {planBoxChange} from './box-operations.js';
 import {cabinetFile} from './cabinet-files.js';
@@ -21,12 +22,14 @@ export function openShellDialog({source,initialRoot='',onConfirm,onInner=null}){
  .shell-maker .shell-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,350px);gap:16px;padding:0 12px 12px;overflow:auto;min-height:0}.shell-maker svg{display:block;width:100%;background:#f0f6f5;border-radius:10px;touch-action:none}
  .shell-maker .shell-views{display:grid;grid-template-columns:3fr 2fr;gap:8px}.shell-maker .shell-views svg{height:340px}.shell-maker figure{margin:0;min-width:0}.shell-maker figcaption{font-size:13px;margin:4px 0}
  .shell-maker fieldset{border:1px solid #dbe3e5;border-radius:10px;margin:0 0 10px;padding:8px 10px;min-width:0}.shell-maker legend{font-size:14px;font-weight:600}.shell-maker .shell-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.shell-maker label{font-size:13px}
+ .shell-maker .shell-brief{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:end;padding-top:2px}.shell-maker .shell-brief p{grid-column:1/-1;margin:4px 0}.shell-maker textarea{display:block;width:100%;min-height:52px;font:16px/1.4 inherit;border:1px solid #bfced3;border-radius:8px;padding:8px;resize:vertical}
  .shell-maker input,.shell-maker select{min-height:44px;width:100%;min-width:0;font-size:16px;border:1px solid #bfced3;border-radius:8px;padding:6px}.shell-maker .shell-faces{display:flex;flex-wrap:wrap;gap:6px}.shell-maker [data-face][aria-pressed=true]{background:#fff3e6;border:2px dashed #c0702a}
  .shell-maker .shell-row{display:grid;grid-template-columns:auto 1fr 1fr 44px;gap:6px;align-items:center;margin:6px 0;font-size:14px}.shell-maker .shell-row button{padding:0}
  .shell-maker p{font-size:13px;line-height:1.5;margin:8px 0}.shell-maker .shell-error{color:#a52e2e}.shell-maker summary{padding:10px 0;font-size:14px;cursor:pointer}
- @media(max-width:700px){.shell-maker .shell-body{display:flex;flex-direction:column;gap:8px;padding:0 10px 8px}.shell-maker .shell-views svg{height:clamp(180px,28dvh,240px)}.shell-maker header button{padding:6px 8px}}
+ @media(max-width:700px){.shell-maker .shell-brief{grid-template-columns:1fr;gap:6px}.shell-maker .shell-body{display:flex;flex-direction:column;gap:8px;padding:0 10px 8px}.shell-maker .shell-views svg{height:clamp(180px,28dvh,240px)}.shell-maker header button{padding:6px 8px}}
  </style><header><h2>${current?'修改外框作品':'由外框開始'}</h2><button type="button" data-inner hidden>改用內部尺寸</button><button type="button" data-close aria-label="關閉外框視窗">關閉</button></header>
- <div class="shell-body"><section><div class="shell-views"><figure><svg data-iso role="img" aria-label="外框預覽"></svg><figcaption>點面拆掉或裝回</figcaption></figure><figure><svg data-front role="img" aria-label="正面分層"></svg><figcaption data-front-note>拖層線；點一層切換用途</figcaption></figure></div><p data-summary></p><p data-status role="status" aria-live="polite"></p></section><section>
+ <div class="shell-body"><section class="shell-brief"><label>用一句話描述，或貼上 AI 的回覆<textarea data-brief rows="2" placeholder="例：寬 30 公分、深 20 公分、高 36 公分，三個抽屜，前面打開"></textarea></label><div class="shell-faces"><button type="button" data-read>讀取</button><button type="button" data-copy>複製給 AI</button></div><p data-brief-note role="status" aria-live="polite"></p></section>
+ <section><div class="shell-views"><figure><svg data-iso role="img" aria-label="外框預覽"></svg><figcaption>點面拆掉或裝回</figcaption></figure><figure><svg data-front role="img" aria-label="正面分層"></svg><figcaption data-front-note>拖層線；點一層切換用途</figcaption></figure></div><p data-summary></p><p data-status role="status" aria-live="polite"></p></section><section>
  <fieldset><legend>1 外框（成品最大外形）</legend><div class="shell-grid">${OUTER.map(field).join('')}</div></fieldset>
  <fieldset><legend>2 拆掉的面</legend><div class="shell-faces">${['front','back','top'].map(f=>`<button type="button" data-face="${f}" aria-pressed="false">${SHELL_FACES[f]}</button>`).join('')}</div><p data-shape></p></fieldset>
  <fieldset data-layers><legend>3 分層與用途</legend><div data-rows></div><button type="button" data-add>加一層</button></fieldset>
@@ -169,6 +172,29 @@ export function openShellDialog({source,initialRoot='',onConfirm,onInner=null}){
     cancel:()=>schedule(true),commit:v=>{setClear(i,v);schedule(true);}});
   }
  }
+ // 文字只轉成目前這個候選的欄位，照樣經過板片生成與干涉檢查，仍要使用者按加入。
+ const text=q('[data-brief]'),note=q('[data-brief-note]');
+ function apply(){
+  const r=readText(text.value);
+  if(!r.ok){say(note,`沒有套用：${r.errors.join('；')}`,true);return;}
+  const b=r.brief,outer={...read(),...Object.fromEntries(['widthMm','depthMm','heightMm','thicknessMm'].filter(k=>b[k]!==undefined).map(k=>[k,b[k]]))},faces=b.open||[...open],sh=shellShape(faces);
+  let next=cells,heights=null;
+  if(b.layers&&sh.kind==='shell'){
+   const split=briefClears(outer,sh,b.layers);if(!split.ok){say(note,`沒有套用：${split.errors.join('；')}`,true);return;}
+   next=b.layers.map((l,i)=>({...(cells[i]?.boxId?{boxId:cells[i].boxId}:{}),use:l.use}));heights=split.clears;
+  }
+  for(const k of Object.keys(inputs))if(outer[k]!==undefined)inputs[k].value=outer[k];
+  open.clear();faces.forEach(f=>open.add(f));cells=next;
+  if(heights){clears=heights;custom=b.layers.some(l=>l.clearMm!==undefined);}
+  say(note,r.reply?'已讀取 AI 的回覆，請核對下方尺寸與分層。':`讀到：${r.found.join('；')}。${r.assumed.length?`替您假設：${r.assumed.join('；')}。`:''}`);schedule();
+ }
+ q('[data-read]').onclick=apply;
+ text.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();apply();}});
+ q('[data-copy]').onclick=async()=>{
+  const {clearanceMm,overlapMm,...outer}=read(),sh=shape(),words=text.value.includes('{')?'':text.value,prompt=briefPrompt(words,{...outer,open:[...open],...(sh.kind==='shell'?{layers:cells.map((c,i)=>({use:c.use,clearMm:fmt(clears?.[i]??0)}))}:{})});
+  try{await navigator.clipboard.writeText(prompt);say(note,`已複製${words.trim()?'':'提示（您還沒寫需求，貼上後請補上）'}。貼到您用的 AI，再把它的回覆貼回上面的框，按「讀取」。`);}
+  catch{text.value=prompt;text.focus();text.select();say(note,'瀏覽器不允許自動複製，提示已放在上面的框，請手動複製。');}
+ };
  for(const i of Object.values(inputs))i.addEventListener('input',()=>schedule());
  q('[data-file]').onclick=()=>{try{const url=URL.createObjectURL(new Blob([cabinetFile(group(),options()).text],{type:'application/dxf'})),a=document.createElement('a');a.href=url;a.download='envelope-panels.dxf';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){say(fab,e.message,true);}};
  confirm.onclick=async()=>{if(!plan||confirm.disabled)return;confirm.disabled=true;try{const error=await onConfirm(plan);if(error){say(status,error,true);confirm.disabled=false;return;}close();}catch(e){say(status,e.message,true);confirm.disabled=false;}};
