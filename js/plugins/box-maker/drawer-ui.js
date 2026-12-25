@@ -1,0 +1,49 @@
+/** 組立面板：拉開櫃內抽屜，或把拆下的整理盒放進指定的一層。 */
+import {drawerState,cabinetsInWork,isCabinet,planDrawer,drawerFit} from './cabinet-generator.js';
+export function drawerOptions(root,mod,S,active,h,btn){
+ // 點抽屜的任何一片板（通常是前板）都控制整個抽屜。
+ const picked=S.comps.find(c=>c.moduleId===mod.id&&c.boxPanel),box=picked&&!isCabinet(picked)&&S.comps.find(c=>c.id===picked.boxPanel.rootPart&&c.boxPanel?.role==='base');if(!box)return;
+ const boxMod=S.modules.find(m=>m.id===box.moduleId);
+ const source=()=>({comps:S.comps,modules:S.modules,params:S.topo.params,fabrication:S.fabrication,assemblyMembers:S.topo.assemblyMembers}),stamp=()=>JSON.stringify([S.comps,S.modules,S.topo.params]);
+ const text=(tag,value)=>{const t=document.createElement(tag);t.textContent=value;return t;},status=text('p','');status.setAttribute('role','status');
+ let busy=false;
+ const move=async(host,open,done)=>{
+  if(busy)return false;busy=true;const before=stamp();
+  try{
+   const r=await planDrawer(source(),box.id,host,open);
+   if(!root.isConnected||stamp()!==before)return false;
+   if(!r.ok){status.textContent=r.reason;return false;}
+   h.apply(structuredClone(r.work),done);return true;
+  }catch(e){status.textContent=e.message;return false;}finally{busy=false;}
+ };
+ const state=drawerState(source(),box.moduleId);
+ if(state){
+  const max=Math.floor(state.max*100)/100,panel=document.createElement('div');panel.className='bench-section';panel.dataset.drawer=String(state.tier);
+  const label=text('label',`第 ${state.tier} 層 · 拉出量（mm）`),number=document.createElement('input'),range=document.createElement('input');
+  for(const [i,type] of [[number,'number'],[range,'range']]){i.type=type;i.min='0';i.max=String(max);i.step=type==='range'?'1':'any';i.value=String(state.open);i.style.cssText='width:100%;min-height:44px;font-size:16px';}
+  number.setAttribute('aria-label','抽屜拉出量（mm）');range.setAttribute('aria-label','拖曳拉出抽屜');
+  const reset=()=>{number.value=range.value=String(state.open);};
+  const commit=async v=>{if(Math.abs(v-state.open)<1e-6)return;if(!await move(state.host.id,v,v?`抽屜拉出 ${Number(v.toFixed(2))} mm`:'抽屜已關上'))reset();};
+  range.oninput=()=>{number.value=range.value;};range.onchange=()=>commit(Number(range.value));
+  number.onchange=()=>commit(number.value.trim()===''?NaN:Number(number.value));
+  const row=document.createElement('div');row.className='bench-row';row.append(btn('關上','',()=>commit(0)),btn('拉到底','',()=>commit(max)));
+  label.append(number);panel.append(label,range,row,text('p',`最多 ${max} mm。這是模擬限制，實物防脫另驗。`),status);
+  // 放在「拆下」之前，手機不必捲過其他操作。
+  const detach=root.parentElement?.querySelector('#mateDetach')?.parentElement;detach?detach.before(panel):root.prepend(panel);
+  return;
+ }
+ if(boxMod?.mount||box.boxPanel.settings.jointKind!=='finger')return;
+ const list=[];
+ for(const cab of cabinetsInWork(active))for(const [tier,role] of [[1,'base'],[2,'shelf']]){
+  const host=active.comps.find(c=>isCabinet(c)&&c.boxPanel.rootPart===cab.id&&c.boxPanel.role===role);
+  const used=S.modules.some(m=>m.mount?.to.module===host?.moduleId&&drawerState(source(),m.id));
+  if(host)list.push({cab,tier,host,used});
+ }
+ if(!list.length)return;
+ const row=document.createElement('div');row.className='bench-row';
+ for(const {cab,tier,host,used} of list){
+  const b=btn(used?`第 ${tier} 層已有抽屜`:`放入第 ${tier} 層`,'primary',()=>move(host.id,0,`已放入第 ${tier} 層`)),bad=drawerFit(cab.settings,box.boxPanel.settings);
+  b.disabled=used||!!bad;if(bad)status.textContent=bad;row.append(b);
+ }
+ root.append(row,status);
+}

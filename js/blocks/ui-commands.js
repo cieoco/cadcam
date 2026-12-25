@@ -15,7 +15,7 @@ const add = (section, rows) => rows.map(([id, label, icon, tip, run, ...args]) =
 export const COMMANDS = [
   ...add('common',[['pin','插銷','⊙','點兩個孔連接；可轉、鎖固或拔除','startPin']]),
   ...add('common',[['bar','桿件','🔵','單排孔數','openStandardBlank','bar'],['plate','板材','🟩','長×寬孔數','openStandardBlank','plate'],['lshape','L型件','Ⅼ','兩臂孔數與臂寬；同平面','openStandardBlank','l'],['arms','彎桿／多臂件','Y','2-3臂','openStandardBlank','arms']]),
-  ...add('other', [['organizer','整理盒','▤','調整內長、內寬、內高及板厚','openBoxMaker']]),
+  ...add('other', [['organizer','整理盒','▤','盒子或兩層抽屜櫃','openBoxMaker']]),
   ...add('other', [['wheel', 'TT 輪子', '🛞', '獨立輪子 65×15 mm，新增後可調尺寸', 'openWheel'], ['disk', '圓盤', '⚪', '中心孔與工作孔', 'startDrawDisk'], ['motor', '馬達', '🔴', 'TT／N20', 'openMotorChoice']]),
   ...add('other', [['anchor', '固定支點', '📌', '新增獨立固定點；也可點現有孔固定', 'addAnchor'],
     ['rail', '滑軌', '🟩', '畫軌道讓滑塊走', 'startDrawRail'],

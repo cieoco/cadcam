@@ -285,7 +285,7 @@ export function createMateWizard(h) {
   }
 
   function sheetOptions(root,mod){
-    if(!S.comps.some(c=>c.moduleId===mod.id&&c.boxPanel?.role==='sheet'))return false;
+    if(!S.comps.some(c=>c.moduleId===mod.id&&c.boxPanel))return false;
     const active=assemblyWork(S.comps,S.modules,S.topo),lap=active.comps.find(c=>c.moduleId===mod.id)?.boxPanel?.settings.lap;
     const panel=el('div');root.append(panel);
     import('./sheet-lap-ui.js').then(m=>{if(panel.isConnected)m.sheetOptions(panel,mod,S,active,h,btn);});

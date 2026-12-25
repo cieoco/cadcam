@@ -5,6 +5,7 @@ import {faceCandidateModel} from './face-candidate.js';
 import {candidateHostFace} from './face-candidate-view.js';
 import {canAdjustMount,adjustMountCandidate,checkedMountAdjust} from './mount-adjust.js';
 import {opsSource,opsPose} from './direct-ops.js';
+import {drawerRoot} from '../plugins/box-maker/cabinet-generator.js';
 import {createDropGuides,guideSegments} from './drop-guides.js';
 
 const dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
@@ -29,10 +30,12 @@ export function faceCoords(camera,canvas,frame,clientX,clientY){
 function begin(e,ops){
  const {S,bench,viewer}=ops;
  if(S.mode!=='bench'||e.button>0||e.isPrimary===false||bench.inCandidate())return;
- const id=bench.selectedMember(),mod=S.modules.find(m=>m.id===id);
+ // 抓抽屜的任何一片板都拖動整個抽屜。
+ const picked=bench.selectedMember(),id=drawerRoot(S,picked)||picked,mod=S.modules.find(m=>m.id===id);
  if(!canAdjustMount(mod))return;
  const model=bench.materialModel(),hit=viewer.pickSurface(e.clientX,e.clientY);
- if(model?.materialParts?.find(p=>p.pickKey===hit?.key)?.moduleId!==id)return;
+ const grabbed=model?.materialParts?.find(p=>p.pickKey===hit?.key)?.moduleId;
+ if(grabbed!==id&&drawerRoot(S,grabbed)!==id)return;
  const sel=mod.mount.face.selection,source=opsSource(ops),pose=opsPose(ops),revision=ops.revision();
  const now=adjustMountCandidate(source,id,{});if(!now.ok)return;
  const scene=faceCandidateModel(now,pose),frame=scene.model&&candidateHostFace({...now,model:scene.model,hostReference:scene.hostReference},sel.hostFace);

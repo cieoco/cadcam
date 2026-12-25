@@ -64,6 +64,7 @@
     "test/box-finger-export.mjs",
     "test/divider-pair.mjs",
     "test/divider-box.mjs",
+    "test/drawer-cabinet.mjs",
     "test/sheet-lap.mjs",
     "test/box-maker.mjs",
     "test/box-panels-joints.mjs",

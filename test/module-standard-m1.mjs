@@ -40,11 +40,11 @@ check('listStandardModules 總數 35、已驗收 23（13 單 + 10 複合）、�
   catalog.compositeCount === 10 &&
   catalog.legacyCount === 12);
 
-check('可加入清單無重複 ID，且包含兩個整機子組件、排除 7 個僅供開啟整機',
+check('可加入清單無重複 ID，且包含兩個整機子組件、排除 8 個僅供開啟整機',
   new Set(catalog.entries.map(e => e.id)).size === 23 &&
   catalog.entries.some(e => e.id === 'geared-lift-arm') &&
   catalog.entries.some(e => e.id === 'fused-gear-gripper') &&
-  catalog.openOnlySources.length === 7 &&
+  catalog.openOnlySources.length === 8 &&
   catalog.openOnlySources.every(o => !catalog.entries.some(e => e.id === o.sourceId)));
 
 const VALID_USES = new Set(['移動', '升降', '夾取', '輸送與推送', '轉向與開閉','收納']);

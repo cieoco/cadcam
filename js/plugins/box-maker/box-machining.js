@@ -1,4 +1,6 @@
 import {fingerCut} from './finger-cut.js';
+import {cabinetCut} from './cabinet-cut.js';
+import {CABINET_NAMES} from './cabinet-names.js';
 import {dividerCut} from './divider-cut.js';
 import {fingerOutline,defaultFingerSegments} from './finger-geometry.js';
 import {BOX_NAMES} from './box-config.js';
@@ -8,7 +10,7 @@ import {TAB_NUT_DEFAULTS} from '../../blocks/tab-nut-geometry.js';
 export function checkBoxTools(files,diameter){
  const failures=new Set();
  for(const {boxPanel:p} of files){
-  if(!p||p.role==='sheet'||p.settings.jointKind==='finger')continue;
+  if(!p||p.role==='sheet'||['finger','cabinet'].includes(p.settings.jointKind))continue;
   const plate=['base','lid'].includes(p.role);
   const width=plate?p.settings.thicknessMm+p.settings.clearanceMm:TAB_NUT_DEFAULTS.nutHeightMm+TAB_NUT_DEFAULTS.nutClearanceMm;
   if(diameter>width+1e-7)failures.add(BOX_NAMES[p.role]+(plate?'榫槽':'螺母槽')+'寬 '+Number(width.toFixed(4))+' mm');
@@ -17,8 +19,9 @@ export function checkBoxTools(files,diameter){
 }
 
 export function boxToolPath(panel,outline,diameter){
- const result=(panel.settings.lap||panel.role.startsWith('divider')?dividerCut:fingerCut)(outline,diameter);
- if(!result.ok)throw Error((BOX_NAMES[panel.role]||'自由板')+'（刀徑 '+diameter+' mm）'+result.error);
+ const cabinet=panel.settings.jointKind==='cabinet';
+ const result=cabinet?cabinetCut(panel,outline,diameter):(panel.settings.lap||panel.role.startsWith('divider')?dividerCut:fingerCut)(outline,diameter);
+ if(!result.ok)throw Error(((cabinet?CABINET_NAMES:BOX_NAMES)[panel.role]||'自由板')+'（刀徑 '+diameter+' mm）'+result.error);
  return result;
 }
 

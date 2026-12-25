@@ -6,6 +6,7 @@
 export const MODULE_SOURCES = {
   'cross-divider-box': { kind: 'composite', module: 'cross-divider-box', status: '通過' },
   'finger-organizer': { kind: 'composite', module: 'finger-organizer', status: '通過' },
+  'drawer-cabinet': { kind: 'open', status: '不適用', note: '整櫃 15 個設計，接近上限；抽屜可由可調式整理盒單獨加入。' },
   'block-gear-gripper': { kind: 'single', module: 'block-gear-gripper', status: '通過' },
   'four-wheel-chassis': { kind: 'composite', module: 'four-wheel-chassis', status: '通過' },
   'four-wheel-gripper-car': { kind: 'open', status: '不適用', note: '整車；底盤與夾爪已各自登記，不重複列作夾爪。' },
