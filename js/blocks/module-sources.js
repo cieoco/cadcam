@@ -8,6 +8,8 @@ export const MODULE_SOURCES = {
   'drawer-cabinet': { kind: 'composite', module: 'drawer-cabinet', status: '通過' },
   'modular-tool-rack': { kind: 'composite', module: 'modular-tool-rack', status: '通過' },
   'napkin-holder': { kind: 'composite', module: 'napkin-holder', status: '通過' },
+  'two-ear-tote': { kind: 'composite', module: 'two-ear-tote', status: '通過' },
+  'slope-front-bin': { kind: 'composite', module: 'slope-front-bin', status: '通過' },
   'cross-divider-box': { kind: 'composite', module: 'cross-divider-box', status: '通過' },
   'finger-organizer': { kind: 'composite', module: 'finger-organizer', status: '通過' },
   'block-gear-gripper': { kind: 'single', module: 'block-gear-gripper', status: '通過' },

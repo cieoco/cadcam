@@ -1,6 +1,7 @@
 /** Napkin holder: two side panels and two end bars locked by through tenons (SDD-PANEL-TENON).
  * Frame coordinates: origin at the centre of the base plate, x along the napkins, z up. */
 import {addSheet,setShape,setProduct,upright,place,placeAt,finite,fmt,fail,emptyWork,LEFT,UPRIGHT} from './common.js';
+import {rect} from './tenon.js';
 
 export const DEFAULTS=Object.freeze({l:130,g:40,h:80,t:3.2,c:.15,bar:24,lift:20,scoop:16,round:14});
 export const normalize=(settings={})=>({...DEFAULTS,...settings});
@@ -26,7 +27,6 @@ export function error(p){
  if(p.scoop!==0&&(p.scoop<10||p.scoop>p.h-30))return `取用缺口深須為 0（不開）或 10–${fmt(p.h-30)} mm。`;
  return '';
 }
-const rect=(x,y,w,h)=>[{x:x-w/2,y:y-h/2},{x:x+w/2,y:y-h/2},{x:x+w/2,y:y+h/2},{x:x-w/2,y:y+h/2}];
 /** Side panel: two tenons below, rounded top corners and a shallow scoop to grip the napkins. */
 function sideShape(p,g){
  const x=g.L/2,top=g.H/2,low=-g.H/2,seat=low+g.T,f=g.foot/2,a=g.footX,s=p.scoop,w=p.l*.3,r=8;

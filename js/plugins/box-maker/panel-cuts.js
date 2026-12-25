@@ -73,7 +73,7 @@ function extras({cuts,item,product,shape,openings},out){
  }
  if(product!==undefined){
   const s=product?.settings;
-  if(!['stack','cabinet','rack','napkin'].includes(product?.kind)||!s||typeof s!=='object'||Array.isArray(s)||Object.keys(s).length>40||!Object.values(s).every(Number.isFinite))return null;
+  if(!['stack','cabinet','rack','napkin','tote','bin'].includes(product?.kind)||!s||typeof s!=='object'||Array.isArray(s)||Object.keys(s).length>40||!Object.values(s).every(Number.isFinite))return null;
   out.product={kind:product.kind,settings:{...s}};
  }
  return !out.cuts||outline(out)?out:null;

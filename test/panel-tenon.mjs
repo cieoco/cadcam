@@ -89,6 +89,39 @@ for(const d of [3.175,2])for(const c of w.comps){
  check('避空後留料不足時拒絕',/只剩/.test(shapeCut(plate,[box(36,0,24.15,3.35)],3.175).error||''),shapeCut(plate,[box(36,0,24.15,3.35)],3.175).error);
 }
 
+/* ---------- 提籃與斜口零件盒：同一套獨立檢查 ---------- */
+const sweep=(c,d)=>{const g=geometry(c),cut=shapeCut(g.outline,g.openings,d),r=d/2;if(!cut.ok)return cut.error;
+ const paths=[cut.path,...cut.openings.map(o=>o.path)],edges=[g.outline,...g.openings],reach=p=>Math.min(...paths.map(q=>toRing(p,q)));
+ for(const ring of edges)for(const [i,a] of ring.entries()){const b=ring[(i+1)%ring.length],n=Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/.5);for(let k=0;k<n;k++)if(reach({x:a.x+(b.x-a.x)*k/n,y:a.y+(b.y-a.y)*k/n})>r+.02)return '有切不到的邊';}
+ const xs=g.outline.map(p=>p.x),ys=g.outline.map(p=>p.y);
+ for(let x=Math.min(...xs);x<=Math.max(...xs);x+=2.1)for(let y=Math.min(...ys);y<=Math.max(...ys);y+=2.1){const p={x,y};if(inRing(p,g.outline)&&!g.openings.some(o=>inRing(p,o))&&Math.min(...edges.map(e=>toRing(p,e)))>r+.02&&reach(p)<r)return '刀具切進板內';}
+ return cut.minWeb>=1?'':'留料不足';};
+const NEW={tote:{size:[226,142,135],items:['toteBase','toteFront','toteBack','toteL','toteR'],paths:19,
+  more:[{w:100},{w:103,ear:44},{l:380,w:250,h:150,ear:100},{l:100,h:35,foot:6,round:25},{t:2.5}],
+  bad:[['內寬放不下手孔',{w:90},/內寬須為 100–250/],['提耳太低',{ear:40},/提耳高須為 44/],['腳太短',{foot:3},/腳高/]]},
+ bin:{size:[122,166,93],items:['binBase','binL','binR','binFront','binBack'],paths:13,
+  more:[{w:40,d:70,h:50,lip:26},{w:300,d:300,h:200,lip:180},{h:200,d:70,lip:26,round:15},{lip:70},{t:3.5,c:0}],
+  bad:[['前擋接近後板',{lip:75},/前擋高須為 26–70/],['後板太低',{h:40},/後板高/]]}};
+for(const [kind,q] of Object.entries(NEW)){
+ const r=await checkedProduct(kind),x=r.work;
+ check(`${kind}：五片、零五金、兩種干涉檢查都通過`,r.ok&&x.comps.length===5&&!x.modules.some(m=>m.mount?.face?.selection.fastener)&&overlaps(x).length===0,r.reason||overlaps(x).join());
+ const box3=span(x,q.items);check(`${kind}：外包 ${q.size.join('×')}（取樣誤差 1 mm）`,box3.every((v,i)=>Math.abs(v-q.size[i])<=1.2),box3.join('×'));
+ for(const s of q.more){const m=await checkedProduct(kind,s);check(`${kind} ${json(s)} 通過且無重疊`,m.ok&&overlaps(m.work).length===0,m.reason);}
+ for(const [name,s,pattern] of q.bad){const b=buildProduct(kind,s);check(`${kind} ${name}被拒並說明`,!b.ok&&pattern.test(b.reason),b.reason);}
+ for(const d of [3.175,2]){const bad=x.comps.map(c=>[c.boxPanel.item,sweep(c,d)]).filter(v=>v[1]);check(`${kind} 刀徑 ${d}：五片都切得到、不傷板內`,!bad.length,bad.join());}
+ const dxf=readDxf(productFile(x,'dxf',{method:'cnc',toolDiameterMm:3.175}));check(`${kind} CNC 共 ${q.paths} 條刀心路徑`,dxf.entities.filter(e=>e.layer==='CNC_ONLINE').length===q.paths,dxf.entities.filter(e=>e.layer==='CNC_ONLINE').length);
+ const info=productAt(x,r.rootPart),grown=await planProductChange(x,{h:info.settings.h+10},{rootPart:r.rootPart});
+ check(`${kind} 可辨識並改高度，零件識別不變`,info.complete&&grown.ok&&grown.work.comps.map(c=>c.id).join()===x.comps.map(c=>c.id).join()&&productAt(grown.work,r.rootPart).complete,grown.reason);
+}
+{
+ // 提籃的重量由榫頭承接：底板與長板兩端都要穿到端板外面。
+ const x=(await checkedProduct('tote')).work,s=solids(x),reach=id=>s.find(q=>q.id===id).points.reduce((m,p)=>Math.max(m,p[0]),-1e9),out=reach('toteR');
+ check('提籃底板與長板的榫頭都貫穿端板',['toteBase','toteFront','toteBack'].every(id=>Math.abs(reach(id)-out)<1),[out,reach('toteBase')].join());
+ const cut=clone(x);delete cut.comps.find(c=>c.boxPanel.item==='toteR').boxPanel.openings;check('反例：端板沒有榫孔時回報互撞',overlaps(cut).some(h=>h.includes('toteR')));
+ const b=(await checkedProduct('bin')).work,side=b.comps.find(c=>c.boxPanel.item==='binL'),g=geometry(side),near=(x0,x1)=>Math.max(...g.outline.filter(p=>p.x>=x0&&p.x<=x1).map(p=>p.y));
+ const xs=g.outline.map(p=>p.x);check('斜口盒前低後高，高低差等於後板高減前擋高',Math.abs(near(Math.min(...xs),Math.min(...xs)+40)-near(Math.max(...xs)-9,Math.max(...xs))-55)<.01);
+}
+
 /* ---------- 存檔契約 ---------- */
 const sheet=extra=>normalizeBoxPanel({v:1,role:'sheet',settings:{lengthMm:100,widthMm:60,thicknessMm:3.2},...extra});
 const full=box(0,0,100,60);
@@ -99,6 +132,7 @@ for(const [name,extra] of [['外形沒填滿板件尺寸',{shape:box(0,0,90,60)}
 {
  const example=JSON.parse(readFileSync(new URL('../examples/napkin-holder.json',import.meta.url))),fresh=await panelExample('napkin-holder');
  check('範例檔可由配方重現',json(example)===json(fresh));
+ for(const id of ['two-ear-tote','slope-front-bin'])check(id+' 範例檔可由配方重現',readFileSync(new URL(`../examples/${id}.json`,import.meta.url),'utf8')===JSON.stringify(await panelExample(id),null,2)+'\n');
  const read=readStoredProject(example),loaded=normalizeSnapshot(read);
  check('存檔要求新能力，讀回後仍是完整作品',example.requires.includes('panel-shape-v1')&&productAt(loaded,loaded.comps.find(c=>c.boxPanel.product).id).complete);
  let blocked=false;try{blocked=!readStoredProject({...example,requires:[...example.requires,'panel-shape-v9']});}catch{blocked=true;}

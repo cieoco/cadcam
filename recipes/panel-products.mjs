@@ -10,7 +10,9 @@ export const PANEL_EXAMPLES=Object.freeze({
  'stackable-organizer':{kind:'stack',name:'可堆疊收納盒',settings:{t:3.2,plateT:3.2}},
  'drawer-cabinet':{kind:'cabinet',name:'多層抽屜櫃',settings:{frameT:3.2}},
  'modular-tool-rack':{kind:'rack',name:'模組化工具架',settings:{toolCount:4,toolW:10}},
- 'napkin-holder':{kind:'napkin',name:'貫穿榫餐巾架',settings:{}}
+ 'napkin-holder':{kind:'napkin',name:'貫穿榫餐巾架',settings:{}},
+ 'two-ear-tote':{kind:'tote',name:'雙耳提籃',settings:{}},
+ 'slope-front-bin':{kind:'bin',name:'斜口零件盒',settings:{}}
 });
 export async function panelExample(id){
  const {kind,name,settings}=PANEL_EXAMPLES[id],built=await checkedProduct(kind,settings);

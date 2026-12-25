@@ -82,6 +82,46 @@
       }
     },
     {
+      "id": "two-ear-tote",
+      "task": "panels",
+      "title": "雙耳提籃",
+      "file": "examples/two-ear-tote.json",
+      "catalog": "blocks",
+      "category": "panels",
+      "capability": "組立試作",
+      "note": "五片 3.2 mm 板。先把兩片長板插進底板，再從兩端套上高耳端板；底板與長板的榫頭穿過端板。承重與實物配合未測。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "工具與雜物搬運",
+        "learn": "讓榫頭承接重量，而不是靠摩擦",
+        "try": [
+          "改內寬，看端板從直邊變成斜肩",
+          "改腳高，看底板榫孔下方的留料"
+        ]
+      }
+    },
+    {
+      "id": "slope-front-bin",
+      "task": "panels",
+      "title": "斜口零件盒",
+      "file": "examples/slope-front-bin.json",
+      "catalog": "blocks",
+      "category": "panels",
+      "capability": "組立試作",
+      "note": "五片 3.2 mm 板。先把前擋板和後板插進兩片斜板，再整組插入底板。底板靠摩擦固定；實物配合未測。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "螺絲與小零件取用",
+        "learn": "斜邊外形與互鎖順序",
+        "try": [
+          "改前擋高，看斜口角度",
+          "內寬加大一倍，核對展開圖的板件尺寸"
+        ]
+      }
+    },
+    {
       "id": "cross-divider-box",
       "task": "panels",
       "title": "十字插接分隔盒",

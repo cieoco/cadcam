@@ -56,7 +56,7 @@ const exported = (x, scope, extra = {}) => prepareScopedExport({ ...x, topo: { p
 const withHardware = (x, motorAngles) => { const s = faceCandidateModel({ ok: true, work: x, validation: { checks: [] } }, { theta: motorAngles['1'] || 0, motorAngles }); if (!s.solveValidity.valid) return ['無解']; const d = withPivotHardware(s.model), have = new Set((d.collisionParts || []).map(p => p.partId)); return checkMaterialInterference({ ...d, collisionParts: [...(d.collisionParts || []), ...motorCollisionParts(d, x.fabrication).filter(p => !have.has(p.partId))] }).findings.map(f => f.pairId); };
 const chassis = getExample('four-wheel-chassis').snapshot;
 // 十字隔板盒與三件板材作品（7／12／15／10 個設計），兩組加底盤超過 16 上限；由 module-catalog 驗收跨作品與副本。
-const entries = BUILTIN_MODULES.filter(m => isAcceptedModule(m) && !['block-gear-gripper', 'four-wheel-chassis', 'roller-frame', 'cross-divider-box', 'stackable-organizer', 'drawer-cabinet', 'modular-tool-rack','napkin-holder'].includes(m.id));
+const entries = BUILTIN_MODULES.filter(m => isAcceptedModule(m) && !['block-gear-gripper', 'four-wheel-chassis', 'roller-frame', 'cross-divider-box', 'stackable-organizer', 'drawer-cabinet', 'modular-tool-rack','napkin-holder','two-ear-tote','slope-front-bin'].includes(m.id));
 const only = process.env.ONLY?.split(',');
 for (const entry of entries.filter(e => !only || only.includes(e.id))) {
   const label = entry.name, example = normalizeSnapshot(clone(getExample(entry.source).snapshot));

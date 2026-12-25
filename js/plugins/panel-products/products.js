@@ -3,6 +3,8 @@ import {buildStack,normalize as stackSettings,DEFAULTS as STACK} from './stack.j
 import {buildCabinet,normalize as cabinetSettings,cabinetSize,DEFAULTS as CABINET} from './cabinet.js';
 import {buildRack,normalize as rackSettings,DEFAULTS as RACK,POSITIONS} from './rack.js';
 import {buildNapkin,normalize as napkinSettings,DEFAULTS as NAPKIN} from './napkin.js';
+import {buildTote,normalize as toteSettings,DEFAULTS as TOTE} from './tote.js';
+import {buildBin,normalize as binSettings,DEFAULTS as BIN} from './bin.js';
 import {drawerState,setDrawerOpen,rackPosition} from './joins.js';
 import {fail,fork,partOf,moduleOf,hostModule,subtree,relPose,productRoot,ITEM_NAMES,EPS} from './common.js';
 import {validateFaceCandidate,faceSourceRevision} from '../../blocks/face-candidate.js';
@@ -10,6 +12,7 @@ import {unmountModule,instantiateComposite,COMPOSITE_MAX_MODULES} from '../../bl
 
 const field=(key,label,min,max,step,group)=>({key,label,min,max,step,...(group?{group}:{})});
 const boxFields=[field('l','內長',60,400,.5,'盒體'),field('w','內寬',60,400,.5,'盒體'),field('t','盒板厚',2.5,3.5,.1,'盒體'),field('c','配合總間隙',0,1,.05,'盒體')];
+const fitFields=[field('t','板厚',2.5,3.5,.1,'板厚與配合'),field('c','配合總間隙',0,1,.05,'板厚與配合')];
 export const PRODUCTS=Object.freeze([
  {kind:'stack',name:'可堆疊收納盒',defaults:STACK,fields:[...boxFields,field('h1','下盒內高',25,120,1),field('h2','上盒內高',25,120,1),
   field('o','定位板露出',3,40,1,'定位板'),field('d','跨入深度',8,60,1,'定位板'),field('y','定位板位置',-200,200,.5,'定位板'),field('plateT','定位板厚',2.5,3.5,.1,'定位板')]},
@@ -20,9 +23,13 @@ export const PRODUCTS=Object.freeze([
   field('toolCount','工具槽數量',0,12,1,'托板'),field('toolW','工具槽寬',1,60,.5,'托板'),field('toolDepth','工具槽深',1,80,1,'托板')]},
  {kind:'napkin',name:'餐巾架',defaults:NAPKIN,fields:[field('l','內長',80,300,1,'外形'),field('g','放置厚度',15,120,1,'外形'),field('h','側板高',50,200,1,'外形'),
   field('scoop','取用缺口深',0,60,1,'外形'),field('round','側板圓角',3,30,1,'外形'),field('bar','橫檔高',20,80,1,'橫檔'),field('lift','橫檔離底',4,100,1,'橫檔'),
-  field('t','板厚',2.5,3.5,.1,'板厚與配合'),field('c','配合總間隙',0,1,.05,'板厚與配合')]}
+  ...fitFields]},
+ {kind:'tote',name:'雙耳提籃',defaults:TOTE,fields:[field('l','內長',100,380,1,'外形'),field('w','內寬',100,250,1,'外形'),field('h','側板高',35,150,1,'外形'),field('ear','提耳高',44,100,1,'外形'),
+  field('foot','腳高',6,40,1,'端板'),field('round','提耳圓角',6,25,1,'端板'),...fitFields]},
+ {kind:'bin',name:'斜口零件盒',defaults:BIN,fields:[field('w','內寬',40,300,1,'外形'),field('d','內深',70,300,1,'外形'),field('h','後板高',50,200,1,'外形'),field('lip','前擋高',26,180,1,'外形'),
+  field('round','斜板圓角',3,15,1,'側板'),...fitFields]}
 ]);
-const KINDS={stack:[buildStack,stackSettings],cabinet:[buildCabinet,cabinetSettings],rack:[buildRack,rackSettings],napkin:[buildNapkin,napkinSettings]};
+const KINDS={stack:[buildStack,stackSettings],cabinet:[buildCabinet,cabinetSettings],rack:[buildRack,rackSettings],napkin:[buildNapkin,napkinSettings],tote:[buildTote,toteSettings],bin:[buildBin,binSettings]};
 export function buildProduct(kind,settings={},options={}){
  if(!KINDS[kind])return fail('未知的作品種類。');
  return KINDS[kind][0](settings,options);

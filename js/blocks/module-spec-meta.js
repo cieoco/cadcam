@@ -38,6 +38,18 @@ export const MODULE_SPEC_META = Object.freeze({
     evidenceIndex:{tests:['test/panel-tenon.mjs'],physicalTested:false,unverified:['榫頭鬆緊與拆裝','提起時底板是否鬆脫']},
     catalogHint:'底板靠榫頭摩擦固定；實物配合未測。'
   },
+  'two-ear-tote': {
+    primaryUse:'收納',secondaryUses:[],motionKind:'靜態五板貫穿榫',gripKind:null,payload:null,forwardAxis:null,
+    mountRoles:{attachToHost:'底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},
+    evidenceIndex:{tests:['test/panel-tenon.mjs'],physicalTested:false,unverified:['榫頭鬆緊與拆裝','提起承重與端板鬆脫']},
+    catalogHint:'端板靠摩擦防止外滑；承重未測。'
+  },
+  'slope-front-bin': {
+    primaryUse:'收納',secondaryUses:[],motionKind:'靜態五板貫穿榫',gripKind:null,payload:null,forwardAxis:null,
+    mountRoles:{attachToHost:'底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},
+    evidenceIndex:{tests:['test/panel-tenon.mjs'],physicalTested:false,unverified:['榫頭鬆緊與拆裝','底板防脫']},
+    catalogHint:'底板靠榫頭摩擦固定；實物配合未測。'
+  },
   'cross-divider-box': {
     primaryUse:'收納',secondaryUses:[],motionKind:'靜態七板指接榫與半搭接',gripKind:null,payload:null,forwardAxis:null,
     mountRoles:{attachToHost:'底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},

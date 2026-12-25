@@ -10,7 +10,7 @@ ok(ADD_SECTIONS.filter(s=>s.primary).map(s=>s.id).join()==='common'&&!ADD_SECTIO
 const add=COMMANDS.filter(c=>c.group==='add');
 const where={
  common:["window.blocks.startPin","window.blocks.openStandardBlank('bar')","window.blocks.openStandardBlank('plate')","window.blocks.openStandardBlank('l')"],
- case:["window.blocks.openBoxMaker('organizer')","window.blocks.openBoxMaker('stack')","window.blocks.openBoxMaker('cabinet')","window.blocks.openBoxMaker('rack')","window.blocks.openBoxMaker('napkin')"],
+ case:["window.blocks.openBoxMaker('organizer')","window.blocks.openBoxMaker('stack')","window.blocks.openBoxMaker('cabinet')","window.blocks.openBoxMaker('rack')","window.blocks.openBoxMaker('napkin')","window.blocks.openBoxMaker('tote')","window.blocks.openBoxMaker('bin')"],
  other:["window.blocks.openWheel","window.blocks.startDrawDisk","window.blocks.openMotorChoice","window.blocks.addAnchor","window.blocks.startDrawRail","window.blocks.pickMotorType('mg995')","window.blocks.pickMotorType('linear')","window.blocks.addFixedSyringe","window.blocks.addGearPair","window.blocks.addRackPinion","window.blocks.startChainDrive"]};
 for(const [sec,runs] of Object.entries(where))for(const r of runs){
   const c=add.find(x=>x.run===r||`${x.run}(${(x.args||[]).map(a=>`'${a}'`).join(',')})`===r);
@@ -18,7 +18,7 @@ for(const [sec,runs] of Object.entries(where))for(const r of runs){
 }
 ok(true,'每個新增指令在正確分類');
 ok(add.filter(c=>c.section==='common').map(c=>c.id).join()==='pin,bar,plate,lshape,arms','第一層提供插銷與四類基本結構');
-ok(add.length===21&&new Set(add.map(c=>c.id)).size===21&&new Set(add.map(c=>JSON.stringify([c.run,c.args||[]]))).size===21,'21個新增動作完整、同一指令參數不重複');
+ok(add.length===23&&new Set(add.map(c=>c.id)).size===23&&new Set(add.map(c=>JSON.stringify([c.run,c.args||[]]))).size===23,'23個新增動作完整、同一指令參數不重複');
 ok(!add.some(c=>['window.blocks.pickLinkTool','window.blocks.startDrawPolygon'].includes(c.run)),'新增選單不再有自由畫桿／自訂板件／三角板／折線桿');
 ok(add.every(c=>c.run!=='window.blocks.openPowerMenu'),'不再先點「動力來源」再選');
 ok(add.every(c=>ADD_SECTIONS.some(s=>s.id===c.section)),'所有新增指令都有分類');

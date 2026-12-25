@@ -1,0 +1,1051 @@
+{
+  "kind": "blocks-envelope",
+  "v": 1,
+  "requires": [
+    "face-relations-v1",
+    "placement-plane-v1",
+    "sheet-v1",
+    "box-panel-v1",
+    "box-cuts-v1",
+    "panel-shape-v1"
+  ],
+  "project": {
+    "kind": "blocks",
+    "v": 1,
+    "counter": 10,
+    "comps": [
+      {
+        "type": "bar",
+        "id": "binBase_sheet",
+        "moduleId": "M_binBase_sheet",
+        "p1": {
+          "id": "binBase_sheetA",
+          "type": "fixed",
+          "x": -61.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "binBase_sheetB",
+          "type": "fixed",
+          "x": 61.2,
+          "y": 0
+        },
+        "lenParam": "binBase_sheetLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "snapLength": false,
+        "color": "#8d6e63",
+        "boxPanel": {
+          "v": 1,
+          "role": "sheet",
+          "settings": {
+            "lengthMm": 122.4,
+            "widthMm": 166.4,
+            "thicknessMm": 3.2
+          },
+          "shape": [
+            {
+              "x": -61.2,
+              "y": -83.2,
+              "r": 6
+            },
+            {
+              "x": 61.2,
+              "y": -83.2,
+              "r": 6
+            },
+            {
+              "x": 61.2,
+              "y": 83.2,
+              "r": 6
+            },
+            {
+              "x": -61.2,
+              "y": 83.2,
+              "r": 6
+            }
+          ],
+          "openings": [
+            [
+              {
+                "x": -53.275,
+                "y": -49.075
+              },
+              {
+                "x": -49.925000000000004,
+                "y": -49.075
+              },
+              {
+                "x": -49.925000000000004,
+                "y": -20.925
+              },
+              {
+                "x": -53.275,
+                "y": -20.925
+              }
+            ],
+            [
+              {
+                "x": -53.275,
+                "y": 20.925
+              },
+              {
+                "x": -49.925000000000004,
+                "y": 20.925
+              },
+              {
+                "x": -49.925000000000004,
+                "y": 49.075
+              },
+              {
+                "x": -53.275,
+                "y": 49.075
+              }
+            ],
+            [
+              {
+                "x": 49.925000000000004,
+                "y": -49.075
+              },
+              {
+                "x": 53.275,
+                "y": -49.075
+              },
+              {
+                "x": 53.275,
+                "y": -20.925
+              },
+              {
+                "x": 49.925000000000004,
+                "y": -20.925
+              }
+            ],
+            [
+              {
+                "x": 49.925000000000004,
+                "y": 20.925
+              },
+              {
+                "x": 53.275,
+                "y": 20.925
+              },
+              {
+                "x": 53.275,
+                "y": 49.075
+              },
+              {
+                "x": 49.925000000000004,
+                "y": 49.075
+              }
+            ]
+          ],
+          "item": "binBase",
+          "product": {
+            "kind": "bin",
+            "settings": {
+              "w": 100,
+              "d": 140,
+              "h": 90,
+              "lip": 35,
+              "t": 3.2,
+              "c": 0.15,
+              "round": 10
+            }
+          }
+        },
+        "stock": {
+          "widthMm": 166.4,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "binL_sheet",
+        "moduleId": "M_binL_sheet",
+        "p1": {
+          "id": "binL_sheetA",
+          "type": "fixed",
+          "x": -83.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "binL_sheetB",
+          "type": "fixed",
+          "x": 83.2,
+          "y": 0
+        },
+        "lenParam": "binL_sheetLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "snapLength": false,
+        "color": "#d4b483",
+        "boxPanel": {
+          "v": 1,
+          "role": "sheet",
+          "settings": {
+            "lengthMm": 166.4,
+            "widthMm": 93.2,
+            "thicknessMm": 3.2
+          },
+          "shape": [
+            {
+              "x": -83.2,
+              "y": -43.4
+            },
+            {
+              "x": -49,
+              "y": -43.4
+            },
+            {
+              "x": -49,
+              "y": -46.6
+            },
+            {
+              "x": -21,
+              "y": -46.6
+            },
+            {
+              "x": -21,
+              "y": -43.4
+            },
+            {
+              "x": 21,
+              "y": -43.4
+            },
+            {
+              "x": 21,
+              "y": -46.6
+            },
+            {
+              "x": 49,
+              "y": -46.6
+            },
+            {
+              "x": 49,
+              "y": -43.4
+            },
+            {
+              "x": 83.2,
+              "y": -43.4
+            },
+            {
+              "x": 83.2,
+              "y": -8.399999999999999,
+              "r": 6
+            },
+            {
+              "x": 58.8,
+              "y": -8.399999999999999,
+              "r": 10
+            },
+            {
+              "x": -30.8,
+              "y": 46.6,
+              "r": 10
+            },
+            {
+              "x": -83.2,
+              "y": 46.6,
+              "r": 10
+            }
+          ],
+          "openings": [
+            [
+              {
+                "x": 69.925,
+                "y": -36.474999999999994
+              },
+              {
+                "x": 73.27499999999999,
+                "y": -36.474999999999994
+              },
+              {
+                "x": 73.27499999999999,
+                "y": -15.325
+              },
+              {
+                "x": 69.925,
+                "y": -15.325
+              }
+            ],
+            [
+              {
+                "x": -73.27499999999999,
+                "y": -20.974999999999998
+              },
+              {
+                "x": -69.925,
+                "y": -20.974999999999998
+              },
+              {
+                "x": -69.925,
+                "y": 24.175
+              },
+              {
+                "x": -73.27499999999999,
+                "y": 24.175
+              }
+            ]
+          ],
+          "item": "binL"
+        },
+        "stock": {
+          "widthMm": 93.2,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "binR_sheet",
+        "moduleId": "M_binR_sheet",
+        "p1": {
+          "id": "binR_sheetA",
+          "type": "fixed",
+          "x": -83.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "binR_sheetB",
+          "type": "fixed",
+          "x": 83.2,
+          "y": 0
+        },
+        "lenParam": "binR_sheetLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "snapLength": false,
+        "color": "#d4b483",
+        "boxPanel": {
+          "v": 1,
+          "role": "sheet",
+          "settings": {
+            "lengthMm": 166.4,
+            "widthMm": 93.2,
+            "thicknessMm": 3.2
+          },
+          "shape": [
+            {
+              "x": -83.2,
+              "y": -43.4
+            },
+            {
+              "x": -49,
+              "y": -43.4
+            },
+            {
+              "x": -49,
+              "y": -46.6
+            },
+            {
+              "x": -21,
+              "y": -46.6
+            },
+            {
+              "x": -21,
+              "y": -43.4
+            },
+            {
+              "x": 21,
+              "y": -43.4
+            },
+            {
+              "x": 21,
+              "y": -46.6
+            },
+            {
+              "x": 49,
+              "y": -46.6
+            },
+            {
+              "x": 49,
+              "y": -43.4
+            },
+            {
+              "x": 83.2,
+              "y": -43.4
+            },
+            {
+              "x": 83.2,
+              "y": -8.399999999999999,
+              "r": 6
+            },
+            {
+              "x": 58.8,
+              "y": -8.399999999999999,
+              "r": 10
+            },
+            {
+              "x": -30.8,
+              "y": 46.6,
+              "r": 10
+            },
+            {
+              "x": -83.2,
+              "y": 46.6,
+              "r": 10
+            }
+          ],
+          "openings": [
+            [
+              {
+                "x": 69.925,
+                "y": -36.474999999999994
+              },
+              {
+                "x": 73.27499999999999,
+                "y": -36.474999999999994
+              },
+              {
+                "x": 73.27499999999999,
+                "y": -15.325
+              },
+              {
+                "x": 69.925,
+                "y": -15.325
+              }
+            ],
+            [
+              {
+                "x": -73.27499999999999,
+                "y": -20.974999999999998
+              },
+              {
+                "x": -69.925,
+                "y": -20.974999999999998
+              },
+              {
+                "x": -69.925,
+                "y": 24.175
+              },
+              {
+                "x": -73.27499999999999,
+                "y": 24.175
+              }
+            ]
+          ],
+          "item": "binR"
+        },
+        "stock": {
+          "widthMm": 93.2,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "binFront_sheet",
+        "moduleId": "M_binFront_sheet",
+        "p1": {
+          "id": "binFront_sheetA",
+          "type": "fixed",
+          "x": -53.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "binFront_sheetB",
+          "type": "fixed",
+          "x": 53.2,
+          "y": 0
+        },
+        "lenParam": "binFront_sheetLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "snapLength": false,
+        "color": "#5d8aa8",
+        "boxPanel": {
+          "v": 1,
+          "role": "sheet",
+          "settings": {
+            "lengthMm": 106.4,
+            "widthMm": 35,
+            "thicknessMm": 3.2
+          },
+          "shape": [
+            {
+              "x": -50,
+              "y": -17.5
+            },
+            {
+              "x": 50,
+              "y": -17.5
+            },
+            {
+              "x": 50,
+              "y": -10.5
+            },
+            {
+              "x": 53.2,
+              "y": -10.5
+            },
+            {
+              "x": 53.2,
+              "y": 10.5
+            },
+            {
+              "x": 50,
+              "y": 10.5
+            },
+            {
+              "x": 50,
+              "y": 17.5
+            },
+            {
+              "x": -50,
+              "y": 17.5
+            },
+            {
+              "x": -50,
+              "y": 10.5
+            },
+            {
+              "x": -53.2,
+              "y": 10.5
+            },
+            {
+              "x": -53.2,
+              "y": -10.5
+            },
+            {
+              "x": -50,
+              "y": -10.5
+            }
+          ],
+          "item": "binFront"
+        },
+        "stock": {
+          "widthMm": 35,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "binBack_sheet",
+        "moduleId": "M_binBack_sheet",
+        "p1": {
+          "id": "binBack_sheetA",
+          "type": "fixed",
+          "x": -53.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "binBack_sheetB",
+          "type": "fixed",
+          "x": 53.2,
+          "y": 0
+        },
+        "lenParam": "binBack_sheetLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "snapLength": false,
+        "color": "#5d8aa8",
+        "boxPanel": {
+          "v": 1,
+          "role": "sheet",
+          "settings": {
+            "lengthMm": 106.4,
+            "widthMm": 90,
+            "thicknessMm": 3.2
+          },
+          "shape": [
+            {
+              "x": -50,
+              "y": -45
+            },
+            {
+              "x": 50,
+              "y": -45
+            },
+            {
+              "x": 50,
+              "y": -22.5
+            },
+            {
+              "x": 53.2,
+              "y": -22.5
+            },
+            {
+              "x": 53.2,
+              "y": 22.5
+            },
+            {
+              "x": 50,
+              "y": 22.5
+            },
+            {
+              "x": 50,
+              "y": 45
+            },
+            {
+              "x": -50,
+              "y": 45
+            },
+            {
+              "x": -50,
+              "y": 22.5
+            },
+            {
+              "x": -53.2,
+              "y": 22.5
+            },
+            {
+              "x": -53.2,
+              "y": -22.5
+            },
+            {
+              "x": -50,
+              "y": -22.5
+            }
+          ],
+          "item": "binBack"
+        },
+        "stock": {
+          "widthMm": 90,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      }
+    ],
+    "modules": [
+      {
+        "id": "M_binBase_sheet",
+        "name": "零件盒底板",
+        "base": "binBase_sheetA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "零件盒底板",
+            "at": "binBase_sheetA",
+            "body": {
+              "kind": "bar",
+              "id": "binBase_sheet"
+            }
+          }
+        ],
+        "mount": null,
+        "placementPlane": "xy"
+      },
+      {
+        "id": "M_binL_sheet",
+        "name": "左斜板",
+        "base": "binL_sheetA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "左斜板",
+            "at": "binL_sheetA",
+            "body": {
+              "kind": "bar",
+              "id": "binL_sheet"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_binBase_sheet",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -61.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "binL_sheet",
+            "rotation": [
+              [
+                6.123233995736766e-17,
+                0,
+                1
+              ],
+              [
+                1,
+                0,
+                -6.123233995736766e-17
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": -51.6,
+              "y": 0,
+              "z": 45
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3.2000000000000015
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": -51.6,
+              "offsetV": 0,
+              "gap": 0,
+              "quarterTurns": 1
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      },
+      {
+        "id": "M_binR_sheet",
+        "name": "右斜板",
+        "base": "binR_sheetA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "右斜板",
+            "at": "binR_sheetA",
+            "body": {
+              "kind": "bar",
+              "id": "binR_sheet"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_binBase_sheet",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -61.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "binR_sheet",
+            "rotation": [
+              [
+                6.123233995736766e-17,
+                0,
+                1
+              ],
+              [
+                1,
+                0,
+                -6.123233995736766e-17
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 51.6,
+              "y": 0,
+              "z": 45
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3.2000000000000015
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 51.6,
+              "offsetV": 0,
+              "gap": 0,
+              "quarterTurns": 1
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      },
+      {
+        "id": "M_binFront_sheet",
+        "name": "前擋板",
+        "base": "binFront_sheetA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "前擋板",
+            "at": "binFront_sheetA",
+            "body": {
+              "kind": "bar",
+              "id": "binFront_sheet"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_binL_sheet",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -83.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "binFront_sheet",
+            "rotation": [
+              [
+                0,
+                1.8369701987210297e-16,
+                -1
+              ],
+              [
+                0,
+                1,
+                1.8369701987210297e-16
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 71.6,
+              "y": -25.9,
+              "z": 51.599999999999994
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "left"
+                  ],
+                  "offsetMm": -3.2000000000000086
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "left",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 71.6,
+              "offsetV": -25.9,
+              "gap": 0,
+              "quarterTurns": 3
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      },
+      {
+        "id": "M_binBack_sheet",
+        "name": "零件盒後板",
+        "base": "binBack_sheetA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "零件盒後板",
+            "at": "binBack_sheetA",
+            "body": {
+              "kind": "bar",
+              "id": "binBack_sheet"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_binL_sheet",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -83.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "binBack_sheet",
+            "rotation": [
+              [
+                0,
+                1.8369701987210297e-16,
+                -1
+              ],
+              [
+                0,
+                1,
+                1.8369701987210297e-16
+              ],
+              [
+                1,
+                0,
+                0
+              ]
+            ],
+            "translation": {
+              "x": -71.6,
+              "y": 1.6000000000000014,
+              "z": 51.60000000000001
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "left"
+                  ],
+                  "offsetMm": -3.1999999999999944
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "left",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": -71.6,
+              "offsetV": 1.6000000000000014,
+              "gap": 0,
+              "quarterTurns": 3
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      }
+    ],
+    "params": {
+      "binBase_sheetLength": 122.4,
+      "binL_sheetLength": 166.4,
+      "binR_sheetLength": 166.4,
+      "binFront_sheetLength": 106.4,
+      "binBack_sheetLength": 106.4
+    },
+    "stockMm": 3.2,
+    "exportSettings": {
+      "holeDiameterMm": 3.4
+    },
+    "topo": {
+      "params": {
+        "binBase_sheetLength": 122.4,
+        "binL_sheetLength": 166.4,
+        "binR_sheetLength": 166.4,
+        "binFront_sheetLength": 106.4,
+        "binBack_sheetLength": 106.4,
+        "theta": 0
+      },
+      "bodyJoint": true
+    },
+    "joint": {
+      "defaultKind": "printed",
+      "bracket": {
+        "widthMm": 7,
+        "thicknessMm": 1.2,
+        "longLegMm": 13,
+        "shortLegMm": 9.5,
+        "holeEndMm": 3.5
+      }
+    },
+    "fabrication": {
+      "v": 1,
+      "syringeMount": {
+        "clearanceMm": 0.5,
+        "marginMm": 8,
+        "strapSpacingMm": 24
+      },
+      "export": {
+        "barWidthMm": 13,
+        "holeDiameterMm": 3.2,
+        "frameMarginMm": 18,
+        "frameHoleDiameterMm": 3.2,
+        "ttShaftFlatDiameterMm": 5.4,
+        "ttShaftFlatThicknessMm": 3.7
+      },
+      "ttMount": {
+        "shaftDiameterMm": 6,
+        "screwDiameterMm": 3,
+        "screwOffsetXMm": -20.6,
+        "screwSpacingMm": 17.3,
+        "locatorDiameterMm": 4,
+        "locatorOffsetXMm": -11.18,
+        "locatorOffsetYMm": 0
+      },
+      "n20Mount": {
+        "bossDiameterMm": 4.2,
+        "screwDiameterMm": 1.8,
+        "screwSpacingMm": 9
+      },
+      "mg995Mount": {
+        "bodyLengthMm": 41.2,
+        "bodyWidthMm": 20.2,
+        "shaftOffsetMm": 10,
+        "screwDiameterMm": 3.2,
+        "screwSpanMm": 49.5,
+        "screwSpacingMm": 10,
+        "cableNotchWidthMm": 6,
+        "cableNotchDepthMm": 2
+      },
+      "cnc": {
+        "toolDiameterMm": 3.175,
+        "stockThicknessMm": 3.2
+      },
+      "drive": {
+        "n20Spec": 0,
+        "n20HubCenterMm": 3.2,
+        "n20HubScrewMm": 3.2,
+        "n20HubCircleMm": 12.7,
+        "ttHubCenterMm": 6,
+        "ttHubScrewMm": 3.2,
+        "ttHubScrewSpacingMm": 12,
+        "hornCenterMm": 6,
+        "hornScrewMm": 2.2,
+        "hornScrewCount": 4,
+        "hornScrewCircleMm": 14
+      },
+      "joint": {
+        "defaultKind": "printed",
+        "bracket": {
+          "widthMm": 7,
+          "thicknessMm": 1.2,
+          "longLegMm": 13,
+          "shortLegMm": 9.5,
+          "holeEndMm": 3.5
+        }
+      }
+    },
+    "projectName": "斜口零件盒",
+    "assemblyMembers": [
+      "M_binBase_sheet",
+      "M_binL_sheet",
+      "M_binR_sheet",
+      "M_binFront_sheet",
+      "M_binBack_sheet"
+    ]
+  }
+}

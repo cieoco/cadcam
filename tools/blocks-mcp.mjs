@@ -55,7 +55,7 @@ export const MCP_TOOLS = [
   },
   {
     name: 'list_panel_products',
-    description: 'List panel furniture kinds (organizer, stack, cabinet, rack, napkin) with their settings, and with workId the ones already in the work.',
+    description: 'List panel furniture kinds (organizer, stack, cabinet, rack, napkin, tote, bin) with their settings, and with workId the ones already in the work.',
     inputSchema: { type: 'object', properties: { workId: workIdOnly } }
   },
   {
@@ -66,7 +66,7 @@ export const MCP_TOOLS = [
       required: ['workId'],
       properties: {
         workId: workIdOnly,
-        kind: { type: 'string', enum: ['organizer', 'stack', 'cabinet', 'rack', 'napkin'], description: 'Required when adding.' },
+        kind: { type: 'string', enum: ['organizer', 'stack', 'cabinet', 'rack', 'napkin', 'tote', 'bin'], description: 'Required when adding.' },
         settings: { type: 'object' },
         part: { type: 'string', description: 'Existing panel part id; omit to add a new product.' }
       }
