@@ -17,7 +17,7 @@
  * `machining` 的規則只有 used-holes.js 一份（C5 起不再各算一份）；本檔只決定哪一種孔要問它並附理由。
  */
 import {pointKeysFor} from './part-types.js';
-import {localHoles,holeWorld,idCounts} from '../core/local-holes.js';
+import {localHoles,holeWorld,rackHoleWorld,idCounts} from '../core/local-holes.js';
 import {isHoleUsed,physicalModules} from './used-holes.js';
 import {isGroundPoint, motorRecords, motorRecordOf} from './motor-roles.js';
 import {attachmentPoint,hasSyringeClamp,fixedSyringePointIds} from '../core/syringe.js';
@@ -113,7 +113,7 @@ export function buildRelations(work) {
         if (hasId(p)) add(p.id, {compId: c.id, key: k, x: Number(p.x), y: Number(p.y), type: p.type, physicalMotor: p.physicalMotor, host: false});
       }
       if (c.type === 'rack' && Array.isArray(c.holes)) {
-        for (const h of c.holes) if (hasId(h)) add(h.id, {compId: c.id, holeId: h.id, where: 'rack', x: Number(h.x ?? c.p1?.x), y: Number(h.y ?? c.p1?.y), type: h.type, physicalMotor: h.physicalMotor, host: true});
+        for (const h of c.holes) if (hasId(h)) add(h.id, {compId: c.id, holeId: h.id, where: 'rack', ...rackHoleWorld(c, h, Number(params[c.lenParam])), type: h.type, physicalMotor: h.physicalMotor, host: true});
       }
       if (c.p1 && c.p2) {
         for (const h of localHoles(c)) if (hasId(h)) add(h.id, {compId: c.id, holeId: h.id, where: 'holes', ...attempt(() => holeWorld(c, h), {x: NaN, y: NaN}), type: h.type, physicalMotor: h.physicalMotor, host: true});

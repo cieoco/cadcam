@@ -70,7 +70,8 @@ const snap = normalizeSnapshot(readStoredProject(saved.payload));
 const work = {
   comps: snap.comps,
   modules: snap.modules,
-  topo: { params: snap.params, assemblyMembers: snap.assemblyMembers },
+  // 單一設計沒有組立成員；帶空清單會把零件全部濾掉。
+  topo: { params: snap.params, ...(snap.assemblyMembers?.length ? { assemblyMembers: snap.assemblyMembers } : {}) },
   params: snap.params,
   fabrication: snap.fabrication || FABRICATION_DEFAULTS,
   exportSettings: (snap.fabrication || FABRICATION_DEFAULTS).export,
@@ -186,7 +187,7 @@ for (const { motor, lo, hi } of motors.length ? motors : [{ motor: '1' }]) {
     inspect(motorAngles);
   }
 }
-recipeMod.auditMotion?.({ pose: angles => inspect({ ...zero, ...angles }), comps: snap.comps });
+recipeMod.auditMotion?.({ pose: angles => inspect({ ...zero, ...angles }), comps: snap.comps, checkMaterialInterference });
 
 console.log(`RECIPE: ${recipe.name || args.recipePath}`);
 console.log(`  DOF=${built.check.dof.mobility} share=${built.check.shareRoundtrip} machining=${built.check.machining.ok} material=${built.check.material.status} svg=${built.check.export.svg.fileCount} dxf=${built.check.export.dxf.fileCount}`);

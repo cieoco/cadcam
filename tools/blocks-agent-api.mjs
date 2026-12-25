@@ -264,6 +264,9 @@ function isCompletelyFree(comps, comp) {
   if (comp.isInput || comp.physicalMotor || comp.motorMount) return false;
   if (pointKeysFor(comp).some(k => comp[k] && (comp[k].type === 'fixed' || comp[k].physicalMotor))) return false;
   if ((comp.holes || []).some(h => h.type === 'fixed')) return false;
+  // 齒條孔不在 actuatorHostPoints 裡，另外核對：已接在齒條上的零件不可再被移走。
+  const onRack = new Set(comps.filter(c => c.type === 'rack').flatMap(c => (c.holes || []).map(h => h.id)));
+  if (actuatorHostPoints(comp).some(p => onRack.has(p.id))) return false;
   return sharedJointIds(comps, comp).length === 0;
 }
 
@@ -839,6 +842,28 @@ export function mountMotor({
   };
 }
 
+/** 齒條孔由求解器直接帶動（位移 s＝R·θ）。零件接上時共用該孔的接點，第二孔須已對齊，不移動齒條。 */
+function pinToRack(session, draft, { rackId, rackHole, partId, partHole }) {
+  const rack = draft.comps.find(c => c.id === rackId), part = draft.comps.find(c => c.id === partId);
+  if (!['bar', 'triangle'].includes(part.type)) return fail('rack_pin_unsupported', '齒條孔只能接桿件或板件。');
+  const hole = (rack.holes || []).find(h => h.id === rackHole);
+  if (!hole) return fail('hole_not_found', `在齒條 "${rackId}" 上找不到孔位 ${JSON.stringify(rackHole)}。`);
+  if (hole.role) return fail('rack_pin_unsupported', '請改用有固定 u、v 座標的齒條孔。');
+  const at = resolveHole(part, partHole);
+  if (!at) return fail('hole_not_found', `在 "${partId}" 上找不到孔位 ${JSON.stringify(partHole)}。`);
+  const a = (Number(rack.axisDeg) || 0) * DEG, ux = Math.cos(a), uy = Math.sin(a);
+  const target = { x: rack.p1.x + ux * hole.u - uy * hole.v, y: rack.p1.y + uy * hole.u + ux * hole.v };
+  if (isCompletelyFree(draft.comps, part)) translateComp(part, target.x - at.x, target.y - at.y);
+  const now = resolveHole(part, partHole), gap = Math.hypot(now.x - target.x, now.y - target.y);
+  if (gap > 1e-3) return fail('pin_failed', `齒條孔與零件孔相差 ${gap.toFixed(2)} mm，請先對齊方向與孔距。`);
+  for (const k of pointKeysFor(part)) if (part[k]?.id === at.id) part[k].id = hole.id;
+  for (const h of part.holes || []) if (h.id === at.id) h.id = hole.id;
+  const synced = syncSharedInstancesIfAny(draft);
+  if (!synced.ok) return fail('sync_failed', synced.reason);
+  session.work = syncTopo(synced.work);
+  return { ok: true, jointId: hole.id, locked: false, message: '已接上齒條孔；兩孔都接上後會隨齒條平移。' };
+}
+
 export function insertPin({
   workId,
   design = '主設計',
@@ -857,6 +882,10 @@ export function insertPin({
   if (!compAOrig) return fail('part_not_found', `找不到零件 "${partA}"。`);
   if (!compBOrig) return fail('part_not_found', `找不到零件 "${partB}"。`);
   if (compAOrig.id === compBOrig.id) return fail('self_pin', '不能把同一個零件的兩個孔互相插銷。');
+
+  if (compAOrig.type === 'rack' || compBOrig.type === 'rack') return pinToRack(session, draft, compAOrig.type === 'rack'
+    ? { rackId: compAOrig.id, rackHole: holeA, partId: compBOrig.id, partHole: holeB }
+    : { rackId: compBOrig.id, rackHole: holeB, partId: compAOrig.id, partHole: holeA });
 
   let a = draft.comps.find(c => c.id === compAOrig.id);
   let b = draft.comps.find(c => c.id === compBOrig.id);
@@ -1256,7 +1285,8 @@ export async function checkWork({ workId, checkExport = true, checkMaterial = tr
       const workForScene = {
         comps: active.comps.length ? active.comps : s.comps,
         modules: active.comps.length ? active.modules : s.modules,
-        topo: { params: s.params, assemblyMembers: s.assemblyMembers },
+        // 沒有放入組立的單一設計：成員清單是空的，照帶會把零件全部濾掉而變成空檢查。
+        topo: { params: s.params, ...(active.comps.length ? { assemblyMembers: s.assemblyMembers } : {}) },
         params: s.params,
         fabrication: s.fabrication || FABRICATION_DEFAULTS,
         exportSettings: (s.fabrication || FABRICATION_DEFAULTS).export,
@@ -1269,9 +1299,11 @@ export async function checkWork({ workId, checkExport = true, checkMaterial = tr
       const poses = [0, ...sampleAngles].filter((v, i, a) => Number.isFinite(v) && a.indexOf(v) === i);
       materialReport.checked = true;
       materialReport.status = 'pass';
+      materialReport.posesChecked = 0;
       for (const theta of poses) {
         const scene = faceCandidateModel({ work: workForScene }, { theta, motorAngles: {} });
         if (!scene?.solveValidity?.valid) continue;
+        materialReport.posesChecked++;
         const decorated = checkPivotHardware ? withPivotHardware(scene.model) : scene.model;
         const existingCols = new Set((decorated.collisionParts || []).map(p => p.partId));
         const collisionParts = [...(decorated.collisionParts || []), ...motorCollisionParts(decorated, workForScene.fabrication).filter(p => !existingCols.has(p.partId))];
@@ -1285,6 +1317,10 @@ export async function checkWork({ workId, checkExport = true, checkMaterial = tr
             issues.push({ area: 'material', severity: 'error', theta, parts, message });
           }
         }
+      }
+      if (!materialReport.posesChecked) {
+        materialReport.status = 'not_checked';
+        issues.push({ area: 'material', severity: 'error', message: '沒有任何姿態完成 3D 材料干涉檢查。' });
       }
     } catch (e) {
       materialReport.status = 'error';

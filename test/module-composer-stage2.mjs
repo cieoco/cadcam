@@ -331,7 +331,7 @@ async function testMcpStage2EndToEnd() {
     check('S4.2 MCP load_work 載入四輪底盤（4 個模組）', loaded.data.ok && modCount(loaded.data.summary) === 4);
 
     const catalog = await callTool(4, 'list_modules', {});
-    check('S4.3 MCP list_modules 列舉 25 個已驗收模組', !catalog.isError && catalog.data.acceptedCount === 25);
+    check('S4.3 MCP list_modules 列舉 26 個已驗收模組', !catalog.isError && catalog.data.acceptedCount === 26);
 
     const suggested = await callTool(5, 'suggest_modules', {
       workId,

@@ -2,6 +2,14 @@
 export const localHoles=c=>['bar','triangle','gear'].includes(c?.type)?(c.holes || []).filter(h=>Number.isFinite(h.u)&&Number.isFinite(h.v)):[];
 export const holeSide=c=>c.standardBlank&&c.p3&&((c.p2.x-c.p1.x)*(c.p3.y-c.p1.y)-(c.p2.y-c.p1.y)*(c.p3.x-c.p1.x))<0?-1:1;
 export function holeWorld(c,h){const a=c.p1,b=c.p2,v=h.v*holeSide(c),L=Math.hypot(b.x-a.x,b.y-a.y);if(!L)return {x:a.x,y:a.y};const ux=(b.x-a.x)/L,uy=(b.y-a.y)/L;return {x:a.x+h.u*ux-v*uy,y:a.y+h.u*uy+v*ux};}
+// 齒條孔：u 沿齒條軸、v 沿法向，與求解器同式；端孔（endA／endB）要齒條長度 L，沒給就退回原點。
+export function rackHoleWorld(c,h,L){
+ const a=(Number(c.axisDeg)||0)*Math.PI/180,x=Number(c.p1?.x)||0,y=Number(c.p1?.y)||0,end={endA:-.5,endB:.5}[h.role];
+ if(h.x!==undefined&&h.y!==undefined)return {x:Number(h.x)||0,y:Number(h.y)||0};
+ if(end&&!(L>0))return {x,y};
+ const u=end?end*L:Number(h.u)||0,v=Number(h.v)||0;
+ return {x:x+u*Math.cos(a)-v*Math.sin(a),y:y+u*Math.sin(a)+v*Math.cos(a)};
+}
 export function expandLocalHoles(comps,params){
  const next=comps.map(c=>{const local=new Set(localHoles(c));return local.size?{...c,holes:(c.holes || []).filter(h=>!local.has(h))}:c;}),values={...params},aux=[];
  for(const c of comps)for(const h of localHoles(c)){

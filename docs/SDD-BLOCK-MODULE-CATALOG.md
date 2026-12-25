@@ -208,6 +208,7 @@
 | four-wheel-box-chassis 外包側板底盤 | 複合模組，4 個設計 | 通過 |
 | compact-parallel-claw 平行內折夾爪 | 單模組 | 通過 |
 | compact-crab-claw 雙齒輪蟹爪 | 單模組 | 通過 |
+| rack-parallel-gripper 齒條平行夾爪（2026-12-25 新增） | 單模組 | 通過 |
 | four-wheel-claw-rover、vex-v5-clawbot-3d | 僅供開啟 | 不適用，整車 |
 
 | 缺口 | 修正 |

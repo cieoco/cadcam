@@ -293,6 +293,7 @@
     "test/quick-return.mjs",
     "test/rack-export.mjs",
     "test/rack-guide-limits.mjs",
+    "test/rack-parallel-gripper.mjs",
     "test/rack-pinion.mjs",
     "test/rack-stop.mjs",
     "test/reduction-gear-train.mjs",

@@ -462,6 +462,26 @@ export const MODULE_SPEC_META = Object.freeze({
       unverified: ['夾持力', '齒側間隙', '物件接觸', ...COMMON_CUT_UNVERIFIED]
     },
     catalogHint: '雙齒輪直驅旋轉內勾蟹爪，非平行夾持，夾持力與齒隙未測。'
+  },
+  'rack-parallel-gripper': {
+    primaryUse: '夾取',
+    secondaryUses: [],
+    motionKind: '舵機經單一小齒輪帶動上下齒條反向直線移動',
+    gripKind: '平行',
+    payload: null,
+    forwardAxis: null,
+    mountRoles: {
+      attachToHost: '以固定座板安裝於機械臂末端或載台',
+      hostForOthers: '固定座板可作安裝基準，齒條與夾指為活動端，開到最大時會超出座板兩側',
+      toolEnd: '左右 L 型夾指直邊供夾持物件，開合時不前後移動',
+      transferNote: null
+    },
+    evidenceIndex: {
+      tests: ['test/module-catalog.mjs', 'test/rack-parallel-gripper.mjs'],
+      physicalTested: false,
+      unverified: ['夾持力', '齒側間隙', '長槽摩擦', '物件接觸', ...COMMON_CUT_UNVERIFIED]
+    },
+    catalogHint: '單齒輪雙齒條直線開合夾爪，夾持力、齒隙與長槽摩擦未測。'
   }
 });
 
