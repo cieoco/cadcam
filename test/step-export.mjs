@@ -64,6 +64,32 @@ ok((()=>{try{stepFromParts([{...plate,outline:[{x:0,y:0},{x:1,y:0}]}]);return fa
   ok(typeCount(e,'MANIFOLD_SOLID_BREP')===r.parts.length,'每片板一個實體');
   ok(Array.isArray(r.skipped)&&r.skipped.every(s=>typeof s==='string'),'沒輸出的東西（馬達等）列出名稱');
 }
+// 外購件採明確選取，沒有勾選的舊呼叫仍只輸出板件。
+{
+  const {motorStepParts}=await import('../js/blocks/step-motors.js');
+  for(const [type,count,holes] of [['tt',6,2],['mg995',8,4],['n20',5,2]]){
+    const motor={id:'A',type,x:11,y:23,dir:{x:1,y:0},mountZ:5,face:'front',shaftDirection:-1,shaftEndZ:-4};
+    const parts=motorStepParts(motor);
+    ok(parts.length===count&&typeCount(parse(stepFromParts(parts)),'MANIFOLD_SOLID_BREP')===count,type+' 每個外部零件形成實體');
+    const screws=parts.flatMap(p=>p.holes).filter(h=>h.layer?.endsWith('_SCREW'));
+    ok(screws.length===holes,type+' 安裝孔數');
+    const shaft=parts.find(p=>p.partId.endsWith('/shaft'));
+    ok(shaft.matrix[12]===11&&shaft.matrix[13]===23&&near(shaft.matrix[14]+shaft.thicknessMm,5),type+' 反面安裝軸向');
+  }
+  const chain=normalizeSnapshot(BLOCK_EXAMPLES.find(e=>e.id==='sprocket-chain').snapshot);
+  const before=JSON.stringify(chain);
+  const plates=await stepFromWork(chain);
+  const drive=await stepFromWork(chain,{include:{plates:false,drive:true}});
+  const n=chain.comps.find(c=>c.kind==='chain').links;
+  ok(plates.ok&&plates.parts.every(p=>p.category==='plates')&&plates.skipped.some(x=>x.includes('鏈條')),'預設只有板件，提示略過鏈條');
+  ok(drive.ok&&drive.parts.length===5&&drive.parts.every(p=>p.category==='drive')&&
+    typeCount(parse(drive.text),'MANIFOLD_SOLID_BREP')===2+3*n,'兩鏈輪、每節一個滾子和兩片鏈板');
+  ok(JSON.stringify(chain)===before,'匯出不修改作品');
+  const w=normalizeSnapshot(BLOCK_EXAMPLES.find(e=>e.id==='fourbar-crank-rocker').snapshot);
+  const all=await stepFromWork(w,{include:{hardware:true,motors:true}});
+  ok(all.ok&&all.parts.some(p=>p.category==='hardware')&&all.parts.some(p=>p.partId.endsWith('/hub')),'四連桿帶五金及 TT 輪轂');
+  ok(!(await stepFromWork(w,{include:{plates:false}})).ok,'空選取拒絕下載');
+}
 // ---------- 介面：專案 → 匯出 STEP，用到才載入 ----------
 {
   const c=COMMANDS.find(x=>x.id==='exportStep');

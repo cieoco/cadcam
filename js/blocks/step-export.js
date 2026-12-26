@@ -1,3 +1,4 @@
+import {stepAccessories} from './step-accessories.js';
 import {planActuatorPlateHoles} from './actuator-plate-holes.js';
 import {actuatorMountSettings} from './fabrication-profile.js';
 /**
@@ -314,7 +315,7 @@ export function stepFromParts(parts,opts={}) {
 }
 
 // ---------- 整個作品 → 板件（用 app 畫 3D 的同一套材料場景） ----------
-// 板件類才寫成實體；其餘（螺絲、螺母、墊片、角碼）是買的五金，只列在「未匯出」。
+// 預設只匯出板件。配件依使用者勾選、從同一姿態另行建立。
 const PLATE_KINDS=new Set(['bar','triangle','gear','fusion','rack','frame','mounted-frame']);
 const HARDWARE={screw:'螺絲',nut:'螺母',washer:'墊片','bracket-wing':'角碼翼片'};
 const TYPE_WORD={syringe:'針筒',pulley:'皮帶輪／鏈輪',belt:'皮帶／鏈條',slider:'滑軌',cam:'凸輪',motor:'馬達',gear:'齒輪',rack:'齒條',workpiece:'工件',bar:'連桿',triangle:'板件'};
@@ -341,7 +342,7 @@ function sceneFromWork(work,{theta=0,motorAngles={}}) {
   prepareRenderScene({compiled:prepared.compiled,comps,points:sol.points,frameGeometry:catalog.parts.frame||null,sceneIds,computeBodyLayers,motorAssemblyLayerForBody:()=>null,motorMounts:mounts});
   markAllPlaneZlift(prepared.compiled.visualization.links,prepared.compiled.visualization.polygons||[],comps);
   const inputs=buildPreviewModelInputs({comps,params:wparams,theta,links:prepared.compiled.visualization.links,polygons:prepared.compiled.visualization.polygons||[],points:sol.points,groundIds,motorCenterIds:ids,motorTypes:new Map([...ids].map(id=>[id,motorTypeAt(comps,id)])),motorMounts:mounts,
-    sliderTravelStart:c=>c.travelStart||0,sliderTravelEnd:c=>c.travelEnd||100,sliderBodyLength:c=>c.bodyLen||60,rackBodyHeight:c=>c.bodyHeight||20,rackPhaseShift:()=>0,pulleyRadius:()=>32,pulleyPinRadius:()=>20});
+    sliderTravelStart:c=>c.travelStart||0,sliderTravelEnd:c=>c.travelEnd||100,sliderBodyLength:c=>c.bodyLen||60,rackBodyHeight:c=>c.bodyHeight||20,rackPhaseShift:()=>0,pulleyRadius:c=>Number(wparams[c.radiusParam])||32,pulleyPinRadius:(c,r)=>c.pinRadiusParam?(Number(wparams[c.pinRadiusParam])||Math.round(r*.65)):(Number.isFinite(Number(c.pinRadius))?Number(c.pinRadius):r*.65)});
   const args={comps,modules:wmodules,params:wparams,exportSettings:{...exportSettings,drive:fabrication.drive||FABRICATION_DEFAULTS.drive},cnc:fabrication.cnc,mounts:exportMounts,joint};
   const {plan}=resolveSpacers(args);
   const model=buildMaterialScene({comps,modules:wmodules,params:wparams,stockMm,exportSettings,joint,catalog,inputs:planeInputs(inputs,comps,wmodules,null),allPlanes:inputs,points:sol.points,asm,plan,hullR:DEFAULT_PLATE_RADIUS_WORLD,solveValidity:validity});
@@ -411,37 +412,49 @@ export async function stepFromWork(work,opts={}) {
     let candidate=base;for(let n=2;used.has(candidate);n++)candidate=`${base} (${n})`;
     used.add(candidate);return candidate;
   };
+  const include={plates:true,...opts.include};
   const hardware={};
   for(const part of model.materialParts||[]) {
     const g=part.geometry;
     if(!inScope(g))continue;
-    if(!PLATE_KINDS.has(g.kind)){if(g.kind!=='screw-head')hardware[g.kind]=(hardware[g.kind]||0)+1;continue;}
+    if(!PLATE_KINDS.has(g.kind)){if(!include.hardware&&g.kind!=='screw-head')hardware[g.kind]=(hardware[g.kind]||0)+1;continue;}
+    if(!include.plates)continue;
     if(!g.outlines?.length||!(g.thicknessMm>0)){skipped.push(`${nameFor(part.partId)}（沒有外形）`);continue;}
     const flat=flatPoses.get(part.partId)||(g.kind==='mounted-frame'?flatFrame:null);
     if(focusModule?.mount&&!flat)warnings.push(`「${part.partId}」找不到單獨擺放的位置，沿用組立位置。`);
     stepParts.push({name:nameFor(part.partId),partId:part.partId,outlines:g.outlines,holes:g.holes||[],cutouts:g.cutouts||[],thicknessMm:g.thicknessMm,matrix:flat||part.pose.matrix});
   }
   for(const [kind,count] of Object.entries(hardware))skipped.push(`${HARDWARE[kind]||kind} ×${count}`);
+  const plateCount=stepParts.length;
+  let extra={parts:[],motors:new Set(),covered:new Set()};
+  if(include.hardware||include.motors||include.drive){
+    // A design is exported on its own plane, without hardware owned by neighbours.
+    const isolated=scope==='design'&&(focusModule?.mount||comps.length!==tabComps.length);
+    const local=isolated?sceneFromWork({...work,comps:tabComps,modules:focusModule?[{...focusModule,mount:null}]:[]},{theta,motorAngles}):scene;
+    if(local.invalid)return fail('無法確認此設計的配件位置，請切到組立再匯出。');
+    extra=stepAccessories(local,include,work.fabrication,PLATE_KINDS,warnings);
+    stepParts.push(...extra.parts);
+  }
   const catalogIds=new Set(Object.values(scene.catalog.parts).flatMap(g=>g.sourceIds||[]));
   for(const c of tabComps) {
-    if(c.type==='anchor'||catalogIds.has(c.id)||(c.type==='bar'&&c.barFusionRoot))continue;
+    if(extra.covered.has(c.id)||(c.type==='motor'&&extra.motors.has(c.p1?.id))||c.type==='anchor'||catalogIds.has(c.id)||(c.type==='bar'&&c.barFusionRoot))continue;
     skipped.push(`${TYPE_WORD[c.type]||c.type} ${c.id}`);
   }
   for(const id of scene.ids||[]) {
-    if(tabComps.some(c=>[c.p1,c.p2,c.p3].some(p=>p?.id===id)))skipped.push(`${motorWord(comps,id)} ${id}`);
+    if(!extra.motors.has(id)&&tabComps.some(c=>[c.p1,c.p2,c.p3].some(p=>p?.id===id)))skipped.push(`${motorWord(comps,id)} ${id}`);
   }
   for(const d of scene.catalog.diagnostics||[]) {
     if(d.code==='material_geometry_unavailable'&&d.sourceIds?.some(id=>tabComps.some(c=>c.id===id)))skipped.push(`${d.sourceIds.join('、')}（${d.reason||'幾何不可用'}）`);
   }
   const uniqueSkipped=[...new Set(skipped)];
-  if(!stepParts.length)return {...fail('目前範圍沒有可匯出的板件。'),skipped:uniqueSkipped};
+  if(!stepParts.length)return {...fail('所選類別沒有可匯出的零件。'),skipped:uniqueSkipped};
   let text;
   try {text=stepFromParts(stepParts,{name:name||'機構積木',warnings});}
   catch(e) {return fail(`寫入 STEP 失敗：${e.message}`);}
-  const parts=stepParts.map(p=>({name:p.name,partId:p.partId}));
+  const parts=stepParts.map(p=>({name:p.name,partId:p.partId,category:p.category||'plates'}));
   const counted=[...warnings.reduce((m,w)=>m.set(w,(m.get(w)||0)+1),new Map())].map(([w,n])=>n>1?`${w.replace(/。$/,'')}（${n} 處）`:w);
   const brief=(list,max)=>list.length>max?`${list.slice(0,max).join('、')} …等 ${list.length} 項`:list.join('、');
-  const message=`已匯出 ${parts.length} 片板`+(uniqueSkipped.length?`；未匯出：${brief(uniqueSkipped,5)}`:'')+(counted.length?`；注意：${brief(counted,2)}`:'');
+  const message=`已匯出 ${plateCount} 片板`+(extra.parts.length?`、${extra.parts.length} 個配件模型（參考尺寸）`:'')+(uniqueSkipped.length?`；未匯出：${brief(uniqueSkipped,5)}`:'')+(counted.length?`；注意：${brief(counted,2)}`:'');
   return {ok:true,text,parts,skipped:uniqueSkipped,warnings:counted,message};
 }
 
@@ -449,12 +462,39 @@ export async function stepFromWork(work,opts={}) {
  * 專案 → 匯出 STEP 的按鈕動作（app.js 用到才載入）：S＝共享狀態、design＝是否設計模式、motorAngles＝各馬達目前角、notify＝畫面提示。
  * 設計＝目前焦點的設計；組立＝整個組立的目前姿態。下載「<作品名>.step」並提示片數與未匯出的東西。
  */
+function selectStepParts(design){
+  const dialog=document.createElement('dialog');
+  dialog.style.cssText='border:1px solid #bdc9d8;border-radius:16px;color:#203754;max-width:min(350px,85vw);padding:20px';
+  dialog.innerHTML=`<form method="dialog" style="display:grid;gap:12px">
+    <strong id="step-title">匯出 STEP · ${design?'目前設計':'目前組立'}</strong>
+    <label><input type="checkbox" name="plates" checked> 加工板件與齒輪</label>
+    <label><input type="checkbox" name="motors"> 馬達、舵盤與針筒</label>
+    <label><input type="checkbox" name="hardware"> 轉軸、角碼與五金</label>
+    <label><input type="checkbox" name="drive"> 鏈輪、鏈條、皮帶與滑軌</label>
+    <small>外購件供組立參考，實際尺寸請依手邊零件核對。</small>
+    <div style="display:flex;gap:12px;justify-content:flex-end"><button value="cancel">取消</button><button value="save">下載 STEP</button></div>
+  </form>`;
+  dialog.setAttribute('aria-labelledby','step-title');
+  const inputs=[...dialog.querySelectorAll('input')];
+  dialog.onchange=()=>{dialog.querySelector('[value=save]').disabled=!inputs.some(i=>i.checked);};
+  document.body.append(dialog);
+  return new Promise(resolve=>{
+    dialog.onclose=()=>{
+      dialog.remove();
+      resolve(dialog.returnValue==='save'?Object.fromEntries(inputs.map(i=>[i.name,i.checked])):null);
+    };
+    dialog.showModal();
+  });
+}
+
 export async function exportStepFile({S,design,motorAngles,notify}) {
   if(!S.comps.length){notify('先放一個零件，再匯出 STEP');return;}
+  const include=await selectStepParts(design);
+  if(!include)return;
   const tabs=designTabs(S.comps,S.modules,{keepRoot:S.designFocus===ROOT_TAB,rootName:S.topo.rootDesignName});
   const title=normalizeProjectName(S.topo.projectName||(design?tabs.find(t=>t.id===S.designFocus)?.label:'')||'機構作品')||'機構作品';
   let result;
-  try {result=await stepFromWork({comps:S.comps,modules:S.modules,topo:S.topo,fabrication:S.fabrication},{theta:S.theta,motorAngles,scope:design?'design':'assembly',focus:S.designFocus,name:title});}
+  try {result=await stepFromWork({comps:S.comps,modules:S.modules,topo:S.topo,fabrication:S.fabrication},{include,theta:S.theta,motorAngles,scope:design?'design':'assembly',focus:S.designFocus,name:title});}
   catch(e) {notify(`STEP 匯出失敗：${e.message}`,6000);return;}
   if(!result.ok){notify(`尚未匯出 STEP：${result.message}`,6000);return;}
   const file=`${title.replace(/[\\/:*?"<>|]+/g,'_')}.step`,a=document.createElement('a');
