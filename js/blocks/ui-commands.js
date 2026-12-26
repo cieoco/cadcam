@@ -3,25 +3,27 @@ export const COMMAND_GROUPS = [
   { id: 'add', label: '新增' }, { id: 'edit', label: '調整' }, { id: 'view', label: '視圖' },
   { id: 'project', label: '專案' }, { id: 'help', label: '說明' }
 ];
-// 常用零件直接呈現，少用零件再展開；不要求初學者先理解機構分類。
+// 由大到小：成品、模組、零件。基本結構直接展開，其餘收合；教學頁寫有這些分類名稱，改名要一起改。
 export const ADD_SECTIONS = [
+  { id: 'product', label: '從成品開始', hint: '先定外形，自動產生零件' },
+  { id: 'modules', label: '加入模組', hint: '從完整機構開始' },
   { id: 'common', label: '基本結構', hint: '孔數決定大小，再點畫布放置', primary: true },
-  { id: 'other', label: '專用機件', hint: '動力、圓盤、滑軌與傳動' },
-  { id: 'modules', label: '加入模組', hint: '從完整機構開始' }
+  { id: 'power', label: '動力', hint: '馬達、舵機與針筒' },
+  { id: 'drive', label: '傳動與輪子', hint: '齒輪、鏈條、輪子與圓盤' },
+  { id: 'support', label: '支點與滑軌', hint: '固定位置與直線導引' }
 ];
 const B = 'window.blocks.';
 // [id, 名稱, 圖示, 說明, 函式, ...參數]
 const add = (section, rows) => rows.map(([id, label, icon, tip, run, ...args]) => ({ id, group: 'add', section, label, icon, tip, run: B + run, args, modes: ['design'] }));
 export const COMMANDS = [
-  ...add('common',[['pin','插銷','⊙','點兩個孔連接；可轉、鎖固或拔除','startPin']]),
-  ...add('common',[['bar','桿件','🔵','單排孔數','openStandardBlank','bar'],['plate','板材','🟩','長×寬孔數','openStandardBlank','plate'],['lshape','L型件','Ⅼ','兩臂孔數與臂寬；同平面','openStandardBlank','l'],['arms','彎桿／多臂件','Y','2-3臂','openStandardBlank','arms']]),
-  ...add('other', [['organizer','整理盒','▤','定外框，再拆面、分層、給用途','openBoxMaker'],['ballCar','撿球車','🚙','填球徑與最大外形，自動組成整車','openBoxMaker',true]]),
-  ...add('other', [['wheel', 'TT 輪子', '🛞', '獨立輪子 65×15 mm，新增後可調尺寸', 'openWheel'], ['disk', '圓盤', '⚪', '中心孔與工作孔', 'startDrawDisk'], ['motor', '馬達', '🔴', 'TT／N20', 'openMotorChoice']]),
-  ...add('other', [['anchor', '固定支點', '📌', '新增獨立固定點；也可點現有孔固定', 'addAnchor'],
-    ['rail', '滑軌', '🟩', '畫軌道讓滑塊走', 'startDrawRail'],
-    ['servo', '舵機', '🟦', 'MG995', 'pickMotorType', 'mg995'],
-    ['linear', '線性致動器', '🟢', '沿滑軌推拉', 'pickMotorType', 'linear'], ['syringe', '液壓針筒', '💧', '10cc 管夾固定', 'addFixedSyringe']]),
-  ...add('other', [['gearPair', '齒輪對', '⚙️', '成對嚙合', 'addGearPair'], ['rackPinion', '齒輪齒條', '▥', '直線滑台', 'addRackPinion'], ['chain', '鏈輪＋鏈條', '⛓️', '#25 鏈條', 'startChainDrive']]),
+  ...add('product', [['organizer','整理盒／櫃子','▤','定外框，再拆面、分層、給用途','openBoxMaker'],['ballCar','撿球車','🚙','填球徑與最大外形，自動組成整車','openBallCar']]),
+  ...add('common',[['bar','桿件','🔵','單排孔數','openStandardBlank','bar'],['plate','板材','🟩','長×寬孔數','openStandardBlank','plate'],['lshape','L型件','Ⅼ','兩臂孔數與臂寬；同平面','openStandardBlank','l'],['arms','彎桿／多臂件','Y','2-3臂','openStandardBlank','arms'],
+    ['pin','插銷','⊙','點兩個孔連接；可轉、鎖固或拔除','startPin']]),
+  ...add('power', [['motor', '馬達', '🔴', 'TT／N20', 'openMotorChoice'], ['servo', '舵機', '🟦', 'MG995', 'pickMotorType', 'mg995'],
+    ['syringe', '液壓針筒', '💧', '10cc 管夾固定', 'addFixedSyringe'], ['linear', '線性致動器', '🟢', '沿滑軌推拉', 'pickMotorType', 'linear']]),
+  ...add('drive', [['gearPair', '齒輪對', '⚙️', '成對嚙合', 'addGearPair'], ['rackPinion', '齒輪齒條', '▥', '直線滑台', 'addRackPinion'], ['chain', '鏈輪＋鏈條', '⛓️', '#25 鏈條', 'startChainDrive'],
+    ['wheel', 'TT 輪子', '🛞', '獨立輪子 65×15 mm，新增後可調尺寸', 'openWheel'], ['disk', '圓盤', '⚪', '中心孔與工作孔', 'startDrawDisk']]),
+  ...add('support', [['anchor', '固定支點', '📌', '新增獨立固定點；也可點現有孔固定', 'addAnchor'], ['rail', '滑軌', '🟩', '畫軌道讓滑塊走', 'startDrawRail']]),
   { id: 'undo', group: 'edit', label: '復原', icon: '↩', tip: '復原上一步', run: 'window.blocks.undo' },
   { id: 'redo', group: 'edit', label: '重做', icon: '↪', tip: '重做剛才復原的一步', run: 'window.blocks.redo' },
   { id: 'deleteSelected', group: 'edit', label: '刪除選取', icon: '🗑', danger: true, tip: '刪除選取零件', run: 'window.blocks.deleteSelectedPart', modes: ['design'] },

@@ -11,12 +11,13 @@ const base=(process.env.TEST_URL||'http://127.0.0.1:8196')+'/blocks.html',shots=
    const shot=async n=>{if(shots)await page.screenshot({path:`${shots}/ball-car-${n}-${width}.png`});};
    const work=()=>page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('cadcam.blocks.autosave')||'null');const w=s?.project||s;return w&&{mods:w.modules?.length||0,disks:(w.comps||[]).filter(c=>c.shape==='disk'&&!c.wheelWidthMm).map(c=>c.diameterMm)};});
    const dialog=page.locator('dialog.car-maker'),ready=()=>page.waitForFunction(()=>{const b=document.querySelector('.car-maker .car-confirm');return b&&!b.disabled;});
-   const open=()=>page.evaluate(()=>window.blocks.openBoxMaker(true));
+   const open=()=>page.evaluate(()=>window.blocks.openBallCar());
    await page.goto(base);await page.waitForFunction(()=>window.blocks?.openBoxMaker);await page.waitForTimeout(800);
    await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
    assert(await page.evaluate(()=>[...document.querySelectorAll('button,.block')].some(b=>b.textContent.includes('撿球車'))),'command is listed');
 
-   const t0=Date.now();await open();await dialog.waitFor();await ready();
+   const t0=Date.now();await page.evaluate(()=>[...document.querySelectorAll('button,.block')].filter(b=>b.textContent.includes('撿球車')).at(-1).click());   // 走選單按鈕本身
+   await dialog.waitFor();await ready();
    await page.getByLabel('最大車寬（mm）').fill('180');await page.getByText('最小車寬 197 mm，還差 17 mm').waitFor();assert(await page.locator('.car-confirm').isDisabled());
    await page.getByLabel('最大車寬（mm）').fill('210');await ready();
    const wide=await dialog.locator('.car-body').evaluate(e=>e.scrollWidth-e.clientWidth);assert(wide<=1,'no sideways scroll '+wide);await shot('dialog');

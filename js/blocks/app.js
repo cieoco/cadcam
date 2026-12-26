@@ -387,7 +387,7 @@ const designGuide=createDesignGuide({frame:setGuideFrame,next:stage=>{
   if(stage==='frame'){setGuideFrame();return;}
   if(stage==='try'){togglePlay();return;}
   setMobilePanel('build');document.getElementById('creationTools').open=true;
-  document.querySelector(`[data-add-section="${stage==='draw'?'member':'power'}"]`).open=true;
+  document.querySelector(`[data-add-section="${stage==='draw'?'common':'power'}"]`).open=true;
 }});
 function setGuideFrame(){
   const comps=viewComps(),nodeId=S.selectedNodeId;
@@ -3584,7 +3584,7 @@ window.blocks.designDebug = () => ({
   motors: [...designMotorIds()]
 });
 Object.assign(window.blocks, commandActions, { openExamples: exampleController.openExamples,
-  openBoxMaker, openStartGallery: () => openStartGallery(),
+  openBoxMaker, openBallCar: () => openBoxMaker(true), openStartGallery: () => openStartGallery(),
   copyMember,
   mountMemberToGear,
   setGearPinRadius: gearEditor.setGearPinRadius,

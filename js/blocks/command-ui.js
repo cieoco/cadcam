@@ -36,7 +36,7 @@ export function initCommandUi() {
   for (const el of document.querySelectorAll('[data-add-sections]')) for (const sec of ADD_SECTIONS) {
     const items = COMMANDS.filter(c => c.section === sec.id), d = document.createElement(sec.primary ? 'div' : 'details'), box = document.createElement('div');
     d.className = sec.primary ? 'creation-primary' : 'creation-category'; d.dataset.addSection = sec.id;
-    if (sec.primary) { d.setAttribute('role', 'group'); d.setAttribute('aria-label', sec.label); }
+    if (sec.primary) { d.setAttribute('role', 'group'); d.setAttribute('aria-label', sec.label); d.innerHTML = `<b class="creation-title">${sec.label}</b>`; }
     else {
       d.open = !!sec.open;
       d.innerHTML = `<summary>${sec.label}<span class="add-count">${items.length ? `（${items.length}）` : ''}</span><small>${sec.hint}</small></summary>`;

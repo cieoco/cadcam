@@ -20,5 +20,5 @@ const {ADD_SECTIONS}=await import('../js/blocks/ui-commands.js');   // 新增面
 const ids=ADD_SECTIONS.map(x=>x.id);
 ok(/data-add-sections/.test(html)&&!ids.includes('plugin'),'「新增」面板不再有「外掛」區（2026-11-27 數位積木為主：取消新建卡榫盒子）');
 const ui=readFileSync(new URL('../js/blocks/ui-commands.js',import.meta.url),'utf8');
-ok((ui.match(/openBoxMaker/g)||[]).length===1&&ui.includes("'organizer','整理盒'"),'整理盒只有一個新增入口，舊盒體沿用同一工具');
+ok((ui.match(/openBoxMaker/g)||[]).length===1&&ui.includes("'organizer','整理盒／櫃子'"),'整理盒只有一個新增入口，舊盒體沿用同一工具');
 console.log(`plugin-box: ${pass} passed`);

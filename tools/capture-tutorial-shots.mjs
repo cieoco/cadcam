@@ -81,7 +81,7 @@ class Shot {
   async drawBar(a, b) { await this.tab('build'); await this.twoHole(); await this.tap(...a); await this.tap(...b); }
   /** 第一單元：空白處放 TT 馬達，再用「點兩孔放置」從馬達軸心往右拉出輸出桿 */
   async motorThenBar(at = [87, 300], to = [304, 300]) {
-    await this.tab('build'); await this.section('other', true); await this.cmd('motor'); await this.p.locator('#powerMenu .pm-opt').first().click(); await this.settle(300);
+    await this.tab('build'); await this.section('power', true); await this.cmd('motor'); await this.p.locator('#powerMenu .pm-opt').first().click(); await this.settle(300);
     await this.tap(...at); await this.tab('build'); await this.twoHole(); await this.tap(...at); await this.tap(...to);
   }
   /** 完成／收合調整面板 */
@@ -400,7 +400,7 @@ add(`${MEDIA}/assembly-horizontal-complete.png`, 'teaching-assembly.html', async
 const HYD_PRACTICE = 'hydraulic-h01-practice';
 /** 同一針筒表單的三步驟教材畫面：① 選底座、② 選推桿的孔、③ 定位與試推。 */
 async function syringeForm(s, stage) {
-  await s.open(HYD_PRACTICE); await s.tab('build'); await s.section('other', true); await s.cmd('syringe'); await s.settle(800);
+  await s.open(HYD_PRACTICE); await s.tab('build'); await s.section('power', true); await s.cmd('syringe'); await s.settle(800);
   if (stage === 1) return;                                   // ① 可選的零件以框線標出
   await s.p.getByLabel('針筒固定的零件').selectOption('H1Frame'); await s.settle(500);
   if (stage === 3) return;                                   // ② 橘色圈是可接推桿的孔
@@ -460,7 +460,7 @@ add(`${HYD}/h01-selfdraw-mobile.png`, 'teaching-hydraulic.html', async s => {
   await setDim(144); await s.fit();
   await s.tab('build'); await s.cmd('bar'); const a = await s.node('P1a'), e = await s.node('P2b'); await s.tap(a[0] + 112, a[1]); await s.tap(...e);   // 短連桿：機架左下孔右方到臂端
   await setDim(173); await s.fit();
-  await s.tab('build'); await s.section('other', true); await s.cmd('syringe'); await s.settle(800);
+  await s.tab('build'); await s.section('power', true); await s.cmd('syringe'); await s.settle(800);
   await s.p.getByLabel('針筒固定的零件').selectOption('Link1'); await s.settle(500);
   const mount = await s.p.locator('#syringeInstallation svg [data-install-member="Link1"]').first().evaluate(n => {
     const p = new DOMPoint(Number(n.getAttribute('x1')), Number(n.getAttribute('y1'))).matrixTransform(n.getScreenCTM());return { x: p.x, y: p.y };
@@ -469,7 +469,7 @@ add(`${HYD}/h01-selfdraw-mobile.png`, 'teaching-hydraulic.html', async s => {
   await s.p.getByLabel('推桿接的零件').selectOption('Link3'); await s.settle(500);   // 預設第 1 孔：沒有接擺臂的那一端
   await s.text('確認安裝'); await s.settle(2000);
   await s.p.locator('input[type="range"]').filter({ visible: true }).first().fill('0'); await s.tap(40, 250);                                   // 伸出量 0.0 / 20 mm
-  await s.section('other', false); await s.collapseAdd(); await s.fit();
+  await s.section('power', false); await s.collapseAdd(); await s.fit();
   await s.quiet();
 });
 
@@ -494,14 +494,14 @@ add(`${MEDIA}/syringe-ruler-gap.webp`, 'teaching-syringe.html', async s => {
 });
 // 安裝面板的 ①②③ 步驟與「進階」裡的安裝方式：固定不動／可以擺動
 add(`${MEDIA}/syringe-mount-mode.webp`, 'teaching-syringe.html', async s => {
-  await s.open('syringe-fixed-start'); await s.tab('build'); await s.section('other', true); await s.cmd('syringe'); await s.settle(800);
+  await s.open('syringe-fixed-start'); await s.tab('build'); await s.section('power', true); await s.cmd('syringe'); await s.settle(800);
   await s.p.getByLabel('針筒固定的零件').selectOption('H7Frame'); await s.settle(400);
   await s.p.getByLabel('推桿接的零件').selectOption('H7Coupler'); await s.settle(600);   // 第 1 孔（短連桿）
   await s.text('進階：'); await s.mark(s.p.getByRole('list', { name: '安裝步驟' }), s.p.locator('#syringeInstallation .install-modes'));
 });
 // 可以擺動：同一個固定環只鎖一顆螺絲，另外選鎖哪一顆
 add(`${MEDIA}/syringe-pivot-ear.webp`, 'teaching-syringe.html', async s => {
-  await s.open('syringe-pivot-start'); await s.tab('build'); await s.section('other', true); await s.cmd('syringe'); await s.settle(800);
+  await s.open('syringe-pivot-start'); await s.tab('build'); await s.section('power', true); await s.cmd('syringe'); await s.settle(800);
   await s.p.getByLabel('針筒固定的零件').selectOption('H8Frame'); await s.settle(400);
   await s.p.getByRole('button', { name: '連接 H8Turn・第 2 孔' }).click(); await s.settle(600);
   await s.text('精確座標與角度');

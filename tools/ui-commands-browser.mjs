@@ -94,7 +94,7 @@ for (const mode of ['design', 'bench']) {
       ok(JSON.stringify(got) === JSON.stringify(want), `${label}：新增面板分類與按鈕順序＝清單（${got.map(x => x.id).join('→')}）`);
       ok(r.sections.every(x => x.open === (x.id === 'common')), `${label}：預設只展開常用零件（連桿、板件、馬達），其餘收合`);
       const sec = id => r.sections.find(x => x.id === id).summary;
-      ok(/^其他零件（10）/.test(sec('other')) && ADD_SECTIONS.filter(x => !x.primary).every(x => sec(x.id).includes(x.hint)), `${label}：收合的分類顯示數量與說明（${sec('other')}）`);
+      ok(/^動力（4）/.test(sec('power')) && ADD_SECTIONS.filter(x => !x.primary).every(x => sec(x.id).includes(x.hint)), `${label}：收合的分類顯示數量與說明（${sec('other')}）`);
       ok(await page.evaluate(() => !document.querySelector('#linkMenu, #linkMenuToggle')), `${label}：沒有「連桿 ▾」下拉`);
     }
     // 控制列的快捷鍵
