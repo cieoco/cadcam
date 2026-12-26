@@ -1,7 +1,8 @@
 /** Atomic box changes. All returned data is a draft until the caller commits. */
+import {slotProblem} from '../../blocks/module-slots.js';
 import {checkedBox,boxRoles} from './box-generator.js';
 import {boxPanelSize,normalizeBoxSettings} from './box-config.js';
-import {instantiateComposite,COMPOSITE_MAX_MODULES} from '../../blocks/module-operations.js';
+import {instantiateComposite} from '../../blocks/module-operations.js';
 
 export async function planBoxChange(source,settings,{rootPart=null}={}){
  source={...source,modules:source.modules || []};
@@ -13,7 +14,7 @@ export async function planBoxChange(source,settings,{rootPart=null}={}){
   if(!base)return fail('找不到這個盒體，請重新開啟。');
   prior=source.comps.filter(c=>c.boxPanel?.rootPart===rootPart);
   if(prior.some(c=>c.boxPanel.cuts))return fail('盒體有外接的槽口，請先在組立拆下外接件再修改。');
-  if(source.modules.length-prior.length+boxRoles(normalizeBoxSettings(settings)).length>COMPOSITE_MAX_MODULES)return fail(`作品最多 ${COMPOSITE_MAX_MODULES} 個設計，請先移除其他設計。`);
+  const full=slotProblem(source,0,boxRoles(normalizeBoxSettings(settings)).length-prior.length);if(full)return fail(full);
   const expected=boxRoles(normalizeBoxSettings(base.boxPanel.settings));
   if(prior.length!==expected.length||expected.some(role=>prior.filter(c=>c.boxPanel.role===role).length!==1))return fail('盒體板件已拆改，請建立新的完整盒體。');
   if(settings.divider&&prior.some(c=>c.boxPanel.role.startsWith('divider')&&source.modules.find(m=>m.id===c.moduleId)?.mount?.to.module!==base.moduleId))return fail('隔板已拆下。請先重新接合，或取消十字隔板再修改。');
@@ -27,7 +28,7 @@ export async function planBoxChange(source,settings,{rootPart=null}={}){
   for(const role of boxRoles(normalizeBoxSettings(settings)))if(!ids[role]){const part=fresh(`Box${role}`);ids[role]={part,module:fresh(`BoxMod${role}`),p1:fresh(`${part}A`),p2:fresh(`${part}B`),param:fresh(`${part}Length`)};}
   const newLength=boxPanelSize({role:'base',settings}).length;
   options={ids,origin:{x:base.p1.x+newLength/2,y:base.p1.y}};
- }else if(source.modules.length+boxRoles(normalizeBoxSettings(settings)).length>COMPOSITE_MAX_MODULES)return fail(`作品最多 ${COMPOSITE_MAX_MODULES} 個設計；新增盒體需要 ${boxRoles(normalizeBoxSettings(settings)).length} 個。`);
+ }else{const full=slotProblem(source,1,boxRoles(normalizeBoxSettings(settings)).length);if(full)return fail(full);}
  const preview=await checkedBox(settings,options);
  if(!preview.ok||!preview.saveable)return fail(preview.reason || (settings.jointKind==='finger'?'指接榫的組立幾何未通過材料檢查。':'這組尺寸無法通過板件／五金檢查，請調整榫距或螺絲長度。'));
  let added={comps:preview.work.comps,modules:preview.work.modules,params:preview.work.params,counter:source.counter || 0};

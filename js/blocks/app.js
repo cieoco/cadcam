@@ -3,6 +3,7 @@ import {hiddenGridHoles} from './grid-hole-display.js';
 import {planActuatorPlateHoles} from './actuator-plate-holes.js';
 import {pointDisplayName} from './display-labels.js';
 import {fusionRoot} from '../core/bar-fusion.js';
+import {slotProblem} from './module-slots.js';
 import {commitMountingEdit,confirmMountingChange,mountingCandidate} from './mounting-review-ui.js';
 import {integrityGate,loadIntegrity} from './integrity-gate.js';
 import {frameGroundAxis,planFrameGroundChange} from './frame-ground.js';
@@ -557,7 +558,7 @@ function newDesign() {
   practice.id = '';
   const hasRootParts = compsInFocus(S.comps, S.modules, ROOT_TAB).length > 0;
   if(hasRootParts){
-    if(S.modules.length>=16){transient('目前最多保留 16 個設計與組立用件，請先移除不需要的用件');return;}
+    {const full=slotProblem(S);if(full){transient(full);return;}}
     const r=prepareRootDesign(S.comps,S.modules,S.topo);if(!r.ok){transient(r.reason);return;}
     pause();pushUndo();S.comps=r.comps;S.modules=r.modules;S.topo=r.topo;S.designFocus=ROOT_TAB;
     clearSelectionAndEditors();rebuild();
@@ -570,7 +571,7 @@ function newDesign() {
 function hasDesignInstances(id){return S.modules.some(m=>m.designInstance?.sourceId===id);}
 function ensureRootDesign(){
   if(!compsInFocus(S.comps,S.modules,ROOT_TAB).length)return;
-  if(S.modules.length>=16){transient('設計與組立用件已達 16 個上限');return;}
+  const full=slotProblem(S);if(full){transient(full);return;}
   const r=prepareRootDesign(S.comps,S.modules,S.topo);if(!r.ok)return;
   pushUndo();S.comps=r.comps;S.modules=r.modules;S.topo=r.topo;
   if(S.designFocus===ROOT_TAB)S.designFocus=r.moduleId;
@@ -587,7 +588,7 @@ function addDesignOccurrence(id,point){
 }
 const directOps=()=>({S,bench,viewer:viewer3D,draw,pause,pushUndo,rebuild,say:transient,revision:snapshotStr,prev:()=>lastFullPts});
 async function startPlacement(id,point,fromFace){
-  if(fromFace && S.modules.length>=16){transient('設計與組立用件已達 16 個上限');return;}
+  const full=fromFace?slotProblem(S):'';if(full){transient(full);return;}
   if(bench.inCandidate())return;
   pause();
   const request=++placementRequest,revision=snapshotStr();
@@ -626,7 +627,9 @@ async function startPlacement(id,point,fromFace){
 }
 let designShelf=null;
 async function ensureDesignShelf(){if(!designShelf){const {createDesignShelf}=await import('./design-shelf.js');designShelf=createDesignShelf({active:()=>!inDesign(),busy:()=>bench.inCandidate(),add:addDesignOccurrence,hover:directOps,
-  items:()=>{const joined=assemblyWork(S.comps,S.modules,S.topo);return designTabs(S.comps,S.modules,focusOpts()).filter(t=>t.id!==ROOT_TAB&&t.count).map(t=>({...t,count:joined.modules.filter(m=>(m.designInstance?.sourceId || m.id)===t.id).length}));}});}designShelf.render();}
+  items:()=>{const joined=assemblyWork(S.comps,S.modules,S.topo);return designTabs(S.comps,S.modules,focusOpts()).filter(t=>t.id!==ROOT_TAB&&t.count).map(t=>({...t,count:joined.modules.filter(m=>(m.designInstance?.sourceId || m.id)===t.id).length}))
+    // 已在組立中的盒子、櫃體只列底板，其餘板片不必逐一加入。
+    .filter(t=>!t.count||!S.comps.some(c=>c.moduleId===t.id&&c.boxPanel?.rootPart&&c.boxPanel.role!=='base'));}});}designShelf.render();}
 // 有組立引用時可明確選擇僅關閉編輯頁；一般「關閉」會卸載工作區資料。
 async function hideDesignEditor(id){
   const tabs=designTabs(S.comps,S.modules,focusOpts());

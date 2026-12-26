@@ -1,1533 +1,1408 @@
 {
-  "kind": "blocks-envelope",
+ "kind": "blocks-envelope",
+ "v": 1,
+ "requires": [
+  "face-relations-v1",
+  "placement-plane-v1",
+  "box-panel-v1",
+  "box-finger-v1",
+  "box-rack-v1"
+ ],
+ "project": {
+  "kind": "blocks",
   "v": 1,
-  "requires": [
-    "face-relations-v1",
-    "placement-plane-v1",
-    "sheet-v1",
-    "box-panel-v1",
-    "box-finger-v1",
-    "box-cuts-v1"
+  "lessonSequence": null,
+  "comps": [
+   {
+    "type": "bar",
+    "id": "RackBase_1",
+    "color": "#9db7c9",
+    "p1": {
+     "id": "RackBaseA_1",
+     "type": "fixed",
+     "x": 0,
+     "y": 0
+    },
+    "p2": {
+     "id": "RackBaseB_1",
+     "type": "fixed",
+     "x": 134.4,
+     "y": 0
+    },
+    "lenParam": "RackBaseLength_1",
+    "isInput": false,
+    "fixedLen": true,
+    "frameSeparate": true,
+    "boxPanel": {
+     "v": 1,
+     "role": "base",
+     "rootPart": "RackBase_1",
+     "settings": {
+      "lengthMm": 128,
+      "widthMm": 92,
+      "heightMm": 56,
+      "thicknessMm": 3.2,
+      "clearanceMm": 0.15,
+      "toolMm": 8,
+      "toolCount": 5,
+      "jointKind": "rack"
+     }
+    },
+    "stock": {
+     "widthMm": 92,
+     "thicknessMm": 3.2,
+     "material": "unspecified"
+    },
+    "moduleId": "Mod1"
+   },
+   {
+    "type": "bar",
+    "id": "Rackleft_1",
+    "color": "#9db7c9",
+    "p1": {
+     "id": "RackleftA_1",
+     "type": "fixed",
+     "x": -46,
+     "y": 0
+    },
+    "p2": {
+     "id": "RackleftB_1",
+     "type": "fixed",
+     "x": 46,
+     "y": 0
+    },
+    "lenParam": "RackleftLength_1",
+    "isInput": false,
+    "fixedLen": true,
+    "frameSeparate": true,
+    "boxPanel": {
+     "v": 1,
+     "role": "left",
+     "rootPart": "RackBase_1",
+     "settings": {
+      "lengthMm": 128,
+      "widthMm": 92,
+      "heightMm": 56,
+      "thicknessMm": 3.2,
+      "clearanceMm": 0.15,
+      "toolMm": 8,
+      "toolCount": 5,
+      "jointKind": "rack"
+     }
+    },
+    "stock": {
+     "widthMm": 177.60000000000002,
+     "thicknessMm": 3.2,
+     "material": "unspecified"
+    },
+    "moduleId": "Mod2"
+   },
+   {
+    "type": "bar",
+    "id": "Rackright_1",
+    "color": "#9db7c9",
+    "p1": {
+     "id": "RackrightA_1",
+     "type": "fixed",
+     "x": -46,
+     "y": 0
+    },
+    "p2": {
+     "id": "RackrightB_1",
+     "type": "fixed",
+     "x": 46,
+     "y": 0
+    },
+    "lenParam": "RackrightLength_1",
+    "isInput": false,
+    "fixedLen": true,
+    "frameSeparate": true,
+    "boxPanel": {
+     "v": 1,
+     "role": "right",
+     "rootPart": "RackBase_1",
+     "settings": {
+      "lengthMm": 128,
+      "widthMm": 92,
+      "heightMm": 56,
+      "thicknessMm": 3.2,
+      "clearanceMm": 0.15,
+      "toolMm": 8,
+      "toolCount": 5,
+      "jointKind": "rack"
+     }
+    },
+    "stock": {
+     "widthMm": 177.60000000000002,
+     "thicknessMm": 3.2,
+     "material": "unspecified"
+    },
+    "moduleId": "Mod3"
+   },
+   {
+    "type": "bar",
+    "id": "Rackback_1",
+    "color": "#9db7c9",
+    "p1": {
+     "id": "RackbackA_1",
+     "type": "fixed",
+     "x": -67.2,
+     "y": 0
+    },
+    "p2": {
+     "id": "RackbackB_1",
+     "type": "fixed",
+     "x": 67.2,
+     "y": 0
+    },
+    "lenParam": "RackbackLength_1",
+    "isInput": false,
+    "fixedLen": true,
+    "frameSeparate": true,
+    "boxPanel": {
+     "v": 1,
+     "role": "back",
+     "rootPart": "RackBase_1",
+     "settings": {
+      "lengthMm": 128,
+      "widthMm": 92,
+      "heightMm": 56,
+      "thicknessMm": 3.2,
+      "clearanceMm": 0.15,
+      "toolMm": 8,
+      "toolCount": 5,
+      "jointKind": "rack"
+     }
+    },
+    "stock": {
+     "widthMm": 174.40000000000003,
+     "thicknessMm": 3.2,
+     "material": "unspecified"
+    },
+    "moduleId": "Mod4"
+   },
+   {
+    "type": "bar",
+    "id": "Rackcarrier_1",
+    "color": "#c9a27a",
+    "p1": {
+     "id": "RackcarrierA_1",
+     "type": "fixed",
+     "x": -67.2,
+     "y": 0
+    },
+    "p2": {
+     "id": "RackcarrierB_1",
+     "type": "fixed",
+     "x": 67.2,
+     "y": 0
+    },
+    "lenParam": "RackcarrierLength_1",
+    "isInput": false,
+    "fixedLen": true,
+    "frameSeparate": true,
+    "boxPanel": {
+     "v": 1,
+     "role": "carrier",
+     "rootPart": "RackBase_1",
+     "settings": {
+      "lengthMm": 128,
+      "widthMm": 92,
+      "heightMm": 56,
+      "thicknessMm": 3.2,
+      "clearanceMm": 0.15,
+      "toolMm": 8,
+      "toolCount": 5,
+      "jointKind": "rack"
+     }
+    },
+    "stock": {
+     "widthMm": 88.64999999999999,
+     "thicknessMm": 3.2,
+     "material": "unspecified"
+    },
+    "moduleId": "Mod5"
+   },
+   {
+    "type": "bar",
+    "id": "Racktray_1",
+    "color": "#8fbf6a",
+    "p1": {
+     "id": "RacktrayA_1",
+     "type": "fixed",
+     "x": -67.2,
+     "y": 0
+    },
+    "p2": {
+     "id": "RacktrayB_1",
+     "type": "fixed",
+     "x": 67.2,
+     "y": 0
+    },
+    "lenParam": "RacktrayLength_1",
+    "isInput": false,
+    "fixedLen": true,
+    "frameSeparate": true,
+    "boxPanel": {
+     "v": 1,
+     "role": "tray",
+     "rootPart": "RackBase_1",
+     "settings": {
+      "lengthMm": 128,
+      "widthMm": 92,
+      "heightMm": 56,
+      "thicknessMm": 3.2,
+      "clearanceMm": 0.15,
+      "toolMm": 8,
+      "toolCount": 5,
+      "jointKind": "rack"
+     }
+    },
+    "stock": {
+     "widthMm": 88.64999999999999,
+     "thicknessMm": 3.2,
+     "material": "unspecified"
+    },
+    "moduleId": "Mod6"
+   },
+   {
+    "type": "bar",
+    "id": "Toolbase_1",
+    "color": "#3498db",
+    "p1": {
+     "id": "ToolbaseA_1",
+     "type": "fixed",
+     "x": -63,
+     "y": -300
+    },
+    "p2": {
+     "id": "ToolbaseB_1",
+     "type": "fixed",
+     "x": 63,
+     "y": -300
+    },
+    "lenParam": "ToolbaseLength_1",
+    "isInput": false,
+    "fixedLen": true,
+    "frameSeparate": true,
+    "boxPanel": {
+     "v": 1,
+     "role": "base",
+     "rootPart": "Toolbase_1",
+     "settings": {
+      "lengthMm": 120,
+      "widthMm": 80,
+      "heightMm": 50,
+      "thicknessMm": 3,
+      "clearanceMm": 0,
+      "jointKind": "finger",
+      "fingerSegments": {
+       "length": 11,
+       "width": 7,
+       "height": 5
+      },
+      "panels": {
+       "lid": false,
+       "front": true,
+       "back": true,
+       "left": true,
+       "right": true
+      }
+     }
+    },
+    "stock": {
+     "widthMm": 86,
+     "thicknessMm": 3,
+     "material": "unspecified"
+    },
+    "moduleId": "Mod7"
+   },
+   {
+    "type": "bar",
+    "id": "Toolfront_1",
+    "color": "#e79a45",
+    "p1": {
+     "id": "ToolfrontA_1",
+     "type": "fixed",
+     "x": -63,
+     "y": -300
+    },
+    "p2": {
+     "id": "ToolfrontB_1",
+     "type": "fixed",
+     "x": 63,
+     "y": -300
+    },
+    "lenParam": "ToolfrontLength_1",
+    "isInput": false,
+    "fixedLen": true,
+    "frameSeparate": true,
+    "boxPanel": {
+     "v": 1,
+     "role": "front",
+     "rootPart": "Toolbase_1",
+     "settings": {
+      "lengthMm": 120,
+      "widthMm": 80,
+      "heightMm": 50,
+      "thicknessMm": 3,
+      "clearanceMm": 0,
+      "jointKind": "finger",
+      "fingerSegments": {
+       "length": 11,
+       "width": 7,
+       "height": 5
+      },
+      "panels": {
+       "lid": false,
+       "front": true,
+       "back": true,
+       "left": true,
+       "right": true
+      }
+     }
+    },
+    "stock": {
+     "widthMm": 53,
+     "thicknessMm": 3,
+     "material": "unspecified"
+    },
+    "moduleId": "Mod8"
+   },
+   {
+    "type": "bar",
+    "id": "Toolback_1",
+    "color": "#e79a45",
+    "p1": {
+     "id": "ToolbackA_1",
+     "type": "fixed",
+     "x": -63,
+     "y": -300
+    },
+    "p2": {
+     "id": "ToolbackB_1",
+     "type": "fixed",
+     "x": 63,
+     "y": -300
+    },
+    "lenParam": "ToolbackLength_1",
+    "isInput": false,
+    "fixedLen": true,
+    "frameSeparate": true,
+    "boxPanel": {
+     "v": 1,
+     "role": "back",
+     "rootPart": "Toolbase_1",
+     "settings": {
+      "lengthMm": 120,
+      "widthMm": 80,
+      "heightMm": 50,
+      "thicknessMm": 3,
+      "clearanceMm": 0,
+      "jointKind": "finger",
+      "fingerSegments": {
+       "length": 11,
+       "width": 7,
+       "height": 5
+      },
+      "panels": {
+       "lid": false,
+       "front": true,
+       "back": true,
+       "left": true,
+       "right": true
+      }
+     }
+    },
+    "stock": {
+     "widthMm": 53,
+     "thicknessMm": 3,
+     "material": "unspecified"
+    },
+    "moduleId": "Mod9"
+   },
+   {
+    "type": "bar",
+    "id": "Toolleft_1",
+    "color": "#e79a45",
+    "p1": {
+     "id": "ToolleftA_1",
+     "type": "fixed",
+     "x": -43,
+     "y": -300
+    },
+    "p2": {
+     "id": "ToolleftB_1",
+     "type": "fixed",
+     "x": 43,
+     "y": -300
+    },
+    "lenParam": "ToolleftLength_1",
+    "isInput": false,
+    "fixedLen": true,
+    "frameSeparate": true,
+    "boxPanel": {
+     "v": 1,
+     "role": "left",
+     "rootPart": "Toolbase_1",
+     "settings": {
+      "lengthMm": 120,
+      "widthMm": 80,
+      "heightMm": 50,
+      "thicknessMm": 3,
+      "clearanceMm": 0,
+      "jointKind": "finger",
+      "fingerSegments": {
+       "length": 11,
+       "width": 7,
+       "height": 5
+      },
+      "panels": {
+       "lid": false,
+       "front": true,
+       "back": true,
+       "left": true,
+       "right": true
+      }
+     }
+    },
+    "stock": {
+     "widthMm": 53,
+     "thicknessMm": 3,
+     "material": "unspecified"
+    },
+    "moduleId": "Mod10"
+   },
+   {
+    "type": "bar",
+    "id": "Toolright_1",
+    "color": "#e79a45",
+    "p1": {
+     "id": "ToolrightA_1",
+     "type": "fixed",
+     "x": -43,
+     "y": -300
+    },
+    "p2": {
+     "id": "ToolrightB_1",
+     "type": "fixed",
+     "x": 43,
+     "y": -300
+    },
+    "lenParam": "ToolrightLength_1",
+    "isInput": false,
+    "fixedLen": true,
+    "frameSeparate": true,
+    "boxPanel": {
+     "v": 1,
+     "role": "right",
+     "rootPart": "Toolbase_1",
+     "settings": {
+      "lengthMm": 120,
+      "widthMm": 80,
+      "heightMm": 50,
+      "thicknessMm": 3,
+      "clearanceMm": 0,
+      "jointKind": "finger",
+      "fingerSegments": {
+       "length": 11,
+       "width": 7,
+       "height": 5
+      },
+      "panels": {
+       "lid": false,
+       "front": true,
+       "back": true,
+       "left": true,
+       "right": true
+      }
+     }
+    },
+    "stock": {
+     "widthMm": 53,
+     "thicknessMm": 3,
+     "material": "unspecified"
+    },
+    "moduleId": "Mod11"
+   }
   ],
-  "project": {
-    "kind": "blocks",
-    "v": 1,
-    "counter": 10,
-    "comps": [
-      {
-        "type": "bar",
-        "id": "rackBase_sheet",
-        "moduleId": "M_rackBase_sheet",
-        "p1": {
-          "id": "rackBase_sheetA",
-          "type": "fixed",
-          "x": -63,
-          "y": 0
-        },
-        "p2": {
-          "id": "rackBase_sheetB",
-          "type": "fixed",
-          "x": 63,
-          "y": 0
-        },
-        "lenParam": "rackBase_sheetLength",
-        "fixedLen": true,
-        "frameSeparate": true,
-        "snapLength": false,
-        "color": "#7f8c8d",
-        "boxPanel": {
-          "v": 1,
-          "role": "sheet",
-          "settings": {
-            "lengthMm": 126,
-            "widthMm": 183.35,
-            "thicknessMm": 3.2
-          },
-          "cuts": [
-            {
-              "x": -34.675,
-              "y": 79.675,
-              "w": 3.35,
-              "h": 12,
-              "src": "rackL_sheet"
-            },
-            {
-              "x": -34.675,
-              "y": -91.675,
-              "w": 3.35,
-              "h": 12,
-              "src": "rackL_sheet"
-            },
-            {
-              "x": 31.325,
-              "y": 79.675,
-              "w": 3.35,
-              "h": 12,
-              "src": "rackR_sheet"
-            },
-            {
-              "x": 31.325,
-              "y": -91.675,
-              "w": 3.35,
-              "h": 12,
-              "src": "rackR_sheet"
-            }
-          ],
-          "item": "rackBase",
-          "product": {
-            "kind": "rack",
-            "settings": {
-              "l": 120,
-              "w": 80,
-              "h": 50,
-              "t": 3,
-              "c": 0.15,
-              "frameT": 3.2,
-              "span": 66,
-              "hA": 30,
-              "rise": 30,
-              "slot": 15,
-              "lip": 25,
-              "foot": 12,
-              "web": 8,
-              "maxW": 126,
-              "maxD": 86,
-              "box": 1,
-              "boxAt": 1,
-              "tray": 1,
-              "trayAt": 2,
-              "trayW": 126,
-              "trayD": 86,
-              "toolCount": 4,
-              "toolW": 10,
-              "toolDepth": 20
-            }
-          }
-        },
-        "stock": {
-          "widthMm": 183.35,
-          "thicknessMm": 3.2,
-          "material": "unspecified"
-        }
-      },
-      {
-        "type": "bar",
-        "id": "rackBack_sheet",
-        "moduleId": "M_rackBack_sheet",
-        "p1": {
-          "id": "rackBack_sheetA",
-          "type": "fixed",
-          "x": -63,
-          "y": 0
-        },
-        "p2": {
-          "id": "rackBack_sheetB",
-          "type": "fixed",
-          "x": 63,
-          "y": 0
-        },
-        "lenParam": "rackBack_sheetLength",
-        "fixedLen": true,
-        "frameSeparate": true,
-        "snapLength": false,
-        "color": "#7f8c8d",
-        "boxPanel": {
-          "v": 1,
-          "role": "sheet",
-          "settings": {
-            "lengthMm": 126,
-            "widthMm": 55,
-            "thicknessMm": 3.2
-          },
-          "cuts": [
-            {
-              "x": -34.675,
-              "y": -27.5,
-              "w": 3.35,
-              "h": 15,
-              "src": "rackL_sheet"
-            },
-            {
-              "x": 31.325,
-              "y": -27.5,
-              "w": 3.35,
-              "h": 15,
-              "src": "rackR_sheet"
-            }
-          ],
-          "item": "rackBack"
-        },
-        "stock": {
-          "widthMm": 55,
-          "thicknessMm": 3.2,
-          "material": "unspecified"
-        }
-      },
-      {
-        "type": "bar",
-        "id": "rackL_sheet",
-        "moduleId": "M_rackL_sheet",
-        "p1": {
-          "id": "rackL_sheetA",
-          "type": "fixed",
-          "x": -91.675,
-          "y": 0
-        },
-        "p2": {
-          "id": "rackL_sheetB",
-          "type": "fixed",
-          "x": 91.675,
-          "y": 0
-        },
-        "lenParam": "rackL_sheetLength",
-        "fixedLen": true,
-        "frameSeparate": true,
-        "snapLength": false,
-        "color": "#7f8c8d",
-        "boxPanel": {
-          "v": 1,
-          "role": "sheet",
-          "settings": {
-            "lengthMm": 183.35,
-            "widthMm": 66.19999999999999,
-            "thicknessMm": 3.2
-          },
-          "cuts": [
-            {
-              "x": -79.675,
-              "y": -33.1,
-              "w": 159.35,
-              "h": 3.2,
-              "src": "rackL_sheet"
-            },
-            {
-              "x": 5.675,
-              "y": 0.1,
-              "w": 82.8,
-              "h": 33,
-              "src": "rackL_sheet"
-            },
-            {
-              "x": 88.475,
-              "y": 3.1,
-              "w": 3.2,
-              "h": 30,
-              "src": "rackL_sheet"
-            },
-            {
-              "x": -91.675,
-              "y": 30.1,
-              "w": 94.15,
-              "h": 3,
-              "src": "rackL_sheet"
-            },
-            {
-              "x": -83.675,
-              "y": 15.1,
-              "w": 3.35,
-              "h": 18,
-              "src": "rackBack_sheet"
-            }
-          ],
-          "item": "rackL"
-        },
-        "stock": {
-          "widthMm": 66.19999999999999,
-          "thicknessMm": 3.2,
-          "material": "unspecified"
-        }
-      },
-      {
-        "type": "bar",
-        "id": "rackR_sheet",
-        "moduleId": "M_rackR_sheet",
-        "p1": {
-          "id": "rackR_sheetA",
-          "type": "fixed",
-          "x": -91.675,
-          "y": 0
-        },
-        "p2": {
-          "id": "rackR_sheetB",
-          "type": "fixed",
-          "x": 91.675,
-          "y": 0
-        },
-        "lenParam": "rackR_sheetLength",
-        "fixedLen": true,
-        "frameSeparate": true,
-        "snapLength": false,
-        "color": "#7f8c8d",
-        "boxPanel": {
-          "v": 1,
-          "role": "sheet",
-          "settings": {
-            "lengthMm": 183.35,
-            "widthMm": 66.19999999999999,
-            "thicknessMm": 3.2
-          },
-          "cuts": [
-            {
-              "x": -79.675,
-              "y": -33.1,
-              "w": 159.35,
-              "h": 3.2,
-              "src": "rackR_sheet"
-            },
-            {
-              "x": -88.475,
-              "y": 0.1,
-              "w": 82.8,
-              "h": 33,
-              "src": "rackR_sheet"
-            },
-            {
-              "x": -91.675,
-              "y": 3.1,
-              "w": 3.2,
-              "h": 30,
-              "src": "rackR_sheet"
-            },
-            {
-              "x": -2.475,
-              "y": 30.1,
-              "w": 94.15,
-              "h": 3,
-              "src": "rackR_sheet"
-            },
-            {
-              "x": 80.325,
-              "y": 15.1,
-              "w": 3.35,
-              "h": 18,
-              "src": "rackBack_sheet"
-            }
-          ],
-          "item": "rackR"
-        },
-        "stock": {
-          "widthMm": 66.19999999999999,
-          "thicknessMm": 3.2,
-          "material": "unspecified"
-        }
-      },
-      {
-        "type": "bar",
-        "id": "rackBox_base",
-        "moduleId": "M_rackBox_base",
-        "p1": {
-          "id": "rackBox_baseA",
-          "type": "fixed",
-          "x": -63,
-          "y": 0
-        },
-        "p2": {
-          "id": "rackBox_baseB",
-          "type": "fixed",
-          "x": 63,
-          "y": 0
-        },
-        "lenParam": "rackBox_baseLength",
-        "fixedLen": true,
-        "frameSeparate": true,
-        "color": "#3498db",
-        "boxPanel": {
-          "v": 1,
-          "role": "base",
-          "rootPart": "rackBox_base",
-          "settings": {
-            "lengthMm": 120,
-            "widthMm": 80,
-            "heightMm": 50,
-            "thicknessMm": 3,
-            "clearanceMm": 0.15,
-            "jointKind": "finger",
-            "fingerSegments": {
-              "length": 11,
-              "width": 7,
-              "height": 5
-            },
-            "panels": {
-              "lid": false,
-              "front": true,
-              "back": true,
-              "left": true,
-              "right": true
-            }
-          },
-          "cuts": [
-            {
-              "x": -34.675,
-              "y": 39.8,
-              "w": 3.35,
-              "h": 3.2,
-              "src": "rackL_sheet"
-            },
-            {
-              "x": 31.325,
-              "y": 39.8,
-              "w": 3.35,
-              "h": 3.2,
-              "src": "rackR_sheet"
-            }
-          ],
-          "item": "rackBox"
-        },
-        "stock": {
-          "widthMm": 86,
-          "thicknessMm": 3,
-          "material": "unspecified"
-        }
-      },
-      {
-        "type": "bar",
-        "id": "rackBox_front",
-        "moduleId": "M_rackBox_front",
-        "p1": {
-          "id": "rackBox_frontA",
-          "type": "fixed",
-          "x": -63,
-          "y": 0
-        },
-        "p2": {
-          "id": "rackBox_frontB",
-          "type": "fixed",
-          "x": 63,
-          "y": 0
-        },
-        "lenParam": "rackBox_frontLength",
-        "fixedLen": true,
-        "frameSeparate": true,
-        "color": "#e79a45",
-        "boxPanel": {
-          "v": 1,
-          "role": "front",
-          "rootPart": "rackBox_base",
-          "settings": {
-            "lengthMm": 120,
-            "widthMm": 80,
-            "heightMm": 50,
-            "thicknessMm": 3,
-            "clearanceMm": 0.15,
-            "jointKind": "finger",
-            "fingerSegments": {
-              "length": 11,
-              "width": 7,
-              "height": 5
-            },
-            "panels": {
-              "lid": false,
-              "front": true,
-              "back": true,
-              "left": true,
-              "right": true
-            }
-          },
-          "cuts": [
-            {
-              "x": -34.675,
-              "y": -26.5,
-              "w": 3.35,
-              "h": 3,
-              "src": "rackL_sheet"
-            },
-            {
-              "x": 31.325,
-              "y": -26.5,
-              "w": 3.35,
-              "h": 3,
-              "src": "rackR_sheet"
-            }
-          ],
-          "item": "rackBox"
-        },
-        "stock": {
-          "widthMm": 53,
-          "thicknessMm": 3,
-          "material": "unspecified"
-        }
-      },
-      {
-        "type": "bar",
-        "id": "rackBox_back",
-        "moduleId": "M_rackBox_back",
-        "p1": {
-          "id": "rackBox_backA",
-          "type": "fixed",
-          "x": -63,
-          "y": 0
-        },
-        "p2": {
-          "id": "rackBox_backB",
-          "type": "fixed",
-          "x": 63,
-          "y": 0
-        },
-        "lenParam": "rackBox_backLength",
-        "fixedLen": true,
-        "frameSeparate": true,
-        "color": "#e79a45",
-        "boxPanel": {
-          "v": 1,
-          "role": "back",
-          "rootPart": "rackBox_base",
-          "settings": {
-            "lengthMm": 120,
-            "widthMm": 80,
-            "heightMm": 50,
-            "thicknessMm": 3,
-            "clearanceMm": 0.15,
-            "jointKind": "finger",
-            "fingerSegments": {
-              "length": 11,
-              "width": 7,
-              "height": 5
-            },
-            "panels": {
-              "lid": false,
-              "front": true,
-              "back": true,
-              "left": true,
-              "right": true
-            }
-          },
-          "item": "rackBox"
-        },
-        "stock": {
-          "widthMm": 53,
-          "thicknessMm": 3,
-          "material": "unspecified"
-        }
-      },
-      {
-        "type": "bar",
-        "id": "rackBox_left",
-        "moduleId": "M_rackBox_left",
-        "p1": {
-          "id": "rackBox_leftA",
-          "type": "fixed",
-          "x": -43,
-          "y": 0
-        },
-        "p2": {
-          "id": "rackBox_leftB",
-          "type": "fixed",
-          "x": 43,
-          "y": 0
-        },
-        "lenParam": "rackBox_leftLength",
-        "fixedLen": true,
-        "frameSeparate": true,
-        "color": "#e79a45",
-        "boxPanel": {
-          "v": 1,
-          "role": "left",
-          "rootPart": "rackBox_base",
-          "settings": {
-            "lengthMm": 120,
-            "widthMm": 80,
-            "heightMm": 50,
-            "thicknessMm": 3,
-            "clearanceMm": 0.15,
-            "jointKind": "finger",
-            "fingerSegments": {
-              "length": 11,
-              "width": 7,
-              "height": 5
-            },
-            "panels": {
-              "lid": false,
-              "front": true,
-              "back": true,
-              "left": true,
-              "right": true
-            }
-          },
-          "item": "rackBox"
-        },
-        "stock": {
-          "widthMm": 53,
-          "thicknessMm": 3,
-          "material": "unspecified"
-        }
-      },
-      {
-        "type": "bar",
-        "id": "rackBox_right",
-        "moduleId": "M_rackBox_right",
-        "p1": {
-          "id": "rackBox_rightA",
-          "type": "fixed",
-          "x": -43,
-          "y": 0
-        },
-        "p2": {
-          "id": "rackBox_rightB",
-          "type": "fixed",
-          "x": 43,
-          "y": 0
-        },
-        "lenParam": "rackBox_rightLength",
-        "fixedLen": true,
-        "frameSeparate": true,
-        "color": "#e79a45",
-        "boxPanel": {
-          "v": 1,
-          "role": "right",
-          "rootPart": "rackBox_base",
-          "settings": {
-            "lengthMm": 120,
-            "widthMm": 80,
-            "heightMm": 50,
-            "thicknessMm": 3,
-            "clearanceMm": 0.15,
-            "jointKind": "finger",
-            "fingerSegments": {
-              "length": 11,
-              "width": 7,
-              "height": 5
-            },
-            "panels": {
-              "lid": false,
-              "front": true,
-              "back": true,
-              "left": true,
-              "right": true
-            }
-          },
-          "item": "rackBox"
-        },
-        "stock": {
-          "widthMm": 53,
-          "thicknessMm": 3,
-          "material": "unspecified"
-        }
-      },
-      {
-        "type": "bar",
-        "id": "rackTray_sheet",
-        "moduleId": "M_rackTray_sheet",
-        "p1": {
-          "id": "rackTray_sheetA",
-          "type": "fixed",
-          "x": -63,
-          "y": 0
-        },
-        "p2": {
-          "id": "rackTray_sheetB",
-          "type": "fixed",
-          "x": 63,
-          "y": 0
-        },
-        "lenParam": "rackTray_sheetLength",
-        "fixedLen": true,
-        "frameSeparate": true,
-        "snapLength": false,
-        "color": "#d4b483",
-        "boxPanel": {
-          "v": 1,
-          "role": "sheet",
-          "settings": {
-            "lengthMm": 126,
-            "widthMm": 86,
-            "thicknessMm": 3.2
-          },
-          "cuts": [
-            {
-              "x": -52.25,
-              "y": -43,
-              "w": 10,
-              "h": 20,
-              "src": "rackTray_sheet"
-            },
-            {
-              "x": -20.75,
-              "y": -43,
-              "w": 10,
-              "h": 20,
-              "src": "rackTray_sheet"
-            },
-            {
-              "x": 10.75,
-              "y": -43,
-              "w": 10,
-              "h": 20,
-              "src": "rackTray_sheet"
-            },
-            {
-              "x": 42.25,
-              "y": -43,
-              "w": 10,
-              "h": 20,
-              "src": "rackTray_sheet"
-            },
-            {
-              "x": -34.675,
-              "y": 39.8,
-              "w": 3.35,
-              "h": 3.2,
-              "src": "rackL_sheet"
-            },
-            {
-              "x": 31.325,
-              "y": 39.8,
-              "w": 3.35,
-              "h": 3.2,
-              "src": "rackR_sheet"
-            }
-          ],
-          "item": "rackTray"
-        },
-        "stock": {
-          "widthMm": 86,
-          "thicknessMm": 3.2,
-          "material": "unspecified"
-        }
+  "params": {
+   "RackBaseLength_1": 134.4,
+   "RackleftLength_1": 92,
+   "RackrightLength_1": 92,
+   "RackbackLength_1": 134.4,
+   "RackcarrierLength_1": 134.4,
+   "RacktrayLength_1": 134.4,
+   "ToolbaseLength_1": 126,
+   "ToolfrontLength_1": 126,
+   "ToolbackLength_1": 126,
+   "ToolleftLength_1": 86,
+   "ToolrightLength_1": 86,
+   "theta_1": 0
+  },
+  "counter": 11,
+  "tracePoint": "",
+  "tracePoints": [],
+  "referencePoint": "",
+  "activeMotor": "1",
+  "motorAngles": {},
+  "fabrication": {
+   "v": 1,
+   "syringeMount": {
+    "clearanceMm": 0.5,
+    "marginMm": 8,
+    "strapSpacingMm": 24
+   },
+   "export": {
+    "barWidthMm": 13,
+    "holeDiameterMm": 3.2,
+    "frameMarginMm": 18,
+    "frameHoleDiameterMm": 3.2,
+    "ttShaftFlatDiameterMm": 5.4,
+    "ttShaftFlatThicknessMm": 3.7
+   },
+   "ttMount": {
+    "shaftDiameterMm": 6,
+    "screwDiameterMm": 3,
+    "screwOffsetXMm": -20.6,
+    "screwSpacingMm": 17.3,
+    "locatorDiameterMm": 4,
+    "locatorOffsetXMm": -11.18,
+    "locatorOffsetYMm": 0
+   },
+   "n20Mount": {
+    "bossDiameterMm": 4.2,
+    "screwDiameterMm": 1.8,
+    "screwSpacingMm": 9
+   },
+   "mg995Mount": {
+    "bodyLengthMm": 41.2,
+    "bodyWidthMm": 20.2,
+    "shaftOffsetMm": 10,
+    "screwDiameterMm": 3.2,
+    "screwSpanMm": 49.5,
+    "screwSpacingMm": 10,
+    "cableNotchWidthMm": 6,
+    "cableNotchDepthMm": 2
+   },
+   "cnc": {
+    "toolDiameterMm": 3.175,
+    "stockThicknessMm": 3
+   },
+   "drive": {
+    "n20Spec": 0,
+    "n20HubCenterMm": 3.2,
+    "n20HubScrewMm": 3.2,
+    "n20HubCircleMm": 12.7,
+    "ttHubCenterMm": 6,
+    "ttHubScrewMm": 3.2,
+    "ttHubScrewSpacingMm": 12,
+    "hornCenterMm": 6,
+    "hornScrewMm": 2.2,
+    "hornScrewCount": 4,
+    "hornScrewCircleMm": 14
+   },
+   "joint": {
+    "defaultKind": "printed",
+    "bracket": {
+     "widthMm": 7,
+     "thicknessMm": 1.2,
+     "longLegMm": 13,
+     "shortLegMm": 9.5,
+     "holeEndMm": 3.5
+    }
+   }
+  },
+  "modules": [
+   {
+    "id": "Mod1",
+    "name": "模組化工具架・底板",
+    "placementPlane": "xy",
+    "base": "RackBaseA_1",
+    "outputs": [
+     {
+      "id": "panel",
+      "name": "架底板",
+      "at": "RackBaseA_1",
+      "body": {
+       "kind": "bar",
+       "id": "RackBase_1"
       }
+     }
     ],
-    "modules": [
-      {
-        "id": "M_rackBase_sheet",
-        "name": "支架底板",
-        "placementPlane": "xy",
-        "base": "rackBase_sheetA",
-        "outputs": [
-          {
-            "id": "panel",
-            "name": "支架底板",
-            "at": "rackBase_sheetA",
-            "body": {
-              "kind": "bar",
-              "id": "rackBase_sheet"
-            }
-          }
-        ],
-        "mount": null
-      },
-      {
-        "id": "M_rackBack_sheet",
-        "name": "支架背板",
-        "base": "rackBack_sheetA",
-        "outputs": [
-          {
-            "id": "panel",
-            "name": "支架背板",
-            "at": "rackBack_sheetA",
-            "body": {
-              "kind": "bar",
-              "id": "rackBack_sheet"
-            }
-          }
-        ],
-        "mount": {
-          "to": {
-            "module": "M_rackBase_sheet",
-            "output": "panel"
-          },
-          "ref": {
-            "x": -63,
-            "y": 0,
-            "a": 0
-          },
-          "home": {},
-          "face": {
-            "version": 1,
-            "childPart": "rackBack_sheet",
-            "rotation": [
-              [
-                1,
-                0,
-                0
-              ],
-              [
-                0,
-                0,
-                -1
-              ],
-              [
-                0,
-                1,
-                0
-              ]
-            ],
-            "translation": {
-              "x": 0,
-              "y": -82,
-              "z": 59.1
-            },
-            "selection": {
-              "faceRelations": [
-                {
-                  "kind": "mate",
-                  "hostFaces": [
-                    "top"
-                  ],
-                  "childFaces": [
-                    "back"
-                  ],
-                  "offsetMm": 30
-                }
-              ],
-              "hostFace": "top",
-              "childFace": "back",
-              "alignU": 0,
-              "alignV": 0,
-              "offsetU": 0,
-              "offsetV": -82,
-              "gap": 0,
-              "quarterTurns": 0
-            },
-            "hostThicknessMm": 3.2,
-            "childThicknessMm": 3.2
-          }
-        }
-      },
-      {
-        "id": "M_rackL_sheet",
-        "name": "左支撐",
-        "base": "rackL_sheetA",
-        "outputs": [
-          {
-            "id": "panel",
-            "name": "左支撐",
-            "at": "rackL_sheetA",
-            "body": {
-              "kind": "bar",
-              "id": "rackL_sheet"
-            }
-          }
-        ],
-        "mount": {
-          "to": {
-            "module": "M_rackBase_sheet",
-            "output": "panel"
-          },
-          "ref": {
-            "x": -63,
-            "y": 0,
-            "a": 0
-          },
-          "home": {},
-          "face": {
-            "version": 1,
-            "childPart": "rackL_sheet",
-            "rotation": [
-              [
-                6.123233995736766e-17,
-                0,
-                1
-              ],
-              [
-                1,
-                0,
-                -6.123233995736766e-17
-              ],
-              [
-                0,
-                1,
-                0
-              ]
-            ],
-            "translation": {
-              "x": -33,
-              "y": 0,
-              "z": 31.499999999999996
-            },
-            "selection": {
-              "faceRelations": [
-                {
-                  "kind": "mate",
-                  "hostFaces": [
-                    "top"
-                  ],
-                  "childFaces": [
-                    "back"
-                  ],
-                  "offsetMm": -3.199999999999998
-                }
-              ],
-              "hostFace": "top",
-              "childFace": "back",
-              "alignU": 0,
-              "alignV": 0,
-              "offsetU": -33,
-              "offsetV": 0,
-              "gap": 0,
-              "quarterTurns": 1
-            },
-            "hostThicknessMm": 3.2,
-            "childThicknessMm": 3.2
-          }
-        }
-      },
-      {
-        "id": "M_rackR_sheet",
-        "name": "右支撐",
-        "base": "rackR_sheetA",
-        "outputs": [
-          {
-            "id": "panel",
-            "name": "右支撐",
-            "at": "rackR_sheetA",
-            "body": {
-              "kind": "bar",
-              "id": "rackR_sheet"
-            }
-          }
-        ],
-        "mount": {
-          "to": {
-            "module": "M_rackBase_sheet",
-            "output": "panel"
-          },
-          "ref": {
-            "x": -63,
-            "y": 0,
-            "a": 0
-          },
-          "home": {},
-          "face": {
-            "version": 1,
-            "childPart": "rackR_sheet",
-            "rotation": [
-              [
-                -1.8369701987210297e-16,
-                0,
-                -1
-              ],
-              [
-                -1,
-                0,
-                1.8369701987210297e-16
-              ],
-              [
-                0,
-                1,
-                0
-              ]
-            ],
-            "translation": {
-              "x": 33,
-              "y": 0,
-              "z": 31.499999999999996
-            },
-            "selection": {
-              "faceRelations": [
-                {
-                  "kind": "mate",
-                  "hostFaces": [
-                    "top"
-                  ],
-                  "childFaces": [
-                    "back"
-                  ],
-                  "offsetMm": -3.199999999999998
-                }
-              ],
-              "hostFace": "top",
-              "childFace": "back",
-              "alignU": 0,
-              "alignV": 0,
-              "offsetU": 33,
-              "offsetV": 0,
-              "gap": 0,
-              "quarterTurns": 3
-            },
-            "hostThicknessMm": 3.2,
-            "childThicknessMm": 3.2
-          }
-        }
-      },
-      {
-        "id": "M_rackBox_base",
-        "name": "架上整理盒・底板",
-        "base": "rackBox_baseA",
-        "outputs": [
-          {
-            "id": "panel",
-            "name": "底板",
-            "at": "rackBox_baseA",
-            "body": {
-              "kind": "bar",
-              "id": "rackBox_base"
-            }
-          }
-        ],
-        "mount": {
-          "to": {
-            "module": "M_rackBase_sheet",
-            "output": "panel"
-          },
-          "ref": {
-            "x": -63,
-            "y": 0,
-            "a": 0
-          },
-          "home": {},
-          "face": {
-            "version": 1,
-            "childPart": "rackBox_base",
-            "rotation": [
-              [
-                1,
-                0,
-                0
-              ],
-              [
-                0,
-                1,
-                0
-              ],
-              [
-                0,
-                0,
-                1
-              ]
-            ],
-            "translation": {
-              "x": 0,
-              "y": 48.675,
-              "z": 33.1
-            },
-            "selection": {
-              "faceRelations": [
-                {
-                  "kind": "mate",
-                  "hostFaces": [
-                    "top"
-                  ],
-                  "childFaces": [
-                    "bottom"
-                  ],
-                  "offsetMm": 30
-                }
-              ],
-              "hostFace": "top",
-              "childFace": "bottom",
-              "alignU": 0,
-              "alignV": 0,
-              "offsetU": 0,
-              "offsetV": 48.675,
-              "gap": 0,
-              "quarterTurns": 0
-            },
-            "hostThicknessMm": 3.2,
-            "childThicknessMm": 3
-          }
-        }
-      },
-      {
-        "id": "M_rackBox_front",
-        "name": "架上整理盒・前板",
-        "base": "rackBox_frontA",
-        "outputs": [
-          {
-            "id": "panel",
-            "name": "前板",
-            "at": "rackBox_frontA",
-            "body": {
-              "kind": "bar",
-              "id": "rackBox_front"
-            }
-          }
-        ],
-        "mount": {
-          "to": {
-            "module": "M_rackBox_base",
-            "output": "panel"
-          },
-          "ref": {
-            "x": -63,
-            "y": 0,
-            "a": 0
-          },
-          "home": {},
-          "face": {
-            "version": 1,
-            "childPart": "rackBox_front",
-            "rotation": [
-              [
-                1,
-                0,
-                0
-              ],
-              [
-                0,
-                0,
-                -1
-              ],
-              [
-                0,
-                1,
-                0
-              ]
-            ],
-            "translation": {
-              "x": 0,
-              "y": 41.5,
-              "z": 25
-            },
-            "selection": {
-              "faceRelations": [
-                {
-                  "kind": "mate",
-                  "hostFaces": [
-                    "top"
-                  ],
-                  "childFaces": [
-                    "back"
-                  ],
-                  "offsetMm": -3
-                }
-              ],
-              "hostFace": "top",
-              "childFace": "back",
-              "alignU": 0,
-              "alignV": 0,
-              "offsetU": 0,
-              "offsetV": 41.5,
-              "gap": 0,
-              "quarterTurns": 0
-            },
-            "hostThicknessMm": 3,
-            "childThicknessMm": 3
-          }
-        }
-      },
-      {
-        "id": "M_rackBox_back",
-        "name": "架上整理盒・後板",
-        "base": "rackBox_backA",
-        "outputs": [
-          {
-            "id": "panel",
-            "name": "後板",
-            "at": "rackBox_backA",
-            "body": {
-              "kind": "bar",
-              "id": "rackBox_back"
-            }
-          }
-        ],
-        "mount": {
-          "to": {
-            "module": "M_rackBox_base",
-            "output": "panel"
-          },
-          "ref": {
-            "x": -63,
-            "y": 0,
-            "a": 0
-          },
-          "home": {},
-          "face": {
-            "version": 1,
-            "childPart": "rackBox_back",
-            "rotation": [
-              [
-                -1,
-                0,
-                1.2246467991473532e-16
-              ],
-              [
-                1.2246467991473532e-16,
-                0,
-                1
-              ],
-              [
-                0,
-                1,
-                0
-              ]
-            ],
-            "translation": {
-              "x": 0,
-              "y": -41.5,
-              "z": 25
-            },
-            "selection": {
-              "faceRelations": [
-                {
-                  "kind": "mate",
-                  "hostFaces": [
-                    "top"
-                  ],
-                  "childFaces": [
-                    "back"
-                  ],
-                  "offsetMm": -3
-                }
-              ],
-              "hostFace": "top",
-              "childFace": "back",
-              "alignU": 0,
-              "alignV": 0,
-              "offsetU": 0,
-              "offsetV": -41.5,
-              "gap": 0,
-              "quarterTurns": 2
-            },
-            "hostThicknessMm": 3,
-            "childThicknessMm": 3
-          }
-        }
-      },
-      {
-        "id": "M_rackBox_left",
-        "name": "架上整理盒・左板",
-        "base": "rackBox_leftA",
-        "outputs": [
-          {
-            "id": "panel",
-            "name": "左板",
-            "at": "rackBox_leftA",
-            "body": {
-              "kind": "bar",
-              "id": "rackBox_left"
-            }
-          }
-        ],
-        "mount": {
-          "to": {
-            "module": "M_rackBox_base",
-            "output": "panel"
-          },
-          "ref": {
-            "x": -63,
-            "y": 0,
-            "a": 0
-          },
-          "home": {},
-          "face": {
-            "version": 1,
-            "childPart": "rackBox_left",
-            "rotation": [
-              [
-                6.123233995736766e-17,
-                0,
-                1
-              ],
-              [
-                1,
-                0,
-                -6.123233995736766e-17
-              ],
-              [
-                0,
-                1,
-                0
-              ]
-            ],
-            "translation": {
-              "x": -61.5,
-              "y": 0,
-              "z": 25
-            },
-            "selection": {
-              "faceRelations": [
-                {
-                  "kind": "mate",
-                  "hostFaces": [
-                    "top"
-                  ],
-                  "childFaces": [
-                    "back"
-                  ],
-                  "offsetMm": -3
-                }
-              ],
-              "hostFace": "top",
-              "childFace": "back",
-              "alignU": 0,
-              "alignV": 0,
-              "offsetU": -61.5,
-              "offsetV": 0,
-              "gap": 0,
-              "quarterTurns": 1
-            },
-            "hostThicknessMm": 3,
-            "childThicknessMm": 3
-          }
-        }
-      },
-      {
-        "id": "M_rackBox_right",
-        "name": "架上整理盒・右板",
-        "base": "rackBox_rightA",
-        "outputs": [
-          {
-            "id": "panel",
-            "name": "右板",
-            "at": "rackBox_rightA",
-            "body": {
-              "kind": "bar",
-              "id": "rackBox_right"
-            }
-          }
-        ],
-        "mount": {
-          "to": {
-            "module": "M_rackBox_base",
-            "output": "panel"
-          },
-          "ref": {
-            "x": -63,
-            "y": 0,
-            "a": 0
-          },
-          "home": {},
-          "face": {
-            "version": 1,
-            "childPart": "rackBox_right",
-            "rotation": [
-              [
-                -1.8369701987210297e-16,
-                0,
-                -1
-              ],
-              [
-                -1,
-                0,
-                1.8369701987210297e-16
-              ],
-              [
-                0,
-                1,
-                0
-              ]
-            ],
-            "translation": {
-              "x": 61.5,
-              "y": 0,
-              "z": 25
-            },
-            "selection": {
-              "faceRelations": [
-                {
-                  "kind": "mate",
-                  "hostFaces": [
-                    "top"
-                  ],
-                  "childFaces": [
-                    "back"
-                  ],
-                  "offsetMm": -3
-                }
-              ],
-              "hostFace": "top",
-              "childFace": "back",
-              "alignU": 0,
-              "alignV": 0,
-              "offsetU": 61.5,
-              "offsetV": 0,
-              "gap": 0,
-              "quarterTurns": 3
-            },
-            "hostThicknessMm": 3,
-            "childThicknessMm": 3
-          }
-        }
-      },
-      {
-        "id": "M_rackTray_sheet",
-        "name": "工具托板",
-        "base": "rackTray_sheetA",
-        "outputs": [
-          {
-            "id": "panel",
-            "name": "工具托板",
-            "at": "rackTray_sheetA",
-            "body": {
-              "kind": "bar",
-              "id": "rackTray_sheet"
-            }
-          }
-        ],
-        "mount": {
-          "to": {
-            "module": "M_rackBase_sheet",
-            "output": "panel"
-          },
-          "ref": {
-            "x": -63,
-            "y": 0,
-            "a": 0
-          },
-          "home": {},
-          "face": {
-            "version": 1,
-            "childPart": "rackTray_sheet",
-            "rotation": [
-              [
-                1,
-                0,
-                0
-              ],
-              [
-                0,
-                1,
-                0
-              ],
-              [
-                0,
-                0,
-                1
-              ]
-            ],
-            "translation": {
-              "x": 0,
-              "y": -37.325,
-              "z": 63.2
-            },
-            "selection": {
-              "faceRelations": [
-                {
-                  "kind": "mate",
-                  "hostFaces": [
-                    "top"
-                  ],
-                  "childFaces": [
-                    "bottom"
-                  ],
-                  "offsetMm": 60
-                }
-              ],
-              "hostFace": "top",
-              "childFace": "bottom",
-              "alignU": 0,
-              "alignV": 0,
-              "offsetU": 0,
-              "offsetV": -37.325,
-              "gap": 0,
-              "quarterTurns": 0
-            },
-            "hostThicknessMm": 3.2,
-            "childThicknessMm": 3.2
-          }
-        }
+    "mount": null
+   },
+   {
+    "id": "Mod2",
+    "name": "架左側板",
+    "base": "RackleftA_1",
+    "outputs": [
+     {
+      "id": "panel",
+      "name": "架左側板",
+      "at": "RackleftA_1",
+      "body": {
+       "kind": "bar",
+       "id": "Rackleft_1"
       }
+     }
     ],
-    "params": {
-      "rackBase_sheetLength": 126,
-      "rackBack_sheetLength": 126,
-      "rackL_sheetLength": 183.35,
-      "rackR_sheetLength": 183.35,
-      "rackBox_baseLength": 126,
-      "rackBox_frontLength": 126,
-      "rackBox_backLength": 126,
-      "rackBox_leftLength": 86,
-      "rackBox_rightLength": 86,
-      "rackTray_sheetLength": 126
-    },
-    "stockMm": 3.2,
-    "exportSettings": {
-      "holeDiameterMm": 3.4
-    },
-    "topo": {
-      "params": {
-        "rackBase_sheetLength": 126,
-        "rackBack_sheetLength": 126,
-        "rackL_sheetLength": 183.35,
-        "rackR_sheetLength": 183.35,
-        "rackBox_baseLength": 126,
-        "rackBox_frontLength": 126,
-        "rackBox_backLength": 126,
-        "rackBox_leftLength": 86,
-        "rackBox_rightLength": 86,
-        "rackTray_sheetLength": 126,
-        "theta": 0
+    "mount": {
+     "to": {
+      "module": "Mod1",
+      "output": "panel"
+     },
+     "ref": {
+      "x": 0,
+      "y": 0,
+      "a": 0
+     },
+     "home": {},
+     "face": {
+      "version": 1,
+      "childPart": "Rackleft_1",
+      "rotation": [
+       [
+        6.123233995736766e-17,
+        0,
+        1
+       ],
+       [
+        1,
+        0,
+        -6.123233995736766e-17
+       ],
+       [
+        0,
+        1,
+        0
+       ]
+      ],
+      "translation": {
+       "x": 1.6000000000000085,
+       "y": 0,
+       "z": 87.2
       },
-      "bodyJoint": true
-    },
-    "joint": {
-      "defaultKind": "printed",
-      "bracket": {
-        "widthMm": 7,
-        "thicknessMm": 1.2,
-        "longLegMm": 13,
-        "shortLegMm": 9.5,
-        "holeEndMm": 3.5
-      }
-    },
-    "fabrication": {
-      "v": 1,
-      "syringeMount": {
-        "clearanceMm": 0.5,
-        "marginMm": 8,
-        "strapSpacingMm": 24
-      },
-      "export": {
-        "barWidthMm": 13,
-        "holeDiameterMm": 3.2,
-        "frameMarginMm": 18,
-        "frameHoleDiameterMm": 3.2,
-        "ttShaftFlatDiameterMm": 5.4,
-        "ttShaftFlatThicknessMm": 3.7
-      },
-      "ttMount": {
-        "shaftDiameterMm": 6,
-        "screwDiameterMm": 3,
-        "screwOffsetXMm": -20.6,
-        "screwSpacingMm": 17.3,
-        "locatorDiameterMm": 4,
-        "locatorOffsetXMm": -11.18,
-        "locatorOffsetYMm": 0
-      },
-      "n20Mount": {
-        "bossDiameterMm": 4.2,
-        "screwDiameterMm": 1.8,
-        "screwSpacingMm": 9
-      },
-      "mg995Mount": {
-        "bodyLengthMm": 41.2,
-        "bodyWidthMm": 20.2,
-        "shaftOffsetMm": 10,
-        "screwDiameterMm": 3.2,
-        "screwSpanMm": 49.5,
-        "screwSpacingMm": 10,
-        "cableNotchWidthMm": 6,
-        "cableNotchDepthMm": 2
-      },
-      "cnc": {
-        "toolDiameterMm": 3.175,
-        "stockThicknessMm": 3.2
-      },
-      "drive": {
-        "n20Spec": 0,
-        "n20HubCenterMm": 3.2,
-        "n20HubScrewMm": 3.2,
-        "n20HubCircleMm": 12.7,
-        "ttHubCenterMm": 6,
-        "ttHubScrewMm": 3.2,
-        "ttHubScrewSpacingMm": 12,
-        "hornCenterMm": 6,
-        "hornScrewMm": 2.2,
-        "hornScrewCount": 4,
-        "hornScrewCircleMm": 14
-      },
-      "joint": {
-        "defaultKind": "printed",
-        "bracket": {
-          "widthMm": 7,
-          "thicknessMm": 1.2,
-          "longLegMm": 13,
-          "shortLegMm": 9.5,
-          "holeEndMm": 3.5
+      "selection": {
+       "faceRelations": [
+        {
+         "kind": "mate",
+         "hostFaces": [
+          "top"
+         ],
+         "childFaces": [
+          "back"
+         ],
+         "offsetMm": -3.2
         }
+       ],
+       "hostFace": "top",
+       "childFace": "back",
+       "alignU": 0,
+       "alignV": 0,
+       "offsetU": -65.6,
+       "offsetV": 0,
+       "gap": 0,
+       "quarterTurns": 1
+      },
+      "hostThicknessMm": 3.2,
+      "childThicknessMm": 3.2
+     }
+    }
+   },
+   {
+    "id": "Mod3",
+    "name": "架右側板",
+    "base": "RackrightA_1",
+    "outputs": [
+     {
+      "id": "panel",
+      "name": "架右側板",
+      "at": "RackrightA_1",
+      "body": {
+       "kind": "bar",
+       "id": "Rackright_1"
       }
-    },
-    "projectName": "模組化工具架",
-    "assemblyMembers": [
-      "M_rackBase_sheet",
-      "M_rackBack_sheet",
-      "M_rackL_sheet",
-      "M_rackR_sheet",
-      "M_rackBox_base",
-      "M_rackBox_front",
-      "M_rackBox_back",
-      "M_rackBox_left",
-      "M_rackBox_right",
-      "M_rackTray_sheet"
-    ]
-  }
+     }
+    ],
+    "mount": {
+     "to": {
+      "module": "Mod1",
+      "output": "panel"
+     },
+     "ref": {
+      "x": 0,
+      "y": 0,
+      "a": 0
+     },
+     "home": {},
+     "face": {
+      "version": 1,
+      "childPart": "Rackright_1",
+      "rotation": [
+       [
+        -1.8369701987210297e-16,
+        0,
+        -1
+       ],
+       [
+        -1,
+        0,
+        1.8369701987210297e-16
+       ],
+       [
+        0,
+        1,
+        0
+       ]
+      ],
+      "translation": {
+       "x": 132.8,
+       "y": 0,
+       "z": 87.2
+      },
+      "selection": {
+       "faceRelations": [
+        {
+         "kind": "mate",
+         "hostFaces": [
+          "top"
+         ],
+         "childFaces": [
+          "back"
+         ],
+         "offsetMm": -3.2
+        }
+       ],
+       "hostFace": "top",
+       "childFace": "back",
+       "alignU": 0,
+       "alignV": 0,
+       "offsetU": 65.6,
+       "offsetV": 0,
+       "gap": 0,
+       "quarterTurns": 3
+      },
+      "hostThicknessMm": 3.2,
+      "childThicknessMm": 3.2
+     }
+    }
+   },
+   {
+    "id": "Mod4",
+    "name": "架背板",
+    "base": "RackbackA_1",
+    "outputs": [
+     {
+      "id": "panel",
+      "name": "架背板",
+      "at": "RackbackA_1",
+      "body": {
+       "kind": "bar",
+       "id": "Rackback_1"
+      }
+     }
+    ],
+    "mount": {
+     "to": {
+      "module": "Mod1",
+      "output": "panel"
+     },
+     "ref": {
+      "x": 0,
+      "y": 0,
+      "a": 0
+     },
+     "home": {},
+     "face": {
+      "version": 1,
+      "childPart": "Rackback_1",
+      "rotation": [
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ],
+       [
+        0,
+        1,
+        0
+       ]
+      ],
+      "translation": {
+       "x": 67.2,
+       "y": 44.4,
+       "z": 88.80000000000001
+      },
+      "selection": {
+       "hostFace": "top",
+       "childFace": "back",
+       "alignU": 0,
+       "alignV": 0,
+       "offsetU": 0,
+       "offsetV": 44.4,
+       "gap": 0,
+       "quarterTurns": 0
+      },
+      "hostThicknessMm": 3.2,
+      "childThicknessMm": 3.2
+     }
+    }
+   },
+   {
+    "id": "Mod5",
+    "name": "盒用托板",
+    "base": "RackcarrierA_1",
+    "outputs": [
+     {
+      "id": "panel",
+      "name": "盒用托板",
+      "at": "RackcarrierA_1",
+      "body": {
+       "kind": "bar",
+       "id": "Rackcarrier_1"
+      }
+     }
+    ],
+    "mount": {
+     "to": {
+      "module": "Mod2",
+      "output": "panel"
+     },
+     "ref": {
+      "x": -46,
+      "y": 0,
+      "a": 0
+     },
+     "home": {},
+     "face": {
+      "version": 1,
+      "childPart": "Rackcarrier_1",
+      "rotation": [
+       [
+        0,
+        1,
+        1.2246467991473532e-16
+       ],
+       [
+        0,
+        -1.2246467991473532e-16,
+        1
+       ],
+       [
+        1,
+        0,
+        0
+       ]
+      ],
+      "translation": {
+       "x": -1.675,
+       "y": -29.6,
+       "z": 65.6
+      },
+      "selection": {
+       "faceRelations": [
+        {
+         "kind": "mate",
+         "hostFaces": [
+          "top"
+         ],
+         "childFaces": [
+          "left"
+         ],
+         "offsetMm": -3.2
+        }
+       ],
+       "hostFace": "top",
+       "childFace": "left",
+       "alignU": 0,
+       "alignV": 0,
+       "offsetU": -1.675,
+       "offsetV": -29.6,
+       "gap": 0,
+       "quarterTurns": 2
+      },
+      "hostThicknessMm": 3.2,
+      "childThicknessMm": 3.2
+     }
+    }
+   },
+   {
+    "id": "Mod6",
+    "name": "工具托板",
+    "base": "RacktrayA_1",
+    "outputs": [
+     {
+      "id": "panel",
+      "name": "工具托板",
+      "at": "RacktrayA_1",
+      "body": {
+       "kind": "bar",
+       "id": "Racktray_1"
+      }
+     }
+    ],
+    "mount": {
+     "to": {
+      "module": "Mod2",
+      "output": "panel"
+     },
+     "ref": {
+      "x": -46,
+      "y": 0,
+      "a": 0
+     },
+     "home": {},
+     "face": {
+      "version": 1,
+      "childPart": "Racktray_1",
+      "rotation": [
+       [
+        0,
+        1,
+        1.2246467991473532e-16
+       ],
+       [
+        0,
+        -1.2246467991473532e-16,
+        1
+       ],
+       [
+        1,
+        0,
+        0
+       ]
+      ],
+      "translation": {
+       "x": -1.675,
+       "y": 29.6,
+       "z": 65.6
+      },
+      "selection": {
+       "faceRelations": [
+        {
+         "kind": "mate",
+         "hostFaces": [
+          "top"
+         ],
+         "childFaces": [
+          "left"
+         ],
+         "offsetMm": -3.2
+        }
+       ],
+       "hostFace": "top",
+       "childFace": "left",
+       "alignU": 0,
+       "alignV": 0,
+       "offsetU": -1.675,
+       "offsetV": 29.6,
+       "gap": 0,
+       "quarterTurns": 2
+      },
+      "hostThicknessMm": 3.2,
+      "childThicknessMm": 3.2
+     }
+    }
+   },
+   {
+    "id": "Mod7",
+    "name": "收納盒・底板",
+    "base": "ToolbaseA_1",
+    "outputs": [
+     {
+      "id": "panel",
+      "name": "底板",
+      "at": "ToolbaseA_1",
+      "body": {
+       "kind": "bar",
+       "id": "Toolbase_1"
+      }
+     }
+    ],
+    "mount": {
+     "to": {
+      "module": "Mod5",
+      "output": "panel"
+     },
+     "ref": {
+      "x": -67.2,
+      "y": 0,
+      "a": 0
+     },
+     "home": {},
+     "face": {
+      "version": 1,
+      "childPart": "Toolbase_1",
+      "rotation": [
+       [
+        -1,
+        -1.2246467991473532e-16,
+        0
+       ],
+       [
+        1.2246467991473532e-16,
+        -1,
+        0
+       ],
+       [
+        0,
+        0,
+        1
+       ]
+      ],
+      "translation": {
+       "x": -3.6739403974420595e-14,
+       "y": -300,
+       "z": 3.1
+      },
+      "selection": {
+       "hostFace": "top",
+       "childFace": "bottom",
+       "alignU": 0,
+       "alignV": 0,
+       "offsetU": 0,
+       "offsetV": 0,
+       "gap": 0,
+       "quarterTurns": 2
+      },
+      "hostThicknessMm": 3.2,
+      "childThicknessMm": 3
+     }
+    }
+   },
+   {
+    "id": "Mod8",
+    "name": "收納盒・前板",
+    "base": "ToolfrontA_1",
+    "outputs": [
+     {
+      "id": "panel",
+      "name": "前板",
+      "at": "ToolfrontA_1",
+      "body": {
+       "kind": "bar",
+       "id": "Toolfront_1"
+      }
+     }
+    ],
+    "mount": {
+     "to": {
+      "module": "Mod7",
+      "output": "panel"
+     },
+     "ref": {
+      "x": -63,
+      "y": -300,
+      "a": 0
+     },
+     "home": {},
+     "face": {
+      "version": 1,
+      "childPart": "Toolfront_1",
+      "rotation": [
+       [
+        1,
+        0,
+        0
+       ],
+       [
+        0,
+        0,
+        -1
+       ],
+       [
+        0,
+        1,
+        0
+       ]
+      ],
+      "translation": {
+       "x": 0,
+       "y": -258.5,
+       "z": 325
+      },
+      "selection": {
+       "faceRelations": [
+        {
+         "kind": "mate",
+         "hostFaces": [
+          "top"
+         ],
+         "childFaces": [
+          "back"
+         ],
+         "offsetMm": -3
+        }
+       ],
+       "hostFace": "top",
+       "childFace": "back",
+       "alignU": 0,
+       "alignV": 0,
+       "offsetU": 0,
+       "offsetV": 41.5,
+       "gap": 0,
+       "quarterTurns": 0
+      },
+      "hostThicknessMm": 3,
+      "childThicknessMm": 3
+     }
+    }
+   },
+   {
+    "id": "Mod9",
+    "name": "收納盒・後板",
+    "base": "ToolbackA_1",
+    "outputs": [
+     {
+      "id": "panel",
+      "name": "後板",
+      "at": "ToolbackA_1",
+      "body": {
+       "kind": "bar",
+       "id": "Toolback_1"
+      }
+     }
+    ],
+    "mount": {
+     "to": {
+      "module": "Mod7",
+      "output": "panel"
+     },
+     "ref": {
+      "x": -63,
+      "y": -300,
+      "a": 0
+     },
+     "home": {},
+     "face": {
+      "version": 1,
+      "childPart": "Toolback_1",
+      "rotation": [
+       [
+        -1,
+        0,
+        1.2246467991473532e-16
+       ],
+       [
+        1.2246467991473532e-16,
+        0,
+        1
+       ],
+       [
+        0,
+        1,
+        0
+       ]
+      ],
+      "translation": {
+       "x": 0,
+       "y": -341.5,
+       "z": 325
+      },
+      "selection": {
+       "faceRelations": [
+        {
+         "kind": "mate",
+         "hostFaces": [
+          "top"
+         ],
+         "childFaces": [
+          "back"
+         ],
+         "offsetMm": -3
+        }
+       ],
+       "hostFace": "top",
+       "childFace": "back",
+       "alignU": 0,
+       "alignV": 0,
+       "offsetU": 0,
+       "offsetV": -41.5,
+       "gap": 0,
+       "quarterTurns": 2
+      },
+      "hostThicknessMm": 3,
+      "childThicknessMm": 3
+     }
+    }
+   },
+   {
+    "id": "Mod10",
+    "name": "收納盒・左板",
+    "base": "ToolleftA_1",
+    "outputs": [
+     {
+      "id": "panel",
+      "name": "左板",
+      "at": "ToolleftA_1",
+      "body": {
+       "kind": "bar",
+       "id": "Toolleft_1"
+      }
+     }
+    ],
+    "mount": {
+     "to": {
+      "module": "Mod7",
+      "output": "panel"
+     },
+     "ref": {
+      "x": -63,
+      "y": -300,
+      "a": 0
+     },
+     "home": {},
+     "face": {
+      "version": 1,
+      "childPart": "Toolleft_1",
+      "rotation": [
+       [
+        6.123233995736766e-17,
+        0,
+        1
+       ],
+       [
+        1,
+        0,
+        -6.123233995736766e-17
+       ],
+       [
+        0,
+        1,
+        0
+       ]
+      ],
+      "translation": {
+       "x": -61.5,
+       "y": -300,
+       "z": 325
+      },
+      "selection": {
+       "faceRelations": [
+        {
+         "kind": "mate",
+         "hostFaces": [
+          "top"
+         ],
+         "childFaces": [
+          "back"
+         ],
+         "offsetMm": -3
+        }
+       ],
+       "hostFace": "top",
+       "childFace": "back",
+       "alignU": 0,
+       "alignV": 0,
+       "offsetU": -61.5,
+       "offsetV": 0,
+       "gap": 0,
+       "quarterTurns": 1
+      },
+      "hostThicknessMm": 3,
+      "childThicknessMm": 3
+     }
+    }
+   },
+   {
+    "id": "Mod11",
+    "name": "收納盒・右板",
+    "base": "ToolrightA_1",
+    "outputs": [
+     {
+      "id": "panel",
+      "name": "右板",
+      "at": "ToolrightA_1",
+      "body": {
+       "kind": "bar",
+       "id": "Toolright_1"
+      }
+     }
+    ],
+    "mount": {
+     "to": {
+      "module": "Mod7",
+      "output": "panel"
+     },
+     "ref": {
+      "x": -63,
+      "y": -300,
+      "a": 0
+     },
+     "home": {},
+     "face": {
+      "version": 1,
+      "childPart": "Toolright_1",
+      "rotation": [
+       [
+        -1.8369701987210297e-16,
+        0,
+        -1
+       ],
+       [
+        -1,
+        0,
+        1.8369701987210297e-16
+       ],
+       [
+        0,
+        1,
+        0
+       ]
+      ],
+      "translation": {
+       "x": 61.5,
+       "y": -300,
+       "z": 325
+      },
+      "selection": {
+       "faceRelations": [
+        {
+         "kind": "mate",
+         "hostFaces": [
+          "top"
+         ],
+         "childFaces": [
+          "back"
+         ],
+         "offsetMm": -3
+        }
+       ],
+       "hostFace": "top",
+       "childFace": "back",
+       "alignU": 0,
+       "alignV": 0,
+       "offsetU": 61.5,
+       "offsetV": 0,
+       "gap": 0,
+       "quarterTurns": 3
+      },
+      "hostThicknessMm": 3,
+      "childThicknessMm": 3
+     }
+    }
+   }
+  ],
+  "warnings": [],
+  "projectName": "模組化工具架",
+  "assemblyMembers": [
+   "Mod1",
+   "Mod2",
+   "Mod3",
+   "Mod4",
+   "Mod5",
+   "Mod6",
+   "Mod7",
+   "Mod8",
+   "Mod9",
+   "Mod10",
+   "Mod11"
+  ]
+ }
 }

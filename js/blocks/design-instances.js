@@ -1,4 +1,5 @@
 /** Shared designs retain ordinary materialized modules for the existing solver. */
+import {slotProblem} from './module-slots.js';
 import {moduleToTemplate,instantiateTemplate} from './module-operations.js';
 import {pointKeysFor,ownedParamKeys} from './part-types.js';
 import {transformComp,orthogonalHostEdge} from './assembly.js';
@@ -24,7 +25,7 @@ function reference(comps){
 }
 function withParams(w,params){return w.topo?{...w,topo:{...w.topo,params}}:{...w,params};}
 export function createDesignInstance(work,sourceId,place){
- const w=work || {},mods=w.modules || [];if(mods.length>=16)return fail(w,'最多可放置 16 份設計');
+ const w=work || {},mods=w.modules || [];const full=slotProblem(w);if(full)return fail(w,full);
  const source=sourceOf(mods,sourceId);if(!source)return fail(w,'找不到來源設計');
  const template=moduleToTemplate(w.comps,mods,paramsOf(w),source.id);
  if(!template.comps.length)return fail(w,'來源設計沒有零件');

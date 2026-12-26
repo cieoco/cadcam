@@ -322,7 +322,7 @@ async function testMcpStage2EndToEnd() {
 
     const listed = await call(2, 'tools/list');
     const toolNames = (listed.result?.tools || []).map(t => t.name);
-    check('S4.1 MCP tools/list 回傳 24 個工具', toolNames.length === 24);
+    check('S4.1 MCP tools/list 回傳 25 個工具', toolNames.length === 25);
 
     const loaded = await callTool(3, 'load_work', { json: clone(chassisSnap) });
     assert.equal(loaded.isError, false);
@@ -331,7 +331,7 @@ async function testMcpStage2EndToEnd() {
     check('S4.2 MCP load_work 載入四輪底盤（4 個模組）', loaded.data.ok && modCount(loaded.data.summary) === 4);
 
     const catalog = await callTool(4, 'list_modules', {});
-    check('S4.3 MCP list_modules 列舉 35 個已驗收模組', !catalog.isError && catalog.data.acceptedCount === 35);
+    check('S4.3 MCP list_modules 列舉 39 個已驗收模組', !catalog.isError && catalog.data.acceptedCount === 39);
 
     const suggested = await callTool(5, 'suggest_modules', {
       workId,

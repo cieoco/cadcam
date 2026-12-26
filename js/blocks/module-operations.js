@@ -818,7 +818,7 @@ export function instantiateTemplate(template, ctx) {
 }
 
 // ---------------------------------------------------------------- B7 組合積木（SDD-ASSEMBLY-BENCH §2-7、Q4）
-export const COMPOSITE_MAX_MODULES = 16;   // 與 module-schema 的模組數上限一致
+export {SLOT_LIMIT as COMPOSITE_MAX_MODULES} from './module-slots.js';   // 件數上限；一個盒子或櫃體算一件
 
 // 以 rootModuleId 為根，沿「裝在它上面」往下收集整棵子樹（深度優先、根在前；任何安裝型態都算）。
 function compositeModuleIds(modList, rootId) {

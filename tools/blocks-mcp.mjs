@@ -257,6 +257,36 @@ export const MCP_TOOLS = [
     }
   },
   {
+    name: 'make_cabinet',
+    description: 'Generate a flat-panel cabinet, shelf or open box from its maximum outer size. All joints, drawers and clearances are computed and collision-checked. Sizes are mm (1 cm = 10 mm). Missing outer sizes or open faces are rejected, never guessed: ask the user. Doors, handles and wheels are not supported. Fit, retention and load are not physically verified.',
+    inputSchema: {
+      type: 'object',
+      required: ['brief'],
+      properties: {
+        workId: { type: 'string', description: 'Optional existing session to add the cabinet to; omitted creates a new one.' },
+        outPath: { type: 'string', description: 'Optional path to save the editable blocks.json.' },
+        brief: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['widthMm', 'depthMm', 'heightMm', 'open'],
+          properties: {
+            format: { type: 'string', enum: ['cadcam-shell-v1'] },
+            widthMm: { type: 'number', minimum: 40, maximum: 420 },
+            depthMm: { type: 'number', minimum: 40, maximum: 420 },
+            heightMm: { type: 'number', minimum: 20, maximum: 420 },
+            thicknessMm: { type: 'number', minimum: 2.5, maximum: 3.5, description: 'Measured board thickness (default 3).' },
+            open: { type: 'array', items: { type: 'string', enum: ['front', 'back', 'top'] }, description: 'Removed faces: ["front"], ["front","back"], ["front","top"], or ["top"] for an open box without layers.' },
+            layers: {
+              type: 'array', minItems: 1, maxItems: 6, description: 'Bottom to top. Each layer has either use, or cols for 2-3 left-to-right compartments. Dividers in adjacent layers must align or be at least 12 mm apart.',
+              items: { type: 'object', additionalProperties: false, properties: { use: { type: 'string', enum: ['drawer', 'open'] }, cols: { type: 'array', minItems: 2, maxItems: 3, items: { type: 'object', additionalProperties: false, required: ['use'], properties: { use: { type: 'string', enum: ['drawer', 'open'] }, widthMm: { type: 'number', minimum: 15, description: 'Clear width; omitted compartments share the rest equally.' } } } }, clearMm: { type: 'number', minimum: 15, description: 'Clear height; omitted layers share the rest equally.' } } }
+            },
+            note: { type: 'string' }
+          }
+        }
+      }
+    }
+  },
+  {
     name: 'check_work',
     description: 'Run full verification: schema/envelope roundtrip, share roundtrip, DOF, full-stroke motion per motor, strict plate machining, 3D material interference, and SVG/DXF export.',
     inputSchema: {

@@ -60,7 +60,7 @@ function footprint(part,s,relation,catalog){
       local=p=>{if(host)p={x:host.p1.x+p.x*Math.cos(h)-p.y*Math.sin(h),y:host.p1.y+p.x*Math.sin(h)+p.y*Math.cos(h)};return {x:(p.x-a.x)*c+(p.y-a.y)*t,y:-(p.x-a.x)*t+(p.y-a.y)*c};};}
   }
   // A tenon slot is the panel's own shape, rebuilt together with its tenon; it is not a mounting hole.
-  let holes=part.holes,cutouts=part.cutouts.filter(c=>c.layer!=='PANEL_SLOT');
+  let holes=part.holes.filter(h=>!String(h.id).startsWith('rack-tool-')),cutouts=part.cutouts.filter(c=>c.layer!=='PANEL_SLOT');
   if(relation.id.startsWith('syringe:')){
     const prefix=`${relation.id.slice(8)}_clamp_`;
     holes=holes.filter(h=>h.id?.startsWith(prefix)||h.mountIds?.some(id=>id.startsWith(prefix)));cutouts=[];

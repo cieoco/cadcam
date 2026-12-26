@@ -35,7 +35,7 @@ import { encodeSnapshot, decodeShareString } from '../js/share-codec.js';
 import { assemblyWork } from '../js/blocks/assembly-membership.js';
 import { PLACEMENT_PLANES } from '../js/blocks/placement-plane.js';
 import { listStandardModules, inspectModuleInstance, inspectCatalogModule } from '../js/blocks/module-standard.js';
-import { suggestModules, proposeModuleComposition, applyModuleComposition, undoModuleComposition } from '../js/blocks/module-composer.js';
+import { suggestModules, proposeModuleComposition, applyModuleComposition, undoModuleComposition, workRevision } from '../js/blocks/module-composer.js';
 import { BLOCK_EXAMPLES, loadUnitStarts } from '../js/blocks/examples.js';
 import { MODULE_SOURCES } from '../js/blocks/module-sources.js';
 import { registerJsonEntry } from '../js/blocks/json-examples.js';
@@ -230,6 +230,12 @@ export function resolveHole(comp, spec) {
   if (comp.shape === 'disk' && (spec === 1 || spec === '1' || spec === 'center' || spec === undefined)) {
     return points.find(p => p.key === 'p1') || null;
   }
+  if (comp.shape === 'disk' && Array.isArray(spec) && spec.length === 2 && spec.every(Number.isFinite)) {
+    const [u, v] = spec, L = Math.hypot(comp.p2.x - comp.p1.x, comp.p2.y - comp.p1.y);
+    if (Math.hypot(u, v) < 1e-4) return points.find(p => p.key === 'p1') || null;
+    if (Math.hypot(u - L, v) < 1e-4) return points.find(p => p.key === 'p2') || null;
+    return points.find(p => Math.hypot((p.u ?? -999) - u, (p.v ?? -999) - v) < 1e-4) || null;
+  }
   if (comp.type === 'bar' && (typeof spec === 'number' || /^\d+$/.test(String(spec)))) {
     const k = Number(spec);
     if (!Number.isInteger(k) || k < 1) return null;
@@ -275,6 +281,9 @@ function isCompletelyFree(comps, comp) {
   if (comp.isInput || comp.physicalMotor || comp.motorMount) return false;
   if (pointKeysFor(comp).some(k => comp[k] && (comp[k].type === 'fixed' || comp[k].physicalMotor))) return false;
   if ((comp.holes || []).some(h => h.type === 'fixed')) return false;
+  // 齒條孔不在 actuatorHostPoints 裡，另外核對：已接在齒條上的零件不可再被移走。
+  const onRack = new Set(comps.filter(c => c.type === 'rack').flatMap(c => (c.holes || []).map(h => h.id)));
+  if (actuatorHostPoints(comp).some(p => onRack.has(p.id))) return false;
   return sharedJointIds(comps, comp).length === 0;
 }
 
@@ -473,6 +482,7 @@ export function addPart({
   phase = 0,
   mesh,
   mountHoles,
+  extraHoles,
   standard = true,
   pinion,
   length = 128,
@@ -494,8 +504,8 @@ export function addPart({
 } = {}) {
   const session = getSession(workId);
   if (!session) return fail('work_not_found', `找不到工作階段 ${workId}。`);
-  if (!['plate', 'bar', 'lshape', 'arms', 'wheel', 'gear', 'rack', 'slider'].includes(kind)) {
-    return fail('invalid_kind', `不支援的零件種類 "${kind}"，請用 plate / bar / lshape / arms / wheel / gear / rack / slider。`);
+  if (!['plate', 'bar', 'lshape', 'arms', 'wheel', 'disk', 'gear', 'rack', 'slider'].includes(kind)) {
+    return fail('invalid_kind', `不支援的零件種類 "${kind}"，請用 plate / bar / lshape / arms / wheel / disk / gear / rack / slider。`);
   }
   const draft = clone(session.work);
   const tempSession = { ...session, work: draft, designs: new Map(session.designs), parts: new Map([...session.parts].map(([k, v]) => [k, new Map(v)])), instances: new Map(session.instances) };
@@ -521,6 +531,24 @@ export function addPart({
     }
     if (Number.isFinite(Number(zlift))) createdComp.zlift = Math.round(Number(zlift));
     if (name) createdComp.name = name;
+  } else if (kind === 'disk') {
+    // 切割圓盤：中心孔＋工作孔（距中心 pinRadius）。extraHoles 為相對中心的 [u, v] 毫米座標。
+    const D = Number(diameterMm), pr = Number(pinRadius) || 16;
+    const spots = [[pr, 0], ...(Array.isArray(extraHoles) ? extraHoles : [])];
+    if (!(D >= 20 && D <= 2000) || spots.some(h => !Array.isArray(h) || !h.every(Number.isFinite) || Math.hypot(...h) + 1.6 + 3 > D / 2))
+      return fail('invalid_disk', '圓盤直徑須為 20–2000 mm，工作孔到外緣至少留 3 mm 材料。');
+    const n = nextCounter(draft), lenParam = `DiskPin${n}`, cx = Number(origin.x) || 0, cy = Number(origin.y) || 0;
+    createdComp = {
+      type: 'bar', id: `Disk${n}`, name: name || '圓盤', shape: 'disk', diameterMm: D, moduleId: modId,
+      color: (color && /^#[0-9a-fA-F]{6}$/.test(color)) ? color : '#374151',
+      frameSeparate: true, fixedLen: true, snapLength: false, isInput: false, lenParam,
+      p1: { id: `Disk${n}.A`, type: 'floating', x: cx, y: cy },
+      p2: { id: `Disk${n}.B`, type: 'floating', x: cx + pr, y: cy },
+      ...(spots.length > 1 ? { holes: spots.slice(1).map(([u, v], i) => ({ id: `Disk${n}.H${i}`, u, v, diameter: 3.2, type: 'floating' })) } : {}),
+      ...(Number.isFinite(Number(zlift)) ? { zlift: Math.round(Number(zlift)) } : {})
+    };
+    draft.comps.push(createdComp);
+    draft.params[lenParam] = pr;
   } else if (kind === 'gear') {
     const n = nextCounter(draft);
     const t = Math.max(6, Math.round(Number(teeth) || 16));
@@ -850,6 +878,28 @@ export function mountMotor({
   };
 }
 
+/** 齒條孔由求解器直接帶動（位移 s＝R·θ）。零件接上時共用該孔的接點，第二孔須已對齊，不移動齒條。 */
+function pinToRack(session, draft, { rackId, rackHole, partId, partHole }) {
+  const rack = draft.comps.find(c => c.id === rackId), part = draft.comps.find(c => c.id === partId);
+  if (!['bar', 'triangle'].includes(part.type)) return fail('rack_pin_unsupported', '齒條孔只能接桿件或板件。');
+  const hole = (rack.holes || []).find(h => h.id === rackHole);
+  if (!hole) return fail('hole_not_found', `在齒條 "${rackId}" 上找不到孔位 ${JSON.stringify(rackHole)}。`);
+  if (hole.role) return fail('rack_pin_unsupported', '請改用有固定 u、v 座標的齒條孔。');
+  const at = resolveHole(part, partHole);
+  if (!at) return fail('hole_not_found', `在 "${partId}" 上找不到孔位 ${JSON.stringify(partHole)}。`);
+  const a = (Number(rack.axisDeg) || 0) * DEG, ux = Math.cos(a), uy = Math.sin(a);
+  const target = { x: rack.p1.x + ux * hole.u - uy * hole.v, y: rack.p1.y + uy * hole.u + ux * hole.v };
+  if (isCompletelyFree(draft.comps, part)) translateComp(part, target.x - at.x, target.y - at.y);
+  const now = resolveHole(part, partHole), gap = Math.hypot(now.x - target.x, now.y - target.y);
+  if (gap > 1e-3) return fail('pin_failed', `齒條孔與零件孔相差 ${gap.toFixed(2)} mm，請先對齊方向與孔距。`);
+  for (const k of pointKeysFor(part)) if (part[k]?.id === at.id) part[k].id = hole.id;
+  for (const h of part.holes || []) if (h.id === at.id) h.id = hole.id;
+  const synced = syncSharedInstancesIfAny(draft);
+  if (!synced.ok) return fail('sync_failed', synced.reason);
+  session.work = syncTopo(synced.work);
+  return { ok: true, jointId: hole.id, locked: false, message: '已接上齒條孔；兩孔都接上後會隨齒條平移。' };
+}
+
 export function insertPin({
   workId,
   design = '主設計',
@@ -868,6 +918,10 @@ export function insertPin({
   if (!compAOrig) return fail('part_not_found', `找不到零件 "${partA}"。`);
   if (!compBOrig) return fail('part_not_found', `找不到零件 "${partB}"。`);
   if (compAOrig.id === compBOrig.id) return fail('self_pin', '不能把同一個零件的兩個孔互相插銷。');
+
+  if (compAOrig.type === 'rack' || compBOrig.type === 'rack') return pinToRack(session, draft, compAOrig.type === 'rack'
+    ? { rackId: compAOrig.id, rackHole: holeA, partId: compBOrig.id, partHole: holeB }
+    : { rackId: compBOrig.id, rackHole: holeB, partId: compAOrig.id, partHole: holeA });
 
   let a = draft.comps.find(c => c.id === compAOrig.id);
   let b = draft.comps.find(c => c.id === compBOrig.id);
@@ -1284,6 +1338,7 @@ export async function checkWork({ workId, checkExport = true, checkMaterial = tr
       const { motorCollisionParts } = await import('../js/blocks3d/motor-collision.js');
       const { withPivotHardware } = await import('../js/blocks3d/pivot-hardware.js');
       const poses = [0, ...sampleAngles].filter((v, i, a) => Number.isFinite(v) && a.indexOf(v) === i);
+      materialReport.posesChecked = 0;
       const covered = new Set();
       for (const workForScene of works) for (const theta of poses) {
         const scene = faceCandidateModel({ work: workForScene }, { theta, motorAngles: {} });
@@ -1293,6 +1348,7 @@ export async function checkWork({ workId, checkExport = true, checkMaterial = tr
           continue;
         }
         materialReport.checked = true;
+        materialReport.posesChecked++;
         // 沒接上主組立的設計不在這次互撞檢查裡，要說出來。
         const seen = new Set([...(scene.model.materialParts || []), ...(scene.model.collisionParts || [])].map(q => String(q.partId).split('/')[0]));
         const designOf = c => s.modules.find(m => m.id === c.moduleId)?.name || '主設計';
@@ -1313,6 +1369,10 @@ export async function checkWork({ workId, checkExport = true, checkMaterial = tr
             issues.push({ area: 'material', severity: 'error', theta, parts, message });
           }
         }
+      }
+      if (!materialReport.posesChecked) {
+        materialReport.status = 'not_checked';
+        issues.push({ area: 'material', severity: 'error', message: '沒有任何姿態完成 3D 材料干涉檢查。' });
       }
     } catch (e) {
       materialReport.status = 'error';
@@ -1477,6 +1537,45 @@ export async function buildRecipe({ recipe, outPath, check = true } = {}) {
     check: checkResult,
     saved
   };
+}
+
+/** 由外框需求產生櫃體或開口盒。與畫面「由外框開始」共用格式、檢查與生成。 */
+export async function makeCabinet({ workId, brief, outPath } = {}) {
+  const B = '../js/plugins/box-maker/';
+  const [{ readBrief, briefClears, briefWidths }, G, { planBoxChange }, { boxesInWork }] = await Promise.all([import(`${B}shell-brief.js`), import(`${B}shell-generator.js`), import(`${B}box-operations.js`), import(`${B}box-generator.js`)]);
+  const read = readBrief(brief);
+  if (!read.ok) return fail('invalid_brief', read.errors.join('；'), { errors: read.errors });
+  const missing = ['widthMm', 'depthMm', 'heightMm', 'open'].filter(k => read.brief[k] === undefined);
+  if (missing.length) return fail('brief_incomplete', `缺少 ${missing.join('、')}，不代為猜測。`, { missing });
+  const session = workId ? getSession(workId) : null;
+  if (workId && !session) return fail('work_not_found', `找不到工作階段 ${workId}。`);
+  const outer = { ...G.SHELL_DEFAULTS, ...read.brief }, shape = G.shellShape(read.brief.open), layers = read.brief.layers || [{ use: 'open' }];
+  const source = session ? { ...session.work } : { comps: [], modules: [], params: { theta: 0 }, counter: 0, assemblyMembers: [], fabrication: freshFabrication({ thicknessMm: outer.thicknessMm }) };
+  let plan;
+  if (shape.kind === 'box') plan = await planBoxChange(source, G.shellBox(outer));
+  else {
+    const split = briefClears(outer, shape, layers);
+    if (!split.ok) return fail('invalid_brief', split.errors.join('；'), { errors: split.errors });
+    const wide = briefWidths(outer, layers);
+    if (!wide.ok) return fail('invalid_brief', wide.errors.join('；'), { errors: wide.errors });
+    const settings = G.shellSettings(outer, shape, split.clears, wide.cols), bad = G.shellProblem(settings);
+    plan = bad ? { ok: false, reason: bad } : await G.planShell(source, settings, layers.map(l => ({ cols: (l.cols || [l]).map(c => ({ use: c.use })) })));
+  }
+  if (!plan.ok) return fail('cannot_build', plan.reason);
+  const target = session || getSession(createWork({ name: `${shape.name}`, thicknessMm: outer.thicknessMm }).workId);
+  const before = session ? clone(session.work) : null;
+  target.work = syncTopo({ ...target.work, comps: plan.work.comps, modules: plan.work.modules, params: plan.work.params, counter: plan.work.counter, assemblyMembers: [...new Set([...(target.work.assemblyMembers || []), ...plan.work.modules.filter(m => !source.modules.some(o => o.id === m.id)).map(m => m.id)])] });
+  reindexSession(target);
+  if (before) session.undoStack.push({ before, appliedRevision: workRevision(target.work) });
+  const cells = shape.kind === 'box' ? [] : G.shellCells(target.work, plan.rootPart);
+  const saved = outPath ? saveWork({ workId: target.workId, outPath }) : null;
+  return { ok: true, workId: target.workId, rootPart: plan.rootPart, shape: shape.name, outerMm: { width: outer.widthMm, depth: outer.depthMm, height: outer.heightMm }, thicknessMm: outer.thicknessMm,
+    panels: plan.work.modules.length - source.modules.length, layers: cells.map((c, i) => ({ layer: i + 1, clearMm: c.clearMm, ...(c.cols.length === 1 ? { use: c.use, ...(c.boxId ? { drawerOuterMm: drawerSize(target.work, c.boxId) } : {}) } : { cols: c.cols.map(v => ({ use: v.use, widthMm: v.widthMm, ...(v.boxId ? { drawerOuterMm: drawerSize(target.work, v.boxId) } : {}) })) }) })), drawers: boxesInWork(target.work).length,
+    verified: '幾何與整組干涉；配合鬆緊、防脫與承重未驗', saved };
+}
+function drawerSize(work, boxId) {
+  const s = work.comps.find(c => c.id === boxId).boxPanel.settings, t = s.thicknessMm;
+  return { width: s.lengthMm + 2 * t, depth: s.widthMm + 2 * t, height: s.heightMm + t };
 }
 
 export function listModules() {
@@ -1835,6 +1934,7 @@ export const TOOL_HANDLERS = {
   place_design: placeDesign,
   mate_designs: mateDesigns,
   build_recipe: buildRecipe,
+  make_cabinet: makeCabinet,
   check_work: checkWork,
   save_work: saveWork,
   list_modules: listModules,

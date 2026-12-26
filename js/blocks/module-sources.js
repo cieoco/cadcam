@@ -5,13 +5,15 @@
  *  幾何、孔位與馬達一律取自範例本身，這裡不抄任何尺寸。只隨模組面板載入，不進啟動。 */
 export const MODULE_SOURCES = {
   'stackable-organizer': { kind: 'composite', module: 'stackable-organizer', status: '通過' },
-  'drawer-cabinet': { kind: 'composite', module: 'drawer-cabinet', status: '通過' },
-  'modular-tool-rack': { kind: 'composite', module: 'modular-tool-rack', status: '通過' },
+  'panel-drawer-cabinet': { kind: 'composite', module: 'panel-drawer-cabinet', status: '通過' },
+  'panel-modular-tool-rack': { kind: 'composite', module: 'panel-modular-tool-rack', status: '通過' },
   'napkin-holder': { kind: 'composite', module: 'napkin-holder', status: '通過' },
   'two-ear-tote': { kind: 'composite', module: 'two-ear-tote', status: '通過' },
   'slope-front-bin': { kind: 'composite', module: 'slope-front-bin', status: '通過' },
   'cross-divider-box': { kind: 'composite', module: 'cross-divider-box', status: '通過' },
   'finger-organizer': { kind: 'composite', module: 'finger-organizer', status: '通過' },
+  'drawer-cabinet': { kind: 'composite', module: 'drawer-cabinet', status: '通過' },
+  'modular-tool-rack': { kind: 'composite', module: 'modular-tool-rack', status: '通過' },
   'block-gear-gripper': { kind: 'single', module: 'block-gear-gripper', status: '通過' },
   'four-wheel-chassis': { kind: 'composite', module: 'four-wheel-chassis', status: '通過' },
   'four-wheel-gripper-car': { kind: 'open', status: '不適用', note: '整車；底盤與夾爪已各自登記，不重複列作夾爪。' },
@@ -44,6 +46,8 @@ export const MODULE_SOURCES = {
   'geared-reduction-lift': { kind: 'composite', module: 'geared-reduction-lift', status: '通過' },
   'four-wheel-box-chassis': { kind: 'composite', module: 'four-wheel-box-chassis', status: '通過' },
   'compact-parallel-claw': { kind: 'single', module: 'compact-parallel-claw', status: '通過' },
+  'rack-parallel-gripper': { kind: 'single', module: 'rack-parallel-gripper', status: '通過' },
+  'dual-roller-intake': { kind: 'single', module: 'dual-roller-intake', status: '通過' },
   'compact-crab-claw': { kind: 'single', module: 'compact-crab-claw', status: '通過' },
   'four-wheel-claw-rover': { kind: 'open', status: '不適用', note: '整車；底盤與蟹爪已各自登記。' },
   'vex-v5-clawbot-3d': { kind: 'open', status: '不適用', note: '整車；底盤與夾爪已各自登記，舉臂未單獨界定。' }

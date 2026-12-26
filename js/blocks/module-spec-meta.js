@@ -20,13 +20,13 @@ export const MODULE_SPEC_META = Object.freeze({
     evidenceIndex:{tests:['test/panel-products.mjs'],physicalTested:false,unverified:['實物配合與拆裝','堆疊穩定性']},
     catalogHint:'上盒垂直提放；實物配合未測。'
   },
-  'drawer-cabinet': {
+  'panel-drawer-cabinet': {
     primaryUse:'收納',secondaryUses:[],motionKind:'靜態十五板指接榫盒櫃',gripKind:null,payload:null,forwardAxis:null,
     mountRoles:{attachToHost:'底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},
     evidenceIndex:{tests:['test/panel-products.mjs'],physicalTested:false,unverified:['實物配合與拆裝','抽屜滑動與防脫']},
     catalogHint:'抽屜行程為模擬限制；實物配合與防脫未測。'
   },
-  'modular-tool-rack': {
+  'panel-modular-tool-rack': {
     primaryUse:'收納',secondaryUses:[],motionKind:'靜態十板支架與可換附件',gripKind:null,payload:null,forwardAxis:null,
     mountRoles:{attachToHost:'底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},
     evidenceIndex:{tests:['test/panel-products.mjs'],physicalTested:false,unverified:['實物配合與拆裝','承載能力與穩定性']},
@@ -55,6 +55,18 @@ export const MODULE_SPEC_META = Object.freeze({
     mountRoles:{attachToHost:'底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},
     evidenceIndex:{tests:['test/module-catalog.mjs','test/box-finger-export.mjs'],physicalTested:false,unverified:['實物試切與拆裝','承載能力']},
     catalogHint:'可改盒尺寸、隔板厚度及分隔位置；須依實測板厚與刀徑核對槽寬。'
+  },
+  'drawer-cabinet': {
+    primaryUse:'收納',secondaryUses:[],motionKind:'抽屜手動直線拉出，無動力',gripKind:null,payload:null,forwardAxis:null,
+    mountRoles:{attachToHost:'櫃底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},
+    evidenceIndex:{tests:['test/drawer-cabinet.mjs','test/browser/drawer-cabinet.cjs'],physicalTested:false,unverified:['滑動與防脫','承載能力']},
+    catalogHint:'櫃體算一件、每個抽屜算一件，共 15 片；可改淨空與留櫃量。'
+  },
+  'modular-tool-rack': {
+    primaryUse:'收納',secondaryUses:[],motionKind:'靜態，托板可在兩個位置互換',gripKind:null,payload:null,forwardAxis:null,
+    mountRoles:{attachToHost:'架底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},
+    evidenceIndex:{tests:['test/tool-rack.mjs','test/browser/tool-rack.cjs'],physicalTested:false,unverified:['插接鬆緊與防脫','承載能力']},
+    catalogHint:'架體與托板算一件、收納盒算一件，共 11 片；工具孔依實際工具直徑設定。'
   },
   'finger-organizer': {
     primaryUse:'收納',secondaryUses:[],motionKind:'靜態五板指接榫',gripKind:null,payload:null,forwardAxis:null,
@@ -606,6 +618,46 @@ export const MODULE_SPEC_META = Object.freeze({
       unverified: ['夾持力', '齒側間隙', '物件接觸', ...COMMON_CUT_UNVERIFIED]
     },
     catalogHint: '雙齒輪直驅旋轉內勾蟹爪，非平行夾持，夾持力與齒隙未測。'
+  },
+  'rack-parallel-gripper': {
+    primaryUse: '夾取',
+    secondaryUses: [],
+    motionKind: '舵機經單一小齒輪帶動上下齒條反向直線移動',
+    gripKind: '平行',
+    payload: null,
+    forwardAxis: null,
+    mountRoles: {
+      attachToHost: '以固定座板安裝於機械臂末端或載台',
+      hostForOthers: '固定座板可作安裝基準，齒條與夾指為活動端，開到最大時會超出座板兩側',
+      toolEnd: '左右 L 型夾指直邊供夾持物件，開合時不前後移動',
+      transferNote: null
+    },
+    evidenceIndex: {
+      tests: ['test/module-catalog.mjs', 'test/rack-parallel-gripper.mjs'],
+      physicalTested: false,
+      unverified: ['夾持力', '齒側間隙', '長槽摩擦', '物件接觸', ...COMMON_CUT_UNVERIFIED]
+    },
+    catalogHint: '單齒輪雙齒條直線開合夾爪，夾持力、齒隙與長槽摩擦未測。'
+  },
+  'dual-roller-intake': {
+    primaryUse: '輸送與推送',
+    secondaryUses: [],
+    motionKind: 'TT 馬達經 1:1 外嚙合齒輪對，帶兩個滾輪反向同速連續旋轉',
+    gripKind: null,
+    payload: null,
+    forwardAxis: null,
+    mountRoles: {
+      attachToHost: '以座板水平安裝於車頭上方，滾輪朝下',
+      hostForOthers: '座板可作安裝基準，齒輪與滾輪為活動端',
+      toolEnd: '兩滾輪之間供 Ø42 mm 球通過，外緣須貼約 3 mm 軟墊',
+      transferNote: '只把球拉進滾輪後方，不含導槽與儲存'
+    },
+    evidenceIndex: {
+      tests: ['test/module-catalog.mjs', 'test/dual-roller-intake.mjs'],
+      physicalTested: false,
+      unverified: ['抓取摩擦', '軟墊壓縮', '安裝離地高度', '隔柱晃動', ...COMMON_CUT_UNVERIFIED]
+    },
+    catalogHint: '單馬達雙滾輪反向進料，外緣須貼軟墊，抓取與安裝高度未測。'
   }
 });
 

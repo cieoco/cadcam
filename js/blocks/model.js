@@ -1,5 +1,5 @@
 import {gearPivotRotation} from './gear-pin-connection.js';
-import {localHoles,holeWorld,holeSide,idCounts} from '../core/local-holes.js';
+import {localHoles,holeWorld,rackHoleWorld,holeSide,idCounts} from '../core/local-holes.js';
 /**
  * blocks / model
  *
@@ -30,7 +30,7 @@ export function pointCoords(comps) {
     if (c[k] && c[k].id) m[c[k].id] = { x: Number(c[k].x) || 0, y: Number(c[k].y) || 0 };
   }));
   comps.filter(c => c.type === 'rack' && Array.isArray(c.holes)).forEach(c => c.holes.forEach(h => {
-    if (h?.id) m[h.id] = { x: Number(h.x ?? c.p1?.x) || 0, y: Number(h.y ?? c.p1?.y) || 0 };
+    if (h?.id) m[h.id] = rackHoleWorld(c, h);
   }));
   for(const c of comps){for(const h of localHoles(c))m[h.id]=holeWorld(c,h);for(const h of c.standardBlank?.mountHoles||[])if(h?.id&&!(h.id in m)&&c.p1&&c.p2)m[h.id]=holeWorld(c,h);}
   return m;

@@ -1,3 +1,4 @@
+import {slotProblem} from './module-slots.js';
 import {spawnPlateSurfaces,spawnPlateDefaults,buildSpawnPlateCandidate} from './spawn-plate-from-face.js';
 import {matchesSurfacePart} from './face-surface-pick.js';
 import {placedModuleAxes} from './face-placement-direction.js';
@@ -198,8 +199,9 @@ export function createSpawnPlate({id,viewer,source,sourceModel,hostName,pose,cur
   }
   return {
     open(){
-      if(source.modules.length>=16 || !surfaces.length){
-        notify(source.modules.length>=16?'設計與用件已達 16 個上限':'僅支援從直線板面／板邊建立新板');finish(false);return;
+      const full=slotProblem(source);
+      if(full || !surfaces.length){
+        notify(full?full:'僅支援從直線板面／板邊建立新板');finish(false);return;
       }
       controls.hidden=true;confirm.hidden=true;confirm.disabled=true;
       status.textContent='在車體上點選板邊或寬面';tree.inert=true;

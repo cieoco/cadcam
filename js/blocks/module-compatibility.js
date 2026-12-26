@@ -3,6 +3,7 @@
  * Every check returns { status, reason, objects, nextStep, details } using VERDICT,
  * keeping each dimension independent without mutating input `work` or global `S`.
  */
+import {slotCount,PART_LIMIT} from './module-slots.js';
 import { BUILTIN_MODULES } from './builtin-module-list.js';
 import { MODULE_SOURCES, isAcceptedModule } from './module-sources.js';
 import { builtinTemplate } from './builtin-templates.js';
@@ -117,7 +118,7 @@ function checkMotorFabricationConflict(work, tplComps, tplFab) {
  */
 export function checkModuleJoin(work, moduleIdOrTemplate) {
   const workMods = Array.isArray(work?.modules) ? work.modules : [];
-  const currentSlots = workMods.length;
+  const currentSlots = slotCount(work?.comps, workMods);
   const maxSlots = COMPOSITE_MAX_MODULES;
   const remainingSlots = Math.max(0, maxSlots - currentSlots);
 
@@ -179,7 +180,7 @@ export function checkModuleJoin(work, moduleIdOrTemplate) {
     }
 
     neededSlots = tpl.kind === 'blocks-composite' && Array.isArray(tpl.modules)
-      ? tpl.modules.length
+      ? slotCount(tpl.comps, tpl.modules)
       : 1;
   } else if (moduleIdOrTemplate && typeof moduleIdOrTemplate === 'object') {
     tpl = moduleIdOrTemplate;
@@ -200,7 +201,7 @@ export function checkModuleJoin(work, moduleIdOrTemplate) {
           { currentSlots, neededSlots: 0, maxSlots, remainingSlots, sourceKind: 'invalid-template', accepted }
         );
       }
-      neededSlots = tpl.modules.length;
+      neededSlots = slotCount(tpl.comps, tpl.modules);
       sourceKind = accepted ? 'accepted-composite' : 'local-composite';
     } else if (tpl.kind === 'blocks-module' || (Array.isArray(tpl.comps) && tpl.kind !== 'blocks')) {
       if (!Array.isArray(tpl.comps) || !tpl.comps.length) {
@@ -253,6 +254,17 @@ export function checkModuleJoin(work, moduleIdOrTemplate) {
       `加入「${targetLabel}」需要 ${neededSlots} 個設計名額，目前已有 ${currentSlots} 個，合計 ${currentSlots + neededSlots} 個超過上限 ${maxSlots} 個（僅剩 ${remainingSlots} 個名額）`,
       [targetLabel],
       `請先移除至少 ${overBy} 個不用的設計，或改選所需名額不超過 ${remainingSlots} 個的模組`,
+      { currentSlots, neededSlots, maxSlots, remainingSlots, sourceKind, accepted }
+    );
+  }
+
+  const neededParts = tpl.kind === 'blocks-composite' ? tpl.modules.length : 1;
+  if (workMods.length + neededParts > PART_LIMIT) {
+    return verdict(
+      VERDICT.INCOMPATIBLE,
+      `加入「${targetLabel}」需要 ${neededParts} 片，目前已有 ${workMods.length} 片，超過上限 ${PART_LIMIT} 片`,
+      [targetLabel],
+      '請先移除不用的設計',
       { currentSlots, neededSlots, maxSlots, remainingSlots, sourceKind, accepted }
     );
   }

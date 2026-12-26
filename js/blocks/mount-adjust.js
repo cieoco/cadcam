@@ -3,6 +3,7 @@ import {buildFaceCandidate,validateFaceCandidate} from './face-candidate.js';
 import {opsSource,opsPose} from './direct-ops.js';
 import {boxFaces} from './face-mate.js';
 import {overHost,movedCollisions} from './drop-mount.js';
+import {drawerState,drawerRoot,drawerSlide} from '../plugins/box-maker/cabinet-generator.js';
 
 /** 只有單純「面對面＋偏移」且尚未加固定件的接合能直接調整；加了榫槽、角碼或插銷要先拆固定。 */
 export function canAdjustMount(mod){
@@ -23,6 +24,9 @@ export function adjustMountCandidate(work,memberId,patch){
  const {to,face}=mod.mount,current=face.selection,next={...current,...patch};
  if(patch.quarterTurns!==undefined)next.quarterTurns=((Math.round(patch.quarterTurns)%4)+4)%4;
  for(const k of ['offsetU','offsetV'])if(!Number.isFinite(next[k]))return {ok:false,reason:'偏移請輸入數字（mm）。'};
+ // 櫃內抽屜只有前後一個自由度，且不超過行程。
+ const drawer=drawerState(work,memberId);
+ if(drawer)Object.assign(next,drawerSlide(drawer,next.offsetV),{quarterTurns:current.quarterTurns});
  const candidate=buildFaceCandidate(work,{childId:memberId,reselect:true,hostEndpoint:{...to,moduleId:to.module},childEndpoint:{partId:face.childPart},selection:next});
  if(candidate.ok&&!overHost(candidate,next,childReach(candidate,memberId,next.hostFace)))return {ok:false,reason:'這個偏移會讓組件離開承接板，未套用。'};
  return candidate;
@@ -42,11 +46,14 @@ export function renderMountAdjust(root,mod,{btn,el,say=()=>{},open,row},ops){
  // 面板已重畫（這次的列已不在畫面上）就不插入，避免重複。
  if(!root.isConnected||row&&!row.isConnected||mod.mount?.face?.selection?.pin)return;
  // 未固定：固定方式直接列出，點了就在原位置預覽，不必先進設定頁。
- if(open&&!root.querySelector('#mateFixChoices')){const fix=el('div','bench-row');fix.id='mateFixChoices';for(const [kind,label] of [['tab-nut','雙榫＋M3'],['bracket','金屬角碼']])fix.appendChild(btn(label,'primary',()=>open(mod,true,true,'vertical',kind)));row?root.insertBefore(fix,row):root.appendChild(fix);}
+ // 抽屜要能拉動、工具架托板要能換位，不列固定五金；位置由各自的面板調整。
+ const drawer=drawerRoot(opsSource(ops),mod.id),plate=ops.S.comps.some(c=>c.moduleId===mod.id&&c.boxPanel?.settings.jointKind==='rack'&&['carrier','tray'].includes(c.boxPanel.role));
+ if(open&&!drawer&&!plate&&!root.querySelector('#mateFixChoices')){const fix=el('div','bench-row');fix.id='mateFixChoices';for(const [kind,label] of [['tab-nut','雙榫＋M3'],['bracket','金屬角碼']])fix.appendChild(btn(label,'primary',()=>open(mod,true,true,'vertical',kind)));row?root.insertBefore(fix,row):root.appendChild(fix);}
  const deps={...ops,source:()=>opsSource(ops),pose:()=>opsPose(ops),busy:()=>ops.bench.inCandidate(),refresh:()=>ops.bench.syncUI(true),
   commit:work=>{ops.pushUndo();const {comps,modules,topo,counter}=work;Object.assign(ops.S,{comps,modules,topo,counter});ops.rebuild();ops.draw();ops.bench.select(mod.id);}};
- if(!canAdjustMount(mod))return;
+ if(!drawer&&!canAdjustMount(mod))return;
  import('./mount-drag.js').then(m=>m.installMountDrag(ops));
+ if(drawer)return;
  const f=mod.mount.face.selection;
  const adjust=async patch=>{
   if(deps.busy())return;deps.pause();const before=deps.revision();

@@ -8,7 +8,7 @@ export function sheetOptions(root,mod,S,active,h,btn){
  import('../plugins/panel-products/join-ui.js').then(m=>{if(root.isConnected)m.joinOptions(root,mod,S,active,h,btn);});
  const sheets=active.comps.filter(c=>c.boxPanel?.role==='sheet');
  const selected=sheets.find(c=>c.moduleId===mod.id);
- if(!selected)return;
+ if(!selected){import('../plugins/box-maker/drawer-ui.js').then(m=>{if(root.isConnected)m.drawerOptions(root,mod,S,active,h,btn);});import('../plugins/box-maker/rack-ui.js').then(m=>{if(root.isConnected)m.rackOptions(root,mod,S,active,h,btn);});return;}
  const lap=c=>c.boxPanel.settings.lap;
  const current=lap(selected);
  const child=current?.upper?active.modules.find(m=>m.mount?.to.module===mod.id&&sheets.some(c=>c.moduleId===m.id&&lap(c)?.upper===false)):mod;

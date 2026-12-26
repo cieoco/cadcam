@@ -42,7 +42,7 @@ const widths=(process.env.WIDTHS||'1366,390').split(',').map(Number);
      if(mobile&&!await page.locator('[data-add-section=case]').isVisible())await tap('[data-tab=build]');
      if(!await page.locator('[data-add-section=case] summary').isVisible())await tap('#creationTools > summary');
      if(!await page.locator('[data-command=organizer]').isVisible())await tap('[data-add-section=case] summary');
-     await tap('[data-command=organizer]');
+     await tap('[data-command=organizer]');await tap('dialog.shell-maker [data-inner]');
      await page.locator('dialog.box-maker').waitFor();
     }
     const boxReady=()=>page.locator('dialog.box-maker:not(.product-maker) .box-confirm:enabled').waitFor();
@@ -255,7 +255,7 @@ const widths=(process.env.WIDTHS||'1366,390').split(',').map(Number);
    }
 
    if(only.includes('f')){
-    for(const [id,count] of [['stackable-organizer',12],['drawer-cabinet',15],['modular-tool-rack',10],['napkin-holder',5],['two-ear-tote',5],['slope-front-bin',5]]){
+    for(const [id,count] of [['stackable-organizer',12],['panel-drawer-cabinet',15],['panel-modular-tool-rack',10],['napkin-holder',5],['two-ear-tote',5],['slope-front-bin',5]]){
      const s=await session(),{page}=s;
      await s.tap(page.locator('summary:visible, button:visible').filter({hasText:/^\W*專案/}).first());await s.wait(300);
      await s.tap(page.locator('button:visible').filter({hasText:'範例…'}).first());

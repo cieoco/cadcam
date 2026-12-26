@@ -8,8 +8,8 @@ import {storedProject} from '../js/blocks/project-envelope.js';
 /** 3 mm 配合總間隙 0.15 的槽寬 3.15 mm 進不了 3.175 銑刀，因此開槽對件一律採實測 3.2 mm。 */
 export const PANEL_EXAMPLES=Object.freeze({
  'stackable-organizer':{kind:'stack',name:'可堆疊收納盒',settings:{t:3.2,plateT:3.2}},
- 'drawer-cabinet':{kind:'cabinet',name:'多層抽屜櫃',settings:{frameT:3.2}},
- 'modular-tool-rack':{kind:'rack',name:'模組化工具架',settings:{toolCount:4,toolW:10}},
+ 'panel-drawer-cabinet':{kind:'cabinet',name:'多層抽屜櫃',settings:{frameT:3.2}},
+ 'panel-modular-tool-rack':{kind:'rack',name:'模組化工具架',settings:{toolCount:4,toolW:10}},
  'napkin-holder':{kind:'napkin',name:'貫穿榫餐巾架',settings:{}},
  'two-ear-tote':{kind:'tote',name:'雙耳提籃',settings:{}},
  'slope-front-bin':{kind:'bin',name:'斜口零件盒',settings:{}}

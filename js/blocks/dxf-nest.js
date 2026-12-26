@@ -330,7 +330,7 @@ export function buildNestedDxf(files,{method='laser',sheetW=NEST_DEFAULTS.sheetW
   const dxfFiles=files.filter(f=>/\.dxf$/i.test(f.name));
   if(!dxfFiles.length)throw Error('沒有可合併的 DXF 零件。');
   const shaped=f=>f.boxPanel?.shape||f.boxPanel?.openings;
-  const separate=dxfFiles.some(f=>shaped(f)||f.boxPanel?.cuts||f.boxPanel?.settings.lap||f.boxPanel?.settings.jointKind==='finger');
+  const separate=dxfFiles.some(f=>shaped(f)||f.boxPanel?.cuts||f.boxPanel?.settings.lap||['finger','cabinet','rack','shell'].includes(f.boxPanel?.settings.jointKind));
   if(cnc)checkBoxTools(dxfFiles,D);
   // Keep independent contours. Leave 2 mm of stock between swept envelopes.
   const gap=separate?(cnc?2*D:0)+2:cnc?D:0,margin=Math.max(NEST_DEFAULTS.marginMm,cnc?D:0);
@@ -339,6 +339,8 @@ export function buildNestedDxf(files,{method='laser',sheetW=NEST_DEFAULTS.sheetW
     const part=partFromDxf(f),who=f.label||part.name;
     if(f.thicknessMm)part.thicknessMm=f.thicknessMm;
     // 隔板可用另一種實測板厚：依隔板設定分板排版。
+    // 櫃體與抽屜可用不同板厚，各依自己的設定。
+    if(['finger','cabinet','rack','shell'].includes(f.boxPanel?.settings.jointKind))part.thicknessMm=f.boxPanel.settings.thicknessMm;
     if(f.boxPanel?.role.startsWith('divider'))part.thicknessMm=f.boxPanel.settings.divider.thicknessMm;
     if(f.boxPanel?.role==='sheet')part.thicknessMm=f.boxPanel.settings.thicknessMm;
     if(cnc&&shaped(f)){
@@ -346,8 +348,8 @@ export function buildNestedDxf(files,{method='laser',sheetW=NEST_DEFAULTS.sheetW
       if(part.outer.length!==1||part.inner.some(e=>e.type!=='LWPOLYLINE'||!e.closed))throw Error(who+' 的外形或開口無法核對刀路。');
       let cut;try{cut=boxToolPath(f.boxPanel,part.outer[0],D,part.inner.map(e=>e.points));}catch(e){throw Error(f.label?e.message.replace(/^[^（]*(?=（刀徑)/,who):who+'：'+e.message);}
       part.outer=[cut.outline];part.inner=cut.openings.map(o=>({type:'LWPOLYLINE',layer:'PART_REF',closed:true,points:o.outline}));part.toolPaths=[...cut.openings.map(o=>o.path),cut.path];
-    }else if(cnc&&(f.boxPanel?.cuts||f.boxPanel?.settings.lap||f.boxPanel?.settings.jointKind==='finger')){
-      if(part.outer.length!==1||part.inner.length)throw Error(who+' 有附加切口，請先拆下外接件再核對指接輪廓。');
+    }else if(cnc&&(f.boxPanel?.cuts||f.boxPanel?.settings.lap||['finger','cabinet','rack','shell'].includes(f.boxPanel?.settings.jointKind))){
+      if(part.outer.length!==1||part.inner.length&&f.boxPanel.role!=='tray')throw Error(who+' 有附加切口，請先拆下外接件再核對指接輪廓。');
       let cut;try{cut=boxToolPath(f.boxPanel,part.outer[0],D);}catch(e){throw Error(!f.boxPanel.item?e.message:f.label?e.message.replace(/^[^（]*(?=（刀徑)/,who):who+'：'+e.message);}
       part.outer=[cut.outline];part.toolPaths=[cut.path];
     }else if(cnc){const paths=part.outer.map(r=>offsetRing(r,D/2));part.fallbackReason=paths.find(r=>!r.ok)?.reason||(part.outer.some((r,i)=>part.outer.slice(i+1).some(q=>ringDistance(r,q)<D-TOL))?'同件分離輪廓間距小於刀徑':null);part.toolPaths=part.fallbackReason?null:paths.map(r=>r.points);}

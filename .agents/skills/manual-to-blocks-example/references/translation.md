@@ -30,4 +30,4 @@
 - [立座夾爪](../../../../recipes/geared-dual-gripper.mjs) 提供 16 齒、模數 4、每輪 12 個備用標準孔的接法。齒廓曾在 ±7.2° 等角度交叉，勿當成已核對的實切範本。
 - [Armbot](../../../../recipes/vex-iq-armbot-desktop-3d.mjs) 保留 64 mm 軸距，採 20 齒、模數 3.2、每輪 16 個標準孔。左指用 [−16,16] 和 [−16,−16]，右指鏡射。這些是相對軸心的毫米座標。優先沿用 standardGearHoles，避免另造孔陣列。
 - 原廠多級齒輪與末端連桿改為等比對嚙和剛接彎指，只保留反向同步。夾指會繞軸擺動。端點中心距、實際內緣淨距、可抓物寬及夾持力要分開說明。
-- 其他參考包括 [六連桿](../../../../recipes/vex-iq-armbot-sixbar-arm.mjs)、[連桿夾爪](../../../../recipes/vex-v5-dual-jaw-claw.mjs)、[齒條升降](../../../../recipes/apriltag-rack-lift.mjs) 與 [剪式升降](../../../../recipes/scissor-lift.mjs)。先確認採用的運動原理。
+- 其他參考包括 [六連桿](../../../../recipes/vex-iq-armbot-sixbar-arm.mjs)、[連桿夾爪](../../../../recipes/vex-v5-dual-jaw-claw.mjs)、[齒條升降](../../../../recipes/apriltag-rack-lift.mjs)、[齒條平行夾爪](../../../../recipes/rack-parallel-gripper.mjs)（零件可用 pins 接齒條孔，兩孔沿移動方向排列）、[雙滾輪進料](../../../../recipes/dual-roller-intake.mjs)（`disk` 圓盤與吊掛隔柱） 與 [剪式升降](../../../../recipes/scissor-lift.mjs)。先確認採用的運動原理。

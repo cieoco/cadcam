@@ -217,7 +217,8 @@ check('未進組立的設計逐個檢查，不互相誤判', apartCheck.checked 
 // 設計數超過上限會在存檔時遺失，不能當成可套用。
 const many = await tool('read_canvas');
 await tool('panel_product', { workId: many.workId, kind: 'cabinet', settings: {} });
-for (const design of ['板戊', '板己']) await tool('add_part', { workId: many.workId, design, kind: 'plate', cols: 4, rows: 4, ground: true });
+// 櫃體按組計算，另加 17 個獨立設計才確定超過 16 件上限。
+for (const design of Array.from({length:17},(_,i)=>'獨立板'+i)) await tool('add_part', { workId: many.workId, design, kind: 'plate', cols: 4, rows: 4, ground: true });
 const over = await tool('propose_to_canvas', { workId: many.workId, title: '太多設計' });
 check('設計數超過上限時不可套用並說明', !(over.ok && over.check.applicable) && /上限/.test(JSON.stringify(over)), JSON.stringify(over).slice(0, 400));
 

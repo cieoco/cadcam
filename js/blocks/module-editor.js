@@ -1,3 +1,4 @@
+import {slotCount,slotProblem} from './module-slots.js';
 import {deriveMotorMounts} from './build-plan-core.js';
 import {planActuatorPlateHoles} from './actuator-plate-holes.js';
 import {editableNumber} from './numeric-input.js';
@@ -20,7 +21,7 @@ import { mountPortName, moduleLabels } from './bench.js';
 import {
   createModule, addOutput, inferOutput, outputBodies, mountModule, mountOrthogonal, unmountModule, dissolveModule, setMountFlip,
   moduleToTemplate, normalizeTemplate, instantiateTemplate, insertOffset, translateModule,
-  compositeToTemplate, instantiateComposite, translateComposite, COMPOSITE_MAX_MODULES, LIBRARY_MAX,
+  compositeToTemplate, instantiateComposite, translateComposite, LIBRARY_MAX,
   parseLibrary, serializeLibrary
 } from './module-operations.js';
 
@@ -227,10 +228,10 @@ export function createModuleEditor(deps) {
     return s;
   }
   // 加入前先算加入後的設計數；超過時讀檔會捨棄多出的設計，所以在這裡就擋下。
-  function roomFor(count, name) {
-    const total = S.modules.length + count;
-    if (total <= COMPOSITE_MAX_MODULES) return true;
-    transient(`「${name}」需要 ${count} 個設計，加入後共 ${total} 個，超過上限 ${COMPOSITE_MAX_MODULES} 個，尚未加入；請先刪除不用的設計。`);
+  function roomFor(slots, name, parts = slots) {
+    const full = slotProblem(S, slots, parts);
+    if (!full) return true;
+    transient(`「${name}」尚未加入：${full}`);
     return false;
   }
   // 新設計可帶入作品還沒用到的馬達型號規格；作品已在用的型號規格不同時不暗改，回 null。
@@ -255,8 +256,7 @@ export function createModuleEditor(deps) {
   // B7：插入組合積木——整組改名、整組挪開（只動主視圖零件），一次 pushUndo，選到根模組的第一個零件。
   function insertComposite(template) {
     if (!template) return false;
-    const count = Array.isArray(template.modules) ? template.modules.length : 0;
-    if (!roomFor(count, template.name)) return false;
+    if (!roomFor(slotCount(template.comps, template.modules), template.name, (template.modules || []).length)) return false;
     const existingTokens = existingTokensOfWork();
     S.modules.forEach(m => existingTokens.add(m.id));
     const r = instantiateComposite(template, {

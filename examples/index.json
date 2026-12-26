@@ -22,10 +22,10 @@
       }
     },
     {
-      "id": "drawer-cabinet",
+      "id": "panel-drawer-cabinet",
       "task": "panels",
-      "title": "多層抽屜櫃",
-      "file": "examples/drawer-cabinet.json",
+      "title": "板件抽屜櫃",
+      "file": "examples/panel-drawer-cabinet.json",
       "catalog": "blocks",
       "category": "panels",
       "capability": "組立試作",
@@ -42,10 +42,10 @@
       }
     },
     {
-      "id": "modular-tool-rack",
+      "id": "panel-modular-tool-rack",
       "task": "panels",
-      "title": "模組化工具架",
-      "file": "examples/modular-tool-rack.json",
+      "title": "板件工具架",
+      "file": "examples/panel-modular-tool-rack.json",
       "catalog": "blocks",
       "category": "panels",
       "capability": "組立試作",
@@ -734,6 +734,86 @@
           "點發射飛輪，把直徑 65 改成 80 mm：輪面更靠近導板，間隙小約 7.5 mm，球會壓得更緊。看完按復原。"
         ]
       }
+    },
+    {
+      "id": "drawer-cabinet",
+      "task": "panels",
+      "title": "多層抽屜櫃",
+      "file": "examples/drawer-cabinet.json",
+      "catalog": "blocks",
+      "category": "panels",
+      "capability": "組立試作",
+      "note": "五片 3.2 mm 櫃體板與兩個 3 mm 指接榫抽屜，共 15 片。點抽屜底板可拉出一層，另一層不動。滑動、防脫與承重待實物驗證。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "製作兩層桌面抽屜",
+        "learn": "櫃體淨空與抽屜行程",
+        "try": [
+          "拉出上層抽屜，核對下層沒有移動。",
+          "將櫃內寬改為 120 mm，看提示少了幾 mm。"
+        ]
+      }
+    },
+    {
+      "id": "modular-tool-rack",
+      "task": "panels",
+      "title": "模組化工具架",
+      "file": "examples/modular-tool-rack.json",
+      "catalog": "blocks",
+      "category": "panels",
+      "capability": "組立試作",
+      "note": "四片 3.2 mm 支架、一片盒用托板、一片工具托板和一個 3 mm 收納盒，共 11 片。A、B 兩位共用同一種插槽，托板可互換。插接鬆緊、防脫與承重待實物驗證。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "製作可換附件的桌上工具架",
+        "learn": "共用接口與附件互換",
+        "try": [
+          "把工具托板換到 A 位，核對收納盒跟著托板換到 B 位。",
+          "量測工具柄直徑，改工具孔直徑與孔數，核對最小留料。"
+        ]
+      }
+    },
+    {
+      "id": "rack-parallel-gripper",
+      "task": "grip",
+      "title": "齒條平行夾爪",
+      "file": "examples/rack-parallel-gripper.json",
+      "catalog": "blocks",
+      "capability": "可試動",
+      "checkMode": "motion",
+      "note": "一顆 MG995（−60°～+60°）帶 16 齒、模數 3 小齒輪，上下兩支齒條反向移動，左右 L 型夾指直線開合。夾口高 29 mm，淨開約 0.7～101 mm，開合時夾指不會前後移動。共 6 片 3 mm 板，每支齒條由兩支導銷限位。齒隙、長槽摩擦、夾持力與較長的右夾指撓曲待實測。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "一顆 MG995（−60°～+60°）帶 16 齒、模數 3 小齒輪，上下兩支齒條反向移動，左右 L 型夾指直線開合。夾口高 29 mm，淨開約 0.7～101 mm，開合時夾指不會前後移動。共 6 片 3 mm 板，每支齒條由兩支導銷限位。齒隙、長槽摩擦、夾持力與較長的右夾指撓曲待實測。",
+        "learn": "齒輪轉動如何變成直線移動：單側位移 s＝R·θ，角度加倍，開口變化也加倍。和四連桿平行夾爪比較，後者的夾指會沿圓弧前後移動。",
+        "try": [
+          "按播放，看上下齒條往相反方向走，左右夾指在同一個高度靠近再分開。",
+          "點齒輪中心，選「舵機軸心」，把「伺服角度」的結束 60 改成 30。最大夾口會從約 101 mm 變成約 76 mm，可用 2×(25.5＋24×θ) 核對（θ 用弧度），再按復原。"
+        ]
+      }
+    },
+    {
+      "id": "dual-roller-intake",
+      "title": "雙滾輪進料",
+      "file": "examples/dual-roller-intake.json",
+      "catalog": "blocks",
+      "capability": "可試動",
+      "checkMode": "motion",
+      "note": "裝在車頭的進料機構：一顆 TT 馬達帶一對 24 齒齒輪，兩個滾輪反向同速，把地面上的 Ø42 mm 球夾進來。共 5 片 3 mm 板，滾輪以 M3 隔柱吊在齒輪下方。滾輪裸切間隙 43 mm，外緣要貼約 3 mm 軟墊才夾得到球。摩擦、軟墊壓縮、球的動向與安裝高度未模擬。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "裝在車頭的進料機構：一顆 TT 馬達帶一對 24 齒齒輪，兩個滾輪反向同速，把地面上的 Ø42 mm 球夾進來。共 5 片 3 mm 板，滾輪以 M3 隔柱吊在齒輪下方。滾輪裸切間隙 43 mm，外緣要貼約 3 mm 軟墊才夾得到球。摩擦、軟墊壓縮、球的動向與安裝高度未模擬。",
+        "learn": "兩個外嚙合的齒輪一定反向轉，所以一顆馬達就能讓兩個滾輪同時往內推。兩軸距離減滾輪直徑就是間隙，太大夾不到，太小會卡住。",
+        "try": [
+          "按播放，看兩個滾輪轉向相反。換馬達方向，找出哪個方向會把前方的球往內送。",
+          "點左滾輪，把外徑 53 改成 47，算算裸切間隙變成多少（96 − 兩個滾輪半徑），再按復原。"
+        ]
+      },
+      "task": "collect"
     }
   ],
   "native": [

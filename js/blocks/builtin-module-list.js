@@ -15,12 +15,14 @@ export const BUILTIN_MODULES = [
   { id:'block-gear-gripper',name:'積木夾爪',source:'block-gear-gripper', description: 'MG995 帶兩顆齒輪與彎桿，雙側同步開合；夾持力與承載未驗證。' },
   { id: 'four-wheel-chassis', name: '四輪雙層底盤', source: 'four-wheel-chassis', root: 'Mod2', description: '四顆 TT 輪、上下板與共用側板整組加入，上板可承接機構；承載未驗證。' },
   { id: 'stackable-organizer', name: '可堆疊收納盒', source: 'stackable-organizer', root: 'M_lower_base', description: '兩個指接榫盒及兩片可拆定位板，共十二片；實物配合未測。' },
-  { id: 'drawer-cabinet', name: '多層抽屜櫃', source: 'drawer-cabinet', root: 'M_cabBase_sheet', description: '五片櫃體與兩個抽屜，共十五片，零五金；實物配合未測。' },
-  { id: 'modular-tool-rack', name: '模組化工具架', source: 'modular-tool-rack', root: 'M_rackBase_sheet', description: '四片支架、整理盒與工具托板，A、B 位可換；實物配合未測，承重未驗證。' },
+  { id: 'panel-drawer-cabinet', name: '板件抽屜櫃', source: 'panel-drawer-cabinet', root: 'M_cabBase_sheet', description: '五片櫃體與兩個抽屜，共十五片，零五金；實物配合未測。' },
+  { id: 'panel-modular-tool-rack', name: '板件工具架', source: 'panel-modular-tool-rack', root: 'M_rackBase_sheet', description: '四片支架、整理盒與工具托板，A、B 位可換；實物配合未測，承重未驗證。' },
   { id: 'napkin-holder', name: '貫穿榫餐巾架', source: 'napkin-holder', root: 'M_napBase_sheet', description: '底板、兩片側板與兩根橫檔，以貫穿榫互鎖，零五金；實物配合未測。' },
   { id: 'two-ear-tote', name: '雙耳提籃', source: 'two-ear-tote', root: 'M_toteBase_sheet', description: '底板與長板的榫頭穿過兩端高耳端板，雙手提；承重與實物配合未測。' },
   { id: 'slope-front-bin', name: '斜口零件盒', source: 'slope-front-bin', root: 'M_binBase_sheet', description: '前低後高的零件盒，貫穿榫互鎖，零五金；實物配合未測。' },
   { id: 'cross-divider-box', name: '十字插接分隔盒', source: 'cross-divider-box', root: 'BoxModbase', description: '五片指接榫盒及兩片可拆半搭接隔板，可改分隔位置與板厚；實物配合未測。' },
+  { id: 'drawer-cabinet', name: '多層抽屜櫃', source: 'drawer-cabinet', root: 'Mod1', description: '五片櫃體與兩個指接榫抽屜，可拉開；滑動與承重未測。' },
+  { id: 'modular-tool-rack', name: '模組化工具架', source: 'modular-tool-rack', root: 'Mod1', description: '四片支架、兩片可互換托板與收納盒；插接與承重未測。' },
   { id: 'finger-organizer', name: '可調式整理盒', source: 'finger-organizer', root: 'BoxModbase', description: '五片指接榫盒，可修改內尺寸與板厚。' },
   { id: 'roller-frame', name: '四軸垂直輸送架', source: 'roller-frame', root: 'Mod1', description: '五板、四軸、鏈傳動與送球示意整組加入，可逐軸拆裝；負載與鏈張力未驗證。' },
   { id: 'geared-lift-arm', name: '減速升降臂', source: 'lifting-claw-car', part: 'ClawLift', description: 'MG995 經 2:1 減速帶動 160 mm 臂，工具端可接夾爪；單側支承，承載未驗證。' },
@@ -46,5 +48,7 @@ export const BUILTIN_MODULES = [
   { id: 'vex-iq-fling-catapult-arm', name: '急回投球臂', source: 'vex-iq-fling-catapult-arm', description: 'TT 馬達帶急回曲柄與投球臂；投擲未模擬。' },
   { id: 'four-wheel-box-chassis', name: '外包側板底盤', source: 'four-wheel-box-chassis', root: 'Mod1', description: '四顆 TT 輪與封閉箱體整組加入，頂面平整；側板離地約 2 mm，承載未驗證。' },
   { id: 'compact-parallel-claw', name: '平行內折夾爪', source: 'compact-parallel-claw', description: 'MG995 帶平行四連桿，開口約 5–57 mm；夾持力未驗證。' },
-  { id: 'compact-crab-claw', name: '雙齒輪蟹爪', source: 'compact-crab-claw', description: 'MG995 帶兩片內勾爪旋轉開合，開口約 2–140 mm；夾持力未驗證。' }
+  { id: 'compact-crab-claw', name: '雙齒輪蟹爪', source: 'compact-crab-claw', description: 'MG995 帶兩片內勾爪旋轉開合，開口約 2–140 mm；夾持力未驗證。' },
+  { id: 'rack-parallel-gripper', name: '齒條平行夾爪', source: 'rack-parallel-gripper', description: 'MG995 帶上下齒條直線開合，開口約 1–101 mm；夾持力未驗證。' },
+  { id: 'dual-roller-intake', name: '雙滾輪進料', source: 'dual-roller-intake', description: 'TT 馬達帶一對齒輪，兩滾輪反向夾入 Ø42 mm 球；外緣須貼軟墊，抓取未驗證。' }
 ];

@@ -132,7 +132,7 @@ for(const [name,extra] of [['外形沒填滿板件尺寸',{shape:box(0,0,90,60)}
 {
  const example=JSON.parse(readFileSync(new URL('../examples/napkin-holder.json',import.meta.url))),fresh=await panelExample('napkin-holder');
  check('範例檔可由配方重現',json(example)===json(fresh));
- for(const id of ['two-ear-tote','slope-front-bin'])check(id+' 範例檔可由配方重現',readFileSync(new URL(`../examples/${id}.json`,import.meta.url),'utf8')===JSON.stringify(await panelExample(id),null,2)+'\n');
+ for(const id of ['two-ear-tote','slope-front-bin'])check(id+' 範例檔可由配方重現',readFileSync(new URL(`../examples/${id}.json`,import.meta.url),'utf8').replace(/\r\n/g,'\n')===JSON.stringify(await panelExample(id),null,2)+'\n');
  const read=readStoredProject(example),loaded=normalizeSnapshot(read);
  check('存檔要求新能力，讀回後仍是完整作品',example.requires.includes('panel-shape-v1')&&productAt(loaded,loaded.comps.find(c=>c.boxPanel.product).id).complete);
  let blocked=false;try{blocked=!readStoredProject({...example,requires:[...example.requires,'panel-shape-v9']});}catch{blocked=true;}

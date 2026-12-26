@@ -56,9 +56,12 @@ const exported = (x, scope, extra = {}) => prepareScopedExport({ ...x, topo: { p
 const withHardware = (x, motorAngles) => { const s = faceCandidateModel({ ok: true, work: x, validation: { checks: [] } }, { theta: motorAngles['1'] || 0, motorAngles }); if (!s.solveValidity.valid) return ['無解']; const d = withPivotHardware(s.model), have = new Set((d.collisionParts || []).map(p => p.partId)); return checkMaterialInterference({ ...d, collisionParts: [...(d.collisionParts || []), ...motorCollisionParts(d, x.fabrication).filter(p => !have.has(p.partId))] }).findings.map(f => f.pairId); };
 const chassis = getExample('four-wheel-chassis').snapshot;
 // 十字隔板盒與三件板材作品（7／12／15／10 個設計），兩組加底盤超過 16 上限；由 module-catalog 驗收跨作品與副本。
-const entries = BUILTIN_MODULES.filter(m => isAcceptedModule(m) && !['block-gear-gripper', 'four-wheel-chassis', 'roller-frame', 'cross-divider-box', 'stackable-organizer', 'drawer-cabinet', 'modular-tool-rack','napkin-holder','two-ear-tote','slope-front-bin'].includes(m.id));
+const entries = BUILTIN_MODULES.filter(m => isAcceptedModule(m) && !['block-gear-gripper', 'four-wheel-chassis', 'roller-frame', 'cross-divider-box', 'stackable-organizer', 'panel-drawer-cabinet', 'panel-modular-tool-rack','napkin-holder','two-ear-tote','slope-front-bin'].includes(m.id));
 const only = process.env.ONLY?.split(',');
-for (const entry of entries.filter(e => !only || only.includes(e.id))) {
+// Split the growing catalogue and the assembly scenarios across processes under the same runner timeout.
+const suite = new URL(import.meta.url).search.slice(1);
+const assembly = suite === 'assembly';
+for (const entry of entries.filter((e,i) => only ? only.includes(e.id) : !assembly && i%2 === Number(suite === 'second'))) {
   const label = entry.name, example = normalizeSnapshot(clone(getExample(entry.source).snapshot));
   load(chassis);
   const n = S.comps.length, before = JSON.stringify([S.comps, S.modules, Object.entries(S.topo.params)]), keys = Object.keys(S.topo.params);
@@ -71,7 +74,7 @@ for (const entry of entries.filter(e => !only || only.includes(e.id))) {
   const [ia, ib] = [A, B].map(idsOf), [ra, rb] = [strings([A, MA]), strings([B, MB])];
   check(`${label}：兩組的零件、孔、參數互不引用，也不指向底盤`, ![...ia].some(id => rb.has(id)) && ![...ib].some(id => ra.has(id)) && ![...idsOf(S.comps.slice(0, n))].some(id => ra.has(id)));
   const [ma, mb] = [A, B].map(motors), ms = motors(srcComps);
-  check(`${label}：馬達數相同且編號不重複`, (entry.id === 'finger-organizer' || ma.length > 0) && ma.length === ms.length && new Set([...motors(S.comps.slice(0, n)), ...ma, ...mb].map(m => m[0])).size === motors(S.comps.slice(0, n)).length + ma.length + mb.length);
+  check(`${label}：馬達數相同且編號不重複`, (['finger-organizer', 'drawer-cabinet', 'modular-tool-rack'].includes(entry.id) || ma.length > 0) && ma.length === ms.length && new Set([...motors(S.comps.slice(0, n)), ...ma, ...mb].map(m => m[0])).size === motors(S.comps.slice(0, n)).length + ma.length + mb.length);
   // 運動：同一角度下與來源逐點比較，另一組不動。
   const suffix = /_\d+$/, bare = id => id.replace(suffix, ''); let worst = 0, still = 0, valid = true; const rest = shape(B, solve(S.comps, S.modules, S.topo.params, {}), bare);
   ma.forEach(([id, [lo, hi]], i) => { for (let k = 0; k <= 6; k++) {
@@ -128,11 +131,11 @@ for (const entry of entries.filter(e => !only || only.includes(e.id))) {
 }
 // 滑軌機構以固定座板接合，保留滑塊行程。
 const JOINABLE = ['anchor', 'bar', 'triangle', 'gear', 'rack', 'slider', 'syringe'];
-check('列入的模組都能接合；包含兩組滑軌來源', entries.every(e => builtinTemplate(e.id).comps.every(c => JOINABLE.includes(c.type))) && ['scissor-lift', 'crank-slider-pusher'].every(id => MODULE_SOURCES[id].status === '通過' && BUILTIN_MODULES.some(m => m.source === id)));
+if (!suite) check('列入的模組都能接合；包含兩組滑軌來源', entries.every(e => builtinTemplate(e.id).comps.every(c => JOINABLE.includes(c.type))) && ['scissor-lift', 'crank-slider-pusher'].every(id => MODULE_SOURCES[id].status === '通過' && BUILTIN_MODULES.some(m => m.source === id)));
 
 // ---------- 子組件的邊界 ----------
 const full = normalizeSnapshot(clone(getExample('lifting-claw-car').snapshot));
-if (!only) {
+if (!only && assembly) {
   const arm = builtinTemplate('geared-lift-arm');
   check('升降臂只取自己的五件與輸出端，不帶走整車的接合', arm.comps.length === full.comps.filter(c => c.moduleId === 'ClawLift').length && arm.outputs.map(o => o.id).join() === 'tool' && !('mount' in arm) && arm.fabrication.mg995Mount.cableNotchWidthMm === 6);
   check('整車與超出上限的整機沒有加入資格', ['lifting-claw-car', 'vex-iq-armbot-desktop-3d', 'vex-iq-flex-chassis-lift'].every(id => MODULE_SOURCES[id].kind === 'open' && MODULE_SOURCES[id].note && !isAcceptedModule({ id, source: id })) && !isAcceptedModule({ id: 'geared-lift-arm', source: 'four-wheel-chassis' }));
@@ -148,7 +151,7 @@ if (!only) {
 }
 
 // ---------- 升降臂接上板，臂端接夾爪 ----------
-if (!only) {
+if (!only && assembly) {
   load(chassis);
   for (const id of ['geared-lift-arm', 'fused-gear-gripper', 'geared-lift-arm', 'block-gear-gripper']) await editor.insertBuiltin(id);
   const [arm1, claw1, arm2, claw2] = S.modules.slice(4), find = (m, type) => S.comps.find(c => c.moduleId === m.id && c.type === type).id;
@@ -208,7 +211,7 @@ if (!only) {
   check('失去工具端時不能接夾爪', !buildFaceCandidate({ ...w, comps: w.comps.filter(c => c.id !== find(arm2, 'bar')), modules: w.modules.map(m => m.id === claw2.id ? { ...m, mount: null } : m) }, { childId: claw2.id, hostEndpoint: { moduleId: arm2.id, outputId: 'tool', partId: find(arm2, 'bar') }, childEndpoint: { partId: find(claw2, 'triangle') }, selection: { hostFace: 'front', childFace: 'bottom', alignU: 0, alignV: 0, offsetU: -88, offsetV: -3, gap: 0, quarterTurns: 1 } }).ok);
 }
 // ---------- 蟹爪車：兩支鎖固、馬達本體與軸端都有空間 ----------
-if (!only) {
+if (!only && assembly) {
   const raw = JSON.parse(readFileSync(new URL('../examples/four-wheel-claw-rover.json', import.meta.url), 'utf8')); await prepareMotorParts(raw);
   const rover = normalizeSnapshot(raw), claw = rover.modules.find(m => m.name === '精巧雙齒輪蟹爪'), axles = claw.mount.face.selection.axles || [];
   check('蟹爪座以兩支相距 48 mm 的鎖固軸接上頂板', axles.length === 2 && axles.every(a => a.locked) && Math.abs(axles[0].b[2] - axles[1].b[2]) === 48 && !faceCandidateModel({ ok: true, work: rover, validation: { checks: [] } }, { theta: 0 }).model.geometryDiagnostics.some(d => d.code === 'axle_invalid'));
@@ -216,4 +219,4 @@ if (!only) {
   check('蟹爪車全行程沒有干涉', motor[1].concat(0).every(deg => withHardware(rover, { [motor[0]]: deg }).length === 0));
   check('零件名稱標的馬達編號與實際相同', ['four-wheel-claw-rover', 'vex-v5-clawbot-3d', 'compact-crab-claw', 'compact-parallel-claw'].every(id => { const p = JSON.parse(readFileSync(new URL(`../examples/${id}.json`, import.meta.url), 'utf8')), x = p.project || p; return x.comps.every(c => { const label = /M(\d)）$/.exec(c.name || ''); return !label || x.comps.some(m => m.type === 'motor' && m.motor === label[1] && m.drives.body === c.id); }); }));
 }
-report('module-mechanisms');
+report(assembly ? 'module-mechanisms-assembly' : suite ? 'module-mechanisms-2' : 'module-mechanisms');
