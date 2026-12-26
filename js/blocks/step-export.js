@@ -1,3 +1,4 @@
+import {liftGuides} from './lift-state.js';
 import {stepAccessories} from './step-accessories.js';
 import {planActuatorPlateHoles} from './actuator-plate-holes.js';
 import {actuatorMountSettings} from './fabrication-profile.js';
@@ -434,6 +435,15 @@ export async function stepFromWork(work,opts={}) {
     if(local.invalid)return fail('無法確認此設計的配件位置，請切到組立再匯出。');
     extra=stepAccessories(local,include,work.fabrication,PLATE_KINDS,warnings);
     stepParts.push(...extra.parts);
+    const source=local.model.holeDisplaySource;
+    const guides=liftGuides(source?.comps||[],source?.params||{});
+    if(guides.length&&scope==='assembly'){
+      const {conveyorParts}=await import('./step-conveyor.js');
+      for(const guide of guides){
+        try{stepParts.push(...conveyorParts(local.model,guide,include));}
+        catch(e){return fail('輸送架 '+guide+' 未匯出。'+e.message);}
+      }
+    }else if(guides.length)warnings.push('請切到組立下載輸送架的馬達、鏈條與軸組。');
   }
   const catalogIds=new Set(Object.values(scene.catalog.parts).flatMap(g=>g.sourceIds||[]));
   for(const c of tabComps) {
@@ -447,14 +457,14 @@ export async function stepFromWork(work,opts={}) {
     if(d.code==='material_geometry_unavailable'&&d.sourceIds?.some(id=>tabComps.some(c=>c.id===id)))skipped.push(`${d.sourceIds.join('、')}（${d.reason||'幾何不可用'}）`);
   }
   const uniqueSkipped=[...new Set(skipped)];
-  if(!stepParts.length)return {...fail('所選類別沒有可匯出的零件。'),skipped:uniqueSkipped};
+  if(!stepParts.length)return {...fail(warnings[0]||'所選類別沒有可匯出的零件，請確認已安裝配件並切到組立。'),skipped:uniqueSkipped};
   let text;
   try {text=stepFromParts(stepParts,{name:name||'機構積木',warnings});}
   catch(e) {return fail(`寫入 STEP 失敗：${e.message}`);}
   const parts=stepParts.map(p=>({name:p.name,partId:p.partId,category:p.category||'plates'}));
   const counted=[...warnings.reduce((m,w)=>m.set(w,(m.get(w)||0)+1),new Map())].map(([w,n])=>n>1?`${w.replace(/。$/,'')}（${n} 處）`:w);
   const brief=(list,max)=>list.length>max?`${list.slice(0,max).join('、')} …等 ${list.length} 項`:list.join('、');
-  const message=`已匯出 ${plateCount} 片板`+(extra.parts.length?`、${extra.parts.length} 個配件模型（參考尺寸）`:'')+(uniqueSkipped.length?`；未匯出：${brief(uniqueSkipped,5)}`:'')+(counted.length?`；注意：${brief(counted,2)}`:'');
+  const message=`已匯出 ${plateCount} 片板`+(parts.length>plateCount?`、${parts.length-plateCount} 個配件模型（參考尺寸）`:'')+(uniqueSkipped.length?`；未匯出：${brief(uniqueSkipped,5)}`:'')+(counted.length?`；注意：${brief(counted,2)}`:'');
   return {ok:true,text,parts,skipped:uniqueSkipped,warnings:counted,message};
 }
 

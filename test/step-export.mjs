@@ -90,6 +90,26 @@ ok((()=>{try{stepFromParts([{...plate,outline:[{x:0,y:0},{x:1,y:0}]}]);return fa
   ok(all.ok&&all.parts.some(p=>p.category==='hardware')&&all.parts.some(p=>p.partId.endsWith('/hub')),'四連桿帶五金及 TT 輪轂');
   ok(!(await stepFromWork(w,{include:{plates:false}})).ok,'空選取拒絕下載');
 }
+// 四軸輸送架使用專用組立資料，須能獨立下載每一類。
+{
+  const {prepareMotorParts,readStoredProject}=await import('../js/blocks/project-envelope.js');
+  const raw=JSON.parse(readFileSync(new URL('../examples/roller-frame.json',import.meta.url),'utf8'));
+  await prepareMotorParts(raw);
+  const work=readStoredProject(raw);
+  const run=include=>stepFromWork(work,{include:{plates:false,...include}});
+  const count=r=>(r.text.match(/MANIFOLD_SOLID_BREP\(/g)||[]).length;
+  const motor=await run({motors:true}),chain=await run({drive:true});
+  ok(count(motor)===3&&motor.text.includes('JGA25-370')&&!motor.text.includes('motor-chain'),'輸送架單獨下載馬達');
+  ok(count(chain)===494&&chain.text.includes('motor-chain')&&!chain.text.includes('JGA25-370'),'輸送架單獨下載鏈傳動與滾輪');
+  const full=await run({plates:true,motors:true,hardware:true,drive:true});
+  ok(count(full)===554&&full.text.includes('608ZZ'),'輸送架整機包含軸承及傳動');
+  work.params['liftDrive.Blank1']=1;
+  ok(!(await run({motors:true})).ok&&!(await run({drive:true})).text.includes('motor-chain'),'未裝馬達時不輸出馬達與驅動鏈');
+  work.params['liftDrive.Blank1']=0;
+  work.params['liftAxes.Blank1']=1;
+  ok(!(await run({drive:true})).ok,'單軸未裝傳動時不產生鏈條');
+}
+
 // ---------- 介面：專案 → 匯出 STEP，用到才載入 ----------
 {
   const c=COMMANDS.find(x=>x.id==='exportStep');
