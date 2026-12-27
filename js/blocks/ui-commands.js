@@ -16,7 +16,7 @@ const B = 'window.blocks.';
 // [id, 名稱, 圖示, 說明, 函式, ...參數]
 const add = (section, rows) => rows.map(([id, label, icon, tip, run, ...args]) => ({ id, group: 'add', section, label, icon, tip, run: B + run, args, modes: ['design'] }));
 export const COMMANDS = [
-  ...add('product', [['organizer','整理盒／櫃子','▤','定外框，再拆面、分層、給用途','openBoxMaker'],['ballCar','撿球車','🚙','填球徑與最大外形，自動組成整車','openBallCar']]),
+  ...add('product', [['organizer','整理盒／櫃子','▤','定外框或調內尺寸與板厚'],['stack','堆疊盒','☰','兩層'],['cabinet','抽屜櫃','▥','兩層'],['rack','工具架','╘','可換位'],['napkin','餐巾架','⊔','貫穿榫'],['tote','提籃','⊓','雙耳'],['bin','斜口盒','◣','零件盒'],['ballCar','撿球車','🚙','填球徑與最大外形，自動組成整車']].map(r=>[...r,'openBoxMaker',r[0]])),
   ...add('common',[['bar','桿件','🔵','單排孔數','openStandardBlank','bar'],['plate','板材','🟩','長×寬孔數','openStandardBlank','plate'],['lshape','L型件','Ⅼ','兩臂孔數與臂寬；同平面','openStandardBlank','l'],['arms','彎桿／多臂件','Y','2-3臂','openStandardBlank','arms'],
     ['pin','插銷','⊙','點兩個孔連接；可轉、鎖固或拔除','startPin']]),
   ...add('power', [['motor', '馬達', '🔴', 'TT／N20', 'openMotorChoice'], ['servo', '舵機', '🟦', 'MG995', 'pickMotorType', 'mg995'],
@@ -40,7 +40,7 @@ export const COMMANDS = [
   { id: 'fabrication', group: 'project', label: '製作設定與零件輸出', icon: '⚙️', run: 'window.blocks.openFabrication' },
   { id: 'exportVideo', group: 'project', label: 'MP4 動畫（10 秒）', icon: '🎬', run: 'window.blocks.exportVideo' },
   { id: 'buildPack', group: 'project', label: '製作包', icon: '📋', tip: '板件清單＋五金清單＋組裝步驟（可列印）', run: 'window.blocks.downloadBuildPack' },
-  { id: 'exportStep', group: 'project', label: '匯出 STEP', icon: '📐', tip: '板件存成 STEP，CAD 可開', run: 'window.blocks.exportStep' },
+  { id: 'exportStep', group: 'project', label: '匯出 STEP', icon: '📐', tip: '匯出板件與選配零件，CAD 可開', run: 'window.blocks.exportStep' },
   { id: 'clearAll', group: 'project', label: '清空全部', icon: '🗑', danger: true, tip: '清空目前全部零件', run: 'window.blocks.confirmClearAll' },
   { id: 'guide', group: 'help', label: '設計引導', icon: '🧭', run: 'window.blocks.openGuide', modes: ['design'] },
   { id: 'help', group: 'help', label: '操作說明', icon: '❓', run: 'window.blocks.openHelp' },

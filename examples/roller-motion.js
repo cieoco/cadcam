@@ -1,6 +1,19 @@
 import * as T from '../js/vendor/three.module.js';
 import {fixture,bearing608ZZ} from './roller-fixtures.js';
 import {contact,upperDrive,motorBody,layerBolts} from './roller-layout.js';
+// Shared closed path for the preview and static STEP reference.
+export function rollerChainPath(step,R,links,turn=0){
+  const arc=Math.PI*R,length=2*(step+arc);
+  const path=[];
+  for(let i=0;i<links;i++){
+    const u=((i+turn*11/(2*Math.PI))%links)*length/links;
+    const a=(u-step)/R,b=(u-2*step-arc)/R;
+    const [x,y]=u<step?[R,u]:u<step+arc?[R*Math.cos(a),step+R*Math.sin(a)]:u<2*step+arc?[-R,2*step+arc-u]:[-R*Math.cos(b),-R*Math.sin(b)];
+    path.push([x,y]);
+  }
+  return path;
+}
+
 function mesh(parent,geometry,color,x=0,y=0,z=0,opacity=1){
   const m=new T.Mesh(geometry,new T.MeshStandardMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity===1}));
   parent.add(m);m.position.set(x,y,z);return m;
@@ -130,13 +143,9 @@ export function rollerMotion(root,cfg,pitch=17,bore=22.1,pilot=11.5,upper=true,e
     }
     for(const chain of chains){
       const step=chain.userData.step,links=chain.count;
-      const arc=Math.PI*R,length=2*(step+arc);
-      const path=[];
+      const path=rollerChainPath(step,R,links,t*omega);
       for(let i=0;i<links;i++){
-        const u=((i+t*omega*11/(2*Math.PI))%links)*length/links;
-        const a=(u-step)/R,b=(u-2*step-arc)/R;
-        const [x,y]=u<step?[R,u]:u<step+arc?[R*Math.cos(a),step+R*Math.sin(a)]:u<2*step+arc?[-R,2*step+arc-u]:[-R*Math.cos(b),-R*Math.sin(b)];
-        path.push([x,y]);
+        const [x,y]=path[i];
         matrix.makeTranslation(x,y,0);
         chain.setMatrixAt(i,matrix);
       }

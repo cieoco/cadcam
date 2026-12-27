@@ -38,6 +38,11 @@ import { BLOCK_EXAMPLES, loadUnitStarts } from './examples.js';
 import { MODULE_SOURCES } from './module-sources.js';
 import { registerJsonEntry } from './json-examples.js';
 import { loadModuleTemplates } from './builtin-templates.js';
+import { faceFileExportData } from './face-export-core.js';
+import { tabNutPartGeometry } from './tab-nut-plan.js';
+import { checkBoxTools, boxToolPath } from '../plugins/box-maker/box-machining.js';
+import { partDisplayName } from './display-labels.js';
+import { partLabel } from './part-labels.js';
 
 // 檔案存取由使用環境提供：Node 工具在 tools/blocks-agent-api.mjs 設定，瀏覽器不設定。
 let files = null;
@@ -355,7 +360,7 @@ export function createWork({ name = '新積木作品', thicknessMm = 3, cableNot
     activeMotor: '1',
     motorAngles: {}
   });
-  const session = { workId, work, designs: new Map(), parts: new Map(), instances: new Map(), undoStack: [], proposals: new Map() };
+  const session = { workId, work, designs: new Map(), parts: new Map(), instances: new Map(), undoStack: [], proposals: new Map(), blank: { cableNotch } };
   sessions.set(workId, session);
   return { ok: true, workId, name: work.projectName, thicknessMm: work.fabrication.cnc.stockThicknessMm };
 }
@@ -1219,7 +1224,7 @@ export async function mateDesigns({
   };
 }
 
-export async function checkWork({ workId, checkExport = true, checkMaterial = true, checkPivotHardware = false, sampleAngles = [] } = {}) {
+export async function checkWork({ workId, checkExport = true, checkMaterial = true, checkPivotHardware = false, sampleAngles = [], cncDiameterMm } = {}) {
   const session = getSession(workId);
   if (!session) return fail('work_not_found', `找不到工作階段 ${workId}。`);
   const issues = [];
@@ -1234,6 +1239,9 @@ export async function checkWork({ workId, checkExport = true, checkMaterial = tr
     const unwrapped = readStoredProject(envelope);
     restored = normalizeSnapshot(unwrapped);
     if (!restored) issues.push({ area: 'schema', severity: 'error', message: '正規化回讀失敗。' });
+    // 超過設計數上限時，正規化會丟掉多出來的設計；零件還在、歸屬沒了。
+    const lost = restored ? (snap.modules || []).filter(m => !restored.modules?.some(r => r.id === m.id)) : [];
+    if (lost.length) issues.push({ area: 'schema', severity: 'error', message: `設計數超過上限 ${snap.modules.length - lost.length} 個，存檔會遺失：${lost.map(m => m.name || m.id).join('、')}。` });
   } catch (e) {
     issues.push({ area: 'schema', severity: 'error', message: `封裝／正規化失敗：${e.message}` });
   }
@@ -1308,32 +1316,44 @@ export async function checkWork({ workId, checkExport = true, checkMaterial = tr
   }
 
   // 5. 3D material interference check (single pose + optional sampled poses)
-  const materialReport = { checked: false, status: 'skipped', findings: [] };
-  if (checkMaterial && s.comps.length && motionReport.initialValid) {
+  const materialReport = { checked: false, status: 'skipped', findings: [], notChecked: [] };
+  if (checkMaterial && s.comps.length) {
     try {
       const active = assemblyWork(s.comps, s.modules, { assemblyMembers: s.assemblyMembers, params: s.params });
-      const workForScene = {
-        comps: active.comps.length ? active.comps : s.comps,
-        modules: active.comps.length ? active.modules : s.modules,
-        // 沒有放入組立的單一設計：成員清單是空的，照帶會把零件全部濾掉而變成空檢查。
+      // 還沒進組立的設計各自獨立，座標重疊不代表相撞：逐個設計檢查。
+      const known = new Set(s.modules.map(m => m.id)), own = id => s.comps.filter(c => id === '#root' ? !known.has(c.moduleId) : c.moduleId === id);
+      const scopes = active.comps.length ? [active] : [{ comps: own('#root'), modules: [] }, ...s.modules.map(m => ({ comps: own(m.id), modules: [{ ...m, mount: null }] }))].filter(x => x.comps.length);
+      const works = scopes.map(scope => ({
+        comps: scope.comps,
+        modules: scope.modules,
         topo: { params: s.params, ...(active.comps.length ? { assemblyMembers: s.assemblyMembers } : {}) },
         params: s.params,
         fabrication: s.fabrication || FABRICATION_DEFAULTS,
         exportSettings: (s.fabrication || FABRICATION_DEFAULTS).export,
         stockMm: Number((s.fabrication || FABRICATION_DEFAULTS).cnc?.stockThicknessMm) || 3,
         joint: (s.fabrication || FABRICATION_DEFAULTS).joint
-      };
+      }));
       const { checkMaterialInterference } = await import('./material-interference.js');
       const { motorCollisionParts } = await import('../blocks3d/motor-collision.js');
       const { withPivotHardware } = await import('../blocks3d/pivot-hardware.js');
       const poses = [0, ...sampleAngles].filter((v, i, a) => Number.isFinite(v) && a.indexOf(v) === i);
-      materialReport.checked = true;
-      materialReport.status = 'pass';
       materialReport.posesChecked = 0;
-      for (const theta of poses) {
+      const covered = new Set();
+      for (const workForScene of works) for (const theta of poses) {
         const scene = faceCandidateModel({ work: workForScene }, { theta, motorAngles: {} });
-        if (!scene?.solveValidity?.valid) continue;
+        if (!scene?.solveValidity?.valid) {
+          issues.push({ area: 'material', severity: 'warn', theta, message: '姿態解不出來，零件互撞沒有檢查。' });
+          if (materialReport.status !== 'fail') materialReport.status = 'unchecked';
+          continue;
+        }
+        materialReport.checked = true;
         materialReport.posesChecked++;
+        // 沒接上主組立的設計不在這次互撞檢查裡，要說出來。
+        const seen = new Set([...(scene.model.materialParts || []), ...(scene.model.collisionParts || [])].map(q => String(q.partId).split('/')[0]));
+        const designOf = c => s.modules.find(m => m.id === c.moduleId)?.name || '主設計';
+        for (const c of s.comps) if (seen.has(c.id)) covered.add(designOf(c));
+        materialReport.notChecked = [...new Set(s.comps.filter(c => c.type !== 'motor' && c.type !== 'anchor').map(designOf))].filter(name => !covered.has(name));
+        if (materialReport.status === 'skipped') materialReport.status = 'pass';
         const decorated = checkPivotHardware ? withPivotHardware(scene.model) : scene.model;
         const existingCols = new Set((decorated.collisionParts || []).map(p => p.partId));
         const collisionParts = [...(decorated.collisionParts || []), ...motorCollisionParts(decorated, workForScene.fabrication).filter(p => !existingCols.has(p.partId))];
@@ -1342,7 +1362,8 @@ export async function checkWork({ workId, checkExport = true, checkMaterial = tr
           materialReport.status = 'fail';
           for (const f of mat.findings || []) {
             const parts = f.parts || f.partIds;
-            const message = f.message || `${(parts || []).join(' ↔ ')} 發生 3D 材料干涉（${f.reason || 'material_penetration'}）`;
+            const nameOf = id => { const c = s.comps.find(q => q.id === String(id).split('/')[0]); return c?.name || s.modules.find(m => m.id === c?.moduleId)?.name || String(id); };
+            const message = f.message || `「${(parts || []).map(nameOf).join('」和「')}」互撞`;
             materialReport.findings.push({ theta, kind: f.kind || f.reason, parts, message, point: f.point || f.position });
             issues.push({ area: 'material', severity: 'error', theta, parts, message });
           }
@@ -1359,22 +1380,45 @@ export async function checkWork({ workId, checkExport = true, checkMaterial = tr
   }
 
   // 6. SVG & DXF export check
+  const fabrication = s.fabrication || clone(FABRICATION_DEFAULTS);
+  const toolDiameterMm = Number(cncDiameterMm ?? fabrication.cnc?.toolDiameterMm ?? FABRICATION_DEFAULTS.cnc.toolDiameterMm);
+  machiningReport.cnc = { toolDiameterMm, checked: false, warnings: [] };
   const exportReport = { checked: false, svg: null, dxf: null };
   if (checkExport && s.comps.length) {
     exportReport.checked = true;
     const scope = s.assemblyMembers?.length ? 'assembly' : 'design';
     const focus = s.modules?.find(m => !m.designInstance)?.id || '#root';
-    const exportSource = { ...s, topo: s, fabrication: s.fabrication || clone(FABRICATION_DEFAULTS), exportSettings: (s.fabrication || FABRICATION_DEFAULTS).export };
+    const exportSource = { ...s, topo: s, fabrication: { ...fabrication, cnc: { ...fabrication.cnc, toolDiameterMm } }, exportSettings: (s.fabrication || FABRICATION_DEFAULTS).export };
     for (const fmt of ['svg', 'dxf']) {
       try {
         const out = prepareScopedExport(exportSource, { scope, focus }, fmt);
         const bad = out.files.some(f => !f.text || /(NaN|Infinity)/.test(f.text));
+        if (!machiningReport.cnc.checked) machiningReport.cnc = { toolDiameterMm, checked: true, warnings: readableParts(out.cncWarnings || [], s) };
         exportReport[fmt] = { ok: !bad && out.files.length > 0, fileCount: out.files.length, files: out.files.map(f => f.name), notices: out.notices || [] };
         if (bad || !out.files.length) issues.push({ area: 'export', severity: 'error', format: fmt, message: `${fmt.toUpperCase()} 匯出異常或無有效板件。` });
       } catch (e) {
         exportReport[fmt] = { ok: false, error: e.message };
         issues.push({ area: 'export', severity: 'error', format: fmt, message: `${fmt.toUpperCase()} 匯出被拒：${e.message}` });
       }
+    }
+  }
+
+  // 板件傢俱另逐片試排刀具路徑（榫齒避空、槽寬），寫出不可行的原因。
+  const panels = s.comps.filter(c => c.boxPanel);
+  if (checkExport && panels.length) {
+    try {
+      const data = faceFileExportData({ ...s, topo: s, fabrication, exportSettings: fabrication.export }, { theta: 0 });
+      const reasons = [];
+      for (const c of panels) {
+        const name = s.modules.find(m => m.id === c.moduleId)?.name || c.name || '板件';
+        try {
+          checkBoxTools([c], toolDiameterMm);
+          boxToolPath(c.boxPanel, tabNutPartGeometry(data.extras, c, { local: true }).outlines[0], toolDiameterMm);
+        } catch (e) { reasons.push(`${name}：${e.message}`); }
+      }
+      machiningReport.cnc = { toolDiameterMm, checked: true, warnings: [...reasons, ...machiningReport.cnc.warnings] };
+    } catch (e) {
+      machiningReport.cnc.warnings.push(`板件刀具路徑未檢查：${e.message}`);
     }
   }
 
@@ -1419,11 +1463,16 @@ export async function buildRecipe({ recipe, outPath, check = true } = {}) {
       if (!r.ok) return { ...r, step: { design: designName, part: p }, workId, log };
       log.push({ op: 'add_part', design: designName, partId: r.partId, alias: r.alias });
     }
-    for (const m of spec.motors || []) {
-      const r = mountMotor({ workId, design: designName, ...m });
-      if (!r.ok) return { ...r, step: { design: designName, motor: m }, workId, log };
-      log.push({ op: 'mount_motor', design: designName, motor: r.motor, outputId: r.outputId });
-    }
+    const install = after => {
+      for (const { afterPins, ...m } of spec.motors || []) {
+        if (!!afterPins !== after) continue;
+        const r = mountMotor({ workId, design: designName, ...m });
+        if (!r.ok) return { ...r, step: { design: designName, motor: m }, workId, log };
+        log.push({ op: 'mount_motor', design: designName, motor: r.motor, outputId: r.outputId });
+      }
+    };
+    const before = install(false);
+    if (before) return before;
     for (const pin of spec.pins || []) {
       const req = Array.isArray(pin)
         ? { partA: pin[0], holeA: pin[1], partB: pin[2], holeB: pin[3], ...(pin[4] || {}) }
@@ -1432,6 +1481,9 @@ export async function buildRecipe({ recipe, outPath, check = true } = {}) {
       if (!r.ok) return { ...r, step: { design: designName, pin }, workId, log };
       log.push({ op: 'insert_pin', design: designName, jointId: r.jointId, locked: r.locked });
     }
+    // 裝在活動零件上的馬達（afterPins）要等閉環插銷接好才安裝。
+    const late = install(true);
+    if (late) return late;
   }
 
   for (const step of recipe.assembly || []) {
@@ -1623,6 +1675,25 @@ export function undoWork({ workId } = {}) {
     summary: inspectWork({ workId })
   };
 }
+
+// 加工訊息裡的內部零件名換成看得懂的名字。
+function readableParts(messages, work) {
+  const names = new Map();
+  for (const m of work.modules || []) names.set(`${m.id}-frame`, `${m.name || '設計'}的底板`);
+  names.set('frame', partLabel('frame', work.comps, work.modules));
+  for (const c of work.comps) {
+    const mod = (work.modules || []).find(m => m.id === c.moduleId);
+    const alone = mod && work.comps.filter(o => o.moduleId === mod.id).length === 1;
+    names.set(c.id, c.name || (alone ? mod.name : null) || partDisplayName(work.comps, c.id));
+  }
+  return messages.map(text => {
+    const hit = [...names.keys()].sort((a, b) => b.length - a.length).find(n => text.startsWith(`${n}（`));
+    return hit ? names.get(hit) + text.slice(hit.length) : text;
+  });
+}
+
+// 供 tools/blocks-agent-api.mjs 接上板件作品與本機畫布；瀏覽器不使用。
+export const internals = { sessions, getSession, fail, syncTopo, reindexSession, buildSnapshotObject };
 
 export const TOOL_HANDLERS = {
   create_work: createWork,

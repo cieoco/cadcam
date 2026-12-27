@@ -153,7 +153,6 @@ const roundMm = v => Math.round(Number(v) || 0);
 // ---- 狀態 ----
 // 跨模組共享的編輯 / 機構 / 選取 / 拖曳 / 工具 / undo 狀態收在 state.js 的 S 物件，
 // 以 S.xxx 存取（見該檔說明：ES module 具名匯出唯讀，故用單一物件共享可寫狀態）。
-const SERVO_STEP = 15;                 // 伺服角度面板的每步度數
 // 以下為 render / 播放迴圈 / 3D 的內部狀態，待各自模組抽出時再搬，暫留本檔。
 let raf = null;
 let playbackActive=false;
@@ -569,7 +568,6 @@ function newDesign() {
   if (mobilePrompt()) setMobilePanel('build');
 }
 
-function instanceSourceId(id){return S.modules.find(m=>m.id===id)?.designInstance?.sourceId || id;}
 function hasDesignInstances(id){return S.modules.some(m=>m.designInstance?.sourceId===id);}
 function ensureRootDesign(){
   if(!compsInFocus(S.comps,S.modules,ROOT_TAB).length)return;
@@ -1230,20 +1228,20 @@ function openStartGallery(auto = false) {
   return import('./start-gallery.js').then(m => m.openStartGallery({ auto, requestExample, hasWork: () => S.comps.length > 0 || S.modules.length > 0, startBar: () => window.blocks.openStandardBlank('bar') }))
     .catch(e => { console.error(e); transient('功能範例載入失敗，請重試。'); });
 }
-async function openBoxMaker(car) {   // car：撿球車（由上到下），與盒櫃共用寫入流程
+async function openBoxMaker(kind) {   // kind：成品種類；ballCar 為撿球車，與盒櫃共用寫入流程
   if(bench.inCandidate?.()){transient('請先確認或取消接合預覽。');return;}
   pause();const before=snapshotStr(),source=JSON.parse(before),selected=S.comps.find(c=>c.id===(S.selectedLinkId || S.selectedTriangleId));
   try{
-    const openDialog=car?(await import('./machines/car-dialog.js')).openCarDialog:(await PLUGINS.find(p=>p.id==='box-maker').load()).openBoxMaker;
+    const openDialog=kind==='ballCar'?(await import('./machines/car-dialog.js')).openCarDialog:(await PLUGINS.find(p=>p.id==='box-maker').load()).openBoxMaker;
     if(snapshotStr()!==before){transient('作品已變更，請重新開啟卡榫盒子。');return;}
     boxMakerDialog?.close();
-    boxMakerDialog=await openDialog({source,initialRoot:selected?.boxPanel?.rootPart || '',initialCar:selected?.moduleId,onConfirm:async plan=>{
+    boxMakerDialog=await openDialog({source,kind,initialRoot:selected?.boxPanel?.rootPart || '',selectedPart:selected?.id,initialCar:selected?.moduleId,onConfirm:async plan=>{
       if(snapshotStr()!==before)return '作品已變更，請取消後重新開啟。';
       const normalized=Store.normalizeSnapshot(plan.work);if(!normalized)return '盒體資料無法保存，尚未修改作品。';
       if(!confirmMountingChange(source,normalized,{notify:transient}))return '已保留原孔位，請繼續調整。';
       applySnapshot(normalized,{fit:false,source:'box-maker'});
       presetDesignFocus(plan.rootModule);await bench.setMode('bench');fitView();
-      transient(car?'已加入組立。再按「撿球車」可改整車尺寸。':'已加入組立。選取板件可修改整個盒體。');return '';
+      transient(kind==='ballCar'?'已加入組立。再按「撿球車」可改整車尺寸。':'已加入組立。選取板件可修改整個盒體。');return '';
     }});
   }catch(e){console.error(e);transient('載入失敗，請重試。');}
 }
@@ -1730,6 +1728,9 @@ function gearMeshHasWarning() {
 }
 
 function updateMechanismStatus(sol = null) {
+  const all=S.comps,b=document.body;   // CSS 收起無用按鈕
+  b.toggleAttribute('data-drive',!!Model.motorPointIds(all).size||all.some(c=>c.isInput||c.type==='syringe'));
+  b.toggleAttribute('data-gears',all.some(c=>c.type==='gear'));
   const el = document.getElementById('mechanismStatus');
   if (!el) return;
   const seatIssue=motorFabricationIssues.find(i=>simulationScope().comps.some(c=>c.id===i.hostId));
@@ -2622,7 +2623,7 @@ function clearAll() {
   pause();
   mateTool.reset();
   closedDesignTabs.clear();
-  S.comps = []; S.theta = 0; S.counter = 0;
+  S.comps = []; S.modules = []; S.theta = 0; S.counter = 0;
   knownCompIds = null; S.designFocus = ROOT_TAB;
   S.activeMotor = '1'; S.motorAngles = {};
   S.selectedLinkId = null;
@@ -3584,7 +3585,7 @@ window.blocks.designDebug = () => ({
   motors: [...designMotorIds()]
 });
 Object.assign(window.blocks, commandActions, { openExamples: exampleController.openExamples,
-  openBoxMaker, openBallCar: () => openBoxMaker(true), openStartGallery: () => openStartGallery(),
+  openBoxMaker, openStartGallery: () => openStartGallery(),
   copyMember,
   mountMemberToGear,
   setGearPinRadius: gearEditor.setGearPinRadius,
@@ -3631,7 +3632,17 @@ window.blocks.startDimension = async pointId => (await loadDimUI()).start(typeof
 window.blocks.startDimensionFromNode = () => window.blocks.startDimension(S.selectedNodeId || undefined);
 window.blocks.addSyringe=hydraulic.add;
 window.blocks.addFixedSyringe=hydraulic.addFixed;
-init();
+// AI 提案面板（ai-review-ui.js，只由本機橋接插入）用的接頭。
+let aiPreview=false;
+window.blocks.host={ready:init(),is3D:()=>view3DActive,set3D,norm:Store.normalizeSnapshot,load:normalizeIncomingSnapshotAsync,
+  // 清空後模組清單仍留著；沒有零件就視為空白作品，否則正規化會整份拒收。
+  work:()=>{const w=JSON.parse(S.preDragSnap||snapshotStr());if(!w.comps.length)w.modules=[];return w;},
+  busy:()=>!aiPreview&&bench.inCandidate()?'組立預覽進行中，請先確認或取消，再請 AI 讀取。':'',
+  selection:()=>[S.selectedLinkId,S.selectedTriangleId,S.selectedSliderId,S.selectedGearId,S.selectedNodeId].filter(Boolean),
+  apply:n=>{if(!confirmMountingChange(JSON.parse(snapshotStr()),n,{notify:transient}))return false;applySnapshot(n,{fit:false,source:'ai'});fitView();return true;},
+  previewing:()=>aiPreview&&!!mateCandidate.snapshot(),
+  preview:async c=>{aiPreview=!!c;if(c)pause();setCandidate(c);if(!c){viewer3D?.releaseFit?.();draw();return false;}await set3D(true);draw();return !!mateCandidate.snapshot()?.scene.model;},
+  fit:insetBottom=>viewer3D?.fitTo?.(null,{fill:.6,insetBottom})};
 // 共用狀態詳情。
 {
   const $=id=>document.getElementById(id),chip=$('mechanismStatus'),detail=$('mechanismDetails'),banner=$('solveBanner');

@@ -11,7 +11,7 @@ const base=(process.env.TEST_URL||'http://127.0.0.1:8196')+'/blocks.html',shots=
    const shot=async n=>{if(shots)await page.screenshot({path:`${shots}/ball-car-${n}-${width}.png`});};
    const work=()=>page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('cadcam.blocks.autosave')||'null');const w=s?.project||s;return w&&{mods:w.modules?.length||0,disks:(w.comps||[]).filter(c=>c.shape==='disk'&&!c.wheelWidthMm).map(c=>c.diameterMm)};});
    const dialog=page.locator('dialog.car-maker'),ready=()=>page.waitForFunction(()=>{const b=document.querySelector('.car-maker .car-confirm');return b&&!b.disabled;});
-   const open=()=>page.evaluate(()=>window.blocks.openBallCar());
+   const open=()=>page.evaluate(()=>window.blocks.openBoxMaker('ballCar'));
    await page.goto(base);await page.waitForFunction(()=>window.blocks?.openBoxMaker);await page.waitForTimeout(800);
    await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
    assert(await page.evaluate(()=>[...document.querySelectorAll('button,.block')].some(b=>b.textContent.includes('撿球車'))),'command is listed');

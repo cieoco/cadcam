@@ -38,11 +38,14 @@
 - [SDD-RAPID-MECHANISM-VALIDATION.md](SDD-RAPID-MECHANISM-VALIDATION.md) — 在原有流程做減法；現行[可拆裝積木工程準則與分包驗收](SDD-RAPID-MECHANISM-VALIDATION.md#reversible-assembly)：零件獨立、組裝不綁順序、解除與接回、保存／模擬／製作分開檢查；另含全操作族盤點與既有直接／數值規則。
 - [SDD-DESIGN-ASSEMBLY-FLOW.md](SDD-DESIGN-ASSEMBLY-FLOW.md) — 2D 設計與 3D 組立直覺轉換流程（P1–P4 已推送；驗收對照、直接選邊、新板固定重開與碰撞紅圈見第 10–13 節）：鑽入編輯與鄰居淡影、3D 現場落位、從組立面長出新板、定位後銜接固定。
 - [SDD-BLOCKS-AGENT-MCP.md](SDD-BLOCKS-AGENT-MCP.md) — 8 mm 積木配方起稿器、零依賴本地 MCP 接頭與純 JSON 範例資料夾管線（路線 A）。
+- [SDD-AI-LIVE-PROPOSALS.md](SDD-AI-LIVE-PROPOSALS.md) — AI 提案、人確認：本地 AI 經 MCP 送提案到畫面，使用者預覽後套用或退回。
 - [SDD-CONNECTION-INTEGRITY.md](SDD-CONNECTION-INTEGRITY.md) — 接合關係的統一查詢與一致性檢查：可拆裝準則 P3／P4 的實作規格與 C0–C7 分包（針筒最後）
 - [SDD-GRID-BLOCKS.md](SDD-GRID-BLOCKS.md) — 數位積木 8 mm 孔格（草案）：條／板／機架／角件對格、M3 孔、立體格與 3D 列印角件，離格須確認並標示
 - [SDD-TWO-HOLE-BAR.md](SDD-TWO-HOLE-BAR.md) — 點兩孔放標準桿：取代自由畫桿，距離須為 8 mm 倍數、滑塊沿軌道微調、插銷由學生自己接
 - [SDD-BENT-ARMS.md](SDD-BENT-ARMS.md) — 彎桿／多臂件：中心孔伸出 2～3 支單排孔臂、夾角可選（常用角度＋整數），鐘形曲柄夾爪範例
 - [SDD-OPERATION-PIPELINE.md](SDD-OPERATION-PIPELINE.md) — 操作一致性：零件 × 動作對照表、共用動作流程、選取解讀與拖曳意圖（O0–O5）
+- [SDD-PANEL-TENON.md](SDD-PANEL-TENON.md) — 貫穿榫、自由外形、CNC 避空與餐巾架；參考他人作品的版權界線
+- [SDD-FTC-FRC-COVERAGE.md](SDD-FTC-FRC-COVERAGE.md) — FTC／FRC 機構涵蓋表、選題依據與分批範例
 - [SDD-MOTOR-PART.md](SDD-MOTOR-PART.md) — 馬達是獨立零件（O5 規格；會改存檔形狀，待使用者確認後才施工）
 - [RESEARCH-ACTUATOR-MOUNTING.md](RESEARCH-ACTUATOR-MOUNTING.md) — 研究報告：MG995／SG90／TT／N20 真實尺寸、與 8 mm 孔格的接合問題及處理順序
 - [RESEARCH-ACTUATOR-TORQUE.md](RESEARCH-ACTUATOR-TORQUE.md) — 研究報告：MG995／SG90／TT／N20 扭力、轉速與齒輪比，虛功法估算需求扭力與實作順序

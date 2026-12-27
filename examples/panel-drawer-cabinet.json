@@ -1,0 +1,2281 @@
+{
+  "kind": "blocks-envelope",
+  "v": 1,
+  "requires": [
+    "face-relations-v1",
+    "placement-plane-v1",
+    "sheet-v1",
+    "box-panel-v1",
+    "box-finger-v1",
+    "box-cuts-v1"
+  ],
+  "project": {
+    "kind": "blocks",
+    "v": 1,
+    "counter": 10,
+    "comps": [
+      {
+        "type": "bar",
+        "id": "cabBase_sheet",
+        "moduleId": "M_cabBase_sheet",
+        "p1": {
+          "id": "cabBase_sheetA",
+          "type": "fixed",
+          "x": -67.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "cabBase_sheetB",
+          "type": "fixed",
+          "x": 67.2,
+          "y": 0
+        },
+        "lenParam": "cabBase_sheetLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "snapLength": false,
+        "color": "#8d9db6",
+        "boxPanel": {
+          "v": 1,
+          "role": "sheet",
+          "settings": {
+            "lengthMm": 134.4,
+            "widthMm": 90,
+            "thicknessMm": 3.2
+          },
+          "cuts": [
+            {
+              "x": -67.2,
+              "y": -35.075,
+              "w": 3.2,
+              "h": 10.15,
+              "src": "cabL_sheet"
+            },
+            {
+              "x": -67.2,
+              "y": -15.075,
+              "w": 3.2,
+              "h": 10.15,
+              "src": "cabL_sheet"
+            },
+            {
+              "x": -67.2,
+              "y": 4.925,
+              "w": 3.2,
+              "h": 10.15,
+              "src": "cabL_sheet"
+            },
+            {
+              "x": -67.2,
+              "y": 24.925,
+              "w": 3.2,
+              "h": 10.15,
+              "src": "cabL_sheet"
+            },
+            {
+              "x": 64,
+              "y": -35.075,
+              "w": 3.2,
+              "h": 10.15,
+              "src": "cabR_sheet"
+            },
+            {
+              "x": 64,
+              "y": -15.075,
+              "w": 3.2,
+              "h": 10.15,
+              "src": "cabR_sheet"
+            },
+            {
+              "x": 64,
+              "y": 4.925,
+              "w": 3.2,
+              "h": 10.15,
+              "src": "cabR_sheet"
+            },
+            {
+              "x": 64,
+              "y": 24.925,
+              "w": 3.2,
+              "h": 10.15,
+              "src": "cabR_sheet"
+            }
+          ],
+          "item": "cabBase",
+          "product": {
+            "kind": "cabinet",
+            "settings": {
+              "l": 120,
+              "w": 80,
+              "h": 50,
+              "t": 3,
+              "c": 0.15,
+              "s": 1,
+              "u": 3,
+              "b": 4,
+              "frameT": 3.2,
+              "r": 30,
+              "drawer1": 1,
+              "drawer2": 1,
+              "drawers": 1
+            }
+          }
+        },
+        "stock": {
+          "widthMm": 90,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "cabTop_sheet",
+        "moduleId": "M_cabTop_sheet",
+        "p1": {
+          "id": "cabTop_sheetA",
+          "type": "fixed",
+          "x": -67.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "cabTop_sheetB",
+          "type": "fixed",
+          "x": 67.2,
+          "y": 0
+        },
+        "lenParam": "cabTop_sheetLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "snapLength": false,
+        "color": "#8d9db6",
+        "boxPanel": {
+          "v": 1,
+          "role": "sheet",
+          "settings": {
+            "lengthMm": 134.4,
+            "widthMm": 90,
+            "thicknessMm": 3.2
+          },
+          "cuts": [
+            {
+              "x": -67.2,
+              "y": -35.075,
+              "w": 3.2,
+              "h": 10.15,
+              "src": "cabL_sheet"
+            },
+            {
+              "x": -67.2,
+              "y": -15.075,
+              "w": 3.2,
+              "h": 10.15,
+              "src": "cabL_sheet"
+            },
+            {
+              "x": -67.2,
+              "y": 4.925,
+              "w": 3.2,
+              "h": 10.15,
+              "src": "cabL_sheet"
+            },
+            {
+              "x": -67.2,
+              "y": 24.925,
+              "w": 3.2,
+              "h": 10.15,
+              "src": "cabL_sheet"
+            },
+            {
+              "x": 64,
+              "y": -35.075,
+              "w": 3.2,
+              "h": 10.15,
+              "src": "cabR_sheet"
+            },
+            {
+              "x": 64,
+              "y": -15.075,
+              "w": 3.2,
+              "h": 10.15,
+              "src": "cabR_sheet"
+            },
+            {
+              "x": 64,
+              "y": 4.925,
+              "w": 3.2,
+              "h": 10.15,
+              "src": "cabR_sheet"
+            },
+            {
+              "x": 64,
+              "y": 24.925,
+              "w": 3.2,
+              "h": 10.15,
+              "src": "cabR_sheet"
+            }
+          ],
+          "item": "cabTop"
+        },
+        "stock": {
+          "widthMm": 90,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "cabL_sheet",
+        "moduleId": "M_cabL_sheet",
+        "p1": {
+          "id": "cabL_sheetA",
+          "type": "fixed",
+          "x": -45,
+          "y": 0
+        },
+        "p2": {
+          "id": "cabL_sheetB",
+          "type": "fixed",
+          "x": 45,
+          "y": 0
+        },
+        "lenParam": "cabL_sheetLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "snapLength": false,
+        "color": "#8d9db6",
+        "boxPanel": {
+          "v": 1,
+          "role": "sheet",
+          "settings": {
+            "lengthMm": 90,
+            "widthMm": 121.6,
+            "thicknessMm": 3.2
+          },
+          "cuts": [
+            {
+              "x": -45,
+              "y": -60.8,
+              "w": 10.075,
+              "h": 3.2,
+              "src": "cabBase_sheet"
+            },
+            {
+              "x": -45,
+              "y": 57.6,
+              "w": 10.075,
+              "h": 3.2,
+              "src": "cabTop_sheet"
+            },
+            {
+              "x": -25.075,
+              "y": -60.8,
+              "w": 10.15,
+              "h": 3.2,
+              "src": "cabBase_sheet"
+            },
+            {
+              "x": -25.075,
+              "y": 57.6,
+              "w": 10.15,
+              "h": 3.2,
+              "src": "cabTop_sheet"
+            },
+            {
+              "x": -5.075,
+              "y": -60.8,
+              "w": 10.15,
+              "h": 3.2,
+              "src": "cabBase_sheet"
+            },
+            {
+              "x": -5.075,
+              "y": 57.6,
+              "w": 10.15,
+              "h": 3.2,
+              "src": "cabTop_sheet"
+            },
+            {
+              "x": 14.925,
+              "y": -60.8,
+              "w": 10.15,
+              "h": 3.2,
+              "src": "cabBase_sheet"
+            },
+            {
+              "x": 14.925,
+              "y": 57.6,
+              "w": 10.15,
+              "h": 3.2,
+              "src": "cabTop_sheet"
+            },
+            {
+              "x": 34.925,
+              "y": -60.8,
+              "w": 10.075,
+              "h": 3.2,
+              "src": "cabBase_sheet"
+            },
+            {
+              "x": 34.925,
+              "y": 57.6,
+              "w": 10.075,
+              "h": 3.2,
+              "src": "cabTop_sheet"
+            },
+            {
+              "x": -45,
+              "y": -1.675,
+              "w": 45,
+              "h": 3.35,
+              "src": "cabShelf_sheet"
+            }
+          ],
+          "item": "cabL"
+        },
+        "stock": {
+          "widthMm": 121.6,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "cabR_sheet",
+        "moduleId": "M_cabR_sheet",
+        "p1": {
+          "id": "cabR_sheetA",
+          "type": "fixed",
+          "x": -45,
+          "y": 0
+        },
+        "p2": {
+          "id": "cabR_sheetB",
+          "type": "fixed",
+          "x": 45,
+          "y": 0
+        },
+        "lenParam": "cabR_sheetLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "snapLength": false,
+        "color": "#8d9db6",
+        "boxPanel": {
+          "v": 1,
+          "role": "sheet",
+          "settings": {
+            "lengthMm": 90,
+            "widthMm": 121.6,
+            "thicknessMm": 3.2
+          },
+          "cuts": [
+            {
+              "x": 34.925,
+              "y": -60.8,
+              "w": 10.075,
+              "h": 3.2,
+              "src": "cabBase_sheet"
+            },
+            {
+              "x": 34.925,
+              "y": 57.6,
+              "w": 10.075,
+              "h": 3.2,
+              "src": "cabTop_sheet"
+            },
+            {
+              "x": 14.925,
+              "y": -60.8,
+              "w": 10.15,
+              "h": 3.2,
+              "src": "cabBase_sheet"
+            },
+            {
+              "x": 14.925,
+              "y": 57.6,
+              "w": 10.15,
+              "h": 3.2,
+              "src": "cabTop_sheet"
+            },
+            {
+              "x": -5.075,
+              "y": -60.8,
+              "w": 10.15,
+              "h": 3.2,
+              "src": "cabBase_sheet"
+            },
+            {
+              "x": -5.075,
+              "y": 57.6,
+              "w": 10.15,
+              "h": 3.2,
+              "src": "cabTop_sheet"
+            },
+            {
+              "x": -25.075,
+              "y": -60.8,
+              "w": 10.15,
+              "h": 3.2,
+              "src": "cabBase_sheet"
+            },
+            {
+              "x": -25.075,
+              "y": 57.6,
+              "w": 10.15,
+              "h": 3.2,
+              "src": "cabTop_sheet"
+            },
+            {
+              "x": -45,
+              "y": -60.8,
+              "w": 10.075,
+              "h": 3.2,
+              "src": "cabBase_sheet"
+            },
+            {
+              "x": -45,
+              "y": 57.6,
+              "w": 10.075,
+              "h": 3.2,
+              "src": "cabTop_sheet"
+            },
+            {
+              "x": 0,
+              "y": -1.675,
+              "w": 45,
+              "h": 3.35,
+              "src": "cabShelf_sheet"
+            }
+          ],
+          "item": "cabR"
+        },
+        "stock": {
+          "widthMm": 121.6,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "cabShelf_sheet",
+        "moduleId": "M_cabShelf_sheet",
+        "p1": {
+          "id": "cabShelf_sheetA",
+          "type": "fixed",
+          "x": -67.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "cabShelf_sheetB",
+          "type": "fixed",
+          "x": 67.2,
+          "y": 0
+        },
+        "lenParam": "cabShelf_sheetLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "snapLength": false,
+        "color": "#8d9db6",
+        "boxPanel": {
+          "v": 1,
+          "role": "sheet",
+          "settings": {
+            "lengthMm": 134.4,
+            "widthMm": 90,
+            "thicknessMm": 3.2
+          },
+          "cuts": [
+            {
+              "x": -67.2,
+              "y": 0,
+              "w": 3.2,
+              "h": 45,
+              "src": "cabL_sheet"
+            },
+            {
+              "x": 64,
+              "y": 0,
+              "w": 3.2,
+              "h": 45,
+              "src": "cabR_sheet"
+            }
+          ],
+          "item": "cabShelf"
+        },
+        "stock": {
+          "widthMm": 90,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "drawer1_base",
+        "moduleId": "M_drawer1_base",
+        "p1": {
+          "id": "drawer1_baseA",
+          "type": "fixed",
+          "x": -63,
+          "y": 0
+        },
+        "p2": {
+          "id": "drawer1_baseB",
+          "type": "fixed",
+          "x": 63,
+          "y": 0
+        },
+        "lenParam": "drawer1_baseLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#3498db",
+        "boxPanel": {
+          "v": 1,
+          "role": "base",
+          "rootPart": "drawer1_base",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3,
+            "clearanceMm": 0.15,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          },
+          "item": "drawer1"
+        },
+        "stock": {
+          "widthMm": 86,
+          "thicknessMm": 3,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "drawer1_front",
+        "moduleId": "M_drawer1_front",
+        "p1": {
+          "id": "drawer1_frontA",
+          "type": "fixed",
+          "x": -63,
+          "y": 0
+        },
+        "p2": {
+          "id": "drawer1_frontB",
+          "type": "fixed",
+          "x": 63,
+          "y": 0
+        },
+        "lenParam": "drawer1_frontLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#e79a45",
+        "boxPanel": {
+          "v": 1,
+          "role": "front",
+          "rootPart": "drawer1_base",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3,
+            "clearanceMm": 0.15,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          },
+          "item": "drawer1"
+        },
+        "stock": {
+          "widthMm": 53,
+          "thicknessMm": 3,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "drawer1_back",
+        "moduleId": "M_drawer1_back",
+        "p1": {
+          "id": "drawer1_backA",
+          "type": "fixed",
+          "x": -63,
+          "y": 0
+        },
+        "p2": {
+          "id": "drawer1_backB",
+          "type": "fixed",
+          "x": 63,
+          "y": 0
+        },
+        "lenParam": "drawer1_backLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#e79a45",
+        "boxPanel": {
+          "v": 1,
+          "role": "back",
+          "rootPart": "drawer1_base",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3,
+            "clearanceMm": 0.15,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          },
+          "item": "drawer1"
+        },
+        "stock": {
+          "widthMm": 53,
+          "thicknessMm": 3,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "drawer1_left",
+        "moduleId": "M_drawer1_left",
+        "p1": {
+          "id": "drawer1_leftA",
+          "type": "fixed",
+          "x": -43,
+          "y": 0
+        },
+        "p2": {
+          "id": "drawer1_leftB",
+          "type": "fixed",
+          "x": 43,
+          "y": 0
+        },
+        "lenParam": "drawer1_leftLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#e79a45",
+        "boxPanel": {
+          "v": 1,
+          "role": "left",
+          "rootPart": "drawer1_base",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3,
+            "clearanceMm": 0.15,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          },
+          "item": "drawer1"
+        },
+        "stock": {
+          "widthMm": 53,
+          "thicknessMm": 3,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "drawer1_right",
+        "moduleId": "M_drawer1_right",
+        "p1": {
+          "id": "drawer1_rightA",
+          "type": "fixed",
+          "x": -43,
+          "y": 0
+        },
+        "p2": {
+          "id": "drawer1_rightB",
+          "type": "fixed",
+          "x": 43,
+          "y": 0
+        },
+        "lenParam": "drawer1_rightLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#e79a45",
+        "boxPanel": {
+          "v": 1,
+          "role": "right",
+          "rootPart": "drawer1_base",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3,
+            "clearanceMm": 0.15,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          },
+          "item": "drawer1"
+        },
+        "stock": {
+          "widthMm": 53,
+          "thicknessMm": 3,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "drawer2_base",
+        "moduleId": "M_drawer2_base",
+        "p1": {
+          "id": "drawer2_baseA",
+          "type": "fixed",
+          "x": -63,
+          "y": 0
+        },
+        "p2": {
+          "id": "drawer2_baseB",
+          "type": "fixed",
+          "x": 63,
+          "y": 0
+        },
+        "lenParam": "drawer2_baseLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#3498db",
+        "boxPanel": {
+          "v": 1,
+          "role": "base",
+          "rootPart": "drawer2_base",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3,
+            "clearanceMm": 0.15,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          },
+          "item": "drawer2"
+        },
+        "stock": {
+          "widthMm": 86,
+          "thicknessMm": 3,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "drawer2_front",
+        "moduleId": "M_drawer2_front",
+        "p1": {
+          "id": "drawer2_frontA",
+          "type": "fixed",
+          "x": -63,
+          "y": 0
+        },
+        "p2": {
+          "id": "drawer2_frontB",
+          "type": "fixed",
+          "x": 63,
+          "y": 0
+        },
+        "lenParam": "drawer2_frontLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#e79a45",
+        "boxPanel": {
+          "v": 1,
+          "role": "front",
+          "rootPart": "drawer2_base",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3,
+            "clearanceMm": 0.15,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          },
+          "item": "drawer2"
+        },
+        "stock": {
+          "widthMm": 53,
+          "thicknessMm": 3,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "drawer2_back",
+        "moduleId": "M_drawer2_back",
+        "p1": {
+          "id": "drawer2_backA",
+          "type": "fixed",
+          "x": -63,
+          "y": 0
+        },
+        "p2": {
+          "id": "drawer2_backB",
+          "type": "fixed",
+          "x": 63,
+          "y": 0
+        },
+        "lenParam": "drawer2_backLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#e79a45",
+        "boxPanel": {
+          "v": 1,
+          "role": "back",
+          "rootPart": "drawer2_base",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3,
+            "clearanceMm": 0.15,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          },
+          "item": "drawer2"
+        },
+        "stock": {
+          "widthMm": 53,
+          "thicknessMm": 3,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "drawer2_left",
+        "moduleId": "M_drawer2_left",
+        "p1": {
+          "id": "drawer2_leftA",
+          "type": "fixed",
+          "x": -43,
+          "y": 0
+        },
+        "p2": {
+          "id": "drawer2_leftB",
+          "type": "fixed",
+          "x": 43,
+          "y": 0
+        },
+        "lenParam": "drawer2_leftLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#e79a45",
+        "boxPanel": {
+          "v": 1,
+          "role": "left",
+          "rootPart": "drawer2_base",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3,
+            "clearanceMm": 0.15,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          },
+          "item": "drawer2"
+        },
+        "stock": {
+          "widthMm": 53,
+          "thicknessMm": 3,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "drawer2_right",
+        "moduleId": "M_drawer2_right",
+        "p1": {
+          "id": "drawer2_rightA",
+          "type": "fixed",
+          "x": -43,
+          "y": 0
+        },
+        "p2": {
+          "id": "drawer2_rightB",
+          "type": "fixed",
+          "x": 43,
+          "y": 0
+        },
+        "lenParam": "drawer2_rightLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "color": "#e79a45",
+        "boxPanel": {
+          "v": 1,
+          "role": "right",
+          "rootPart": "drawer2_base",
+          "settings": {
+            "lengthMm": 120,
+            "widthMm": 80,
+            "heightMm": 50,
+            "thicknessMm": 3,
+            "clearanceMm": 0.15,
+            "jointKind": "finger",
+            "fingerSegments": {
+              "length": 11,
+              "width": 7,
+              "height": 5
+            },
+            "panels": {
+              "lid": false,
+              "front": true,
+              "back": true,
+              "left": true,
+              "right": true
+            }
+          },
+          "item": "drawer2"
+        },
+        "stock": {
+          "widthMm": 53,
+          "thicknessMm": 3,
+          "material": "unspecified"
+        }
+      }
+    ],
+    "modules": [
+      {
+        "id": "M_cabBase_sheet",
+        "name": "櫃底板",
+        "placementPlane": "xy",
+        "base": "cabBase_sheetA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "櫃底板",
+            "at": "cabBase_sheetA",
+            "body": {
+              "kind": "bar",
+              "id": "cabBase_sheet"
+            }
+          }
+        ],
+        "mount": null
+      },
+      {
+        "id": "M_cabTop_sheet",
+        "name": "櫃頂板",
+        "base": "cabTop_sheetA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "櫃頂板",
+            "at": "cabTop_sheetA",
+            "body": {
+              "kind": "bar",
+              "id": "cabTop_sheet"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_cabBase_sheet",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -67.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "cabTop_sheet",
+            "rotation": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                1
+              ]
+            ],
+            "translation": {
+              "x": 0,
+              "y": 0,
+              "z": 118.40000000000002
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "bottom"
+                  ],
+                  "offsetMm": 115.20000000000002
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "bottom",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 0,
+              "offsetV": 0,
+              "gap": 0,
+              "quarterTurns": 0
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      },
+      {
+        "id": "M_cabL_sheet",
+        "name": "櫃左側板",
+        "base": "cabL_sheetA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "櫃左側板",
+            "at": "cabL_sheetA",
+            "body": {
+              "kind": "bar",
+              "id": "cabL_sheet"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_cabBase_sheet",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -67.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "cabL_sheet",
+            "rotation": [
+              [
+                6.123233995736766e-17,
+                0,
+                1
+              ],
+              [
+                1,
+                0,
+                -6.123233995736766e-17
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": -65.60000000000001,
+              "y": 0,
+              "z": 59.2
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3.1999999999999944
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": -65.60000000000001,
+              "offsetV": 0,
+              "gap": 0,
+              "quarterTurns": 1
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      },
+      {
+        "id": "M_cabR_sheet",
+        "name": "櫃右側板",
+        "base": "cabR_sheetA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "櫃右側板",
+            "at": "cabR_sheetA",
+            "body": {
+              "kind": "bar",
+              "id": "cabR_sheet"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_cabBase_sheet",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -67.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "cabR_sheet",
+            "rotation": [
+              [
+                -1.8369701987210297e-16,
+                0,
+                -1
+              ],
+              [
+                -1,
+                0,
+                1.8369701987210297e-16
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 65.60000000000001,
+              "y": 0,
+              "z": 59.2
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3.1999999999999944
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 65.60000000000001,
+              "offsetV": 0,
+              "gap": 0,
+              "quarterTurns": 3
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      },
+      {
+        "id": "M_cabShelf_sheet",
+        "name": "中間層板",
+        "base": "cabShelf_sheetA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "中間層板",
+            "at": "cabShelf_sheetA",
+            "body": {
+              "kind": "bar",
+              "id": "cabShelf_sheet"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_cabBase_sheet",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -67.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "cabShelf_sheet",
+            "rotation": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                1
+              ]
+            ],
+            "translation": {
+              "x": 0,
+              "y": 0,
+              "z": 59.2
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "bottom"
+                  ],
+                  "offsetMm": 56
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "bottom",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 0,
+              "offsetV": 0,
+              "gap": 0,
+              "quarterTurns": 0
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      },
+      {
+        "id": "M_drawer1_base",
+        "name": "第 1 層抽屜・底板",
+        "base": "drawer1_baseA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "底板",
+            "at": "drawer1_baseA",
+            "body": {
+              "kind": "bar",
+              "id": "drawer1_base"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_cabBase_sheet",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -67.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "drawer1_base",
+            "rotation": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                1
+              ]
+            ],
+            "translation": {
+              "x": 0,
+              "y": 2,
+              "z": 3.1
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "bottom"
+                  ],
+                  "offsetMm": 0
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "bottom",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 0,
+              "offsetV": 2,
+              "gap": 0,
+              "quarterTurns": 0
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3
+          }
+        }
+      },
+      {
+        "id": "M_drawer1_front",
+        "name": "第 1 層抽屜・前板",
+        "base": "drawer1_frontA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "前板",
+            "at": "drawer1_frontA",
+            "body": {
+              "kind": "bar",
+              "id": "drawer1_front"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_drawer1_base",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -63,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "drawer1_front",
+            "rotation": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                -1
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 0,
+              "y": 41.5,
+              "z": 25
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 0,
+              "offsetV": 41.5,
+              "gap": 0,
+              "quarterTurns": 0
+            },
+            "hostThicknessMm": 3,
+            "childThicknessMm": 3
+          }
+        }
+      },
+      {
+        "id": "M_drawer1_back",
+        "name": "第 1 層抽屜・後板",
+        "base": "drawer1_backA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "後板",
+            "at": "drawer1_backA",
+            "body": {
+              "kind": "bar",
+              "id": "drawer1_back"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_drawer1_base",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -63,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "drawer1_back",
+            "rotation": [
+              [
+                -1,
+                0,
+                1.2246467991473532e-16
+              ],
+              [
+                1.2246467991473532e-16,
+                0,
+                1
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 0,
+              "y": -41.5,
+              "z": 25
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 0,
+              "offsetV": -41.5,
+              "gap": 0,
+              "quarterTurns": 2
+            },
+            "hostThicknessMm": 3,
+            "childThicknessMm": 3
+          }
+        }
+      },
+      {
+        "id": "M_drawer1_left",
+        "name": "第 1 層抽屜・左板",
+        "base": "drawer1_leftA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "左板",
+            "at": "drawer1_leftA",
+            "body": {
+              "kind": "bar",
+              "id": "drawer1_left"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_drawer1_base",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -63,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "drawer1_left",
+            "rotation": [
+              [
+                6.123233995736766e-17,
+                0,
+                1
+              ],
+              [
+                1,
+                0,
+                -6.123233995736766e-17
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": -61.5,
+              "y": 0,
+              "z": 25
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": -61.5,
+              "offsetV": 0,
+              "gap": 0,
+              "quarterTurns": 1
+            },
+            "hostThicknessMm": 3,
+            "childThicknessMm": 3
+          }
+        }
+      },
+      {
+        "id": "M_drawer1_right",
+        "name": "第 1 層抽屜・右板",
+        "base": "drawer1_rightA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "右板",
+            "at": "drawer1_rightA",
+            "body": {
+              "kind": "bar",
+              "id": "drawer1_right"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_drawer1_base",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -63,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "drawer1_right",
+            "rotation": [
+              [
+                -1.8369701987210297e-16,
+                0,
+                -1
+              ],
+              [
+                -1,
+                0,
+                1.8369701987210297e-16
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 61.5,
+              "y": 0,
+              "z": 25
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 61.5,
+              "offsetV": 0,
+              "gap": 0,
+              "quarterTurns": 3
+            },
+            "hostThicknessMm": 3,
+            "childThicknessMm": 3
+          }
+        }
+      },
+      {
+        "id": "M_drawer2_base",
+        "name": "第 2 層抽屜・底板",
+        "base": "drawer2_baseA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "底板",
+            "at": "drawer2_baseA",
+            "body": {
+              "kind": "bar",
+              "id": "drawer2_base"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_cabShelf_sheet",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -67.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "drawer2_base",
+            "rotation": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                1
+              ]
+            ],
+            "translation": {
+              "x": 0,
+              "y": 2,
+              "z": 3.1
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "bottom"
+                  ],
+                  "offsetMm": 0
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "bottom",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 0,
+              "offsetV": 2,
+              "gap": 0,
+              "quarterTurns": 0
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3
+          }
+        }
+      },
+      {
+        "id": "M_drawer2_front",
+        "name": "第 2 層抽屜・前板",
+        "base": "drawer2_frontA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "前板",
+            "at": "drawer2_frontA",
+            "body": {
+              "kind": "bar",
+              "id": "drawer2_front"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_drawer2_base",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -63,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "drawer2_front",
+            "rotation": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                -1
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 0,
+              "y": 41.5,
+              "z": 25
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 0,
+              "offsetV": 41.5,
+              "gap": 0,
+              "quarterTurns": 0
+            },
+            "hostThicknessMm": 3,
+            "childThicknessMm": 3
+          }
+        }
+      },
+      {
+        "id": "M_drawer2_back",
+        "name": "第 2 層抽屜・後板",
+        "base": "drawer2_backA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "後板",
+            "at": "drawer2_backA",
+            "body": {
+              "kind": "bar",
+              "id": "drawer2_back"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_drawer2_base",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -63,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "drawer2_back",
+            "rotation": [
+              [
+                -1,
+                0,
+                1.2246467991473532e-16
+              ],
+              [
+                1.2246467991473532e-16,
+                0,
+                1
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 0,
+              "y": -41.5,
+              "z": 25
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 0,
+              "offsetV": -41.5,
+              "gap": 0,
+              "quarterTurns": 2
+            },
+            "hostThicknessMm": 3,
+            "childThicknessMm": 3
+          }
+        }
+      },
+      {
+        "id": "M_drawer2_left",
+        "name": "第 2 層抽屜・左板",
+        "base": "drawer2_leftA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "左板",
+            "at": "drawer2_leftA",
+            "body": {
+              "kind": "bar",
+              "id": "drawer2_left"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_drawer2_base",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -63,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "drawer2_left",
+            "rotation": [
+              [
+                6.123233995736766e-17,
+                0,
+                1
+              ],
+              [
+                1,
+                0,
+                -6.123233995736766e-17
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": -61.5,
+              "y": 0,
+              "z": 25
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": -61.5,
+              "offsetV": 0,
+              "gap": 0,
+              "quarterTurns": 1
+            },
+            "hostThicknessMm": 3,
+            "childThicknessMm": 3
+          }
+        }
+      },
+      {
+        "id": "M_drawer2_right",
+        "name": "第 2 層抽屜・右板",
+        "base": "drawer2_rightA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "右板",
+            "at": "drawer2_rightA",
+            "body": {
+              "kind": "bar",
+              "id": "drawer2_right"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_drawer2_base",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -63,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "drawer2_right",
+            "rotation": [
+              [
+                -1.8369701987210297e-16,
+                0,
+                -1
+              ],
+              [
+                -1,
+                0,
+                1.8369701987210297e-16
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 61.5,
+              "y": 0,
+              "z": 25
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 61.5,
+              "offsetV": 0,
+              "gap": 0,
+              "quarterTurns": 3
+            },
+            "hostThicknessMm": 3,
+            "childThicknessMm": 3
+          }
+        }
+      }
+    ],
+    "params": {
+      "cabBase_sheetLength": 134.4,
+      "cabTop_sheetLength": 134.4,
+      "cabL_sheetLength": 90,
+      "cabR_sheetLength": 90,
+      "cabShelf_sheetLength": 134.4,
+      "drawer1_baseLength": 126,
+      "drawer1_frontLength": 126,
+      "drawer1_backLength": 126,
+      "drawer1_leftLength": 86,
+      "drawer1_rightLength": 86,
+      "drawer2_baseLength": 126,
+      "drawer2_frontLength": 126,
+      "drawer2_backLength": 126,
+      "drawer2_leftLength": 86,
+      "drawer2_rightLength": 86
+    },
+    "stockMm": 3.2,
+    "exportSettings": {
+      "holeDiameterMm": 3.4
+    },
+    "topo": {
+      "params": {
+        "cabBase_sheetLength": 134.4,
+        "cabTop_sheetLength": 134.4,
+        "cabL_sheetLength": 90,
+        "cabR_sheetLength": 90,
+        "cabShelf_sheetLength": 134.4,
+        "drawer1_baseLength": 126,
+        "drawer1_frontLength": 126,
+        "drawer1_backLength": 126,
+        "drawer1_leftLength": 86,
+        "drawer1_rightLength": 86,
+        "drawer2_baseLength": 126,
+        "drawer2_frontLength": 126,
+        "drawer2_backLength": 126,
+        "drawer2_leftLength": 86,
+        "drawer2_rightLength": 86,
+        "theta": 0
+      },
+      "bodyJoint": true
+    },
+    "joint": {
+      "defaultKind": "printed",
+      "bracket": {
+        "widthMm": 7,
+        "thicknessMm": 1.2,
+        "longLegMm": 13,
+        "shortLegMm": 9.5,
+        "holeEndMm": 3.5
+      }
+    },
+    "fabrication": {
+      "v": 1,
+      "syringeMount": {
+        "clearanceMm": 0.5,
+        "marginMm": 8,
+        "strapSpacingMm": 24
+      },
+      "export": {
+        "barWidthMm": 13,
+        "holeDiameterMm": 3.2,
+        "frameMarginMm": 18,
+        "frameHoleDiameterMm": 3.2,
+        "ttShaftFlatDiameterMm": 5.4,
+        "ttShaftFlatThicknessMm": 3.7
+      },
+      "ttMount": {
+        "shaftDiameterMm": 6,
+        "screwDiameterMm": 3,
+        "screwOffsetXMm": -20.6,
+        "screwSpacingMm": 17.3,
+        "locatorDiameterMm": 4,
+        "locatorOffsetXMm": -11.18,
+        "locatorOffsetYMm": 0
+      },
+      "n20Mount": {
+        "bossDiameterMm": 4.2,
+        "screwDiameterMm": 1.8,
+        "screwSpacingMm": 9
+      },
+      "mg995Mount": {
+        "bodyLengthMm": 41.2,
+        "bodyWidthMm": 20.2,
+        "shaftOffsetMm": 10,
+        "screwDiameterMm": 3.2,
+        "screwSpanMm": 49.5,
+        "screwSpacingMm": 10,
+        "cableNotchWidthMm": 6,
+        "cableNotchDepthMm": 2
+      },
+      "cnc": {
+        "toolDiameterMm": 3.175,
+        "stockThicknessMm": 3.2
+      },
+      "drive": {
+        "n20Spec": 0,
+        "n20HubCenterMm": 3.2,
+        "n20HubScrewMm": 3.2,
+        "n20HubCircleMm": 12.7,
+        "ttHubCenterMm": 6,
+        "ttHubScrewMm": 3.2,
+        "ttHubScrewSpacingMm": 12,
+        "hornCenterMm": 6,
+        "hornScrewMm": 2.2,
+        "hornScrewCount": 4,
+        "hornScrewCircleMm": 14
+      },
+      "joint": {
+        "defaultKind": "printed",
+        "bracket": {
+          "widthMm": 7,
+          "thicknessMm": 1.2,
+          "longLegMm": 13,
+          "shortLegMm": 9.5,
+          "holeEndMm": 3.5
+        }
+      }
+    },
+    "projectName": "多層抽屜櫃",
+    "assemblyMembers": [
+      "M_cabBase_sheet",
+      "M_cabTop_sheet",
+      "M_cabL_sheet",
+      "M_cabR_sheet",
+      "M_cabShelf_sheet",
+      "M_drawer1_base",
+      "M_drawer1_front",
+      "M_drawer1_back",
+      "M_drawer1_left",
+      "M_drawer1_right",
+      "M_drawer2_base",
+      "M_drawer2_front",
+      "M_drawer2_back",
+      "M_drawer2_left",
+      "M_drawer2_right"
+    ]
+  }
+}

@@ -189,7 +189,7 @@ export function detachAssembly(comps, modules, id, params, motorState, scope = '
 export function mateDetach(comps, modules, childId, params, motorState) {
   const mods = asList(modules), roles = assemblyRoles(mods);
   const r = unmountModule(comps, modules, childId, params, motorState);
-  if (!r.ok) return { ok: false, comps, modules, moved: 0, reason: DETACH_REASONS[r.reason] || `拆不下來（${r.reason}）` };
+  if (!r.ok) return { ok: false, comps, modules, moved: 0, reason: DETACH_REASONS[r.reason] || (/。$/.test(r.reason)?r.reason:`拆不下來（${r.reason}）`) };
   const moved = mods.filter(m => m && m.id !== childId && (() => { let p = roles.parent[m.id]; for (let n = 0; p != null && n < 64; n++, p = roles.parent[p]) if (p === childId) return true; return false; })()).length;
   const next = roles.root !== null && assemblyRoles(r.modules).root !== roles.root ? setAssemblyRoot(r.modules, roles.root) : r.modules;
   return { ...r, modules: next, moved };

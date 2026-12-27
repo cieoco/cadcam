@@ -4,6 +4,12 @@
  *  整機裡可單獨取用的設計登記在 parts（鍵是模組 id），整機本身仍是僅供開啟。
  *  幾何、孔位與馬達一律取自範例本身，這裡不抄任何尺寸。只隨模組面板載入，不進啟動。 */
 export const MODULE_SOURCES = {
+  'stackable-organizer': { kind: 'composite', module: 'stackable-organizer', status: '通過' },
+  'panel-drawer-cabinet': { kind: 'composite', module: 'panel-drawer-cabinet', status: '通過' },
+  'panel-modular-tool-rack': { kind: 'composite', module: 'panel-modular-tool-rack', status: '通過' },
+  'napkin-holder': { kind: 'composite', module: 'napkin-holder', status: '通過' },
+  'two-ear-tote': { kind: 'composite', module: 'two-ear-tote', status: '通過' },
+  'slope-front-bin': { kind: 'composite', module: 'slope-front-bin', status: '通過' },
   'cross-divider-box': { kind: 'composite', module: 'cross-divider-box', status: '通過' },
   'finger-organizer': { kind: 'composite', module: 'finger-organizer', status: '通過' },
   'drawer-cabinet': { kind: 'composite', module: 'drawer-cabinet', status: '通過' },
@@ -29,6 +35,12 @@ export const MODULE_SOURCES = {
   'apriltag-rack-lift': { kind: 'composite', module: 'apriltag-rack-lift', status: '通過' },
   'crank-slider-pusher': { kind: 'single', module: 'crank-slider-pusher', status: '通過' },
   'barrier-gate': { kind: 'composite', module: 'barrier-gate', status: '通過' },
+  'linkage-roller-intake': { kind: 'composite', module: 'linkage-roller-intake', status: '通過' },
+  'ball-indexer': { kind: 'composite', module: 'ball-indexer', status: '通過' },
+  'flip-transfer': { kind: 'composite', module: 'flip-transfer', status: '通過' },
+  'gear-turret': { kind: 'composite', module: 'gear-turret', status: '通過' },
+  'flywheel-hood': { kind: 'composite', module: 'flywheel-hood', status: '通過' },
+  'escapement-gate': { kind: 'composite', module: 'escapement-gate', status: '通過' },
   'scissor-lift': { kind: 'single', module: 'scissor-lift', status: '通過' },
   'geared-dual-gripper': { kind: 'composite', module: 'geared-dual-gripper', status: '通過' },
   'geared-reduction-lift': { kind: 'composite', module: 'geared-reduction-lift', status: '通過' },

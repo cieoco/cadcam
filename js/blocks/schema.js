@@ -726,6 +726,7 @@ export function normalizeSnapshot(obj) {
     paired.add(host);paired.add(c);
   }
   if(paired.size!==slotted.length)return null;
+  if(cleanComps.some(c=>c.boxPanel?.cuts?.some(q=>!cleanComps.some(o=>o.id===q.src))))return null;
   if(!expandPinLocks(cleanComps,params).ok)return null;
   warnings.push(...modulesResult.warnings);
   for(const c of cleanComps){

@@ -12,7 +12,8 @@ const origin=process.env.TEST_URL||'http://127.0.0.1:8196',shots=process.env.SHO
    const hit=l=>(typeof l==='string'?page.locator(l).first():l)[mobile?'tap':'click'](),d=page.locator('dialog.shell-maker'),ready=()=>d.locator('.shell-confirm:enabled').waitFor(),note=d.locator('[data-brief-note]');
    const read=async t=>{await d.locator('[data-brief]').fill(t);await hit(d.locator('[data-read]'));},value=k=>d.locator(`[data-shell=${k}]`).inputValue();
    await page.goto(origin+'/blocks.html');await page.waitForTimeout(1500);page.on('request',r=>{if(!r.url().startsWith(origin)&&!/^(data|blob):/.test(r.url()))outside.push(r.url());});
-   if(mobile)await hit('[data-tab=build]');if(!await page.locator('[data-add-section=product] summary').isVisible())await hit('#creationTools summary');
+   if(mobile)await hit('[data-tab=build]');await page.locator('[data-add-section=product] summary').waitFor({state:'attached'});
+   if(!await page.locator('[data-add-section=product] summary').isVisible())await hit('#creationTools > summary');
    await hit('[data-add-section=product] summary');await hit('[data-command=organizer]');await ready();
    // 一句話
    await read('寬 30 深 20 高 36，三個抽屜，前面打開');await d.getByText(/22 片板，外形 300 × 200 × 360 mm/).waitFor();await ready();

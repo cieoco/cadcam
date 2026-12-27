@@ -33,6 +33,9 @@ function intersects(a, b, c, d) {
 }
 
 function separation(a, b, c, d) {
+    // A slot exactly one tool wide leaves a zero-length pass: treat it as a point.
+    if (length(vector(a, b)) <= EPS) return length(vector(c, d)) <= EPS ? length(vector(a, c)) : segmentDistance(a, c, d);
+    if (length(vector(c, d)) <= EPS) return segmentDistance(c, a, b);
     if (intersects(a, b, c, d)) return 0;
     return Math.min(segmentDistance(a, c, d), segmentDistance(b, c, d),
         segmentDistance(c, a, b), segmentDistance(d, a, b));
@@ -78,7 +81,9 @@ function reliefArc(center, start, end, radius) {
     return points;
 }
 
-export function fingerCut(outline, diameter) {
+// slots (panel-cut.js): a slot bottom too short for two corner reliefs is cut by driving
+// the tool centre onto the bottom line, deepening that bottom by one radius.
+export function fingerCut(outline, diameter, slots = false) {
     if (!Number.isFinite(diameter) || diameter <= EPS) return fail('刀徑必須為正數');
     const poly = normalOutline(outline);
     if (!poly) return fail('指接輪廓必須為單一正交閉合輪廓');
@@ -100,6 +105,24 @@ export function fingerCut(outline, diameter) {
         };
     });
 
+    // slot[i]: the bottom edge index shared by the two concave corners.
+    const slot = [];
+    if (slots) for (let i = 0; i < n; i++) {
+        const next = (i + 1) % n;
+        const width = length(vector(poly[i], poly[next]));
+        if (!corners[i].relief || !corners[next].relief || width > diameter * Math.SQRT2 + EPS) continue;
+        if (width < diameter - EPS) return fail(`槽寬 ${fmt(width)} mm 小於刀徑 ${diameter} mm，差 ${fmt(diameter - width)} mm。可選較小刀具或雷射切割。`);
+        if (slot[i] !== undefined || slot[next] !== undefined) return fail(`邊 ${i + 1} 的槽形相連，刀徑 ${diameter} mm 無法加工`);
+        slot[i] = slot[next] = i;
+        for (const [j, along] of [[i, radius], [next, -radius]]) {
+            corners[j] = { offset: add(poly[j], dirs[i], along), relief: null, start: poly[j], end: poly[j] };
+        }
+        // Exactly one tool wide: share the point so no rounding-sized segment is left.
+        if (width <= diameter + EPS) corners[next].offset = corners[i].offset;
+    }
+
+    // Tool excursions beyond the nominal outline, checked against each other across thin webs.
+    const digs = [];
     let minWeb = Infinity;
     const cutOutline = [];
     const path = [];
@@ -112,14 +135,32 @@ export function fingerCut(outline, diameter) {
         if (edgeLeft <= EPS) return fail(`邊 ${i + 1} 的避空切穿留料（剩餘 ${fmt(edgeLeft)} mm；刀徑 ${diameter} mm）`);
         minWeb = Math.min(minWeb, edgeLeft);
 
+        const bottom = slot[i] === i;
         const delta = dot(vector(corner.offset, following.offset), dirs[i]);
-        if (delta <= EPS) return fail(`邊 ${i + 1} 刀心不可達（刀徑 ${diameter} mm）`);
-        for (const [a, b] of edges) {
+        if (delta <= EPS && !bottom) return fail(`邊 ${i + 1} 刀心不可達（刀徑 ${diameter} mm）`);
+        if (bottom) {
+            for (let j = 0; j < n; j++) {
+                if (j === i || j === prev || j === next) continue;
+                const clearance = separation(corner.offset, following.offset, ...edges[j]) - radius;
+                if (clearance <= EPS) return fail(`邊 ${i + 1} 槽底加深後切穿邊 ${j + 1}（剩餘 ${fmt(clearance)} mm；刀徑 ${diameter} mm）`);
+                minWeb = Math.min(minWeb, clearance);
+            }
+            digs.push({ a: corner.offset, b: following.offset, at: [i, next], slot: true });
+        } else for (const [j, [a, b]] of edges.entries()) {
+            // Side passes of a slot end on its bottom line by design.
+            if (j === slot[i] || j === slot[next]) continue;
             if (separation(corner.offset, following.offset, a, b) < radius - EPS) {
                 return fail(`邊 ${i + 1} 刀徑 ${diameter} mm 掃掠侵入板件`);
             }
         }
         path.push(corner.offset);
+        if (slot[i] !== undefined) {
+            const deep = add(corner.offset, normals[slot[i]], -radius);
+            cutOutline.push(...(bottom
+                ? reliefArc(corner.offset, poly[i], deep, radius)
+                : reliefArc(corner.offset, deep, poly[i], radius)));
+            continue;
+        }
         if (!corner.relief) {
             cutOutline.push(poly[i]);
             continue;
@@ -138,6 +179,7 @@ export function fingerCut(outline, diameter) {
             if (clearance <= EPS) return fail(`角 ${i + 1} 與 ${j + 1} 的避空重疊（刀徑 ${diameter} mm）`);
             minWeb = Math.min(minWeb, clearance);
         }
+        digs.push({ a: corner.offset, b: corner.relief, at: [i] });
         const tangent = add(normals[i], normals[prev], -1);
         const tangentStart = add(corner.relief, tangent, radius / Math.SQRT2);
         const tangentEnd = add(corner.relief, tangent, -radius / Math.SQRT2);
@@ -145,6 +187,15 @@ export function fingerCut(outline, diameter) {
             ...reliefArc(corner.relief, tangentStart, tangentEnd, radius), corner.end);
         path.push(corner.relief, corner.offset);
     }
+    for (const s of digs.filter(d => d.slot)) for (const d of digs) {
+        if (d === s || d.at.some(i => s.at.some(j => [0, 1, n - 1].includes(Math.abs(i - j))))) continue;
+        const clearance = separation(s.a, s.b, d.a, d.b) - diameter;
+        if (clearance <= EPS) return fail(`角 ${s.at[0] + 1} 與 ${d.at[0] + 1} 的加工重疊（刀徑 ${diameter} mm）`);
+        minWeb = Math.min(minWeb, clearance);
+    }
+    // A slot exactly one tool wide repeats its centre and bottom points.
+    const distinct = ring => ring.filter((p, i) => !i || length(vector(ring[i - 1], p)) > EPS);
+    if (slots) { cutOutline.splice(0, cutOutline.length, ...distinct(cutOutline)); path.splice(0, path.length, ...distinct(path)); }
     if (!simple(cutOutline)) return fail(`避空輪廓交叉（刀徑 ${diameter} mm）`);
     return { ok: true, outline: cutOutline, path, minWeb };
 }

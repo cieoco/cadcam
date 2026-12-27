@@ -8,8 +8,10 @@ export const hasMotorParts=work=>Array.isArray(work?.comps)&&work.comps.some(isM
 let motorIO=null;
 /** The converter (motor-part-io.js -> motor-part.js) is loaded on demand: open paths await this before normalizeSnapshot, the writer before storedProject. */
 export async function loadMotorPartIO(){return motorIO??(motorIO=await import('./motor-part-io.js'));}
+const hasShape=p=>p?.shape||p?.openings;
+const hasCuts=p=>p?.cuts||p?.item||p?.product||hasShape(p);
 /** Open paths call this with the raw parsed file / share payload before normalizeSnapshot, so the sync reader below can convert motor parts. */
-export async function prepareMotorParts(raw){const work=raw?.kind==='blocks-envelope'?raw.project:raw;if(work?.modules?.some(m=>m.mount?.face?.selection?.pin||m.mount?.face?.selection?.axles))await (await import('../blocks3d/assembly-pin-runtime.js')).loadAssemblyPinScene();if(hasMotorParts(work))await loadMotorPartIO();if(work?.modules?.some(m=>m.designInstance))await (await import('./design-instance-runtime.js')).loadDesignInstances();}
+export async function prepareMotorParts(raw){const work=raw?.kind==='blocks-envelope'?raw.project:raw;if(work?.comps?.some(c=>hasCuts(c?.boxPanel)))await import('../plugins/box-maker/panel-cuts.js');if(work?.modules?.some(m=>m.mount?.face?.selection?.pin||m.mount?.face?.selection?.axles))await (await import('../blocks3d/assembly-pin-runtime.js')).loadAssemblyPinScene();if(hasMotorParts(work))await loadMotorPartIO();if(work?.modules?.some(m=>m.designInstance))await (await import('./design-instance-runtime.js')).loadDesignInstances();}
 export function storedProject(snapshot){
   if(snapshot?.kind==='blocks-envelope')return snapshot;
   const requires=[];
@@ -30,6 +32,8 @@ export function storedProject(snapshot){
   if(snapshot?.comps?.some(c=>c.boxPanel))requires.push('box-panel-v1');
   if(snapshot?.comps?.some(c=>c.boxPanel?.settings.jointKind==='finger'))requires.push('box-finger-v1');
   if(snapshot?.comps?.some(c=>c.boxPanel?.settings.divider))requires.push('box-divider-v1');
+  if(snapshot?.comps?.some(c=>hasCuts(c.boxPanel)))requires.push('box-cuts-v1');
+  if(snapshot?.comps?.some(c=>hasShape(c.boxPanel)))requires.push('panel-shape-v1');
   if(snapshot?.comps?.some(c=>c.boxPanel?.settings.jointKind==='cabinet'))requires.push('box-cabinet-v1');
   if(snapshot?.comps?.some(c=>c.boxPanel?.settings.jointKind==='rack'))requires.push('box-rack-v1');
   if(snapshot?.comps?.some(c=>c.boxPanel?.settings.jointKind==='shell'))requires.push('box-shell-v1');
@@ -48,6 +52,6 @@ function motorPartsToLegacy(project){
 }
 export function readStoredProject(value){
   if(value?.kind!=='blocks-envelope')return motorPartsToLegacy(value);
-  if(value.v!==1||!Array.isArray(value.requires)||!value.requires.length||value.requires.some(k=>!['sheet-v1','axles-v1','assembly-pin-v1','pin-lock-v1','tab-nut-count-v1','tab-nut-contact-v1','tab-nut-m3-v1','box-panel-v1','box-finger-v1','box-divider-v1','box-cabinet-v1','box-rack-v1','box-shell-v1','box-shell-cols-v1','module-groups-v1','tab-nut-sets-v1','independent-motor-v1','motor-part-v2','tt-wheel-v1','design-instances-v1','placement-plane-v1','face-edge-relations-v1','face-relations-v1'].includes(k))||!Array.isArray(value.project?.comps)||!['blocks','blocks-composite','blocks-module'].includes(value.project.kind))return null;
+  if(value.v!==1||!Array.isArray(value.requires)||!value.requires.length||value.requires.some(k=>!['panel-shape-v1','box-cuts-v1','sheet-v1','axles-v1','assembly-pin-v1','pin-lock-v1','tab-nut-count-v1','tab-nut-contact-v1','tab-nut-m3-v1','box-panel-v1','box-finger-v1','box-divider-v1','box-cabinet-v1','box-rack-v1','box-shell-v1','box-shell-cols-v1','module-groups-v1','tab-nut-sets-v1','independent-motor-v1','motor-part-v2','tt-wheel-v1','design-instances-v1','placement-plane-v1','face-edge-relations-v1','face-relations-v1'].includes(k))||!Array.isArray(value.project?.comps)||!['blocks','blocks-composite','blocks-module'].includes(value.project.kind))return null;
   return motorPartsToLegacy(value.project);
 }

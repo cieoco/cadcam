@@ -54,9 +54,9 @@
 .creation-hint { margin:4px 0 10px; color:#60758a; font-size:12px; line-height:1.5; }
 .creation-items { display:grid; grid-template-columns:1fr; gap:8px; margin-bottom:8px; }
 .creation-items .block { width:100%; font-family:inherit; color:inherit; }
-.creation-primary .block { display:grid; grid-template-columns:28px minmax(0,1fr); gap:3px 8px; text-align:left; padding:8px; min-height:54px; }
-.creation-primary .block .ico { grid-row:1 / 3; font-size:24px; }
-.creation-primary .block .name { font-size:14px; }
+:is(.creation-primary,[data-add-section="product"]) .block { display:grid; grid-template-columns:28px minmax(0,1fr); gap:3px 8px; text-align:left; padding:8px; min-height:54px; }
+:is(.creation-primary,[data-add-section="product"]) .block .ico { grid-row:1 / 3; font-size:24px; }
+:is(.creation-primary,[data-add-section="product"]) .block .name { font-size:14px; }
 .creation-items .block .name, .creation-items .block .role { overflow-wrap:anywhere; }
 .creation-category, .creation-primary { border-top:1px solid #e6e9f0; margin-top:6px; }
 .creation-title { display:block; padding:8px 4px; color:#24496e; }

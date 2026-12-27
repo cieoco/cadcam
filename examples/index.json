@@ -2,7 +2,128 @@
   "version": 1,
   "examples": [
     {
+      "id": "stackable-organizer",
+      "task": "panels",
+      "title": "可堆疊收納盒",
+      "file": "examples/stackable-organizer.json",
+      "catalog": "blocks",
+      "category": "panels",
+      "capability": "組立試作",
+      "note": "兩個指接榫盒及兩片可拆定位板，零五金；板厚 3.2 mm、槽寬 3.35 mm。實物配合未測。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "上下兩層收納",
+        "learn": "定位板如何限制上盒移動",
+        "try": [
+          "移開上盒，核對定位板留在下盒",
+          "比較 3 mm 與 3.2 mm 板搭配 3.175 mm 銑刀的槽寬"
+        ]
+      }
+    },
+    {
+      "id": "panel-drawer-cabinet",
+      "task": "panels",
+      "title": "板件抽屜櫃",
+      "file": "examples/panel-drawer-cabinet.json",
+      "catalog": "blocks",
+      "category": "panels",
+      "capability": "組立試作",
+      "note": "兩層抽屜與五片櫃體，零五金；盒 3 mm、櫃板 3.2 mm。實物配合未測，模擬限位不代表實體防脫。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "分層抽屜收納",
+        "learn": "淨空與抽出行程",
+        "try": [
+          "拉開一層，核對另一層不動",
+          "改側隙或頂隙，觀察櫃體外尺寸"
+        ]
+      }
+    },
+    {
+      "id": "panel-modular-tool-rack",
+      "task": "panels",
+      "title": "板件工具架",
+      "file": "examples/panel-modular-tool-rack.json",
+      "catalog": "blocks",
+      "category": "panels",
+      "capability": "組立試作",
+      "note": "四片支架、一個整理盒與一片有 4 個工具槽的托板；盒 3 mm、支架 3.2 mm。實物配合未測，不可視為承重驗證。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "桌上工具收納",
+        "learn": "同一接口更換附件",
+        "try": [
+          "拆下盒子與托板，交換 A、B 位",
+          "改工具槽寬度，核對與接口槽的距離"
+        ]
+      }
+    },
+    {
+      "id": "napkin-holder",
+      "task": "panels",
+      "title": "貫穿榫餐巾架",
+      "file": "examples/napkin-holder.json",
+      "catalog": "blocks",
+      "category": "panels",
+      "capability": "組立試作",
+      "note": "五片 3.2 mm 板，榫頭穿過另一片板中間的榫孔，零五金。先把兩根橫檔插進兩片側板，再一起插入底板。底板靠摩擦固定；實物配合未測。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "桌上餐巾收納",
+        "learn": "貫穿榫的肩部定位、互鎖順序與銑刀避空",
+        "try": [
+          "改放置厚度，看橫檔與底板一起變寬、榫孔跟著移動",
+          "刀徑維持 3.175 mm，把板厚改成 3 mm，看榫孔為什麼切不出來"
+        ]
+      }
+    },
+    {
+      "id": "two-ear-tote",
+      "task": "panels",
+      "title": "雙耳提籃",
+      "file": "examples/two-ear-tote.json",
+      "catalog": "blocks",
+      "category": "panels",
+      "capability": "組立試作",
+      "note": "五片 3.2 mm 板。先把兩片長板插進底板，再從兩端套上高耳端板；底板與長板的榫頭穿過端板。承重與實物配合未測。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "工具與雜物搬運",
+        "learn": "讓榫頭承接重量，而不是靠摩擦",
+        "try": [
+          "改內寬，看端板從直邊變成斜肩",
+          "改腳高，看底板榫孔下方的留料"
+        ]
+      }
+    },
+    {
+      "id": "slope-front-bin",
+      "task": "panels",
+      "title": "斜口零件盒",
+      "file": "examples/slope-front-bin.json",
+      "catalog": "blocks",
+      "category": "panels",
+      "capability": "組立試作",
+      "note": "五片 3.2 mm 板。先把前擋板和後板插進兩片斜板，再整組插入底板。底板靠摩擦固定；實物配合未測。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "螺絲與小零件取用",
+        "learn": "斜邊外形與互鎖順序",
+        "try": [
+          "改前擋高，看斜口角度",
+          "內寬加大一倍，核對展開圖的板件尺寸"
+        ]
+      }
+    },
+    {
       "id": "cross-divider-box",
+      "task": "panels",
       "title": "十字插接分隔盒",
       "file": "examples/cross-divider-box.json",
       "catalog": "blocks",
@@ -22,6 +143,7 @@
     },
     {
       "id": "finger-organizer",
+      "task": "panels",
       "title": "可調式整理盒",
       "file": "examples/finger-organizer.json",
       "catalog": "blocks",
@@ -40,45 +162,8 @@
       }
     },
     {
-      "id": "drawer-cabinet",
-      "title": "多層抽屜櫃",
-      "file": "examples/drawer-cabinet.json",
-      "catalog": "blocks",
-      "category": "panels",
-      "capability": "組立試作",
-      "note": "五片 3.2 mm 櫃體板與兩個 3 mm 指接榫抽屜，共 15 片。點抽屜底板可拉出一層，另一層不動。滑動、防脫與承重待實物驗證。",
-      "lesson": {
-        "group": "challenge",
-        "level": "積木範例",
-        "use": "製作兩層桌面抽屜",
-        "learn": "櫃體淨空與抽屜行程",
-        "try": [
-          "拉出上層抽屜，核對下層沒有移動。",
-          "將櫃內寬改為 120 mm，看提示少了幾 mm。"
-        ]
-      }
-    },
-    {
-      "id": "modular-tool-rack",
-      "title": "模組化工具架",
-      "file": "examples/modular-tool-rack.json",
-      "catalog": "blocks",
-      "category": "panels",
-      "capability": "組立試作",
-      "note": "四片 3.2 mm 支架、一片盒用托板、一片工具托板和一個 3 mm 收納盒，共 11 片。A、B 兩位共用同一種插槽，托板可互換。插接鬆緊、防脫與承重待實物驗證。",
-      "lesson": {
-        "group": "challenge",
-        "level": "積木範例",
-        "use": "製作可換附件的桌上工具架",
-        "learn": "共用接口與附件互換",
-        "try": [
-          "把工具托板換到 A 位，核對收納盒跟著托板換到 B 位。",
-          "量測工具柄直徑，改工具孔直徑與孔數，核對最小留料。"
-        ]
-      }
-    },
-    {
       "id": "roller-frame",
+      "task": "move",
       "title": "四軸垂直輸送架",
       "file": "examples/roller-frame.json",
       "catalog": "blocks",
@@ -96,6 +181,7 @@
     },
     {
       "id": "lifting-claw-car",
+      "task": "drive",
       "title": "四輪升降夾爪車",
       "file": "examples/lifting-claw-car.json",
       "catalog": "blocks",
@@ -113,6 +199,7 @@
     },
     {
       "id": "compact-claw-car",
+      "task": "drive",
       "title": "短臂四輪夾爪車",
       "file": "examples/compact-claw-car.json",
       "catalog": "blocks",
@@ -130,6 +217,7 @@
     },
     {
       "id": "block-servo-sweeper",
+      "task": "move",
       "title": "單伺服四連桿撥桿",
       "file": "examples/block-servo-sweeper.json",
       "catalog": "blocks",
@@ -149,6 +237,7 @@
     },
     {
       "id": "vex-iq-linq-scoop-lift",
+      "task": "lift",
       "title": "高塔升降鏟斗",
       "file": "examples/vex-iq-linq-scoop-lift.json",
       "catalog": "blocks",
@@ -168,6 +257,7 @@
     },
     {
       "id": "vex-v5-dual-jaw-claw",
+      "task": "grip",
       "title": "單舵機雙側夾爪",
       "file": "examples/vex-v5-dual-jaw-claw.json",
       "catalog": "blocks",
@@ -187,6 +277,7 @@
     },
     {
       "id": "vex-iq-armbot-sixbar-arm",
+      "task": "lift",
       "title": "六連桿水平力臂",
       "file": "examples/vex-iq-armbot-sixbar-arm.json",
       "catalog": "blocks",
@@ -206,6 +297,7 @@
     },
     {
       "id": "vex-iq-vrex-walking-leg",
+      "task": "other",
       "title": "恐龍步態連桿（TT 360°）",
       "file": "examples/vex-iq-vrex-walking-leg.json",
       "catalog": "blocks",
@@ -225,6 +317,7 @@
     },
     {
       "id": "vex-iq-fling-catapult-arm",
+      "task": "launch",
       "title": "急回曲柄投球臂（TT 360°）",
       "file": "examples/vex-iq-fling-catapult-arm.json",
       "catalog": "blocks",
@@ -244,6 +337,7 @@
     },
     {
       "id": "vex-iq-flex-chassis-lift",
+      "task": "drive",
       "title": "3D 底盤立塔前叉車",
       "file": "examples/vex-iq-flex-chassis-lift.json",
       "catalog": "blocks",
@@ -263,6 +357,7 @@
     },
     {
       "id": "vex-iq-armbot-desktop-3d",
+      "task": "drive",
       "title": "回轉、雙段手臂與齒輪夾爪",
       "file": "examples/vex-iq-armbot-desktop-3d.json",
       "catalog": "blocks",
@@ -282,6 +377,7 @@
     },
     {
       "id": "amb82-pan-tilt-gimbal",
+      "task": "aim",
       "title": "AMB82 二軸全景雲台（左右＋上下）",
       "file": "examples/amb82-pan-tilt-gimbal.json",
       "catalog": "blocks",
@@ -301,6 +397,7 @@
     },
     {
       "id": "apriltag-rack-lift",
+      "task": "lift",
       "title": "AprilTag 齒輪齒條垂直升降標靶架",
       "file": "examples/apriltag-rack-lift.json",
       "catalog": "blocks",
@@ -320,6 +417,7 @@
     },
     {
       "id": "crank-slider-pusher",
+      "task": "extend",
       "title": "MG995 曲柄滑塊推料機構",
       "file": "examples/crank-slider-pusher.json",
       "catalog": "blocks",
@@ -339,6 +437,7 @@
     },
     {
       "id": "barrier-gate",
+      "task": "release",
       "title": "單舵機停車場升降柵欄（四連桿）",
       "file": "examples/barrier-gate.json",
       "catalog": "blocks",
@@ -358,6 +457,7 @@
     },
     {
       "id": "scissor-lift",
+      "task": "lift",
       "title": "MG995 雙層剪刀式垂直升降機構",
       "file": "examples/scissor-lift.json",
       "catalog": "blocks",
@@ -377,6 +477,7 @@
     },
     {
       "id": "geared-dual-gripper",
+      "task": "grip",
       "title": "雙齒輪對嚙同步夾爪（3D 立座版）",
       "file": "examples/geared-dual-gripper.json",
       "catalog": "blocks",
@@ -396,6 +497,7 @@
     },
     {
       "id": "geared-reduction-lift",
+      "task": "lift",
       "title": "2:1 齒輪減速高扭力舉臂（12T→24T）",
       "file": "examples/geared-reduction-lift.json",
       "catalog": "blocks",
@@ -415,6 +517,7 @@
     },
     {
       "id": "vex-v5-clawbot-3d",
+      "task": "drive",
       "title": "6 軸四驅舉臂夾爪（3D 版）",
       "file": "examples/vex-v5-clawbot-3d.json",
       "catalog": "blocks",
@@ -434,6 +537,7 @@
     },
     {
       "id": "four-wheel-box-chassis",
+      "task": "drive",
       "title": "四輪外包立板雙層 TT 底盤",
       "file": "examples/four-wheel-box-chassis.json",
       "catalog": "blocks",
@@ -453,6 +557,7 @@
     },
     {
       "id": "compact-parallel-claw",
+      "task": "grip",
       "title": "精巧平行內折夾爪（24T 小齒輪）",
       "file": "examples/compact-parallel-claw.json",
       "catalog": "blocks",
@@ -472,6 +577,7 @@
     },
     {
       "id": "compact-crab-claw",
+      "task": "grip",
       "title": "精巧雙齒輪蟹爪（24T 小齒輪）",
       "file": "examples/compact-crab-claw.json",
       "catalog": "blocks",
@@ -491,6 +597,7 @@
     },
     {
       "id": "four-wheel-claw-rover",
+      "task": "drive",
       "title": "四輪外包底盤＋精巧雙齒輪蟹爪車（5 軸）",
       "file": "examples/four-wheel-claw-rover.json",
       "catalog": "blocks",
@@ -509,7 +616,168 @@
       }
     },
     {
+      "id": "linkage-roller-intake",
+      "task": "collect",
+      "title": "連桿收放滾輪進料",
+      "file": "examples/linkage-roller-intake.json",
+      "catalog": "blocks",
+      "capability": "可試動",
+      "checkMode": "motion",
+      "note": "MG995 經四連桿把滾輪由車內放到車外，TT 帶輪子轉（滾筒以輪子代替）。76 mm 球徑只作淨空依據，球的接觸與輸送未模擬，不代表符合比賽規則。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "練習地面收球機構的收放動作：MG995 曲柄推擺臂，TT 馬達帶滾輪連續轉。滾筒以一個 TT 輪子代替；76 mm 球徑只是淨空依據，球的接觸與輸送未模擬，不代表符合比賽規則。",
+        "learn": "四連桿把舵機約 90° 行程變成滾輪軸約 80 mm 的水平伸出；放下時軸心離桌面低於球徑。擺臂只有單側支承，剛性與扭力需實物確認。",
+        "try": [
+          "播放 M1，從正面看滾輪由底座內收起位置伸到底座外放下；再播放 M2 看輪子連續轉。",
+          "把進料滾輪的外徑由 65 改 48 mm：放下時輪底離桌面變高（多約 8.5 mm），軸心位置不變。觀察後復原。"
+        ]
+      }
+    },
+    {
+      "id": "ball-indexer",
+      "task": "store",
+      "title": "三格分球盤",
+      "file": "examples/ball-indexer.json",
+      "catalog": "blocks",
+      "capability": "可試動",
+      "checkMode": "motion",
+      "note": "MG995 直驅三臂轉盤，停在 −60°、0°、+60° 分格。76 mm 球徑只作臂端淨距依據，球的接觸與輸送未模擬，不代表符合比賽規則。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "練習儲存分度：舵機直接帶轂板與三臂件逐格轉位。76 mm 球徑只是淨空依據，球的滾動、接觸與輸送未模擬，沒有外圈擋牆與出球口，不代表符合比賽規則。",
+        "learn": "臂長與臂的夾角決定相鄰臂端淨距；舵機角度決定停格位置：每格 60°，全程 120°。",
+        "try": [
+          "播放 M1，或把舵機停在 −60°、0°、+60°，從上方看三支臂每格轉 60°。",
+          "把三臂件三支臂的孔數都由 7 改 6：臂端淨距由約 84 mm 降到約 70 mm，容不下 76 mm 球。觀察後復原。"
+        ]
+      }
+    },
+    {
+      "id": "escapement-gate",
+      "task": "release",
+      "title": "交替放行閘",
+      "file": "examples/escapement-gate.json",
+      "catalog": "blocks",
+      "capability": "可試動",
+      "checkMode": "motion",
+      "note": "MG995 搖臂帶兩支擋球指交替抬起，任何角度至少一指留在球道。76 mm 球徑只作淨空依據，球的接觸與放行未模擬，不代表符合比賽規則。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "練習一次只放一顆：舵機左右擺，一指抬起放行時另一指仍擋在球道。76 mm 球徑只是淨空依據，球的滾動、接觸與放行節奏未模擬，不代表符合比賽規則。",
+        "learn": "兩指距離要容得下一顆球；指長決定擋球高度，舵機角度決定抬起多高。",
+        "try": [
+          "播放 M1，從正面看兩支擋球指輪流抬到 76 mm 以上。",
+          "把兩支擋球指都由 9 孔改 7 孔：中間位置指底離球道由約 40 mm 升到約 56 mm，擋球變淺。觀察後復原。"
+        ]
+      }
+    },
+    {
+      "id": "flip-transfer",
+      "task": "transfer",
+      "title": "翻轉交接臂",
+      "file": "examples/flip-transfer.json",
+      "catalog": "blocks",
+      "capability": "可試動",
+      "checkMode": "motion",
+      "note": "MG995 帶托座由一側翻到另一側共 160°，把球從收球端交給下一個機構。76 mm 球徑只作淨空依據，球的接觸未模擬，不代表符合比賽規則。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "把收到的球翻到另一側交接。兩側板夾住樞軸，托座有左右擋片。76 mm 球徑只作淨空依據，球的接觸未模擬，不代表符合比賽規則。",
+        "learn": "左右轉角相同時，兩端托座離底板一樣高、離塔架中線一樣遠，前後兩個機構就能對稱安裝。",
+        "try": [
+          "播放 M1，看托座從右側翻到左側，中間經過最高點。",
+          "點舵機，把終角 80° 改成 60° 再播放：左側只翻到 60°，停得比右側高，兩邊不再對稱。看完按復原。"
+        ]
+      }
+    },
+    {
+      "id": "gear-turret",
+      "task": "aim",
+      "title": "齒輪轉台",
+      "file": "examples/gear-turret.json",
+      "catalog": "blocks",
+      "capability": "可試動",
+      "checkMode": "motion",
+      "note": "12 齒小齒輪帶 24 齒轉台，MG995 轉 160° 時轉台轉 80°，方向相反。上層板有安裝孔，可接發射座或夾爪。單軸支承，承載未驗，不代表符合比賽規則。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "讓上層機構左右瞄準，不必轉動整台車。轉台以單一軸支承，偏心負載與齒隙未驗證，不代表符合比賽規則。",
+        "learn": "2:1 減速讓轉台轉角變成舵機的一半、方向相反；理想情況下扭力加倍。",
+        "try": [
+          "播放 M1，比較小齒輪與上層板：小齒輪轉 160°，轉台轉 80°。",
+          "點舵機，把終角 80° 改成 40° 再播放：轉台這一側只轉 20°。看完按復原。"
+        ]
+      }
+    },
+    {
+      "id": "flywheel-hood",
+      "task": "launch",
+      "title": "單飛輪與可調導板",
+      "file": "examples/flywheel-hood.json",
+      "catalog": "blocks",
+      "capability": "可試動",
+      "checkMode": "motion",
+      "note": "球從飛輪與上方導板之間通過，MG995 調整導板仰角 0° 到 28°。TT 轉速不足以真的發射，只示範構造與轉向；球的壓縮與彈道未模擬。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "單飛輪加導板是常見發射構造：飛輪給速度，導板壓住球並決定出球仰角。TT 轉速不足以真的發射，壓縮、彈道與比賽規則均未驗證。",
+        "learn": "輪面到導板的間隙要比球徑小一點才壓得住球；舵軸偏離飛輪軸，改仰角時間隙才不會變太多。",
+        "try": [
+          "播放 M2，看導板由水平抬到 28°；播放 M1，看飛輪連續轉。",
+          "點發射飛輪，把直徑 65 改成 80 mm：輪面更靠近導板，間隙小約 7.5 mm，球會壓得更緊。看完按復原。"
+        ]
+      }
+    },
+    {
+      "id": "drawer-cabinet",
+      "task": "panels",
+      "title": "多層抽屜櫃",
+      "file": "examples/drawer-cabinet.json",
+      "catalog": "blocks",
+      "category": "panels",
+      "capability": "組立試作",
+      "note": "五片 3.2 mm 櫃體板與兩個 3 mm 指接榫抽屜，共 15 片。點抽屜底板可拉出一層，另一層不動。滑動、防脫與承重待實物驗證。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "製作兩層桌面抽屜",
+        "learn": "櫃體淨空與抽屜行程",
+        "try": [
+          "拉出上層抽屜，核對下層沒有移動。",
+          "將櫃內寬改為 120 mm，看提示少了幾 mm。"
+        ]
+      }
+    },
+    {
+      "id": "modular-tool-rack",
+      "task": "panels",
+      "title": "模組化工具架",
+      "file": "examples/modular-tool-rack.json",
+      "catalog": "blocks",
+      "category": "panels",
+      "capability": "組立試作",
+      "note": "四片 3.2 mm 支架、一片盒用托板、一片工具托板和一個 3 mm 收納盒，共 11 片。A、B 兩位共用同一種插槽，托板可互換。插接鬆緊、防脫與承重待實物驗證。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "製作可換附件的桌上工具架",
+        "learn": "共用接口與附件互換",
+        "try": [
+          "把工具托板換到 A 位，核對收納盒跟著托板換到 B 位。",
+          "量測工具柄直徑，改工具孔直徑與孔數，核對最小留料。"
+        ]
+      }
+    },
+    {
       "id": "rack-parallel-gripper",
+      "task": "grip",
       "title": "齒條平行夾爪",
       "file": "examples/rack-parallel-gripper.json",
       "catalog": "blocks",
@@ -544,7 +812,8 @@
           "按播放，看兩個滾輪轉向相反。換馬達方向，找出哪個方向會把前方的球往內送。",
           "點左滾輪，把外徑 53 改成 47，算算裸切間隙變成多少（96 − 兩個滾輪半徑），再按復原。"
         ]
-      }
+      },
+      "task": "collect"
     },
     {
       "id": "ball-intake-car",
@@ -563,7 +832,8 @@
           "切到組立，按播放看兩個滾輪反向轉。再選別顆馬達，看它帶動哪個輪子。",
           "用「新增 → 從成品開始 → 撿球車」自己產生一台，把最大車寬改成 235，看滾輪外徑與進料寬怎麼變。"
         ]
-      }
+      },
+      "task": "collect"
     }
   ],
   "native": [

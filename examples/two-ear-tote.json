@@ -1,0 +1,1212 @@
+{
+  "kind": "blocks-envelope",
+  "v": 1,
+  "requires": [
+    "face-relations-v1",
+    "placement-plane-v1",
+    "sheet-v1",
+    "box-panel-v1",
+    "box-cuts-v1",
+    "panel-shape-v1"
+  ],
+  "project": {
+    "kind": "blocks",
+    "v": 1,
+    "counter": 10,
+    "comps": [
+      {
+        "type": "bar",
+        "id": "toteBase_sheet",
+        "moduleId": "M_toteBase_sheet",
+        "p1": {
+          "id": "toteBase_sheetA",
+          "type": "fixed",
+          "x": -113.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "toteBase_sheetB",
+          "type": "fixed",
+          "x": 113.2,
+          "y": 0
+        },
+        "lenParam": "toteBase_sheetLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "snapLength": false,
+        "color": "#8d6e63",
+        "boxPanel": {
+          "v": 1,
+          "role": "sheet",
+          "settings": {
+            "lengthMm": 226.4,
+            "widthMm": 142.4,
+            "thicknessMm": 3.2
+          },
+          "shape": [
+            {
+              "x": -110,
+              "y": -71.2
+            },
+            {
+              "x": 110,
+              "y": -71.2
+            },
+            {
+              "x": 110,
+              "y": -45
+            },
+            {
+              "x": 113.2,
+              "y": -45
+            },
+            {
+              "x": 113.2,
+              "y": -15
+            },
+            {
+              "x": 110,
+              "y": -15
+            },
+            {
+              "x": 110,
+              "y": 15
+            },
+            {
+              "x": 113.2,
+              "y": 15
+            },
+            {
+              "x": 113.2,
+              "y": 45
+            },
+            {
+              "x": 110,
+              "y": 45
+            },
+            {
+              "x": 110,
+              "y": 71.2
+            },
+            {
+              "x": -110,
+              "y": 71.2
+            },
+            {
+              "x": -110,
+              "y": 45
+            },
+            {
+              "x": -113.2,
+              "y": 45
+            },
+            {
+              "x": -113.2,
+              "y": 15
+            },
+            {
+              "x": -110,
+              "y": 15
+            },
+            {
+              "x": -110,
+              "y": -15
+            },
+            {
+              "x": -113.2,
+              "y": -15
+            },
+            {
+              "x": -113.2,
+              "y": -45
+            },
+            {
+              "x": -110,
+              "y": -45
+            }
+          ],
+          "openings": [
+            [
+              {
+                "x": -70.075,
+                "y": -63.275
+              },
+              {
+                "x": -39.925,
+                "y": -63.275
+              },
+              {
+                "x": -39.925,
+                "y": -59.925000000000004
+              },
+              {
+                "x": -70.075,
+                "y": -59.925000000000004
+              }
+            ],
+            [
+              {
+                "x": 39.925,
+                "y": -63.275
+              },
+              {
+                "x": 70.075,
+                "y": -63.275
+              },
+              {
+                "x": 70.075,
+                "y": -59.925000000000004
+              },
+              {
+                "x": 39.925,
+                "y": -59.925000000000004
+              }
+            ],
+            [
+              {
+                "x": -70.075,
+                "y": 59.925000000000004
+              },
+              {
+                "x": -39.925,
+                "y": 59.925000000000004
+              },
+              {
+                "x": -39.925,
+                "y": 63.275
+              },
+              {
+                "x": -70.075,
+                "y": 63.275
+              }
+            ],
+            [
+              {
+                "x": 39.925,
+                "y": 59.925000000000004
+              },
+              {
+                "x": 70.075,
+                "y": 59.925000000000004
+              },
+              {
+                "x": 70.075,
+                "y": 63.275
+              },
+              {
+                "x": 39.925,
+                "y": 63.275
+              }
+            ]
+          ],
+          "item": "toteBase",
+          "product": {
+            "kind": "tote",
+            "settings": {
+              "l": 220,
+              "w": 120,
+              "h": 70,
+              "ear": 50,
+              "t": 3.2,
+              "c": 0.15,
+              "foot": 12,
+              "round": 14
+            }
+          }
+        },
+        "stock": {
+          "widthMm": 142.4,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "toteFront_sheet",
+        "moduleId": "M_toteFront_sheet",
+        "p1": {
+          "id": "toteFront_sheetA",
+          "type": "fixed",
+          "x": -113.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "toteFront_sheetB",
+          "type": "fixed",
+          "x": 113.2,
+          "y": 0
+        },
+        "lenParam": "toteFront_sheetLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "snapLength": false,
+        "color": "#d4b483",
+        "boxPanel": {
+          "v": 1,
+          "role": "sheet",
+          "settings": {
+            "lengthMm": 226.4,
+            "widthMm": 73.2,
+            "thicknessMm": 3.2
+          },
+          "shape": [
+            {
+              "x": -110,
+              "y": -33.4
+            },
+            {
+              "x": -70,
+              "y": -33.4
+            },
+            {
+              "x": -70,
+              "y": -36.6
+            },
+            {
+              "x": -40,
+              "y": -36.6
+            },
+            {
+              "x": -40,
+              "y": -33.4
+            },
+            {
+              "x": 40,
+              "y": -33.4
+            },
+            {
+              "x": 40,
+              "y": -36.6
+            },
+            {
+              "x": 70,
+              "y": -36.6
+            },
+            {
+              "x": 70,
+              "y": -33.4
+            },
+            {
+              "x": 110,
+              "y": -33.4
+            },
+            {
+              "x": 110,
+              "y": -14.15
+            },
+            {
+              "x": 113.2,
+              "y": -14.15
+            },
+            {
+              "x": 113.2,
+              "y": 17.35
+            },
+            {
+              "x": 110,
+              "y": 17.35
+            },
+            {
+              "x": 110,
+              "y": 36.6
+            },
+            {
+              "x": -110,
+              "y": 36.6
+            },
+            {
+              "x": -110,
+              "y": 17.35
+            },
+            {
+              "x": -113.2,
+              "y": 17.35
+            },
+            {
+              "x": -113.2,
+              "y": -14.15
+            },
+            {
+              "x": -110,
+              "y": -14.15
+            }
+          ],
+          "item": "toteFront"
+        },
+        "stock": {
+          "widthMm": 73.2,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "toteBack_sheet",
+        "moduleId": "M_toteBack_sheet",
+        "p1": {
+          "id": "toteBack_sheetA",
+          "type": "fixed",
+          "x": -113.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "toteBack_sheetB",
+          "type": "fixed",
+          "x": 113.2,
+          "y": 0
+        },
+        "lenParam": "toteBack_sheetLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "snapLength": false,
+        "color": "#d4b483",
+        "boxPanel": {
+          "v": 1,
+          "role": "sheet",
+          "settings": {
+            "lengthMm": 226.4,
+            "widthMm": 73.2,
+            "thicknessMm": 3.2
+          },
+          "shape": [
+            {
+              "x": -110,
+              "y": -33.4
+            },
+            {
+              "x": -70,
+              "y": -33.4
+            },
+            {
+              "x": -70,
+              "y": -36.6
+            },
+            {
+              "x": -40,
+              "y": -36.6
+            },
+            {
+              "x": -40,
+              "y": -33.4
+            },
+            {
+              "x": 40,
+              "y": -33.4
+            },
+            {
+              "x": 40,
+              "y": -36.6
+            },
+            {
+              "x": 70,
+              "y": -36.6
+            },
+            {
+              "x": 70,
+              "y": -33.4
+            },
+            {
+              "x": 110,
+              "y": -33.4
+            },
+            {
+              "x": 110,
+              "y": -14.15
+            },
+            {
+              "x": 113.2,
+              "y": -14.15
+            },
+            {
+              "x": 113.2,
+              "y": 17.35
+            },
+            {
+              "x": 110,
+              "y": 17.35
+            },
+            {
+              "x": 110,
+              "y": 36.6
+            },
+            {
+              "x": -110,
+              "y": 36.6
+            },
+            {
+              "x": -110,
+              "y": 17.35
+            },
+            {
+              "x": -113.2,
+              "y": 17.35
+            },
+            {
+              "x": -113.2,
+              "y": -14.15
+            },
+            {
+              "x": -110,
+              "y": -14.15
+            }
+          ],
+          "item": "toteBack"
+        },
+        "stock": {
+          "widthMm": 73.2,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "toteL_sheet",
+        "moduleId": "M_toteL_sheet",
+        "p1": {
+          "id": "toteL_sheetA",
+          "type": "fixed",
+          "x": -71.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "toteL_sheetB",
+          "type": "fixed",
+          "x": 71.2,
+          "y": 0
+        },
+        "lenParam": "toteL_sheetLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "snapLength": false,
+        "color": "#5d8aa8",
+        "boxPanel": {
+          "v": 1,
+          "role": "sheet",
+          "settings": {
+            "lengthMm": 142.4,
+            "widthMm": 135.2,
+            "thicknessMm": 3.2
+          },
+          "shape": [
+            {
+              "x": -71.2,
+              "y": -67.6,
+              "r": 4
+            },
+            {
+              "x": 71.2,
+              "y": -67.6,
+              "r": 4
+            },
+            {
+              "x": 71.2,
+              "y": 67.6,
+              "r": 14
+            },
+            {
+              "x": -71.2,
+              "y": 67.6,
+              "r": 14
+            }
+          ],
+          "openings": [
+            [
+              {
+                "x": -45.075,
+                "y": -55.675
+              },
+              {
+                "x": -14.925,
+                "y": -55.675
+              },
+              {
+                "x": -14.925,
+                "y": -52.325
+              },
+              {
+                "x": -45.075,
+                "y": -52.325
+              }
+            ],
+            [
+              {
+                "x": 14.925,
+                "y": -55.675
+              },
+              {
+                "x": 45.075,
+                "y": -55.675
+              },
+              {
+                "x": 45.075,
+                "y": -52.325
+              },
+              {
+                "x": 14.925,
+                "y": -52.325
+              }
+            ],
+            [
+              {
+                "x": -63.275,
+                "y": -33.224999999999994
+              },
+              {
+                "x": -59.925000000000004,
+                "y": -33.224999999999994
+              },
+              {
+                "x": -59.925000000000004,
+                "y": -1.5749999999999993
+              },
+              {
+                "x": -63.275,
+                "y": -1.5749999999999993
+              }
+            ],
+            [
+              {
+                "x": 59.925000000000004,
+                "y": -33.224999999999994
+              },
+              {
+                "x": 63.275,
+                "y": -33.224999999999994
+              },
+              {
+                "x": 63.275,
+                "y": -1.5749999999999993
+              },
+              {
+                "x": 59.925000000000004,
+                "y": -1.5749999999999993
+              }
+            ],
+            [
+              {
+                "x": -45,
+                "y": 27.599999999999994,
+                "r": 13
+              },
+              {
+                "x": 45,
+                "y": 27.599999999999994,
+                "r": 13
+              },
+              {
+                "x": 45,
+                "y": 53.599999999999994,
+                "r": 13
+              },
+              {
+                "x": -45,
+                "y": 53.599999999999994,
+                "r": 13
+              }
+            ]
+          ],
+          "item": "toteL"
+        },
+        "stock": {
+          "widthMm": 135.2,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      },
+      {
+        "type": "bar",
+        "id": "toteR_sheet",
+        "moduleId": "M_toteR_sheet",
+        "p1": {
+          "id": "toteR_sheetA",
+          "type": "fixed",
+          "x": -71.2,
+          "y": 0
+        },
+        "p2": {
+          "id": "toteR_sheetB",
+          "type": "fixed",
+          "x": 71.2,
+          "y": 0
+        },
+        "lenParam": "toteR_sheetLength",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "snapLength": false,
+        "color": "#5d8aa8",
+        "boxPanel": {
+          "v": 1,
+          "role": "sheet",
+          "settings": {
+            "lengthMm": 142.4,
+            "widthMm": 135.2,
+            "thicknessMm": 3.2
+          },
+          "shape": [
+            {
+              "x": -71.2,
+              "y": -67.6,
+              "r": 4
+            },
+            {
+              "x": 71.2,
+              "y": -67.6,
+              "r": 4
+            },
+            {
+              "x": 71.2,
+              "y": 67.6,
+              "r": 14
+            },
+            {
+              "x": -71.2,
+              "y": 67.6,
+              "r": 14
+            }
+          ],
+          "openings": [
+            [
+              {
+                "x": -45.075,
+                "y": -55.675
+              },
+              {
+                "x": -14.925,
+                "y": -55.675
+              },
+              {
+                "x": -14.925,
+                "y": -52.325
+              },
+              {
+                "x": -45.075,
+                "y": -52.325
+              }
+            ],
+            [
+              {
+                "x": 14.925,
+                "y": -55.675
+              },
+              {
+                "x": 45.075,
+                "y": -55.675
+              },
+              {
+                "x": 45.075,
+                "y": -52.325
+              },
+              {
+                "x": 14.925,
+                "y": -52.325
+              }
+            ],
+            [
+              {
+                "x": -63.275,
+                "y": -33.224999999999994
+              },
+              {
+                "x": -59.925000000000004,
+                "y": -33.224999999999994
+              },
+              {
+                "x": -59.925000000000004,
+                "y": -1.5749999999999993
+              },
+              {
+                "x": -63.275,
+                "y": -1.5749999999999993
+              }
+            ],
+            [
+              {
+                "x": 59.925000000000004,
+                "y": -33.224999999999994
+              },
+              {
+                "x": 63.275,
+                "y": -33.224999999999994
+              },
+              {
+                "x": 63.275,
+                "y": -1.5749999999999993
+              },
+              {
+                "x": 59.925000000000004,
+                "y": -1.5749999999999993
+              }
+            ],
+            [
+              {
+                "x": -45,
+                "y": 27.599999999999994,
+                "r": 13
+              },
+              {
+                "x": 45,
+                "y": 27.599999999999994,
+                "r": 13
+              },
+              {
+                "x": 45,
+                "y": 53.599999999999994,
+                "r": 13
+              },
+              {
+                "x": -45,
+                "y": 53.599999999999994,
+                "r": 13
+              }
+            ]
+          ],
+          "item": "toteR"
+        },
+        "stock": {
+          "widthMm": 135.2,
+          "thicknessMm": 3.2,
+          "material": "unspecified"
+        }
+      }
+    ],
+    "modules": [
+      {
+        "id": "M_toteBase_sheet",
+        "name": "提籃底板",
+        "base": "toteBase_sheetA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "提籃底板",
+            "at": "toteBase_sheetA",
+            "body": {
+              "kind": "bar",
+              "id": "toteBase_sheet"
+            }
+          }
+        ],
+        "mount": null,
+        "placementPlane": "xy"
+      },
+      {
+        "id": "M_toteFront_sheet",
+        "name": "提籃前板",
+        "base": "toteFront_sheetA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "提籃前板",
+            "at": "toteFront_sheetA",
+            "body": {
+              "kind": "bar",
+              "id": "toteFront_sheet"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_toteBase_sheet",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -113.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "toteFront_sheet",
+            "rotation": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                -1
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 0,
+              "y": 61.6,
+              "z": 35
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3.2000000000000015
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 0,
+              "offsetV": 61.6,
+              "gap": 0,
+              "quarterTurns": 0
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      },
+      {
+        "id": "M_toteBack_sheet",
+        "name": "提籃後板",
+        "base": "toteBack_sheetA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "提籃後板",
+            "at": "toteBack_sheetA",
+            "body": {
+              "kind": "bar",
+              "id": "toteBack_sheet"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_toteBase_sheet",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -113.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "toteBack_sheet",
+            "rotation": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                -1
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 0,
+              "y": -61.6,
+              "z": 35
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -3.2000000000000015
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 0,
+              "offsetV": -61.6,
+              "gap": 0,
+              "quarterTurns": 0
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      },
+      {
+        "id": "M_toteL_sheet",
+        "name": "左端板",
+        "base": "toteL_sheetA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "左端板",
+            "at": "toteL_sheetA",
+            "body": {
+              "kind": "bar",
+              "id": "toteL_sheet"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_toteBase_sheet",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -113.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "toteL_sheet",
+            "rotation": [
+              [
+                6.123233995736766e-17,
+                0,
+                1
+              ],
+              [
+                1,
+                0,
+                -6.123233995736766e-17
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": -111.6,
+              "y": 0,
+              "z": 53.99999999999999
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -15.199999999999994
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": -111.6,
+              "offsetV": 0,
+              "gap": 0,
+              "quarterTurns": 1
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      },
+      {
+        "id": "M_toteR_sheet",
+        "name": "右端板",
+        "base": "toteR_sheetA",
+        "outputs": [
+          {
+            "id": "panel",
+            "name": "右端板",
+            "at": "toteR_sheetA",
+            "body": {
+              "kind": "bar",
+              "id": "toteR_sheet"
+            }
+          }
+        ],
+        "mount": {
+          "to": {
+            "module": "M_toteBase_sheet",
+            "output": "panel"
+          },
+          "ref": {
+            "x": -113.2,
+            "y": 0,
+            "a": 0
+          },
+          "home": {},
+          "face": {
+            "version": 1,
+            "childPart": "toteR_sheet",
+            "rotation": [
+              [
+                6.123233995736766e-17,
+                0,
+                1
+              ],
+              [
+                1,
+                0,
+                -6.123233995736766e-17
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "translation": {
+              "x": 111.6,
+              "y": 0,
+              "z": 53.99999999999999
+            },
+            "selection": {
+              "faceRelations": [
+                {
+                  "kind": "mate",
+                  "hostFaces": [
+                    "top"
+                  ],
+                  "childFaces": [
+                    "back"
+                  ],
+                  "offsetMm": -15.199999999999994
+                }
+              ],
+              "hostFace": "top",
+              "childFace": "back",
+              "alignU": 0,
+              "alignV": 0,
+              "offsetU": 111.6,
+              "offsetV": 0,
+              "gap": 0,
+              "quarterTurns": 1
+            },
+            "hostThicknessMm": 3.2,
+            "childThicknessMm": 3.2
+          }
+        }
+      }
+    ],
+    "params": {
+      "toteBase_sheetLength": 226.4,
+      "toteFront_sheetLength": 226.4,
+      "toteBack_sheetLength": 226.4,
+      "toteL_sheetLength": 142.4,
+      "toteR_sheetLength": 142.4
+    },
+    "stockMm": 3.2,
+    "exportSettings": {
+      "holeDiameterMm": 3.4
+    },
+    "topo": {
+      "params": {
+        "toteBase_sheetLength": 226.4,
+        "toteFront_sheetLength": 226.4,
+        "toteBack_sheetLength": 226.4,
+        "toteL_sheetLength": 142.4,
+        "toteR_sheetLength": 142.4,
+        "theta": 0
+      },
+      "bodyJoint": true
+    },
+    "joint": {
+      "defaultKind": "printed",
+      "bracket": {
+        "widthMm": 7,
+        "thicknessMm": 1.2,
+        "longLegMm": 13,
+        "shortLegMm": 9.5,
+        "holeEndMm": 3.5
+      }
+    },
+    "fabrication": {
+      "v": 1,
+      "syringeMount": {
+        "clearanceMm": 0.5,
+        "marginMm": 8,
+        "strapSpacingMm": 24
+      },
+      "export": {
+        "barWidthMm": 13,
+        "holeDiameterMm": 3.2,
+        "frameMarginMm": 18,
+        "frameHoleDiameterMm": 3.2,
+        "ttShaftFlatDiameterMm": 5.4,
+        "ttShaftFlatThicknessMm": 3.7
+      },
+      "ttMount": {
+        "shaftDiameterMm": 6,
+        "screwDiameterMm": 3,
+        "screwOffsetXMm": -20.6,
+        "screwSpacingMm": 17.3,
+        "locatorDiameterMm": 4,
+        "locatorOffsetXMm": -11.18,
+        "locatorOffsetYMm": 0
+      },
+      "n20Mount": {
+        "bossDiameterMm": 4.2,
+        "screwDiameterMm": 1.8,
+        "screwSpacingMm": 9
+      },
+      "mg995Mount": {
+        "bodyLengthMm": 41.2,
+        "bodyWidthMm": 20.2,
+        "shaftOffsetMm": 10,
+        "screwDiameterMm": 3.2,
+        "screwSpanMm": 49.5,
+        "screwSpacingMm": 10,
+        "cableNotchWidthMm": 6,
+        "cableNotchDepthMm": 2
+      },
+      "cnc": {
+        "toolDiameterMm": 3.175,
+        "stockThicknessMm": 3.2
+      },
+      "drive": {
+        "n20Spec": 0,
+        "n20HubCenterMm": 3.2,
+        "n20HubScrewMm": 3.2,
+        "n20HubCircleMm": 12.7,
+        "ttHubCenterMm": 6,
+        "ttHubScrewMm": 3.2,
+        "ttHubScrewSpacingMm": 12,
+        "hornCenterMm": 6,
+        "hornScrewMm": 2.2,
+        "hornScrewCount": 4,
+        "hornScrewCircleMm": 14
+      },
+      "joint": {
+        "defaultKind": "printed",
+        "bracket": {
+          "widthMm": 7,
+          "thicknessMm": 1.2,
+          "longLegMm": 13,
+          "shortLegMm": 9.5,
+          "holeEndMm": 3.5
+        }
+      }
+    },
+    "projectName": "雙耳提籃",
+    "assemblyMembers": [
+      "M_toteBase_sheet",
+      "M_toteFront_sheet",
+      "M_toteBack_sheet",
+      "M_toteL_sheet",
+      "M_toteR_sheet"
+    ]
+  }
+}

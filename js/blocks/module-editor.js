@@ -13,6 +13,7 @@ import { BUILTIN_MODULES } from './builtin-module-list.js';
 import { isAcceptedModule } from './module-sources.js';
 import { moduleSpecMeta } from './module-spec-meta.js';
 import { prepareMotorParts } from './project-envelope.js';
+import '../plugins/box-maker/panel-cuts.js'; // parseLibrary is synchronous
 import { FABRICATION_DEFAULTS } from './fabrication-profile.js';
 import { pointKeysFor } from './part-types.js';
 import { selectionModule, compsInPlane } from './assembly.js';
@@ -44,7 +45,7 @@ const REASON_MESSAGES = {
   'mounted': '請先拆下再解散。',
   'has-children': '還有模組裝在它上面，無法解散。'
 };
-function reasonMessage(reason) { return REASON_MESSAGES[reason] || '操作失敗。'; }
+function reasonMessage(reason) { return REASON_MESSAGES[reason] || (/。$/.test(reason)?reason:'操作失敗。'); }
 
 // candidateId 是否為 ancestorId 的子孫（沿 mount 鏈往上走）——只給候選清單排除用，不影響 mountModule 本身的檢查。
 function isDescendant(modules, candidateId, ancestorId) {

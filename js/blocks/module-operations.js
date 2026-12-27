@@ -4,6 +4,7 @@
  * 模組操作的純函式（SDD-ASSEMBLY-MODULES §4.3a、M1c 刀 1）：存成模組、宣告輸出端、
  * 安裝／拆下／解散、匯出模板、插入實例、模組庫序列化。不碰 DOM、不碰 localStorage。
  */
+import {panelCuts} from '../plugins/box-maker/box-contract.js';
 import { compileAssembly, solveAssembly, outputPose, transformComp, planeOf, orthogonalHostEdge, hostPlateThickness } from './assembly.js?v=20261007_m5a';
 import { pointKeysFor } from './part-types.js';
 import {readStoredProject,storedProject} from './project-envelope.js';
@@ -18,7 +19,7 @@ const clone = v => JSON.parse(JSON.stringify(v));
 // 「相連」與「重新命名」共用：略過列舉型欄位與馬達編號欄位（SDD §4.3a）。
 const CONNECTIVITY_EXCLUDED_KEYS = new Set([
   'type', 'color', 'shape', 'shapeMode', 'profile', 'kind', 'motorType', 'role', 'orientation', 'ref', 'baseEnd', 'name', 'id',
-  'physicalMotor', 'motor'
+  'physicalMotor', 'motor', 'cuts', 'item'
 ]);
 const MOTOR_KEYS = new Set(['physicalMotor', 'motor']);
 const BODY_COMP_TYPES = new Set(['bar', 'triangle', 'rack', 'slider']);
@@ -502,7 +503,8 @@ export function unmountModule(comps, modules, moduleId, params, motorState) {
       if(![moduleId,mod.mount.to.module].includes(c.moduleId)||!c.boxPanel?.settings.lap)return c;
       const copy=clone(c);delete copy.boxPanel.settings.lap;return copy;
     }):list;
-    return {ok:true,comps:cleared,modules:next,reason:'ok'};
+    const out=panelCuts?.unmount(cleared,parts)??cleared;
+    return out.reason?{ok:false,comps:list,modules:modList,reason:out.reason}:{ok:true,comps:out,modules:next,reason:'ok'};
   }
 
   const motor = motorState || {};
@@ -569,12 +571,14 @@ export function referencedParamKeys(comps) {
   return keys;
 }
 
+const ownCuts = list => panelCuts?.unmount(list, new Set(list.map(c => c.id))) ?? list;
+
 // 匯出成模板：零件去掉 moduleId；params 只保留零件參照到的 key。
 export function moduleToTemplate(comps, modules, params, moduleId) {
   const list = Array.isArray(comps) ? comps : [];
   const modList = Array.isArray(modules) ? modules : [];
   const mod = modList.find(m => m.id === moduleId);
-  const moduleComps = list.filter(c => c.moduleId === moduleId).map(c => {
+  const moduleComps = ownCuts(list.filter(c => c.moduleId === moduleId)).map(c => {
     const rest = { ...c };
     delete rest.moduleId;
     return rest;
@@ -868,7 +872,7 @@ export function compositeToTemplate(comps, modules, params, rootModuleId, onDrop
     if (m.designInstance && !idSet.has(m.designInstance.sourceId)) delete m.designInstance;
     return m;
   });
-  const outComps = clone(list.filter(c => c && idSet.has(c.moduleId)));
+  const outComps = clone(ownCuts(list.filter(c => c && idSet.has(c.moduleId))));
   const dropped = dropOutsideJoints(outModules, outComps);
   if (dropped) onDropped?.(dropped);
   const refKeys = referencedParamKeys(outComps);

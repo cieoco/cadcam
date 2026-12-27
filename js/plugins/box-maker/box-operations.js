@@ -13,6 +13,7 @@ export async function planBoxChange(source,settings,{rootPart=null}={}){
  if(rootPart){
   if(!base)return fail('找不到這個盒體，請重新開啟。');
   prior=source.comps.filter(c=>c.boxPanel?.rootPart===rootPart);
+  if(prior.some(c=>c.boxPanel.cuts))return fail('盒體有外接的槽口，請先在組立拆下外接件再修改。');
   const full=slotProblem(source,0,boxRoles(normalizeBoxSettings(settings)).length-prior.length);if(full)return fail(full);
   const expected=boxRoles(normalizeBoxSettings(base.boxPanel.settings));
   if(prior.length!==expected.length||expected.some(role=>prior.filter(c=>c.boxPanel.role===role).length!==1))return fail('盒體板件已拆改，請建立新的完整盒體。');

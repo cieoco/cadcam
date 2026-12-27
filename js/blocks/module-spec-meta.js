@@ -14,6 +14,42 @@ const CHASSIS_FORWARD_AXIS = Object.freeze({
 const COMMON_CUT_UNVERIFIED = ['雷射切縫補償與實體組裝'];
 
 export const MODULE_SPEC_META = Object.freeze({
+  'stackable-organizer': {
+    primaryUse:'收納',secondaryUses:[],motionKind:'靜態十二板指接榫與定位板',gripKind:null,payload:null,forwardAxis:null,
+    mountRoles:{attachToHost:'底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},
+    evidenceIndex:{tests:['test/panel-products.mjs'],physicalTested:false,unverified:['實物配合與拆裝','堆疊穩定性']},
+    catalogHint:'上盒垂直提放；實物配合未測。'
+  },
+  'panel-drawer-cabinet': {
+    primaryUse:'收納',secondaryUses:[],motionKind:'靜態十五板指接榫盒櫃',gripKind:null,payload:null,forwardAxis:null,
+    mountRoles:{attachToHost:'底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},
+    evidenceIndex:{tests:['test/panel-products.mjs'],physicalTested:false,unverified:['實物配合與拆裝','抽屜滑動與防脫']},
+    catalogHint:'抽屜行程為模擬限制；實物配合與防脫未測。'
+  },
+  'panel-modular-tool-rack': {
+    primaryUse:'收納',secondaryUses:[],motionKind:'靜態十板支架與可換附件',gripKind:null,payload:null,forwardAxis:null,
+    mountRoles:{attachToHost:'底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},
+    evidenceIndex:{tests:['test/panel-products.mjs'],physicalTested:false,unverified:['實物配合與拆裝','承載能力與穩定性']},
+    catalogHint:'A、B 位可換附件；實物配合未測。'
+  },
+  'napkin-holder': {
+    primaryUse:'收納',secondaryUses:[],motionKind:'靜態五板貫穿榫',gripKind:null,payload:null,forwardAxis:null,
+    mountRoles:{attachToHost:'底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},
+    evidenceIndex:{tests:['test/panel-tenon.mjs'],physicalTested:false,unverified:['榫頭鬆緊與拆裝','提起時底板是否鬆脫']},
+    catalogHint:'底板靠榫頭摩擦固定；實物配合未測。'
+  },
+  'two-ear-tote': {
+    primaryUse:'收納',secondaryUses:[],motionKind:'靜態五板貫穿榫',gripKind:null,payload:null,forwardAxis:null,
+    mountRoles:{attachToHost:'底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},
+    evidenceIndex:{tests:['test/panel-tenon.mjs'],physicalTested:false,unverified:['榫頭鬆緊與拆裝','提起承重與端板鬆脫']},
+    catalogHint:'端板靠摩擦防止外滑；承重未測。'
+  },
+  'slope-front-bin': {
+    primaryUse:'收納',secondaryUses:[],motionKind:'靜態五板貫穿榫',gripKind:null,payload:null,forwardAxis:null,
+    mountRoles:{attachToHost:'底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},
+    evidenceIndex:{tests:['test/panel-tenon.mjs'],physicalTested:false,unverified:['榫頭鬆緊與拆裝','底板防脫']},
+    catalogHint:'底板靠榫頭摩擦固定；實物配合未測。'
+  },
   'cross-divider-box': {
     primaryUse:'收納',secondaryUses:[],motionKind:'靜態七板指接榫與半搭接',gripKind:null,payload:null,forwardAxis:null,
     mountRoles:{attachToHost:'底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},
@@ -282,6 +318,126 @@ export const MODULE_SPEC_META = Object.freeze({
       unverified: ['承載能力', '長桿重心負載', ...COMMON_CUT_UNVERIFIED]
     },
     catalogHint: '四連桿升降柵欄模組，長臂重心承載與切縫補償未測。'
+  },
+  'linkage-roller-intake': {
+    primaryUse: '輸送與推送',
+    secondaryUses: [],
+    motionKind: '舵機經四連桿收放擺臂，TT 馬達帶滾輪連續旋轉',
+    gripKind: null,
+    payload: null,
+    forwardAxis: null,
+    mountRoles: {
+      attachToHost: '以水平固定底座安裝於平台',
+      hostForOthers: '固定底座與進料側板可作固定基準，擺臂與滾輪為活動件',
+      toolEnd: '擺臂末端的滾輪',
+      transferNote: null
+    },
+    evidenceIndex: {
+      tests: ['test/module-catalog.mjs', 'test/ftc-frc-batch1.mjs'],
+      physicalTested: false,
+      unverified: ['球的接觸與輸送', '擺臂單側支承剛性', '承載能力', ...COMMON_CUT_UNVERIFIED]
+    },
+    catalogHint: '四連桿收放滾輪進料，收料接觸與支承剛性未測。'
+  },
+  'ball-indexer': {
+    primaryUse: '輸送與推送',
+    secondaryUses: [],
+    motionKind: '舵機直驅三臂轉盤，每 60° 分度',
+    gripKind: null,
+    payload: null,
+    forwardAxis: null,
+    mountRoles: {
+      attachToHost: '以兩片支撐腳架高放置於平台',
+      hostForOthers: '頂板與支撐腳可作固定基準，三臂轉盤為旋轉件',
+      toolEnd: '三臂轉盤臂間的分格',
+      transferNote: null
+    },
+    evidenceIndex: {
+      tests: ['test/module-catalog.mjs', 'test/ftc-frc-batch1.mjs'],
+      physicalTested: false,
+      unverified: ['球的滾動與接觸', '分度精度', '承載能力', ...COMMON_CUT_UNVERIFIED]
+    },
+    catalogHint: '三格分球盤，球的接觸、出球口與定位精度未測。'
+  },
+  'flip-transfer': {
+    primaryUse: '輸送與推送',
+    secondaryUses: [],
+    motionKind: '舵機帶托座翻轉 160°',
+    gripKind: null,
+    payload: null,
+    forwardAxis: null,
+    mountRoles: {
+      attachToHost: '以水平固定底座安裝於平台',
+      hostForOthers: '底座與兩片側板可作固定基準，翻轉臂與托座為活動件',
+      toolEnd: '托座底板與左右擋片',
+      transferNote: null
+    },
+    evidenceIndex: {
+      tests: ['test/module-catalog.mjs', 'test/ftc-frc-batch1.mjs'],
+      physicalTested: false,
+      unverified: ['球的接觸與脫離', '承載能力', ...COMMON_CUT_UNVERIFIED]
+    },
+    catalogHint: '翻轉交接臂，球的接觸與脫離未測。'
+  },
+  'gear-turret': {
+    primaryUse: '轉向與開閉',
+    secondaryUses: [],
+    motionKind: '小齒輪帶大齒輪轉台，2:1 減速、方向相反',
+    gripKind: null,
+    payload: null,
+    forwardAxis: null,
+    mountRoles: {
+      attachToHost: '以兩片支撐腳架高放置於平台',
+      hostForOthers: '底板與支撐腳可作固定基準，上層轉台板為旋轉件',
+      toolEnd: '上層轉台板的安裝孔',
+      transferNote: null
+    },
+    evidenceIndex: {
+      tests: ['test/module-catalog.mjs', 'test/ftc-frc-batch1.mjs'],
+      physicalTested: false,
+      unverified: ['單軸支承與偏心負載', '齒隙', '承載能力', ...COMMON_CUT_UNVERIFIED]
+    },
+    catalogHint: '2:1 齒輪轉台，偏心承載與齒隙未測。'
+  },
+  'flywheel-hood': {
+    primaryUse: '輸送與推送',
+    secondaryUses: [],
+    motionKind: 'TT 飛輪連續轉，舵機調整導板仰角 0° 到 28°',
+    gripKind: null,
+    payload: null,
+    forwardAxis: null,
+    mountRoles: {
+      attachToHost: '以水平固定底座安裝於平台',
+      hostForOthers: '底座、飛輪座與舵機座可作固定基準，飛輪與導板為活動件',
+      toolEnd: '飛輪與導板之間的球道出口',
+      transferNote: null
+    },
+    evidenceIndex: {
+      tests: ['test/module-catalog.mjs', 'test/ftc-frc-batch1.mjs'],
+      physicalTested: false,
+      unverified: ['球的壓縮與彈道', '飛輪轉速與平衡', '承載能力', ...COMMON_CUT_UNVERIFIED]
+    },
+    catalogHint: '單飛輪與導板，只示範構造，不能實際發射。'
+  },
+  'escapement-gate': {
+    primaryUse: '轉向與開閉',
+    secondaryUses: [],
+    motionKind: '舵機擺動搖臂，使兩支擋球指交替抬起',
+    gripKind: null,
+    payload: null,
+    forwardAxis: null,
+    mountRoles: {
+      attachToHost: '以球道底板安裝於平台',
+      hostForOthers: '球道底板與側板可作固定基準，搖臂與擋球指為擺動件',
+      toolEnd: '兩支擋球指',
+      transferNote: null
+    },
+    evidenceIndex: {
+      tests: ['test/module-catalog.mjs', 'test/ftc-frc-batch1.mjs'],
+      physicalTested: false,
+      unverified: ['球的接觸與放行節奏', '擋球指撞擊強度', '承載能力', ...COMMON_CUT_UNVERIFIED]
+    },
+    catalogHint: '交替放行閘，球的接觸與放行節奏未測。'
   },
   'block-servo-sweeper': {
     primaryUse: '輸送與推送',

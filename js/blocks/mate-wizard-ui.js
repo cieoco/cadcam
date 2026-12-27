@@ -346,7 +346,7 @@ export function createMateWizard(h) {
 
   function renderPanel(force) {
     const root = h.panelEl();
-    if (!root) return;
+    if (!root || root.querySelector('[data-pulling]')) return;
     const mod = sel(), s = state();
     const sig = JSON.stringify([s, st.selected, mod?.mount, cache.key, pv && [pv.mateId, pv.rev, pv.hits], st.msg, adv]);
     if (!force && sig === panelSig && root.contains(h.liveBox)) return;

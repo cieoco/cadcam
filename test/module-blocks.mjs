@@ -46,7 +46,7 @@ const CONVERTED=[
  // 伺服三點板／折線立柱／曲柄／折線擺臂 → 標準座板、L 型件、輸出板、彎桿；所有接點與 0～90° 取物端軌跡不變
  ['swing-intake','competition-roller-intake',{IntakeServoPlate:{INTAKE_PIVOT:[168,144],INTAKE_MOTOR:[200,184],PLATE_END:[336,144]},IntakeFrameColumn:{FRAME_BR:[336,0],FRAME_BL:[176,0]},IntakeArm:{INTAKE_TIP:[75.83623712665124,111.72244103056828]}},{INTAKE_TIP:{'0':[75.84,111.72],'30':[115.87,61.42],'60':[192.57,49.49],'90':[265.05,154.87]}}]
 ];
-// 圓盤（中心孔＋工作孔）是「專用機件」的廣義積木。
+// 圓盤（中心孔＋工作孔）是「動力與傳動」的廣義積木。
 const nonBlock=comps=>comps.filter(c=>!c.standardBlank&&!GENERAL.has(c.type)&&c.shape!=='disk').map(c=>c.id);
 for(const [moduleId,exampleId,before,poses={}] of CONVERTED){
   const example=getExample(exampleId),s=normalizeSnapshot(example.snapshot);
@@ -86,7 +86,7 @@ for(const [moduleId,exampleId,before,poses={}] of CONVERTED){
   // 夾爪尖端改到 3-4-5 格上：兩尖端距離 0 mm 伸出時 64.23、20 mm 時 98.30（原 72.10～102.50）；連桿接點 H3U 不變
   'hydraulic-gripper':{syringe:'H3Syringe',track:{H3U:{0:[100.46,304.76],20:[113.3,310.04]},H3TipA:{0:[201.27,223.89],20:[191.12,206.85]},H3TipB:{0:[201.27,288.11],20:[191.12,305.15]}},
    drilled:[['H3Upper.dxf',[[0,0,1.6],[64,0,1.6]]],['H3Lower.dxf',[[0,0,1.6],[64,0,1.6]]],['H3Frame.dxf',[[0,0,1.6],[16,4,1.75],[16,16,1.6],[16,28,1.75],[168,0,1.6],[168,16,1.6]]],['H3JawA.dxf',[[0,0,1.6],[56,0,1.6]]],['H3JawB.dxf',[[0,0,1.6],[56,0,1.6]]]]},
-  // 兩片圓盤是專用機件不變；連桿由 10 mm 細條改 13 mm 標準桿
+  // 兩片圓盤是動力與傳動不變；連桿由 10 mm 細條改 13 mm 標準桿
   'hydraulic-base':{syringe:'H7Syringe',track:{H7B:{0:[-10.1,12.41],10:[0,16],20:[9.91,12.56]}},
    drilled:[['H7Frame.dxf',[[0,0,1.6],[143.56,11.93,1.75],[144.89,0,1.6],[146.21,-11.93,1.75]]],['H7Coupler.dxf',[[0,0,1.6],[64,0,1.6]]],['H7Turn.dxf',[[0,0,1.6],[16,0,1.6]]]]}};
  for(const [id,h] of Object.entries(HYD)){const name=BUILTIN_MODULES.find(m=>m.id===id).name,t=builtinTemplate(id),s=normalizeSnapshot({kind:'blocks',v:1,comps:t.comps,params:t.params,fabrication:t.fabrication});
