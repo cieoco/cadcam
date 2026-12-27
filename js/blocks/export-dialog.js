@@ -33,7 +33,9 @@ export function openScopedExport({readSource,readOptions,format,notify}) {
   methodLabel.append(method);
   const sheet=document.createElement('div');sheet.setAttribute('role','group');sheet.setAttribute('aria-label','板材尺寸');sheet.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px';
   const sizeInput=(text,value)=>{const l=document.createElement('label');l.style.cssText='flex:1;min-width:120px';l.textContent=text;const input=document.createElement('input');input.type='number';input.min='20';input.max='5000';input.step='1';input.inputMode='decimal';input.value=String(value);input.setAttribute('aria-label',text);input.style.cssText='display:block;width:100%;box-sizing:border-box;min-height:44px;font:inherit;margin-top:4px';l.append(input);sheet.append(l);return input;};
-  const sheetW=sizeInput('板材長（mm）',NEST_DEFAULTS.sheetW),sheetH=sizeInput('板材寬（mm）',NEST_DEFAULTS.sheetH);
+  // Start six-millimetre box jobs on the workshop's square stock. Other projects keep their own defaults.
+  const square=source.comps?.some(c=>c.boxPanel?.settings.thicknessMm===6);
+  const sheetW=sizeInput('板材長（mm）',square?390:NEST_DEFAULTS.sheetW),sheetH=sizeInput('板材寬（mm）',square?390:NEST_DEFAULTS.sheetH);
   if(format==='dxf')dialog.append(methodLabel,sheet);
   const fileChoices=document.createElement('fieldset');fileChoices.setAttribute('aria-label','選擇輸出板件');fileChoices.style.cssText='margin:8px 0;padding:8px;border:1px solid #afc4d6';dialog.append(fileChoices);
   const excludedFiles=new Set();let fileInputs=[];

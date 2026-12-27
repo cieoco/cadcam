@@ -7,7 +7,7 @@ export function dividerError(s){
  const d=s.divider;if(!d)return '';
  const {x,y,thicknessMm:t,clearanceMm:c,endGapMm:e,topGapMm:g}=d;
  if(![x,y,t,c,e,g].every(Number.isFinite))return '請填入隔板尺寸與位置。';
- if(t<2.5||t>3.5)return '隔板厚度須為 2.5–3.5 mm。';
+ if(t<2.5||t>6)return '隔板厚度須為 2.5–6 mm。';
  if(c<0||c>1||c>t/4)return '隔板槽總間隙須介於零與板厚的四分之一之間。';
  if(e<0||g<0||s.heightMm-g<=2*t)return '請核對端隙及頂部留空，隔板高度須大於兩倍板厚。';
  if(Math.min(...Object.values(dividerCells(s)))<=e+c/2)return '插槽超出隔板邊緣，請移向盒內或縮小端隙。';

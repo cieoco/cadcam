@@ -6,7 +6,7 @@ import {buildFacePlacement} from '../../blocks/face-placement.js';
 import {tabNutPlans} from '../../blocks/tab-nut-plan.js';
 
 export {BOX_DEFAULTS};
-const SIDES=BOX_ROLES.slice(1),BAD='請輸入有效尺寸：內長／寬 60–400、高 25–120、板厚 2.5–3.5 mm。';
+const SIDES=BOX_ROLES.slice(1),BAD='請輸入有效尺寸：內長／寬 60–400、高 25–120、指接榫板厚 2.5–6 mm、M3 板厚 2.5–3.5 mm。';
 /** Panels present in build order: base, selected sides, optional lid. */
 export const boxRoles=p=>['base',...SIDES.filter(r=>p.panels[r]),...(p.panels.lid?['lid']:[]),...(p.divider?['dividerLong','dividerShort']:[])];
 /** Total M3 sets for the current panels (each side joins the base, and the lid when present). */
@@ -45,13 +45,15 @@ export function buildBox(settings=BOX_DEFAULTS,{ids={},origin={x:0,y:0}}={}){
   const identity=ids[role] || {},part=identity.part || `Box${role}`,mod=identity.module || `BoxMod${role}`;
   const boxPanel={v:1,role,rootPart,settings:{...p,panels:{...p.panels}}},size=boxPanelSize(boxPanel),x=origin.x-size.length/2,y=origin.y;
   const p1={id:identity.p1 || `${part}A`,type:'fixed',x,y},p2={id:identity.p2 || `${part}B`,type:'fixed',x:x+size.length,y};
-  const comp={type:'bar',id:role==='base'?rootPart:part,moduleId:mod,p1,p2,lenParam:identity.param || `${part}Length`,fixedLen:true,frameSeparate:true,color:role==='base'?'#3498db':role==='lid'?'#8fbf6a':role.startsWith('divider')?'#c8a2e0':'#e79a45',boxPanel,stock:{widthMm:size.width,thicknessMm:role.startsWith('divider')?p.divider.thicknessMm:p.thicknessMm,material:'unspecified'}};
+  const comp={type:'bar',id:role==='base'?rootPart:part,moduleId:mod,p1,p2,lenParam:identity.param || `${part}Length`,fixedLen:true,frameSeparate:true,color:role==='base'?'#3498db':role==='lid'?'#8fbf6a':role.startsWith('divider')?'#c8a2e0':'#e79a45',boxPanel,stock:{widthMm:size.width,thicknessMm:role.startsWith('divider')?p.divider.thicknessMm:p.thicknessMm,material:p.thicknessMm===6?'plywood':'unspecified'}};
   work.comps.push(comp);work.params[comp.lenParam]=size.length;
   work.modules.push({id:mod,name:role==='base'?(finger?'可調式整理盒・底板':'卡榫盒子・底板'):BOX_NAMES[role],base:p1.id,outputs:[{id:'panel',name:BOX_NAMES[role],at:p1.id,body:{kind:'bar',id:comp.id}}],mount:null});
  }
  const byRole=(w,role)=>w.comps.find(c=>c.boxPanel.role===role),base=work.comps[0],t=p.thicknessMm;
  const fastener=role=>{const e=L[role],at=e.centersMm.map(c=>fixed(c-e.edgeLengthMm/2));return {...TAB_NUT_DEFAULTS,tabWidthMm:p.tabWidthMm,tabPitchMm:p.tabPitchMm,slotClearanceMm:p.clearanceMm,screwLengthMm:p.screwLengthMm,alongMm:at[0],...(at.length>1?{moreAlongMm:at.slice(1)}:{})};};
- const offsets={front:[0,(p.widthMm+t)/2,0],back:[0,-(p.widthMm+t)/2,2],left:[-(p.lengthMm+t)/2,0,1],right:[(p.lengthMm+t)/2,0,3],...(p.divider?{dividerLong:[0,p.widthMm/2-p.divider.y,0],dividerShort:[p.divider.x-p.lengthMm/2,0,3]}:{})};
+ // The integral rear tabs extend the two side outlines beyond their nominal centred frame.
+ const rearProjection=p.hangBin?(4+p.wallThicknessMm+.2)/2:0;
+ const offsets={front:[0,(p.widthMm+t)/2,0],back:[0,-(p.widthMm+t)/2,2],left:[-(p.lengthMm+t)/2,-rearProjection,1],right:[(p.lengthMm+t)/2,-rearProjection,3],...(p.divider?{dividerLong:[0,p.widthMm/2-p.divider.y,0],dividerShort:[p.divider.x-p.lengthMm/2,0,3]}:{})};
  let candidate;
  for(const role of roles.filter(r=>r!=='base'&&r!=='lid')){
   const child=byRole(work,role),[offsetU,offsetV,quarterTurns]=offsets[role];

@@ -170,4 +170,26 @@ const reopen = () => normalizeSnapshot(clone(toSnapshot(S.comps, S.topo, S.count
   const w = work(), u = S.undoStack.length;
   check('再加入七片超過 16 設計上限，拒絕且不改作品', await editor.insertBuiltin('cross-divider-box') === false && work() === w && S.undoStack.length === u);
 }
+// 疊盒整組加入時保留兩個獨立盒根與內部接合。
+{
+  const id = 'stackable-organizer';
+  load(id);
+  check('可堆疊收納盒獨立開啟可解，有十二個設計', S.modules.length === 12 && S.comps.length === 12 && solve().isValid);
+  load();
+  check('可堆疊收納盒整組加入空作品', await editor.insertBuiltin(id) === true && S.modules.length === 12 && S.comps.length === 12 && solve().isValid);
+  load('four-wheel-chassis');
+  const before = JSON.stringify([S.comps, S.modules]);
+  check('可堆疊收納盒跨作品加入恰好達到 16 個設計',
+    await editor.insertBuiltin(id) === true && S.modules.length === 16 && S.undoStack.length === 1 &&
+    JSON.stringify([S.comps.slice(0, 8), S.modules.slice(0, 4)]) === before && solve().isValid);
+  const saved = reopen(), members = saved?.modules.slice(4) || [], plates = saved?.comps.slice(8) || [];
+  const roots = new Set(plates.filter(c => c.boxPanel).map(c => c.boxPanel.rootPart));
+  check('儲存重開保留兩組各五片盒板、兩片定位板與內部接合',
+    members.length === 12 && plates.length === 12 && roots.size === 2 && plates.filter(c => c.boxPanel?.role === 'guide').length === 2 &&
+    [...roots].every(r => plates.some(c => c.id === r) && plates.filter(c => c.boxPanel?.rootPart === r && c.boxPanel.role !== 'guide').length === 5) &&
+    members.every(m => !m.mount || members.some(h => h.id === m.mount.to.module && h.outputs.some(o => o.id === m.mount.to.output))));
+  const w = work(), u = S.undoStack.length;
+  check('疊盒達 16 個設計後再加入被拒絕且不改作品',
+    await editor.insertBuiltin('block-gear-gripper') === false && work() === w && S.undoStack.length === u);
+}
 report('module-catalog');

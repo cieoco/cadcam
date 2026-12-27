@@ -25,6 +25,7 @@ const bench = createBench({
   getViewer: () => null, scheduleAutosave: () => saves++,
   interferenceArgs: () => { argsCalls++; return { comps: S.comps, modules: S.modules, params: S.topo.params, cnc: S.fabrication.cnc, exportSettings: S.fabrication.export, ranges: {} }; }
 });
+await bench.setMode('bench');
 check('不再提供工程模式入口', !created.some(el=>el.id==='mateAdvanced'));
 bench.liveCheck();
 const initial = argsCalls;

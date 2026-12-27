@@ -104,7 +104,9 @@ export function tabNutPartGeometry(extras,comp,{local=false}={}){
   if(!raw && comp.boxPanel){
     const g=boxPanelGeometry(comp);if(!g)return null;if(local)return g;
     const a=comp.p1,b=comp.p2,t=Math.atan2(b.y-a.y,b.x-a.x),c=Math.cos(t),s=Math.sin(t);
-    raw={...g,outlines:g.outlines.map(r=>r.map(p=>({x:a.x+p.x*c-p.y*s,y:a.y+p.x*s+p.y*c})))};
+    const place=p=>({x:a.x+p.x*c-p.y*s,y:a.y+p.x*s+p.y*c});
+    raw={...g,outlines:g.outlines.map(r=>r.map(place)),holes:g.holes.map(h=>({...h,...place(h)})),
+      cutouts:g.cutouts.map(q=>({...q,points:q.points.map(place)}))};
   }
   if(!raw)return null;
   const g=structuredClone(raw);if(!local)return g;

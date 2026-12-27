@@ -1297,7 +1297,7 @@ function dxfForLink(comp, length, settings, extraHoles = []) {
 }
 
 export function inspectLinkExport(comp, length, settings = {}, extraHoles = []) {
-  if(comp.boxPanel){const g=boxPanelGeometry(comp);if(!g)throw Error('盒體板件資料無效');return {...g,holes:adapterHoleSpecs(extraHoles)};}
+  if(comp.boxPanel){const g=boxPanelGeometry(comp);if(!g)throw Error('盒體板件資料無效');return {...g,holes:[...g.holes,...adapterHoleSpecs(extraHoles)]};}
   const safeLength = Number.isFinite(Number(length)) && Number(length) > 0 ? Number(length) : 1;
   if(isDisk(comp)){const error=validateDisk(comp,safeLength,comp.diameterMm,normalizeExportSettings(settings).holeDiameterMm);if(error)throw Error(error);}
   const outline = isStandardBar(comp)?blankGeometry(comp,[{x:0,y:0},{x:safeLength,y:0}]):isDisk(comp)?diskOutline(comp):barOutline({ x: 0, y: 0 }, { x: safeLength, y: 0 }, memberStock(comp).widthMm / 2);

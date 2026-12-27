@@ -1,5 +1,6 @@
 import {dimensionHandle} from '../../blocks/dimension-handle.js';
 import {BOX_DEFAULTS,FINGER_BOX_DEFAULTS,BOX_NAMES,BOX_BOUNDS,normalizeBoxSettings} from './box-config.js';
+import {hangSlots} from './stack-geometry.js';
 import {segmentSuggestion} from './box-machining.js';
 import {defaultFingerSegments} from './finger-geometry.js';
 import {defaultDivider,dividerError,dividerCells} from './divider-geometry.js';
@@ -21,7 +22,7 @@ export function openBoxDialog({source,initialRoot='',onConfirm}){
  .box-maker [data-divider-preview]{margin-bottom:8px}.box-maker [data-divider-preview] svg{height:clamp(220px,34dvh,310px)}
  </style><header><h2>卡榫盒子</h2><button type="button" data-close aria-label="關閉卡榫盒子">關閉</button></header>
  <div class="box-body"><section class="box-visual"><div class="box-tabs"><button type="button" data-view="assembled" aria-pressed="true">組合預覽</button><button type="button" data-view="flat" aria-pressed="false">展開圖</button></div><div data-divider-preview hidden><p>底板俯視 · 拖曳兩個隔板把手</p><svg data-divider-svg role="img" aria-label="隔板位置"></svg></div><svg data-box-svg role="img" aria-label="盒體預覽"></svg><p data-summary></p><p data-panel-list hidden></p></section>
- <section><label>編輯盒體<select aria-label="編輯盒體"></select></label><label>接合方式<select data-joint-kind aria-label="接合方式"><option value="finger">指接榫整理盒（五片）</option><option value="m3">M3 螺絲卡榫盒</option></select></label><p>尺寸以盒內可用空間計算，單位 mm。</p><div class="box-fields" data-basic></div><fieldset class="box-group" data-divider-group><legend>內部分隔</legend><label class="box-check"><input type="checkbox" data-divider aria-label="十字隔板"><span>十字隔板</span></label><div data-divider-fields hidden><p>在展開圖的底板俯視圖拖曳隔板把手，或輸入距離。</p><div class="box-fields"><label>距左板內面 x（mm）<input type="number" data-divider-value="x" step="0.01" inputmode="decimal"></label><label>距前板內面 y（mm）<input type="number" data-divider-value="y" step="0.01" inputmode="decimal"></label></div><p data-divider-cells></p><button type="button" data-divider-center>隔板置中</button><details><summary>隔板板厚與配合</summary><div class="box-fields"><label>隔板厚度（mm）<input type="number" data-divider-value="thicknessMm" step="0.01" inputmode="decimal"></label><label>插槽總間隙（mm）<input type="number" data-divider-value="clearanceMm" step="0.01" inputmode="decimal"></label><label>兩端各留空（mm）<input type="number" data-divider-value="endGapMm" step="0.01" inputmode="decimal"></label><label>頂部留空（mm）<input type="number" data-divider-value="topGapMm" step="0.01" inputmode="decimal"></label></div><p>兩片隔板先交插，再放入盒內。靠盒底支承、可取出，與盒壁留端隙。</p></details></div></fieldset><fieldset class="box-group" data-m3><legend>面板（底板一定有）</legend><div class="box-checks" data-panels></div></fieldset><fieldset class="box-group" data-m3><legend>卡榫組數（每條邊）</legend><div class="box-joints"><label>組數方式<select data-joint-mode aria-label="卡榫組數方式"><option value="auto">自動</option><option value="manual">手動</option></select></label><input type="number" min="1" max="6" step="1" inputmode="numeric" data-joint-count aria-label="每邊組數（1–6）" hidden></div></fieldset><p data-joints></p><details><summary>接頭與底板設定</summary><div class="box-fields" data-advanced></div><p data-m3>每組含 M3 螺絲、螺母與墊片各 1 顆。自動：邊長扣兩端 15 mm 後，每 80 mm 內至少一組（可改最大間距）。底板外伸不計入內部尺寸。</p><div data-finger><p>指接榫由互補分段組成，共八條接合邊。分段數須為奇數，留空時以約 10 mm 一段計算。</p><div class="box-fields"><label>長邊分段數<input type="number" data-segment="length" min="3" max="99" step="2" inputmode="numeric"></label><label>寬邊分段數<input type="number" data-segment="width" min="3" max="99" step="2" inputmode="numeric"></label><label>立邊分段數<input type="number" data-segment="height" min="3" max="99" step="2" inputmode="numeric"></label></div></div></details><p data-status role="status" aria-live="polite"></p><details open><summary>製作與下載</summary><label>加工方式<select data-method aria-label="加工方式"><option value="cnc">CNC 銑削</option><option value="laser">雷射切割</option></select></label><label data-tool-label>刀徑（mm）<input type="number" min="0.5" max="12" step="0.001" inputmode="decimal" data-tool aria-label="刀徑（mm）"></label><p data-fabrication role="status" aria-live="polite"></p><p data-m3>側板以雙榫及 M3 螺絲鎖到底板；有上蓋時側板上緣再以同樣的卡榫鎖上蓋。角落貼合，底板與上蓋外伸保留料寬。</p><div class="box-files"><button type="button" data-file="svg" disabled>下載 SVG</button><button type="button" data-file="dxf" disabled>下載 DXF</button></div><p>板厚、接合及加工配合請先試切核對。</p></details></section></div>
+ <section><label>編輯盒體<select aria-label="編輯盒體"></select></label><label>接合方式<select data-joint-kind aria-label="接合方式"><option value="finger">指接榫整理盒（五片）</option><option value="m3">M3 螺絲卡榫盒</option></select></label><p>尺寸以盒內可用空間計算，單位 mm。</p><div class="box-fields" data-basic></div><fieldset class="box-group" data-wall-group><legend>掛件長槽</legend><div data-walls class="box-tabs"></div><small>供 6 mm 掛件使用。展開圖可查看可用槽位。</small></fieldset><fieldset class="box-group" data-divider-group><legend>內部分隔</legend><label class="box-check"><input type="checkbox" data-divider aria-label="十字隔板"><span>十字隔板</span></label><div data-divider-fields hidden><p>在展開圖的底板俯視圖拖曳隔板把手，或輸入距離。</p><div class="box-fields"><label>距左板內面 x（mm）<input type="number" data-divider-value="x" step="0.01" inputmode="decimal"></label><label>距前板內面 y（mm）<input type="number" data-divider-value="y" step="0.01" inputmode="decimal"></label></div><p data-divider-cells></p><button type="button" data-divider-center>隔板置中</button><details><summary>隔板板厚與配合</summary><div class="box-fields"><label>隔板厚度（mm）<input type="number" data-divider-value="thicknessMm" step="0.01" inputmode="decimal"></label><label>插槽總間隙（mm）<input type="number" data-divider-value="clearanceMm" step="0.01" inputmode="decimal"></label><label>兩端各留空（mm）<input type="number" data-divider-value="endGapMm" step="0.01" inputmode="decimal"></label><label>頂部留空（mm）<input type="number" data-divider-value="topGapMm" step="0.01" inputmode="decimal"></label></div><p>兩片隔板先交插，再放入盒內。靠盒底支承、可取出，與盒壁留端隙。</p></details></div></fieldset><fieldset class="box-group" data-m3><legend>面板（底板一定有）</legend><div class="box-checks" data-panels></div></fieldset><fieldset class="box-group" data-m3><legend>卡榫組數（每條邊）</legend><div class="box-joints"><label>組數方式<select data-joint-mode aria-label="卡榫組數方式"><option value="auto">自動</option><option value="manual">手動</option></select></label><input type="number" min="1" max="6" step="1" inputmode="numeric" data-joint-count aria-label="每邊組數（1–6）" hidden></div></fieldset><p data-joints></p><details><summary>接頭與底板設定</summary><div class="box-fields" data-advanced></div><p data-m3>每組含 M3 螺絲、螺母與墊片各 1 顆。自動：邊長扣兩端 15 mm 後，每 80 mm 內至少一組（可改最大間距）。底板外伸不計入內部尺寸。</p><div data-finger><p>指接榫由互補分段組成，共八條接合邊。分段數須為奇數，留空時以約 10 mm 一段計算。</p><div class="box-fields"><label>長邊分段數<input type="number" data-segment="length" min="3" max="99" step="2" inputmode="numeric"></label><label>寬邊分段數<input type="number" data-segment="width" min="3" max="99" step="2" inputmode="numeric"></label><label>立邊分段數<input type="number" data-segment="height" min="3" max="99" step="2" inputmode="numeric"></label></div></div></details><p data-status role="status" aria-live="polite"></p><details open><summary>製作與下載</summary><label>加工方式<select data-method aria-label="加工方式"><option value="cnc">CNC 銑削</option><option value="laser">雷射切割</option></select></label><label data-tool-label>刀徑（mm）<input type="number" min="0.5" max="12" step="0.001" inputmode="decimal" data-tool aria-label="刀徑（mm）"></label><p data-fabrication role="status" aria-live="polite"></p><p data-m3>側板以雙榫及 M3 螺絲鎖到底板；有上蓋時側板上緣再以同樣的卡榫鎖上蓋。角落貼合，底板與上蓋外伸保留料寬。</p><div class="box-files"><button type="button" data-file="svg" disabled>下載 SVG</button><button type="button" data-file="dxf" disabled>下載 DXF</button></div><p>板厚、接合及加工配合請先試切核對。</p></details></section></div>
  <footer><button type="button" data-close>取消</button><button type="button" class="box-confirm" disabled>加入作品</button></footer>`;
  document.body.append(dialog);
  const q=s=>dialog.querySelector(s),svg=q('[data-box-svg]'),dividerSvg=q('[data-divider-svg]'),status=q('[data-status]'),confirm=q('.box-confirm'),select=q('select'),kind=q('[data-joint-kind]'),method=q('[data-method]'),tool=q('[data-tool]'),fabStatus=q('[data-fabrication]');
@@ -37,6 +38,20 @@ export function openBoxDialog({source,initialRoot='',onConfirm}){
  dividerToggle.onchange=()=>{if(dividerToggle.checked&&dividerFields.x.value==='')setDivider(defaultDivider(dimensions()));showDivider();schedule();};
  q('[data-divider-center]').onclick=()=>{const d=defaultDivider(dimensions());dividerFields.x.value=d.x;dividerFields.y.value=d.y;schedule();};
  Object.values(dividerFields).forEach(i=>i.addEventListener('input',schedule));
+ const walls=new Map();
+ // A new 6 mm box uses the workshop cutter unless a tool has been chosen.
+ let toolChosen=!!source.comps.length||Number(tool.value)!==3.175;
+ tool.addEventListener('input',()=>{toolChosen=true;});
+ fields.thicknessMm.addEventListener('input',()=>{
+  if(!toolChosen&&!select.value)tool.value=Number(fields.thicknessMm.value)===6?5:3.175;
+ });
+ for(const [face,name] of Object.entries({front:'前板',back:'後板',left:'左板',right:'右板'})){
+  const label=document.createElement('label'),input=document.createElement('input');
+  input.type='checkbox';input.setAttribute('aria-label',name+'掛槽');
+  label.className='box-check';label.append(input,name);q('[data-walls]').append(label);
+  input.onchange=()=>{view='flat';dialog.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));schedule();};
+  walls.set(face,input);
+ }
  const checks={};
  for(const [role,name] of [['base','底板（固定）'],['lid','上蓋'],['front','前板'],['back','後板'],['left','左板'],['right','右板']]){const l=document.createElement('label'),box=document.createElement('input'),span=document.createElement('span');l.className='box-check';box.type='checkbox';box.checked=true;box.disabled=role==='base';span.textContent=name;box.setAttribute('aria-label',name);l.append(box,span);q('[data-panels]').append(l);checks[role]=box;if(role!=='base')box.addEventListener('change',schedule);}
  const segments=Array.from(dialog.querySelectorAll('[data-segment]'));segments.forEach(i=>i.addEventListener('input',schedule));
@@ -45,7 +60,7 @@ export function openBoxDialog({source,initialRoot='',onConfirm}){
  const setStatus=(text,error=false)=>{status.textContent=text;status.classList.toggle('box-error',error);};
  const setEnabled=on=>{confirm.disabled=!on;dialog.querySelectorAll('[data-file]').forEach(b=>b.disabled=!on);};
  const readNumber=i=>i.value.trim()===''?NaN:Number(i.value);
- function syncKind(){const finger=kind.value==='finger';q('h2').textContent=finger?'可調式整理盒':'卡榫盒子';dialog.querySelectorAll('[data-m3]').forEach(el=>el.hidden=finger);q('[data-finger]').hidden=!finger;q('[data-divider-group]').hidden=!finger;}
+ function syncKind(){const finger=kind.value==='finger';q('h2').textContent=finger?'可調式整理盒':'卡榫盒子';dialog.querySelectorAll('[data-m3]').forEach(el=>el.hidden=finger);q('[data-finger]').hidden=!finger;q('[data-divider-group]').hidden=!finger;q('[data-wall-group]').hidden=!finger;}
  function setDraftFabrication(fabrication){plan={...plan,work:{...plan.work,fabrication},preview:{...plan.preview,work:{...plan.preview.work,fabrication}}};}
  function updateFabrication(){
   exportOptions=null;processed=null;dialog.querySelectorAll('[data-file]').forEach(b=>b.disabled=true);
@@ -58,7 +73,11 @@ export function openBoxDialog({source,initialRoot='',onConfirm}){
   // Invalid or cleared input cannot silently persist an earlier previewed diameter.
   if(!edited.ok)setDraftFabrication(source.fabrication);
   if(method.value==='cnc'&&!edited.ok){fabStatus.textContent=edited.message;fabStatus.classList.add('box-error');return;}
-  if(edited.ok)setDraftFabrication(edited.profile);
+  if(edited.ok){
+   const thickness=plan.preview.work.comps[0].boxPanel.settings.thicknessMm;
+   const stock=planFabricationProfile(edited.profile,'cnc','stockThicknessMm',thickness);
+   setDraftFabrication(!source.comps.length&&stock.ok?stock.profile:edited.profile);
+  }
   const opts={method:method.value,toolDiameterMm:edited.ok?edited.profile.cnc.toolDiameterMm:undefined};
   try{
    processed=boxLayout(plan.preview.work,opts);boxFile(plan.preview.work,'dxf',opts);exportOptions=opts;
@@ -82,13 +101,19 @@ export function openBoxDialog({source,initialRoot='',onConfirm}){
  kind.onchange=()=>{clearances[lastKind]=fields.clearanceMm.value;lastKind=kind.value;fields.clearanceMm.value=clearances[kind.value];fields.clearanceMm.dispatchEvent(new Event('change'));syncKind();schedule();};
  function close(){if(closed)return;closed=true;serial++;clearTimeout(timer);resize.disconnect();dialog.close();dialog.remove();}
  dialog.querySelectorAll('[data-close]').forEach(b=>b.onclick=close);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
- function reset(){const p=normalizeBoxSettings(options.find(o=>o.id===select.value)?.settings) || FINGER_BOX_DEFAULTS;base=p;kind.value=select.value?(p.jointKind==='finger'?'finger':'m3'):'finger';lastKind=kind.value;clearances={finger:FINGER_BOX_DEFAULTS.clearanceMm,m3:BOX_DEFAULTS.clearanceMm,[lastKind]:p.clearanceMm};syncKind();for(const [k,input] of Object.entries(fields)){input.value=p[k]??BOX_DEFAULTS[k];input.dispatchEvent(new Event('change'));}for(const [role,box] of Object.entries(checks))box.checked=role==='base'||p.panels[role];mode.value=(p.jointsPerEdge??'auto')==='auto'?'auto':'manual';count.value=mode.value==='auto'?1:p.jointsPerEdge;segments.forEach(i=>i.value=p.fingerSegments?.[i.dataset.segment]??'');count.hidden=mode.value!=='manual';dividerToggle.checked=!!p.divider;if(p.divider)setDivider(p.divider);else for(const i of Object.values(dividerFields))i.value='';showDivider();confirm.textContent=select.value?'套用修改':'加入作品';schedule();}
+ function reset(){const p=normalizeBoxSettings(options.find(o=>o.id===select.value)?.settings) || FINGER_BOX_DEFAULTS;base=p;for(const [face,i] of walls)i.checked=!!p.hangFaces?.includes(face);kind.value=select.value?(p.jointKind==='finger'?'finger':'m3'):'finger';lastKind=kind.value;clearances={finger:FINGER_BOX_DEFAULTS.clearanceMm,m3:BOX_DEFAULTS.clearanceMm,[lastKind]:p.clearanceMm};syncKind();for(const [k,input] of Object.entries(fields)){input.value=p[k]??BOX_DEFAULTS[k];input.dispatchEvent(new Event('change'));}for(const [role,box] of Object.entries(checks))box.checked=role==='base'||p.panels[role];mode.value=(p.jointsPerEdge??'auto')==='auto'?'auto':'manual';count.value=mode.value==='auto'?1:p.jointsPerEdge;segments.forEach(i=>i.value=p.fingerSegments?.[i.dataset.segment]??'');count.hidden=mode.value!=='manual';dividerToggle.checked=!!p.divider;if(p.divider)setDivider(p.divider);else for(const i of Object.values(dividerFields))i.value='';showDivider();confirm.textContent=select.value?'套用修改':'加入作品';schedule();}
  select.onchange=reset;
  function schedule(keepPreview=false){const at=++serial;clearTimeout(timer);plan=null;processed=null;exportOptions=null;setEnabled(false);fabStatus.textContent='';if(keepPreview!==true){svg.replaceChildren();dividerSvg.replaceChildren();}q('[data-summary]').textContent='';q('[data-joints]').textContent='';q('[data-panel-list]').textContent='';q('[data-divider-cells]').textContent='';setStatus('正在檢查尺寸與接合…');timer=setTimeout(()=>update(at),keepPreview===true?40:180);}
  async function update(at){
   const finger=kind.value==='finger';
   const p={...base,...Object.fromEntries(Object.entries(fields).map(([k,i])=>[k,readNumber(i)])),jointsPerEdge:mode.value==='auto'?'auto':count.value.trim()===''?NaN:Number(count.value),panels:Object.fromEntries(Object.entries(checks).filter(([r])=>r!=='base').map(([r,b])=>[r,b.checked]))};
   delete p.divider;
+  delete p.hangFaces;
+  const enabled=[...walls.keys()].filter(face=>walls.get(face).checked);
+  if(finger&&enabled.length){
+   if(p.thicknessMm!==6){setStatus('長槽掛件請使用 6 mm 盒板，或取消勾選掛槽。',true);return;}
+   p.hangFaces=enabled;
+  }
   if(finger){
    p.jointKind='finger';
    if(dividerToggle.checked){
@@ -107,7 +132,13 @@ export function openBoxDialog({source,initialRoot='',onConfirm}){
    p.panels={lid:false,front:true,back:true,left:true,right:true};p.jointsPerEdge='auto';p.jointEndMarginMm=BOX_DEFAULTS.jointEndMarginMm;
   }else{delete p.jointKind;delete p.fingerSegments;p.jointEndMarginMm=base.jointEndMarginMm??BOX_DEFAULTS.jointEndMarginMm;}
   try{const result=await planBoxChange(source,p,{rootPart:select.value || null});if(closed||at!==serial)return;
-   if(!result.ok){setStatus(result.reason,true);return;}plan=result;setEnabled(true);setStatus('幾何檢查通過；實物配合與承載待驗證。');updateFabrication();render();
+   if(!result.ok){setStatus(result.reason,true);return;}
+  for(const face of p.hangFaces||[]){
+   if(!hangSlots({role:face,settings:result.preview.work.comps[0].boxPanel.settings}).length){
+    setStatus(BOX_NAMES[face]+'沒有可用掛槽，請增加尺寸或取消該面。',true);return;
+   }
+  }
+  plan=result;setEnabled(true);setStatus('幾何檢查通過；實物配合與承載待驗證。');updateFabrication();render();
   }catch(e){if(!closed&&at===serial)setStatus(`無法產生盒體：${e.message}`,true);}
  }
  function node(tag,attrs,text,target=svg){const el=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));if(text)el.textContent=text;target.append(el);return el;}

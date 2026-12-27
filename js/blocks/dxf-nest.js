@@ -2,6 +2,8 @@
 // 幾何只從「每個零件一份」的 DXF 文字讀回，與逐件檔同源；本模組由匯出對話框懶載入，不增加啟動大小。
 import {FABRICATION_DEFAULTS} from './fabrication-profile.js';
 import {checkBoxTools,boxToolPath} from '../plugins/box-maker/box-machining.js';
+import {HANG_ROLES,hangSlots,stackSlots} from '../plugins/box-maker/stack-geometry.js';
+import {stackCut} from '../plugins/box-maker/stack-cut.js';
 import {ringDistance} from './tab-nut-geometry.js';
 
 export const OUTLINE_LAYERS=Object.freeze(['CUT','GEAR_CUT','RACK_CUT','FRAME_CUT']);
@@ -53,11 +55,20 @@ export function readDxf(text) {
 
 /* ---------- 幾何小工具 ---------- */
 export function signedArea(p){let s=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];s+=a.x*b.y-b.x*a.y;}return s/2;}
-export function pathLength(points,closed){let s=0;for(let i=0;i+1<points.length;i++)s+=dist(points[i],points[i+1]);if(closed&&points.length>1)s+=dist(points[points.length-1],points[0]);return s;}
+export function pathLength(points,closed){
+  let length=0;
+  const edges=closed&&points.length>1?points.length:points.length-1;
+  for(let i=0;i<edges;i++){
+    const a=points[i],b=points[(i+1)%points.length],chord=dist(a,b);
+    const angle=Math.abs(4*Math.atan(a.b||0));
+    length+=angle>1e-8?chord*angle/(2*Math.sin(angle/2)):chord;
+  }
+  return length;
+}
 function pointInRing(pt,ring){let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if((a.y>pt.y)!==(b.y>pt.y)&&pt.x<(b.x-a.x)*(pt.y-a.y)/(b.y-a.y)+a.x)inside=!inside;}return inside;}
 function bboxOf(points){let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const p of points){x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y);}return {x0,y0,x1,y1};}
 function cleanRing(points){const out=[];for(const p of points)if(!out.length||dist(out[out.length-1],p)>1e-7)out.push({x:p.x,y:p.y});while(out.length>1&&dist(out[0],out[out.length-1])<=1e-7)out.pop();return out;}
-// LWPOLYLINE 凸度（42）展開成折線點；本專案匯出器目前不寫凸度，仍支援以防外來檔。
+// LWPOLYLINE 凸度（42）展開成折線點；堆疊槽與掛鉤圓角保留刀心圓弧。
 function expandBulges(points,closed){
   const out=[],n=points.length;
   for(let i=0;i<n;i++) {
@@ -288,7 +299,7 @@ const rotPt=(p,rot)=>rot?{x:-p.y,y:p.x}:{x:p.x,y:p.y};
 const placePt=(p,pl)=>{const q=rotPt(p,pl.rot);return {x:q.x+pl.dx,y:q.y+pl.dy};};
 function placeEntity(e,pl) {
   const turn=pl.rot?90:0;
-  if(e.type==='LWPOLYLINE')return {...e,points:e.points.map(p=>placePt(p,pl))};
+  if(e.type==='LWPOLYLINE')return {...e,points:e.points.map(p=>({...p,...placePt(p,pl)}))};
   if(e.type==='LINE'){const a=placePt(e,pl),b=placePt({x:e.x2,y:e.y2},pl);return {...e,x:a.x,y:a.y,x2:b.x,y2:b.y};}
   const c=placePt(e,pl);
   if(e.type==='ARC')return {...e,...c,a1:(e.a1||0)+turn,a2:(e.a2||0)+turn};
@@ -300,7 +311,7 @@ function placeEntity(e,pl) {
 const num=v=>{const r=Math.round(v*1e4)/1e4;return String(Object.is(r,-0)?0:r);};
 const clean=s=>String(s).replace(/[\r\n]+/g,' ');
 function writeEntity(rows,e,layer=e.layer) {
-  if(e.type==='LWPOLYLINE'){rows.push('0','LWPOLYLINE','8',layer,'90',String(e.points.length),'70',e.closed?'1':'0');for(const p of e.points)rows.push('10',num(p.x),'20',num(p.y));}
+  if(e.type==='LWPOLYLINE'){rows.push('0','LWPOLYLINE','8',layer,'90',String(e.points.length),'70',e.closed?'1':'0');for(const p of e.points)rows.push('10',num(p.x),'20',num(p.y),...(p.b?['42',num(p.b)]:[]));}
   else if(e.type==='CIRCLE')rows.push('0','CIRCLE','8',layer,'10',num(e.x),'20',num(e.y),'30','0','40',num(e.r));
   else if(e.type==='LINE')rows.push('0','LINE','8',layer,'10',num(e.x),'20',num(e.y),'30','0','11',num(e.x2),'21',num(e.y2),'31','0');
   else if(e.type==='ARC')rows.push('0','ARC','8',layer,'10',num(e.x),'20',num(e.y),'30','0','40',num(e.r),'50',num(e.a1||0),'51',num(e.a2||0));
@@ -329,7 +340,7 @@ export function buildNestedDxf(files,{method='laser',sheetW=NEST_DEFAULTS.sheetW
   if(cnc&&!(Number.isFinite(D)&&D>0))throw Error('刀具直徑無效，請到加工設定修正。');
   const dxfFiles=files.filter(f=>/\.dxf$/i.test(f.name));
   if(!dxfFiles.length)throw Error('沒有可合併的 DXF 零件。');
-  const separate=dxfFiles.some(f=>f.boxPanel?.settings.lap||f.boxPanel?.settings.jointKind==='finger');
+  const separate=dxfFiles.some(f=>f.boxPanel?.role==='guide'||HANG_ROLES.includes(f.boxPanel?.role)||f.boxPanel?.settings.lap||f.boxPanel?.settings.jointKind==='finger');
   if(cnc)checkBoxTools(dxfFiles,D);
   // Keep independent contours. Leave 2 mm of stock between swept envelopes.
   const gap=separate?(cnc?2*D:0)+2:cnc?D:0,margin=Math.max(NEST_DEFAULTS.marginMm,cnc?D:0);
@@ -338,9 +349,22 @@ export function buildNestedDxf(files,{method='laser',sheetW=NEST_DEFAULTS.sheetW
     const part=partFromDxf(f);
     // 隔板可用另一種實測板厚：依隔板設定分板排版。
     if(f.boxPanel?.role.startsWith('divider'))part.thicknessMm=f.boxPanel.settings.divider.thicknessMm;
-    if(f.boxPanel?.role==='sheet')part.thicknessMm=f.boxPanel.settings.thicknessMm;
-    if(cnc&&(f.boxPanel?.settings.lap||f.boxPanel?.settings.jointKind==='finger')){
-      if(part.outer.length!==1||part.inner.length)throw Error(part.name+' 有附加切口，請先拆下外接件再核對指接輪廓。');
+    else if(f.boxPanel)part.thicknessMm=f.boxPanel.settings.thicknessMm;
+    if(cnc&&f.boxPanel){
+      const panel=f.boxPanel,expected={
+        STACK_GUIDE_HOLE:panel.role==='guide'?2:0,
+        STACK_ADJUST_SLOT:stackSlots(panel).length,
+        WALL_HANG_SLOT:hangSlots(panel).length
+      };
+      if(Object.entries(expected).some(([layer,n])=>part.inner.filter(e=>e.layer===layer).length!==n)){
+        throw Error(part.name+' 定位孔槽或盒壁掛槽數量不符。');
+      }
+      const paths=part.inner.map(e=>stackCut(e,D));
+      part.innerPaths=paths.filter(Boolean);
+      part.inner=part.inner.map((e,i)=>paths[i]?{...e,layer:'INNER_REF'}:e);
+    }
+    if(cnc&&f.boxPanel&&(f.boxPanel.settings.lap||f.boxPanel.settings.jointKind==='finger'||HANG_ROLES.includes(f.boxPanel.role))){
+      if(part.outer.length!==1||part.inner.some(e=>e.layer!=='INNER_REF'))throw Error(part.name+' 有附加切口，請先拆下外接件再核對指接輪廓。');
       const cut=boxToolPath(f.boxPanel,part.outer[0],D);
       part.outer=[cut.outline];part.toolPaths=[cut.path];
     }else if(cnc){const paths=part.outer.map(r=>offsetRing(r,D/2));part.fallbackReason=paths.find(r=>!r.ok)?.reason||(part.outer.some((r,i)=>part.outer.slice(i+1).some(q=>ringDistance(r,q)<D-TOL))?'同件分離輪廓間距小於刀徑':null);part.toolPaths=part.fallbackReason?null:paths.map(r=>r.points);}
@@ -360,7 +384,8 @@ export function buildNestedDxf(files,{method='laser',sheetW=NEST_DEFAULTS.sheetW
       p.sheet=sheet;p.place={rot:pl.rot,dx:sheet.x0+pl.x+p.pad-rb.x0,dy:pl.y+p.pad-rb.y0};
       p.placedOuter=p.outer.map(r=>r.map(q=>placePt(q,p.place)));
       p.placedInner=p.inner.map(e=>placeEntity(e,p.place));
-      p.placedPaths=p.toolPaths?.map(r=>r.map(q=>placePt(q,p.place)))||null;
+      p.placedInnerPaths=p.innerPaths?.map(e=>placeEntity(e,p.place))||[];
+      p.placedPaths=p.toolPaths?.map(r=>r.map(q=>({...q,...placePt(q,p.place)})))||null;
     });
   }
   const cutRings=cnc?parts.filter(p=>p.placedPaths).flatMap(p=>p.placedPaths):parts.flatMap(p=>p.placedOuter);
@@ -370,6 +395,7 @@ export function buildNestedDxf(files,{method='laser',sheetW=NEST_DEFAULTS.sheetW
   const rows=[],note=s=>rows.push('999',clean(s));
   note(`CADCAM NESTED DXF method=${method} units=mm sheets=${sheets.length} sheet=${num(sheetW)}x${num(sheetH)} margin=${num(margin)} gap=${num(gap)}${cnc?` toolDiameter=${num(D)}`:''}`);
   for(const line of ASCII_LAYER_NOTES[method])note('LAYER '+(separate?line.replace('common lines drawn ONCE','independent outlines'):line));
+  if(parts.some(p=>p.placedInnerPaths.length))note('LAYER CNC_INNER_ONLINE: cut FIRST on the line, NO CAM offset; INNER_REF: nominal reference only, do not cut');
   note(`OUTER CUT LENGTH before=${num(merged.before)} after=${num(merged.after)} saved=${num(merged.before-merged.after)}`);
   for(const part of parts.filter((p,i)=>parts.findIndex(q=>q.file===p.file)===i))for(const sourceNote of part.sourceNotes)note(`SOURCE ${part.file}: ${sourceNote}`);
   for(const p of parts)note(`PART ${p.label} sheet=${p.sheet.index+1} rot=${p.place.rot} dx=${num(p.place.dx)} dy=${num(p.place.dy)} thickness=${num(p.thicknessMm)} source=${p.file}${p.stock?` ${p.stock}`:''}${p.fallbackReason?' CNC_OUTSIDE':''}`);
@@ -388,6 +414,7 @@ export function buildNestedDxf(files,{method='laser',sheetW=NEST_DEFAULTS.sheetW
     list.forEach((p,i)=>{const bb=bboxOf(p.placedOuter.flat());writeEntity(rows,{type:'TEXT',x:s.x0,y:-14-i*5,h:3,text:`${p.label} @ (${num((bb.x0+bb.x1)/2-s.x0)}, ${num((bb.y0+bb.y1)/2)})`},'LABEL');});
   }
   for(const p of parts)for(const e of p.placedInner)writeEntity(rows,e);
+  for(const p of parts)for(const e of p.placedInnerPaths)writeEntity(rows,e);
   if(cnc)for(const p of parts)for(const r of p.placedOuter)writeEntity(rows,{type:'LWPOLYLINE',closed:true,points:r},p.fallbackReason?'CNC_OUTSIDE':'PART_REF');
   for(const path of merged.paths)writeEntity(rows,{type:'LWPOLYLINE',...path},cnc?'CNC_ONLINE':'CUT');
   rows.push('0','ENDSEC','0','EOF');

@@ -44,6 +44,8 @@ const bench = createBench({ pushUndo: () => S.undoStack.push(snapshot()), rebuil
   setViewPlane: () => {}, motorState: () => ({ theta: 0, motorAngles: {} }), snapshotStr: snapshot,
   restoreSnapshot: text => restore(text), getViewer: () => null, is3DActive: () => false, set3D: async () => {}, push3D: () => {},
   interferenceArgs: () => ({}), setMotorAngles: () => {} });
+S.mode='bench';
+await bench.setMode('bench');
 function load(index) {
   const host = examples.hosts[index].instance, child = examples.children[0].instance;
   S.comps = structuredClone([...host.comps, ...child.comps]); S.modules = structuredClone([host.module, child.module]);

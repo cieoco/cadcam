@@ -5,6 +5,7 @@
  *  幾何、孔位與馬達一律取自範例本身，這裡不抄任何尺寸。只隨模組面板載入，不進啟動。 */
 export const MODULE_SOURCES = {
   'cross-divider-box': { kind: 'composite', module: 'cross-divider-box', status: '通過' },
+  'stackable-organizer': { kind: 'composite', module: 'stackable-organizer', status: '通過' },
   'finger-organizer': { kind: 'composite', module: 'finger-organizer', status: '通過' },
   'block-gear-gripper': { kind: 'single', module: 'block-gear-gripper', status: '通過' },
   'four-wheel-chassis': { kind: 'composite', module: 'four-wheel-chassis', status: '通過' },

@@ -6,12 +6,13 @@ import {instantiateComposite,COMPOSITE_MAX_MODULES} from '../../blocks/module-op
 export async function planBoxChange(source,settings,{rootPart=null}={}){
  source={...source,modules:source.modules || []};
  const fail=reason=>({ok:false,reason}),params=source.params || source.topo?.params || {};
- if(!normalizeBoxSettings(settings))return fail('請輸入有效尺寸：內長／寬 60–400、高 25–120、板厚 2.5–3.5 mm。');
+ if(!normalizeBoxSettings(settings))return fail('請輸入有效尺寸：內長／寬 60–400、高 25–120、指接榫板厚 2.5–6 mm、M3 板厚 2.5–3.5 mm。');
  const base=rootPart && source.comps.find(c=>c.id===rootPart && c.boxPanel?.role==='base');
  let options={},prior=[];
  if(rootPart){
   if(!base)return fail('找不到這個盒體，請重新開啟。');
-  prior=source.comps.filter(c=>c.boxPanel?.rootPart===rootPart);
+  if(base.boxPanel.settings.hangBin)return fail('掛式收納盒採固定雙榫間距，請在組立中移動或拔除。');
+  prior=source.comps.filter(c=>c.boxPanel?.rootPart===rootPart&&!['guide','hangerA','hangerC'].includes(c.boxPanel.role));
   if(source.modules.length-prior.length+boxRoles(normalizeBoxSettings(settings)).length>COMPOSITE_MAX_MODULES)return fail(`作品最多 ${COMPOSITE_MAX_MODULES} 個設計，請先移除其他設計。`);
   const expected=boxRoles(normalizeBoxSettings(base.boxPanel.settings));
   if(prior.length!==expected.length||expected.some(role=>prior.filter(c=>c.boxPanel.role===role).length!==1))return fail('盒體板件已拆改，請建立新的完整盒體。');

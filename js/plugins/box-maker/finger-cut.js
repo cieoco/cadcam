@@ -78,7 +78,30 @@ function reliefArc(center, start, end, radius) {
     return points;
 }
 
-export function fingerCut(outline, diameter) {
+// Determine where the swept capsule leaves and rejoins the nominal corner.
+// The sampled curve is a reference outline. The cutter follows a straight excursion.
+function cornerRelief(p, corner, before, after, radius) {
+    const along = unit(corner.offset, corner.relief);
+    const tangent = { x: -along.y, y: along.x };
+    const begin = add(corner.relief, tangent, radius);
+    const finish = add(corner.relief, tangent, -radius);
+    const capsule = [add(corner.offset, tangent, radius),
+        ...reliefArc(corner.relief, begin, finish, radius),
+        add(corner.offset, tangent, -radius)];
+    const depth = (q, normal) => dot(vector(p, q), normal);
+    const inStock = q => Math.min(depth(q, before), depth(q, after)) < -EPS;
+    const first = capsule.findIndex(inStock);
+    const last = capsule.findLastIndex(inStock);
+    const edgeHit = (a, b, normal) => {
+        const da = depth(a, normal);
+        return add(a, vector(a, b), da / (da - depth(b, normal)));
+    };
+    const start = edgeHit(capsule[first - 1], capsule[first], before);
+    const end = edgeHit(capsule[last], capsule[last + 1], after);
+    return {start, end, points: [start, ...capsule.slice(first, last + 1), end]};
+}
+
+export function fingerCut(outline, diameter, {narrowSeatMm=0}={}) {
     if (!Number.isFinite(diameter) || diameter <= EPS) return fail('刀徑必須為正數');
     const poly = normalOutline(outline);
     if (!poly) return fail('指接輪廓必須為單一正交閉合輪廓');
@@ -99,6 +122,29 @@ export function fingerCut(outline, diameter) {
             end: concave ? add(p, dirs[i], trim) : p,
         };
     });
+
+    if (narrowSeatMm > 0) {
+        for (let i=0; i<n; i++) {
+            const j=(i+1)%n;
+            const size=length(vector(poly[i],poly[j]));
+            if (!corners[i].relief || !corners[j].relief || Math.abs(size-narrowSeatMm)>0.001 ||
+                size>=2*trim || size<=diameter) continue;
+            const before=(i+n-1)%n;
+            for (const k of [i,j]) {
+                const c=corners[k];
+                const other=k===i?before:j;
+                const neighbor=length(vector(...edges[other]));
+                // Angle the short lip's excursion away from its bottom edge.
+                const shortLip=neighbor<2.1*radius;
+                c.relief=add(add(poly[k], normals[i], (shortLip ? 0.7 : 0.96)*radius),
+                    normals[other], (shortLip ? 0.6 : 0.2)*radius);
+                const ref=cornerRelief(poly[k],c,normals[(k+n-1)%n],normals[k],radius);
+                c.start=ref.start;
+                c.end=ref.end;
+                c.reference=ref.points;
+            }
+        }
+    }
 
     let minWeb = Infinity;
     const cutOutline = [];
@@ -141,7 +187,8 @@ export function fingerCut(outline, diameter) {
         const tangent = add(normals[i], normals[prev], -1);
         const tangentStart = add(corner.relief, tangent, radius / Math.SQRT2);
         const tangentEnd = add(corner.relief, tangent, -radius / Math.SQRT2);
-        cutOutline.push(corner.start,
+        if (corner.reference) cutOutline.push(...corner.reference);
+        else cutOutline.push(corner.start,
             ...reliefArc(corner.relief, tangentStart, tangentEnd, radius), corner.end);
         path.push(corner.relief, corner.offset);
     }
