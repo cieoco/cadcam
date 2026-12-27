@@ -1,7 +1,7 @@
 // 重錄「功能範例」開始畫面的縮圖（480×300 webp，存到 media/start/）。縮圖來自真實範例與真實畫面，不是手繪。
 //
 //   node tools/capture-start-cards.mjs                    全部重錄到 media/start/
-//   node tools/capture-start-cards.mjs --only wiper,gear-pair
+//   node tools/capture-start-cards.mjs --only car,lift
 //   node tools/capture-start-cards.mjs --out output/start-cards   改輸出資料夾（不動 media/）
 //
 // 做法：電腦版 1280×800 載入範例 → 隱藏介面只留畫布 → 把畫布視窗收緊到機構外框並置中（8:5）→ 截圖縮成 480×300。
@@ -34,10 +34,6 @@ const SCENES = {
     await p.keyboard.press('Escape'); await p.mouse.click(r.x + r.w * 0.5, r.y + r.h * 0.9); await sleep(300);
     return shot('stage', { skip: 'line', pad: 2.4 });   // 空白畫布的地面線太長：不算外框、也不畫
   },
-  'wiper': async (p, shot) => { await load(p, 'wiper-single'); return shot('stage'); },
-  'gear-pair': async (p, shot) => { await load(p, 'gear-pair'); return shot('stage'); },
-  'hydraulic': async (p, shot) => { await load(p, 'hydraulic-h01'); return shot('stage'); },
-  'assembly': async (p, shot) => { await load(p, 'assembly-lift-gripper'); await p.click('#modeBtnBench'); await sleep(900); return shot('stage'); },
   'box-maker': async (p, shot) => {   // 外掛：開真實的卡榫盒子對話框，取組合預覽
     await load(p, 'empty-challenge');
     await p.evaluate(() => window.blocks.openBoxMaker());
@@ -46,6 +42,16 @@ const SCENES = {
   }
 };
 
+/** 組立的 3D 畫面：隱藏浮在上面的面板，只留機構。 */
+async function shot3d(p, id, shot) {
+  await load(p, id);
+  // 多片設計看組立；單一設計看設計頁的 3D。
+  await p.evaluate(async () => { const { S } = await import('/js/blocks/state.js'); return S.topo.assemblyMembers?.length > 1 ? window.blocks.setMode('bench') : window.blocks.toggle3D(); }); await sleep(2500);
+  await p.addStyleTag({ content: '#view3d > :not(canvas){display:none!important}#view3d,body[data-mode="bench"] #view3d{left:0!important;right:0!important;top:0!important;bottom:0!important;z-index:9}body *{visibility:hidden!important}#view3d canvas{visibility:visible!important}.bench-list,.bench-panel,.controls,.mode-banner{display:none!important}' });
+  await p.evaluate(() => window.dispatchEvent(new Event('resize'))); await sleep(600);
+  await p.evaluate(() => window.blocks.fitView()); await sleep(1500);
+  return shot(p.locator('#view3d canvas'));
+}
 async function load(p, id) {
   await p.goto(base + 'blocks.html?example=' + id);
   await p.waitForSelector('#modeBtnDesign');
@@ -75,15 +81,24 @@ async function framedStage(p, { skip = '', pad = 1.22 } = {}) {
 }
 
 /** PNG → 480×300 webp（置中裁切、用瀏覽器內建編碼） */
-async function toWebp(p, png) {
-  const b64 = await p.evaluate(async ([data, W, H]) => {
-    const bmp = await createImageBitmap(await (await fetch('data:image/png;base64,' + data)).blob());
+async function toWebp(p, png, tight = false) {
+  const b64 = await p.evaluate(async ([data, W, H, tight]) => {
+    let bmp = await createImageBitmap(await (await fetch('data:image/png;base64,' + data)).blob());
+    if (tight) {   // 深色 3D 畫面：找出比背景與格線亮的範圍，收緊到 8:5
+      const c = new OffscreenCanvas(bmp.width, bmp.height), g = c.getContext('2d'); g.drawImage(bmp, 0, 0);
+      const d = g.getImageData(0, 0, bmp.width, bmp.height).data; const cols = new Uint32Array(bmp.width), rows = new Uint32Array(bmp.height);
+      for (let y = 24; y < bmp.height - 24; y += 2) for (let x = 24; x < bmp.width - 24; x += 2) { const i = (y * bmp.width + x) * 4; if (Math.max(d[i], d[i + 1], d[i + 2]) > 60) { cols[x]++; rows[y]++; } }
+      const solid = n => n > 24, x0 = cols.findIndex(solid), x1 = cols.findLastIndex(solid), y0 = rows.findIndex(solid), y1 = rows.findLastIndex(solid);   // 格線很細，不算
+      const w = Math.min(bmp.width, bmp.height * W / H, Math.max((x1 - x0) * 1.2, (y1 - y0) * 1.2 * W / H)), h = w * H / W;
+      const x = Math.min(bmp.width - w, Math.max(0, (x0 + x1 - w) / 2)), y = Math.min(bmp.height - h, Math.max(0, (y0 + y1 - h) / 2));
+      bmp = await createImageBitmap(bmp, Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
     const s = Math.max(W / bmp.width, H / bmp.height), c = new OffscreenCanvas(W, H), g = c.getContext('2d');
     g.fillStyle = '#f5f8fc'; g.fillRect(0, 0, W, H); g.imageSmoothingQuality = 'high';
     g.drawImage(bmp, (W - bmp.width * s) / 2, (H - bmp.height * s) / 2, bmp.width * s, bmp.height * s);
     const blob = await c.convertToBlob({ type: 'image/webp', quality: 0.86 });
     return btoa(String.fromCharCode(...new Uint8Array(await blob.arrayBuffer())));
-  }, [png.toString('base64'), W, H]);
+  }, [png.toString('base64'), W, H, tight]);
   return Buffer.from(b64, 'base64');
 }
 
@@ -103,13 +118,13 @@ const server = createServer(async (req, res) => {
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 base = `http://127.0.0.1:${server.address().port}/`;
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium' });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-gl=swiftshader'] });
 await mkdir(outDir, { recursive: true });
 let failed = 0;
 try {
   for (const card of START_CARDS) {
     const id = key(card); if (only && !only.has(id)) continue;
-    const scene = SCENES[id];
+    const scene = SCENES[id] || (card.view3d ? (p, shot) => shot3d(p, card.example, shot) : null);
     if (!scene) { console.log('FAIL', id, '沒有對應的畫面腳本'); failed++; continue; }
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: 'zh-TW' });
     await context.addInitScript(() => { try { localStorage.setItem('blocks.startGallerySeen', '1'); } catch { /* 不自動跳出開始畫面 */ } });
@@ -117,7 +132,7 @@ try {
     try {
       const png = await scene(page, async (what, opts) => what === 'stage' ? page.screenshot({ clip: await framedStage(page, opts) }) : what.screenshot());
       if (errors.length) throw Error('page error: ' + errors[0]);
-      const bytes = await toWebp(page, png);
+      const bytes = await toWebp(page, png, !!card.view3d);
       await writeFile(join(outDir, `${id}.webp`), bytes);
       console.log('ok  ', `${id}.webp`, (bytes.length / 1024).toFixed(0) + 'KB');
     } catch (e) { failed++; console.log('FAIL', id, e.message.split('\n')[0]); await page.screenshot({ path: join(outDir, `${id}.fail.png`) }).catch(() => {}); }

@@ -399,7 +399,7 @@ function setGuideFrame(){
   transient(nodeId?'已將所選孔設為固定點':'已將所選桿件設為機架；實體支架仍需設計');
 }
 const loadExample = id => exampleController.load(id);
-const requestExample = id => exampleController.requestLoad(id);
+const requestExample = (id, onLoaded) => exampleController.requestLoad(id, false, onLoaded);
 
 // ---- 綁定層：把純模組綁到本檔狀態，維持原呼叫端不變 ----
 const barHullPath = View.barHullPath;
@@ -1225,7 +1225,7 @@ async function mountMemberToGear() {
 }
 // 功能範例卡（js/blocks/start-gallery.js）：用到才載入。第一次開啟（沒看過、不是範例連結、沒有已存作品）自動顯示。
 function openStartGallery(auto = false) {
-  return import('./start-gallery.js').then(m => m.openStartGallery({ auto, requestExample, hasWork: () => S.comps.length > 0 || S.modules.length > 0, startBar: () => window.blocks.openStandardBlank('bar') }))
+  return import('./start-gallery.js').then(m => m.openStartGallery({ auto, requestExample, showAssembly: async () => { await bench.setMode(S.topo.assemblyMembers?.length > 1 ? 'bench' : 'design'); fitView(); }, hasWork: () => S.comps.length > 0 || S.modules.length > 0, startBar: () => window.blocks.openStandardBlank('bar') }))
     .catch(e => { console.error(e); transient('功能範例載入失敗，請重試。'); });
 }
 async function openBoxMaker(kind) {   // kind：成品種類；ballCar 為撿球車，與盒櫃共用寫入流程

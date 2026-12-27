@@ -13,19 +13,19 @@ export function createExampleController({ applySnapshot, insertModule, notify, c
   let pendingDialog = null, names = [];
 
   // 按需載入一次；找不到編號便回報。
-  function requestLoad(id, lazyLoaded = false) {
+  function requestLoad(id, lazyLoaded = false, onLoaded = null) {
     if (pendingDialog) return false;
     const example = getExample(id) || names.find(e=>e.id===id);
     if (!example) {
       if (lazyLoaded) { notify('找不到範例'); return false; }
-      loadUnitStarts(id).then(()=>requestLoad(id,true),()=>notify('範例載入失敗')); return true;
+      loadUnitStarts(id).then(()=>requestLoad(id,true,onLoaded),()=>notify('範例載入失敗')); return true;
     }
     // 範例含彎桿時，趁使用者看說明先載入彎桿外形，按「載入」後不必再重建一次。
     if (example.snapshot?.comps?.some(c => c?.standardBlank?.kind === 'arms')) import('./arm-blank.js').catch(() => {});
     // Lock immediately so a second tap cannot open a duplicate while loading.
     pendingDialog = true;
     return import('./example-entry.js').then(({offerExample})=>{
-      pendingDialog = offerExample({ example, loadExample: load, insertModule: moduleId => { closeExamples(); return insertModule(moduleId); }, onDismiss: () => { pendingDialog = null; } });
+      pendingDialog = offerExample({ example, loadExample: !onLoaded ? load : async id => { const ok = await load(id); if (ok) onLoaded(); return ok; }, insertModule: moduleId => { closeExamples(); return insertModule(moduleId); }, onDismiss: () => { pendingDialog = null; } });
       return true;
     }).catch(()=>{pendingDialog=null;notify('範例載入失敗，請重試。');return false;});
   }
