@@ -7,12 +7,13 @@ import {instantiateComposite} from '../../blocks/module-operations.js';
 export async function planBoxChange(source,settings,{rootPart=null}={}){
  source={...source,modules:source.modules || []};
  const fail=reason=>({ok:false,reason}),params=source.params || source.topo?.params || {};
- if(!normalizeBoxSettings(settings))return fail('請輸入有效尺寸：內長／寬 60–400、高 25–120、板厚 2.5–3.5 mm。');
+ if(!normalizeBoxSettings(settings))return fail('請輸入有效尺寸：內長／寬 60–400、高 25–120、指接榫板厚 2.5–6 mm、M3 板厚 2.5–3.5 mm。');
  const base=rootPart && source.comps.find(c=>c.id===rootPart && c.boxPanel?.role==='base');
  let options={},prior=[];
  if(rootPart){
   if(!base)return fail('找不到這個盒體，請重新開啟。');
-  prior=source.comps.filter(c=>c.boxPanel?.rootPart===rootPart);
+  if(base.boxPanel.settings.hangBin)return fail('掛式收納盒採固定雙榫間距，請在組立中移動或拔除。');
+  prior=source.comps.filter(c=>c.boxPanel?.rootPart===rootPart&&!['guide','hangerA','hangerC'].includes(c.boxPanel.role));
   if(prior.some(c=>c.boxPanel.cuts))return fail('盒體有外接的槽口，請先在組立拆下外接件再修改。');
   const full=slotProblem(source,0,boxRoles(normalizeBoxSettings(settings)).length-prior.length);if(full)return fail(full);
   const expected=boxRoles(normalizeBoxSettings(base.boxPanel.settings));

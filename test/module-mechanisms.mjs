@@ -55,8 +55,8 @@ const exported = (x, scope, extra = {}) => prepareScopedExport({ ...x, topo: { p
 // 板件、樞軸五金與馬達本體一起檢查；回傳干涉的零件對。
 const withHardware = (x, motorAngles) => { const s = faceCandidateModel({ ok: true, work: x, validation: { checks: [] } }, { theta: motorAngles['1'] || 0, motorAngles }); if (!s.solveValidity.valid) return ['無解']; const d = withPivotHardware(s.model), have = new Set((d.collisionParts || []).map(p => p.partId)); return checkMaterialInterference({ ...d, collisionParts: [...(d.collisionParts || []), ...motorCollisionParts(d, x.fabrication).filter(p => !have.has(p.partId))] }).findings.map(f => f.pairId); };
 const chassis = getExample('four-wheel-chassis').snapshot;
-// 十字隔板盒與三件板材作品（7／12／15／10 個設計），兩組加底盤超過 16 上限；由 module-catalog 驗收跨作品與副本。
-const entries = BUILTIN_MODULES.filter(m => isAcceptedModule(m) && !['block-gear-gripper', 'four-wheel-chassis', 'roller-frame', 'cross-divider-box', 'stackable-organizer', 'panel-drawer-cabinet', 'panel-modular-tool-rack','napkin-holder','two-ear-tote','slope-front-bin'].includes(m.id));
+// 隔板盒、疊盒與板材作品的跨作品加入與副本由 module-catalog 等板材測試驗收。
+const entries = BUILTIN_MODULES.filter(m => isAcceptedModule(m) && !['block-gear-gripper', 'four-wheel-chassis', 'roller-frame', 'cross-divider-box', 'stackable-organizer', 'stackable-workshop', 'panel-drawer-cabinet', 'panel-modular-tool-rack','napkin-holder','two-ear-tote','slope-front-bin'].includes(m.id));
 const only = process.env.ONLY?.split(',');
 // Split the growing catalogue and the assembly scenarios across processes under the same runner timeout.
 const suite = new URL(import.meta.url).search.slice(1);

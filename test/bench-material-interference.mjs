@@ -12,6 +12,7 @@ const viewer={fitTo:test=>{assert.equal(typeof test,'function');fits++;},setHigh
 const q=()=>{};
 const bench=createBench({pushUndo:q,rebuild:q,draw:q,transient:q,setViewPlane:q,motorState:()=>({activeMotor:S.activeMotor,theta:S.theta,motorAngles:S.motorAngles}),snapshotStr:()=>'',restoreSnapshot:q,getViewer:()=>viewer,isPlaying:()=>playing,interferenceArgs:()=>({...f,cnc:f.fabrication.cnc,exportSettings:f.fabrication.export,ranges:{'1':{lo:0,hi:40},'2':{lo:0,hi:20}}})});
 const {model,points}=f1MaterialScene(0,f);model.solveValidity={valid:true};
+await bench.setMode('bench');
 bench.afterScene({pts:points,ptsAll:points,model});bench.liveCheck();
 await new Promise(r=>setTimeout(r,500));
 let state=bench.debug().live.material;

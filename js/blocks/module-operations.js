@@ -484,6 +484,14 @@ export function unmountModule(comps, modules, moduleId, params, motorState) {
   if (!mod.mount) return { ok: false, comps: list, modules: modList, reason: 'not-mounted' };
   // 直角安裝：零件座標本來就在自己的平面，拆下只清掉 mount。
   if (mod.mount.orient || mod.mount.face) {
+    const guide=list.find(c=>c.moduleId===moduleId&&c.boxPanel?.role==='guide');
+    if(guide){
+      const lower=list.find(c=>c.id===guide.boxPanel.rootPart&&c.boxPanel.role==='base');
+      const stacked=lower&&modList.some(m=>m.mount?.to?.module===lower.moduleId&&
+        m.mount.face?.selection?.hostFace==='top'&&m.mount.face.selection.childFace==='bottom'&&
+        list.some(c=>c.moduleId===m.id&&c.boxPanel?.role==='base'&&!c.boxPanel.settings.hangBin));
+      if(stacked)return {ok:false,comps:list,modules:modList,reason:'請先提走上盒，再解除定位板。'};
+    }
     // Remove only axles crossing the detached branch. Keep internal fasteners.
     const branch=new Set(compositeModuleIds(modList,moduleId));
     const parts=new Set(list.filter(c=>branch.has(c.moduleId)).map(c=>c.id));
@@ -503,7 +511,11 @@ export function unmountModule(comps, modules, moduleId, params, motorState) {
       if(![moduleId,mod.mount.to.module].includes(c.moduleId)||!c.boxPanel?.settings.lap)return c;
       const copy=clone(c);delete copy.boxPanel.settings.lap;return copy;
     }):list;
-    const out=panelCuts?.unmount(cleared,parts)??cleared;
+    const cleaned=guide?cleared.map(c=>{
+      if(c.moduleId!==mod.mount.to.module||c.boxPanel?.rootPart!==guide.boxPanel.rootPart||!c.boxPanel?.settings.stackSide)return c;
+      const copy=clone(c);delete copy.boxPanel.settings.stackSide;return copy;
+    }):cleared;
+    const out=panelCuts?.unmount(cleaned,parts)??cleaned;
     return out.reason?{ok:false,comps:list,modules:modList,reason:out.reason}:{ok:true,comps:out,modules:next,reason:'ok'};
   }
 

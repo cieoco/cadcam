@@ -61,7 +61,7 @@ assert.deepEqual(start.work,before);
 assert.deepEqual(resized.work.comps.map(c=>c.id),start.work.comps.map(c=>c.id));
 assert.deepEqual(resized.work.comps.map(c=>c.boxPanel.settings.fingerSegments),start.work.comps.map(c=>c.boxPanel.settings.fingerSegments));
 assert.equal(resized.work.comps[0].boxPanel.settings.widthMm,110.5);
-for(const patch of [{lengthMm:59},{thicknessMm:4},{fingerSegments:{length:4,width:7,height:5}},{clearanceMm:NaN}])assert.equal(normalizeBoxSettings({...FINGER_BOX_DEFAULTS,...patch}),null);
+for(const patch of [{lengthMm:59},{thicknessMm:6.01},{fingerSegments:{length:4,width:7,height:5}},{clearanceMm:NaN}])assert.equal(normalizeBoxSettings({...FINGER_BOX_DEFAULTS,...patch}),null);
 assert.equal(normalizeBoxSettings({...BOX_DEFAULTS}).jointKind,undefined);
 const loosened=await checkedBox({...FINGER_BOX_DEFAULTS,clearanceMm:.15});
 assert.equal(loosened.validation.status,'pass');

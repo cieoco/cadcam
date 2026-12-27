@@ -56,6 +56,12 @@ export const MODULE_SPEC_META = Object.freeze({
     evidenceIndex:{tests:['test/module-catalog.mjs','test/box-finger-export.mjs'],physicalTested:false,unverified:['實物試切與拆裝','承載能力']},
     catalogHint:'可改盒尺寸、隔板厚度及分隔位置；須依實測板厚與刀徑核對槽寬。'
   },
+  'stackable-workshop': {
+    primaryUse:'收納',secondaryUses:[],motionKind:'靜態雙層指接榫盒',gripKind:null,payload:null,forwardAxis:null,
+    mountRoles:{attachToHost:'以下盒底面放置於平面',hostForOthers:'下盒四壁頂緣支承同底面上盒，左右定位板限制側移',toolEnd:null,transferNote:'沿垂直方向提放上盒'},
+    evidenceIndex:{tests:['test/module-catalog.mjs','test/module-standard-m4.mjs','test/stack-workshop.mjs'],physicalTested:false,unverified:['實物配合與拆裝','承載能力','抗傾覆']},
+    catalogHint:'兩片可拆定位板限制側移，實物配合、承載與抗傾覆待測。'
+  },
   'drawer-cabinet': {
     primaryUse:'收納',secondaryUses:[],motionKind:'抽屜手動直線拉出，無動力',gripKind:null,payload:null,forwardAxis:null,
     mountRoles:{attachToHost:'櫃底板外側，安裝方式待核對',hostForOthers:null,toolEnd:null,transferNote:null},

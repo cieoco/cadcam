@@ -21,6 +21,7 @@ export const BUILTIN_MODULES = [
   { id: 'two-ear-tote', name: '雙耳提籃', source: 'two-ear-tote', root: 'M_toteBase_sheet', description: '底板與長板的榫頭穿過兩端高耳端板，雙手提；承重與實物配合未測。' },
   { id: 'slope-front-bin', name: '斜口零件盒', source: 'slope-front-bin', root: 'M_binBase_sheet', description: '前低後高的零件盒，貫穿榫互鎖，零五金；實物配合未測。' },
   { id: 'cross-divider-box', name: '十字插接分隔盒', source: 'cross-divider-box', root: 'BoxModbase', description: '五片指接榫盒及兩片可拆半搭接隔板，可改分隔位置與板厚；實物配合未測。' },
+  { id: 'stackable-workshop', name: '6 mm 工具掛式堆疊盒', source: 'stackable-workshop', root: 'Mod1', description: '兩個指接榫盒與兩片可拆定位板整組加入。定位板限制側移，配合、承載與抗傾覆未測。' },
   { id: 'drawer-cabinet', name: '多層抽屜櫃', source: 'drawer-cabinet', root: 'Mod1', description: '五片櫃體與兩個指接榫抽屜，可拉開；滑動與承重未測。' },
   { id: 'modular-tool-rack', name: '模組化工具架', source: 'modular-tool-rack', root: 'Mod1', description: '四片支架、兩片可互換托板與收納盒；插接與承重未測。' },
   { id: 'finger-organizer', name: '可調式整理盒', source: 'finger-organizer', root: 'BoxModbase', description: '五片指接榫盒，可修改內尺寸與板厚。' },
