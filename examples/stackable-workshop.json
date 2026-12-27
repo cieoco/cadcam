@@ -1552,6 +1552,20 @@
       "frameHoleDiameterMm": 3.2,
       "ttShaftFlatDiameterMm": 5.4,
       "ttShaftFlatThicknessMm": 3.7
-    }
+    },
+    "assemblyMembers": [
+      "Mod1",
+      "Mod2",
+      "Mod3",
+      "Mod4",
+      "Mod5",
+      "Mod6",
+      "Mod7",
+      "Mod8",
+      "Mod9",
+      "Mod10",
+      "Mod11",
+      "Mod12"
+    ]
   }
 }
