@@ -121,6 +121,8 @@ export async function planCarWork(source, brief, { replace = '' } = {}) {
   const work = { ...rest, comps: [...rest.comps, ...r.comps], modules: [...rest.modules, ...r.modules], params: { ...rest.params, ...r.params }, counter: r.counter,
     fabrication: rest.comps.length ? source.fabrication || made.fabrication : made.fabrication,
     ...(members || !rest.comps.length ? { assemblyMembers: [...(members || []).filter(id => !gone.has(id)), ...ids] } : {}) };
+  // 新車帶入填寫的最大外形；作品已有設定或只是改尺寸時不動。
+  if (!old && !source.sizeLimit && !source.comps?.length) work.sizeLimit = { lengthMm: brief.lengthMm, widthMm: brief.widthMm, heightMm: brief.heightMm };
   delete work.topo;
   if (drive?.physicalMotor || drive?.p1?.physicalMotor) work.activeMotor = String(drive.physicalMotor || drive.p1.physicalMotor);
   const only = { ...work, comps: r.comps, modules: r.modules, assemblyMembers: ids };

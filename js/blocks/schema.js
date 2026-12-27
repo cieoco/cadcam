@@ -38,6 +38,8 @@ const roundTenth = (value, fallback = 0) => Number(num(value, fallback).toFixed(
 const safeId = value => typeof value === 'string' && SAFE_ID.test(value);
 const uniqueSafeIds = values => Array.from(new Set((values || []).filter(safeId)));
 const keepLoads = normalizeLoads;
+// 最大外形（組立資訊列）：只留正數；都沒有就不輸出，舊檔不變。
+const keepSizeLimit = v => { const e = ['lengthMm', 'widthMm', 'heightMm'].filter(k => v?.[k] > 0 && v[k] <= 10000).map(k => [k, Number(v[k])]); return e.length ? Object.fromEntries(e) : null; };
 
 // 存檔長度是已提交的幾何，不再套用建立/編輯時的吸附或小數位數。
 // 缺失/非法值以可用端點距離補回；重合端點則使用最小繪製孔距。
@@ -414,6 +416,7 @@ export function toSnapshot(comps, topo, counter, motor) {
   const loads = keepLoads(topo?.loads);
   if (loads.length) snapshot.loads = loads;
   if (topo?.gravity === 'flat') snapshot.gravity = 'flat';
+  const sizeLimit = keepSizeLimit(topo?.sizeLimit); if (sizeLimit) snapshot.sizeLimit = sizeLimit;
   if (motor?.fabrication) snapshot.fabrication = clone(motor.fabrication);
   // 模組（選配）：沒有模組時不輸出，舊檔逐位元組不變（SDD-ASSEMBLY-MODULES §3.1／§4.1）。
   if (Array.isArray(motor?.modules) && motor.modules.length) snapshot.modules = clone(motor.modules);
@@ -746,8 +749,8 @@ export function normalizeSnapshot(obj) {
   }
   const projectName=normalizeProjectName(obj.projectName==='H03 針筒夾具／被動夾片'?'H03 針筒夾具／一體式夾臂':obj.projectName);
   const hydraulicSequence=normalizeHydraulicSequence(obj.hydraulicSequence,cleanComps.filter(c=>c.type==='syringe').map(c=>c.id));
-  const dimensions = normalizeDimensions(obj.dimensions), loads = keepLoads(obj.loads);
-  return { ...(dimensions.length?{dimensions}:{}), ...(loads.length?{loads}:{}), ...(obj.gravity==='flat'?{gravity:'flat'}:{}), lessonSequence:normalizeLessonSequence(obj.lessonSequence), ...(hydraulicSequence?{hydraulicSequence}:{}), ...(Array.isArray(obj.assemblyMembers)?{assemblyMembers:normalizeAssemblyMembers(obj.assemblyMembers,cleanComps,modulesResult.modules)}:{}), ...(projectName?{projectName}:{}), ...(normalizeProjectName(obj.rootDesignName)?{rootDesignName:normalizeProjectName(obj.rootDesignName==='H03 針筒夾具／被動夾片'?'H03 針筒夾具／一體式夾臂':obj.rootDesignName)}:{}), comps: cleanComps, params, counter, tracePoint, tracePoints, referencePoint, activeMotor, motorAngles,
+  const dimensions = normalizeDimensions(obj.dimensions), loads = keepLoads(obj.loads), sizeLimit = keepSizeLimit(obj.sizeLimit);
+  return { ...(dimensions.length?{dimensions}:{}), ...(loads.length?{loads}:{}), ...(obj.gravity==='flat'?{gravity:'flat'}:{}), ...(sizeLimit?{sizeLimit}:{}), lessonSequence:normalizeLessonSequence(obj.lessonSequence), ...(hydraulicSequence?{hydraulicSequence}:{}), ...(Array.isArray(obj.assemblyMembers)?{assemblyMembers:normalizeAssemblyMembers(obj.assemblyMembers,cleanComps,modulesResult.modules)}:{}), ...(projectName?{projectName}:{}), ...(normalizeProjectName(obj.rootDesignName)?{rootDesignName:normalizeProjectName(obj.rootDesignName==='H03 針筒夾具／被動夾片'?'H03 針筒夾具／一體式夾臂':obj.rootDesignName)}:{}), comps: cleanComps, params, counter, tracePoint, tracePoints, referencePoint, activeMotor, motorAngles,
     fabrication: fabricationResult.status === 'present' ? fabricationResult.profile : null, modules: modulesResult.modules, warnings };
 }
 

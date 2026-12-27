@@ -1,4 +1,5 @@
 // 積木範例與「加入模組」共用目錄（SDD-BLOCK-MODULE-CATALOG）：資格登記、分組、跨作品加入與獨立副本。
+import { moduleSpecMeta } from '../js/blocks/module-spec-meta.js';
 import { readFileSync } from 'node:fs';
 import { check, report } from './_harness.mjs';
 
@@ -69,8 +70,8 @@ const reopen = () => normalizeSnapshot(clone(toSnapshot(S.comps, S.topo, S.count
   load(); editor.sync();
   const groups = document.getElementById('moduleLibrary').children;
   const names = g => g.children.filter(c => c.attrs.role === 'button').map(c => c.children[1].textContent);
-  check('由上而下：積木模組、我的模組、舊模組；只有舊模組預設收合', groups.map(g => g.dataset.moduleGroup).join() === 'blocks,local,legacy' && groups.map(g => g.open).join() === 'true,true,false');
-  check('積木模組只列已驗收項目，其餘內建留在舊模組，各列一次', names(groups[0]).join() === BUILTIN_MODULES.filter(isAcceptedModule).map(m => m.name).join() && names(groups[2]).join() === BUILTIN_MODULES.filter(m => !isAcceptedModule(m)).map(m => m.name).join());
+  check('由上而下：積木模組、我的模組、舊模組、外掛；後兩組預設收合', groups.map(g => g.dataset.moduleGroup).join() === 'blocks,local,legacy,plugin' && groups.map(g => g.open).join() === 'true,true,false,false');
+  check('積木模組只列已驗收項目，其餘內建留在舊模組，各列一次', names(groups[3]).length === 10 && names(groups[3]).join() === BUILTIN_MODULES.filter(m => isAcceptedModule(m) && moduleSpecMeta(m.id)?.primaryUse === '收納').map(m => m.name).join() && names(groups[0]).join() === BUILTIN_MODULES.filter(m => isAcceptedModule(m) && moduleSpecMeta(m.id)?.primaryUse !== '收納').map(m => m.name).join() && names(groups[2]).join() === BUILTIN_MODULES.filter(m => !isAcceptedModule(m)).map(m => m.name).join());
   check('空的我的模組有說明並保留匯入', groups[1].children.some(c => c.attrs.class === 'module-group-empty') && groups[1].children.at(-1).children[1].textContent === '匯入模組');
   groups[2].open = true; groups[2].listeners.toggle[0](); editor.sync();
   check('展開舊模組後重畫仍保持展開', document.getElementById('moduleLibrary').children[2].open === true);

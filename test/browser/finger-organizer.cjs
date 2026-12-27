@@ -14,9 +14,9 @@ const url=(process.env.TEST_URL||'http://127.0.0.1:8196')+'/blocks.html?gripperP
    const click=async selector=>page.locator(selector)[width<500?'tap':'click']();
    await page.goto(url);
    if(width<500)await click('[data-tab=build]');
-   await page.locator('[data-add-section=product] summary').waitFor({state:'attached'});
-   if(!await page.locator('[data-add-section=product] summary').isVisible())await click('#creationTools > summary');
-   await click('[data-add-section=product] summary');
+   await page.locator('[data-add-section=plugin] summary').waitFor({state:'attached'});
+   if(!await page.locator('[data-add-section=plugin] summary').isVisible())await click('#creationTools > summary');
+   await click('[data-add-section=plugin] summary');
    await click('[data-command=organizer]');await click('dialog.shell-maker [data-inner]');
    await page.locator('.box-confirm:enabled').waitFor();
    assert.equal(await page.locator('[data-joint-kind]').inputValue(),'finger');

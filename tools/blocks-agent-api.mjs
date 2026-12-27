@@ -170,7 +170,7 @@ export async function readCanvas() {
   const loaded = await loadWork({ json: clone(read.snapshot) });
   if (!loaded.ok) return loaded;
   const session = getSession(loaded.workId), base = await normalized(read.snapshot);
-  const extra = Object.fromEntries(['dimensions', 'loads', 'gravity', 'lessonSequence', 'hydraulicSequence'].filter(k => base?.[k] !== undefined).map(k => [k, base[k]]));
+  const extra = Object.fromEntries(['dimensions', 'loads', 'gravity', 'sizeLimit', 'lessonSequence', 'hydraulicSequence'].filter(k => base?.[k] !== undefined).map(k => [k, base[k]]));
   session.live = { base: read.snapshot, extra };
   session.live.initial = workKey(await normalized(proposedSnapshot(session)));
   const { comps, modules } = session.work, ids = new Set(modules.map(m => m.id));

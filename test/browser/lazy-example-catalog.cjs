@@ -19,7 +19,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8196';
       const example=page.locator('[data-example-id="block-servo-sweeper"]');
       await example.waitFor({state:'visible'});
       const openMs=Date.now()-start;
-      assert.equal(await page.getByText('收納與工具',{exact:true}).count(),1);
+      assert.equal(await page.getByText('外掛：盒櫃與收納',{exact:true}).count(),1);
       const divider=page.locator('[data-example-id="cross-divider-box"]');
       await divider.click();
       await page.getByRole('button',{name:'保留目前作品',exact:true}).click();

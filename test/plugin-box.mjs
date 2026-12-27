@@ -18,7 +18,7 @@ ok(s.paths.includes('js/plugins/registry.js')||s.lazyEntries.includes('js/plugin
 const html=readFileSync(new URL('../blocks.html',import.meta.url),'utf8');
 const {ADD_SECTIONS}=await import('../js/blocks/ui-commands.js');   // 新增面板改由分類清單產生（palette-1）
 const ids=ADD_SECTIONS.map(x=>x.id);
-ok(/data-add-sections/.test(html)&&!ids.includes('plugin'),'「新增」面板不再有「外掛」區（2026-11-27 數位積木為主：取消新建卡榫盒子）');
+ok(/data-add-sections/.test(html)&&ids.at(-1)==='plugin','盒櫃是外掛，固定在「新增」最後一區（2026-12-28 使用者確認）');
 const ui=readFileSync(new URL('../js/blocks/ui-commands.js',import.meta.url),'utf8');
-ok((ui.match(/openBoxMaker/g)||[]).length===1&&ui.includes("'organizer','整理盒／櫃子'"),'整理盒只有一個新增入口，舊盒體沿用同一工具');
+ok((ui.match(/'organizer'/g)||[]).length===1&&ui.includes("'organizer','整理盒／櫃子'"),'整理盒只有一個新增入口，舊盒體沿用同一工具');
 console.log(`plugin-box: ${pass} passed`);

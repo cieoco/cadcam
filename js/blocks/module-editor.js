@@ -66,7 +66,8 @@ function isDescendant(modules, candidateId, ancestorId) {
 const LIBRARY_GROUPS = [
   { id: 'blocks', label: '積木模組', open: true, empty: '目前沒有已驗收的積木模組。' },
   { id: 'local', label: '我的模組', open: true, empty: '還沒有收藏；選零件後展開「收藏／匯出此設計」即可存入。' },
-  { id: 'legacy', label: '舊模組', open: false, empty: '目前沒有舊模組。' }
+  { id: 'legacy', label: '舊模組', open: false, empty: '目前沒有舊模組。' },
+  { id: 'plugin', label: '外掛：盒櫃與收納', open: false, empty: '' }
 ];
 
 const fileSafeName = (name, fallback) => {
@@ -176,7 +177,7 @@ export function createModuleEditor(deps) {
         kind: 'builtin', id: m.id, name: m.name,
         description: meta ? `${useTag}｜${meta.catalogHint || m.description}` : m.description,
         primaryUse: meta?.primaryUse || null,
-        group: accepted ? 'blocks' : 'legacy'
+        group: meta?.primaryUse === '收納' ? 'plugin' : accepted ? 'blocks' : 'legacy'
       };
     });
     const locals = parseLibrary(loadLibraryText()).map((t, index) => {
@@ -498,7 +499,7 @@ export function createModuleEditor(deps) {
     name.textContent = item.name;
     const role = document.createElement('span');
     role.setAttribute('class', 'role');
-    role.textContent = item.kind === 'builtin' ? (item.group === 'blocks' ? item.description : '內建模組') : (item.composite ? `組合積木（${item.moduleCount} 個模組）` : '我的模組');
+    role.textContent = item.kind === 'builtin' ? (item.group !== 'legacy' ? item.description : '內建模組') : (item.composite ? `組合積木（${item.moduleCount} 個模組）` : '我的模組');
     div.appendChild(ico); div.appendChild(name); div.appendChild(role);
     div.addEventListener('click', () => {
       if (item.kind === 'builtin') insertBuiltin(item.id);

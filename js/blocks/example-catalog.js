@@ -11,7 +11,7 @@ export const CATALOG_GROUPS = [
 ];
 // 「積木範例」依得分流程分組（docs/SDD-FTC-FRC-COVERAGE.md 第 4 節）；空組不顯示。
 export const TASK_GROUPS = [['collect','收集'],['grip','夾取'],['move','輸送'],['store','儲存分度'],['release','放行'],['transfer','轉移'],
-  ['aim','瞄準'],['launch','發射'],['lift','升降'],['extend','伸展'],['drive','底盤與整機'],['panels','收納與工具'],['other','其他機構']]
+  ['aim','瞄準'],['launch','發射'],['lift','升降'],['extend','伸展'],['drive','底盤與整機'],['other','其他機構'],['panels','外掛：盒櫃與收納']]
   .map(([id, label]) => ({ id, label }));
 // 未寫在 examples/index.json 的原生積木範例。
 const NATIVE_TASKS = { 'block-gear-gripper': 'grip', 'four-wheel-chassis': 'drive', 'four-wheel-gripper-car': 'drive' };

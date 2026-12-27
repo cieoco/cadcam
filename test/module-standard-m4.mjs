@@ -319,10 +319,11 @@ check('M4 只讀檢查與驗證全程未改動全域 S', snapshotS() === sBefore
 
   const container = document.getElementById('moduleLibrary');
   const groups = container.children;
-  const groupOrderOk = groups.map(g => g.dataset.moduleGroup).join(',') === 'blocks,local,legacy';
-  const collapseOk = groups[0].open === true && groups[1].open === true && groups[2].open === false;
+  const groupOrderOk = groups.map(g => g.dataset.moduleGroup).join(',') === 'blocks,local,legacy,plugin';
+  const collapseOk = groups[0].open === true && groups[1].open === true && groups[2].open === false && groups[3].open === false;
 
-  const blocksButtons = groups[0].children.filter(c => c.attrs.role === 'button');
+  const pluginButtons = groups[3].children.filter(c => c.attrs.role === 'button');
+  const blocksButtons = [...groups[0].children.filter(c => c.attrs.role === 'button'), ...pluginButtons];
   const localButtons = groups[1].children.filter(c => c.attrs.role === 'button');
   const legacyButtons = groups[2].children.filter(c => c.attrs.role === 'button');
 
@@ -331,7 +332,9 @@ check('M4 只讀檢查與驗證全程未改動全域 S', snapshotS() === sBefore
   if (localButtons.length !== 1) uiFailures.push(`local 按鈕數=${localButtons.length}`);
   if (legacyButtons.length !== 12) uiFailures.push(`legacy 按鈕數=${legacyButtons.length}`);
 
-  const acceptedEntries = BUILTIN_MODULES.filter(isAcceptedModule);
+  const isBox = m => moduleSpecMeta(m.id)?.primaryUse === '收納';   // 盒櫃在外掛組，接在後面核對
+  const acceptedEntries = [...BUILTIN_MODULES.filter(m => isAcceptedModule(m) && !isBox(m)), ...BUILTIN_MODULES.filter(m => isAcceptedModule(m) && isBox(m))];
+  if (pluginButtons.length !== 10) uiFailures.push(`外掛按鈕數=${pluginButtons.length}`);
   blocksButtons.forEach((btn, idx) => {
     const entry = acceptedEntries[idx];
     const meta = moduleSpecMeta(entry.id);
@@ -348,7 +351,7 @@ check('M4 只讀檢查與驗證全程未改動全域 S', snapshotS() === sBefore
   const localRoleOk = localButtons[0]?.children[2]?.textContent === '我的模組';
   const legacyRoleOk = legacyButtons.every(btn => btn.children[2]?.textContent === '內建模組' && !btn.dataset?.primaryUse);
 
-  check('M4.4 moduleLibrary 維持 blocks,local,legacy 分組順序與預設收合、無新增步驟或必填欄位',
+  check('M4.4 moduleLibrary 維持 blocks,local,legacy,plugin 分組順序與預設收合、無新增步驟或必填欄位',
     groupOrderOk && collapseOk);
   check('M4.4 39 個積木模組按鈕皆於 .role 顯示主要用途（含夾爪類型）與誠實限制提示，並保留我的模組與舊模組',
     uiFailures.length === 0 && localRoleOk && legacyRoleOk,

@@ -299,6 +299,7 @@
     "test/rack-export.mjs",
     "test/rack-guide-limits.mjs",
     "test/ball-car.mjs",
+    "test/machine-summary.mjs",
     "test/dual-roller-intake.mjs",
     "test/rack-parallel-gripper.mjs",
     "test/rack-pinion.mjs",
