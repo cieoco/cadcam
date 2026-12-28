@@ -1,39 +1,47 @@
-/** 我的機器人第 2 步：底盤、手臂、夾爪自動裝成一台；換夾爪、換手臂、復原、重開、播放、先放旁邊再裝上。 */
+/** 我的機器人從空白到組立：夾取車、撿球車、投球車。含換一個機構、一次復原、停止、重開、播放、分享與輸出。環境變數同 machine-summary.cjs。 */
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
-const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_DIR;
+const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_DIR,only=process.env.WIDTH;
+const CARS=[
+ {name:'夾取車',fns:['arm','gripper','electronics'],picks:[['chassis','four-wheel-box-chassis'],['arm','swap-tool-arm'],['gripper','fused-gear-gripper']],kit:'two',battery:'battery-2s-compact',limit:[480,250,360]},
+ {name:'撿球車',fns:['intake','electronics'],picks:[['chassis','four-wheel-box-chassis'],['intake','dual-roller-intake']],kit:'two',battery:'battery-2s-compact',limit:[400,250,120]},
+ {name:'投球車',fns:['intake','shooter','electronics'],picks:[['chassis','four-wheel-box-chassis'],['intake','dual-roller-intake'],['shooter','flywheel-hood']],kit:'three',battery:'battery-3s-compact',limit:[450,300,320]}
+];
 (async()=>{
  const browser=await chromium.launch(process.env.CHROMIUM?{args:['--use-gl=swiftshader']}:{channel:'msedge'});
- for(const width of [1320,390]){
+ for(const width of [1320,390].filter(w=>!only||w===Number(only)))for(const car of CARS){
   const mobile=width<700,page=await browser.newPage({viewport:{width,height:mobile?844:900},hasTouch:mobile,isMobile:mobile}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>m.type()==='error'&&!/WebGL|Failed to load/.test(m.text())&&errors.push(m.text()));page.setDefaultTimeout(90000);
-  const hit=s=>mobile?page.locator(s).first().tap():page.locator(s).first().click();
-  const shot=n=>shots?page.screenshot({path:`${shots}/join-${n}-${width}.png`}):0;
-  const state=()=>page.evaluate(async()=>{const {S}=await import('/js/blocks/state.js'),{groupsOf}=await import('/js/blocks/my-robot.js');const g=f=>groupsOf(S.modules,S.topo.robot,f)[0];return {slots:S.topo.robot.slots,undo:S.undoStack.length,mods:S.modules.length,on:Object.fromEntries(Object.keys(S.topo.robot.slots).map(f=>[f,S.modules.find(m=>m.id===g(f)?.root)?.mount?.to?.module])),base:JSON.stringify(S.comps.filter(c=>S.topo.robot.slots.chassis.includes(c.moduleId)))};});
-  const pick=async(fn,id,name)=>{const t=Date.now(),empty=await page.locator(`.robot-fn[data-fn=${fn}].empty`).count();await hit(empty?`.robot-fn[data-fn=${fn}] button`:`.robot-fn[data-fn=${fn}] .robot-swap`);await hit(`.my-robot [data-module=${id}]`);await page.locator('dialog.my-robot').waitFor({state:'detached'});await page.waitForFunction(([f,n])=>document.querySelector(`.robot-fn[data-fn=${f}]`)?.textContent.includes(n),[fn,name]);console.log(' ',width,name,((Date.now()-t)/1000).toFixed(1)+'s');};
+  const hit=s=>mobile?page.locator(s).first().tap():page.locator(s).first().click(),press=n=>page.getByRole('button',{name:n,exact:true}).click(),gone=()=>page.locator('dialog.my-robot').waitFor({state:'detached'});
+  const shot=n=>shots?page.screenshot({path:`${shots}/${car.name}-${n}-${width}.png`}):0;
+  const state=()=>page.evaluate(async()=>{const {S}=await import('/js/blocks/state.js'),{groupsOf}=await import('/js/blocks/my-robot.js'),r=S.topo.robot,g=f=>groupsOf(S.modules,r,f).find(x=>!/^tray-/.test(S.modules.find(m=>m.id===x.root).source||'')),bare=ids=>JSON.stringify(S.comps.filter(c=>ids.includes(c.moduleId)).map(c=>({...c,holes:c.holes?.map(({manufactured,...h})=>h)})));return {undo:S.undoStack.length,comps:S.comps.length,robot:JSON.parse(JSON.stringify(r)),on:Object.fromEntries(Object.keys(r.slots).filter(f=>f!=='electronics').map(f=>[f,S.modules.find(m=>m.id===g(f)?.root)?.mount?.to?.module])),bare:Object.fromEntries(Object.keys(r.slots).map(f=>[f,bare(g(f)?.ids||[])]))};});
+  const pick=async(fn,id)=>{await page.locator(`.robot-fn[data-fn=${fn}]`).waitFor();const empty=await page.locator(`.robot-fn[data-fn=${fn}].empty`).count();await hit(empty?`.robot-fn[data-fn=${fn}] button`:`.robot-fn[data-fn=${fn}] .robot-swap`);await hit(`.my-robot [data-module=${id}]`);await gone();await page.waitForTimeout(300);};
   await page.addInitScript(()=>localStorage.setItem('blocks.startGallerySeen','1'));
   await page.goto(base+'/blocks.html');await page.waitForTimeout(1500);await page.evaluate(()=>window.blocks.openRobot());
-  for(const f of ['arm','gripper'])await hit(`.mr-fn:has([value=${f}])`);await hit('.my-robot .mr-go');await page.locator('.robot-fn.empty').first().waitFor();
-  // 夾爪先選：等手臂
-  await pick('gripper','fused-gear-gripper','小夾爪');let s=await state();assert.equal(s.on.gripper,undefined);
-  await pick('chassis','four-wheel-box-chassis','底盤');s=await state();assert.equal(s.on.gripper,undefined,'有手臂這一格時，不把夾爪裝到底盤');
-  await pick('arm','swap-tool-arm','可換');s=await state();assert.ok(s.slots.chassis.includes(s.on.arm),'手臂裝在底盤');assert.ok(s.slots.arm.includes(s.on.gripper),'等著的夾爪自動裝上手臂');
-  await page.waitForTimeout(900);await shot('robot');assert.equal(await page.locator('.robot-join').count(),0);assert.ok(!/還沒接上/.test(await page.locator('.machine-summary summary').innerText()));
-  const one=s;await pick('gripper','compact-crab-claw','蟹爪');s=await state();assert.ok(s.slots.arm.includes(s.on.gripper));assert.equal(s.base,one.base,'底盤不變');assert.deepEqual(s.slots.arm,one.slots.arm);assert.equal(s.undo,one.undo+1,'一次復原');
-  await page.waitForTimeout(900);await shot('crab');
-  await page.evaluate(()=>window.blocks.undo());await page.waitForFunction(()=>/小夾爪/.test(document.querySelector('.robot-fn[data-fn=gripper]')?.textContent||''));assert.deepEqual((await state()).slots,one.slots);
-  // 換成末端沒有座板的手臂：夾爪留著、說明原因；再換回來自動裝好
-  await pick('arm','geared-lift-arm','減速升降臂');s=await state();assert.equal(s.on.gripper,undefined);assert.ok(s.slots.gripper.length===1);await page.waitForTimeout(700);await shot('loose');
-  await pick('arm','swap-tool-arm','可換');s=await state();assert.ok(s.slots.arm.includes(s.on.gripper),'換回可換手臂，夾爪自動裝回');
-  // 重開與播放
-  await page.waitForTimeout(1200);await page.reload();await page.waitForTimeout(3000);await page.evaluate(()=>window.blocks.setMode('bench'));await page.locator('.robot-head').waitFor();assert.deepEqual((await state()).on,s.on);
-  await page.evaluate(()=>window.blocks.togglePlay());await page.waitForTimeout(1500);await page.evaluate(()=>window.blocks.pause());
-  // 先放旁邊，再按「裝上」
-  await hit('.robot-fn[data-fn=gripper] .robot-swap');await hit('.my-robot [data-module=rack-parallel-gripper]');await page.getByRole('button',{name:'先放旁邊'}).click();await page.locator('dialog.my-robot').waitFor({state:'detached'});
-  await page.locator('.robot-fn[data-fn=gripper] .robot-join').waitFor();s=await state();assert.equal(s.on.gripper,undefined);
-  await hit('.robot-fn[data-fn=gripper] .robot-join');await page.locator('dialog.my-robot').waitFor({state:'detached'});s=await state();assert.ok(s.slots.arm.includes(s.on.gripper),'按裝上後接好');
-  await page.waitForTimeout(900);await shot('rack');
-  assert.deepEqual(errors,[]);console.log('PASS',width);await page.close();
+  for(const f of car.fns)await hit(`.mr-fn:has([value=${f}])`);for(const [i,k] of ['lengthMm','widthMm','heightMm'].entries())await page.locator(`[data-size=${k}]`).fill(String(car.limit[i]));
+  await hit('.my-robot .mr-go');await page.locator('.robot-fn.empty').first().waitFor();
+  for(const [fn,id] of car.picks)await pick(fn,id);
+  let s=await state();assert.ok(car.picks.slice(1).every(([f])=>!s.on[f]),'選機構時先不接合');
+  // 排空間：至少要多大、選電控、組立
+  await hit('.robot-space');await page.locator('.space .sp-item').first().waitFor();
+  await page.locator('[data-sp="el/kit"]').selectOption(car.kit);await page.locator('[data-sp="el/battery"]').selectOption(car.battery);
+  const text=await page.locator('.sp-issues').innerText();assert.match(text,/車體至少要長 \d+ × 寬 \d+ × 高 [\d.]+ mm/);assert.ok(!/放不下|超出/.test(text),text);await shot('space');
+  const undo=(await state()).undo;await press('組立');await gone();await page.locator('.robot-fn').first().waitFor();s=await state();
+  assert.equal(s.undo,undo+1,'一次復原');assert.ok(car.picks.slice(1).every(([f])=>s.on[f]),'全部接上 '+JSON.stringify(s.on));assert.equal(await page.locator('.robot-join').count(),0);
+  await page.waitForTimeout(1200);await shot('robot');const summary=await page.locator('.machine-summary summary').innerText();assert.ok(!/還沒接上|超出/.test(summary),summary);assert.match(summary,/至少 \d+ g/);
+  // 復原、重做
+  await page.evaluate(()=>window.blocks.undo());assert.ok(!(await state()).on[car.picks[1][0]],'復原後回到接合前');await page.evaluate(()=>window.blocks.redo());assert.deepEqual((await state()).on,s.on);
+  if(car.name==='夾取車'){
+   await pick('gripper','compact-crab-claw');assert.equal((await state()).on.gripper,undefined);await hit('.robot-fn[data-fn=gripper] .robot-join');await gone();const n=await state();
+   assert.ok(s.robot.slots.arm.includes(n.on.gripper),'按裝上後接好');assert.equal(n.bare.chassis,s.bare.chassis,'底盤不變');assert.equal(n.bare.arm,s.bare.arm,'手臂不變');s=n;
+   // 停止：作品不變
+   await pick('gripper','rack-parallel-gripper');const w=await state();await hit('.robot-fn[data-fn=gripper] .robot-join');await press('停止').catch(()=>{});await gone().catch(()=>{});if(await page.locator('dialog.my-robot').count())await hit('.mr-x');const z=await state();if(!z.on.gripper)assert.deepEqual(z.robot,w.robot);
+   if(!z.on.gripper){await hit('.robot-fn[data-fn=gripper] .robot-join');await gone();}assert.ok((await state()).on.gripper,'停止後可以再組立');s=await state();
+  }
+  // 重開、播放、分享、輸出
+  await page.waitForTimeout(1200);await page.reload();await page.waitForTimeout(3000);await page.evaluate(()=>window.blocks.setMode('bench'));await page.locator('.robot-head').waitFor();const again=await state();assert.deepEqual(again.on,s.on);assert.deepEqual(again.robot,s.robot);
+  await page.evaluate(()=>window.blocks.togglePlay());await page.waitForTimeout(1200);await page.evaluate(()=>window.blocks.pause());
+  assert.deepEqual(errors,[]);console.log('PASS',width,car.name);await page.close();
  }
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1);});

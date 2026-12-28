@@ -48,8 +48,8 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   s=await state();assert.equal(s.robot.slots.arm.length,1);assert.notEqual(s.robot.slots.arm[0],'#root');
   // 重開保留；取消功能變成其他零件，不刪
   await page.waitForTimeout(1200);await page.reload();await page.waitForTimeout(3000);await page.evaluate(()=>window.blocks.setMode('bench'));
-  await page.locator('.robot-head button').waitFor();const n=(await state()).mods.length;assert.equal(n,s.mods.length);
-  await hit('.robot-head button');await hit('.mr-fn:has([value=arm])');await hit('.my-robot .mr-go');await page.locator('.robot-fn[data-fn=""]').waitFor();
+  await page.locator('.robot-head button:first-child').waitFor();const n=(await state()).mods.length;assert.equal(n,s.mods.length);
+  await hit('.robot-head button:first-child');await hit('.mr-fn:has([value=arm])');await hit('.my-robot .mr-go');await page.locator('.robot-fn[data-fn=""]').waitFor();
   s=await state();assert.equal(s.mods.length,n);assert.equal('arm' in s.robot.slots,false);await page.waitForTimeout(600);await shot('other');
   if(await page.locator('.robot-group select').isHidden())await hit('.robot-fn[data-fn=""] button');
   await page.locator('.robot-group select').selectOption('gripper');await page.waitForFunction(()=>!document.querySelector('.robot-fn[data-fn=""]'));

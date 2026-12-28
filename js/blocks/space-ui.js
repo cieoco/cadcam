@@ -1,7 +1,7 @@
 /** 排空間的視窗：上視圖、側視圖、每個模組的區域與位置、電控與底盤尺寸。拖曳與欄位改的是同一份候選，確認才寫入作品。用到才載入。 */
 import { S } from './state.js';
 import { dimensionHandle } from './dimension-handle.js';
-import { shell, el, button, save } from './my-robot-ui.js';
+import { shell, el, button, save, runAssembly } from './my-robot-ui.js';
 import { ZONES, sizeOf } from './module-card.js';
 import { groupsOf, FUNCTIONS } from './my-robot.js';
 import { KITS, boardById } from './board-specs.js';
@@ -67,7 +67,8 @@ export async function openSpace(api) {
     for (const i of r.issues) add(i.level === 'warn' ? 'warn' : '', i.text + (i.level === 'warn' && i.kind === 'motion' ? '組立時會再精算。' : ''));
     if (!r.issues.length) add('ok', '每個模組都放得下，動作時也不重疊。');
     if (!live?.issues) {
-      if (state.resize) { const a = boxChassis(state.resize.from), b = boxChassis(state.resize.to); add('tip', `底盤要改尺寸：長 ${a.A}→${b.A}、寬 ${a.B}→${b.B}、艙內淨高 ${a.cabin.height}→${b.cabin.height} mm。按「組立」才會改。`); }
+      if (state.least) { const m = state.least, c = m.ch, n = m.items.filter(i => !i.board).length; add('tip', `${n ? `放這 ${n} 個機構` : '只放底盤'}${m.items.some(i => i.board) ? '和電控' : ''}，車體至少要長 ${c.A + 20} × 寬 ${c.B + 64} × 高 ${f1(c.box.hi[2])} mm（頂板 ${c.A} × ${c.B}）${m.ok ? '' : '，這樣仍有放不下的'}。`); }
+      if (state.resize) { const a = boxChassis(state.resize.from), b = boxChassis(state.resize.to); add('tip', `底盤要跟著改：長 ${a.A}→${b.A}、寬 ${a.B}→${b.B}、艙內淨高 ${a.cabin.height}→${b.cabin.height} mm。按「組立」才會改。`); }
       if (r.fixes?.length) add('tip', `可以這樣改：${r.fixes.join('；')}。`);
       const e = robot.electronics; if (e && 'electronics' in robot.slots) { for (const t of checkOutputs(e, state.need).lines) add('', t); for (const t of powerNotes(e, state.need)) add('warn', t); }
       for (const n of state.skipped) add('warn', `「${n}」沒有標準座板，不能排進空間。`);
@@ -87,7 +88,7 @@ export async function openSpace(api) {
       if (i.fitted) row.append(el('p', 'sp-note', '貼著車頭，座板寬度跟著底盤算。')); else if (i.on) row.append(el('p', 'sp-note', '裝在手臂末端，跟著手臂移動。'));
       else line.append(number('前後（＋車頭）', `${i.key}/x`, f1(i.x), x => place(i.key, { x })), number('左右（＋左）', `${i.key}/y`, f1(i.y), y => place(i.key, { y })));
       if (i.board) { const t = button('轉 90°', () => place(i.key, { turn: ((i.turn || 0) + 1) % 4 })); row.append(t, el('p', 'sp-note', `待量：${unmeasured(i.board).join('、') || '無'}`)); }
-      else { const [l, w, h] = sizeOf(i.card.active); row.append(el('p', 'sp-note', `動作時占 ${f1(l)} × ${f1(w)} × ${f1(h)} mm，約 ${i.card.massG} g`)); }
+      else if (!i.fitted) { const [l, w, h] = sizeOf(i.card.active); row.append(el('p', 'sp-note', `動作時占 ${f1(l)} × ${f1(w)} × ${f1(h)} mm，約 ${i.card.massG} g`)); }
       mods.append(row);
     }
     mods.append(button('全部自動排', () => { robot.space.place = Object.fromEntries(plan.items.map(i => [i.key, { zone: i.zone }])); redo(); })); out.push(mods);
@@ -95,7 +96,7 @@ export async function openSpace(api) {
     const c = box('底盤'), spec = plan.spec, lock = robot.space.lock; if (state.ch.resizable) {
       const line = el('div', 'sp-row'), field = (k, label, value, toMm, unit) => number(label, `chassis/${k}`, value, v => { const [lo, hi] = CHASSIS_RANGE[k]; robot.space.lock = { ...spec, [k]: Math.max(lo, Math.min(hi, Math.round((v - toMm) / unit))) }; redo(); });
       line.append(field('cols', '頂板長', plan.ch.A, 5, 8), field('rows', '頂板寬', plan.ch.B, 5, 8), field('wall', '艙內淨高', plan.ch.cabin.height, -17, 8)); c.append(line, check('鎖定底盤尺寸', 'chassis/lock', !!lock, on => { robot.space.lock = on ? { ...spec } : undefined; redo(); }));
-      c.append(number('板子需要的艙內高度（量到再填，留白＝39）', 'chassis/layer', robot.space.layerMm || '', v => { robot.space.layerMm = v || undefined; redo(); }, { min: 1, max: 111, blank: true }), button('縮到最小', () => { robot.space.lock = undefined; robot.space.tight = true; robot.space.place = Object.fromEntries(plan.items.map(i => [i.key, { zone: i.zone }])); redo(); const now = state.plan.spec; robot.space.tight = undefined; robot.space.lock = { ...now }; redo(); }));
+      c.append(number('板子需要的艙內高度（量到再填，留白＝39）', 'chassis/layer', robot.space.layerMm || '', v => { robot.space.layerMm = v || undefined; redo(); }, { min: 1, max: 111, blank: true }), button('照最小尺寸', () => { robot.space.lock = undefined; robot.space.built = false; robot.space.place = Object.fromEntries(plan.items.map(i => [i.key, { zone: i.zone }])); redo(); }));
     } else c.append(el('p', 'sp-note', `頂板 ${f1(plan.ch.A)} × ${f1(plan.ch.B)} mm。這個底盤的尺寸固定；「外包側板底盤」才會跟著空間改。`)); out.push(c);
 
     if ('electronics' in robot.slots) {
@@ -113,7 +114,7 @@ export async function openSpace(api) {
     form.replaceChildren(...out);
   }
   const result = () => ({ ...robot, space: JSON.parse(JSON.stringify({ ...robot.space, place: placeOf(state.plan, robot.space.place) })) });
-  foot.replaceChildren(button('取消', close), button('儲存配置', () => { const next = result(); close(); save(next); api.notify('配置已儲存，還沒接合。'); }));
-  paint();
+  const buttons = () => foot.replaceChildren(button('取消', close), button('儲存配置', () => { const next = result(); close(); save(next); api.notify('配置已儲存，還沒接合。'); }), button('組立', async () => { if (!state.plan.ok && !confirmBad) { confirmBad = true; api.notify('還有放不下的地方（紅字）。再按一次「組立」會先裝得上的，其餘放旁邊。'); return; } await runAssembly({ dialog, foot, close }, api, result()); if (dialog.open) buttons(); }, 'mr-go'));
+  let confirmBad = false; buttons(); paint();
 }
 const CSS_escape = s => s.replace(/["\\]/g, '\\$&');

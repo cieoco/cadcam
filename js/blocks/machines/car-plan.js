@@ -71,7 +71,7 @@ function readSpec(root, comps, params) {
 }
 // 只比尺寸、孔與接合方式：編號依出現順序代換，位置、顏色、名稱、馬達編號不算修改。
 const SKIP = new Set(['x', 'y', 'color', 'name', 'physicalMotor', 'motor', 'motorAngles', 'translation', 'ref', 'home', 'outputs', 'output', 'designInstance', 'faceParts', 'source', 'ports', 'phaseOffset', 'isInput', 'type', 'mates', 'base', 'servoStart', 'servoEnd', 'rigidGroups']);
-function signature({ comps, modules, params }) {
+export function signature({ comps, modules, params }) {
   const ids = new Set(), seen = new Map();
   const note = v => { if (v) ids.add(v); };
   comps.forEach(c => { note(c.id); pointKeysFor(c).forEach(k => note(c[k]?.id)); (c.holes || []).forEach(h => note(h.id)); (c.standardBlank?.mountHoles || []).forEach(h => note(h.id)); });

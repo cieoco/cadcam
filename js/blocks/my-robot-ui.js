@@ -85,7 +85,7 @@ async function pick(f, api) {
     body.append(row);
   }
   const swap = groups.length === 1 ? groups[0] : null;
-  body.append(el('p', '', swap ? '點一個就換掉目前的機構，其他功能不變，可以復原。' : groups.length ? '這一格有好幾組，點一個會再加一組。' : f.modules.length ? '挑一個會動的機構放進來，裝得上就自動裝好，之後每片板都能改。' : '目前沒有現成範例，可以自己做。'));
+  body.append(el('p', '', swap ? '點一個就換掉目前的機構，其他功能不變，可以復原。換好再按「組立」。' : groups.length ? '這一格有好幾組，點一個會再加一組。' : f.modules.length ? '挑一個會動的機構放進來；都選好後按「排空間」，算出車子要多大並一次組立。' : '目前沒有現成範例，可以自己做。'));
   for (const id of f.modules) {
     const entry = BUILTIN_MODULES.find(m => m.id === id), li = el('li'), b = button('', () => add(entry), 'mr-pick'), img = Object.assign(el('img'), { src: `media/modules/${id}.webp`, alt: '', loading: 'lazy', width: 480, height: 300 });
     b.dataset.module = id; b.append(img, el('b', '', entry.name), el('small', '', moduleSpecMeta(id)?.catalogHint || entry.description)); li.append(b); list.append(li);
@@ -102,64 +102,69 @@ async function pick(f, api) {
       if (await api.insert(entry.id) === false) return false;
       const ids = S.modules.filter(m => !had.has(m.id)).map(m => m.id);
       S.topo.assemblyMembers = members; S.topo.robot = assign(S.topo.robot, f.id, ids);
-      const text = await assemble(f.id, ids, { swap: swap?.ids, tick });
-      S.undoStack.splice(before + 1);   // 加入、換掉與接合合成一次復原
+      const text = await setIn(f.id, ids, swap?.ids);
+      S.undoStack.splice(before + 1);   // 加入與換掉合成一次復原
       return `${f.label}${swap ? '換成' : '放入'}「${entry.name}」。${text}`;
     });
     list.querySelectorAll('button').forEach(b => { b.disabled = false; });
   }
 }
-/** 執行期間鎖住視窗並顯示進度；「先放旁邊」可跳過接合計算。 */
-async function busy({ dialog: d, foot, close }, api, label, run) {
+/** 執行期間鎖住視窗並顯示進度；組立（done）時可以中途停止，作品不變。 */
+export async function busy({ dialog: d, foot, close }, api, label, run, done = null) {
   working = S.holdDraw = true; let skip = false,   // 計算途中不重畫，也不跑即時干涉，避免每一步都多花幾秒
     n = 0;
   const hold = e => e.preventDefault(), old = [...foot.children], x = d.querySelector('.mr-x'), note = el('span', 'mr-status', label);
   note.setAttribute('role', 'status'); d.addEventListener('cancel', hold); x.disabled = true;
-  foot.replaceChildren(note, button('先放旁邊', () => { skip = true; }));
+  foot.replaceChildren(note, ...(done ? [button('停止', () => { skip = true; })] : []));
   const tick = async () => { note.textContent = `正在找可以裝的位置並檢查互撞…（${++n}）`; await new Promise(r => setTimeout(r)); if (skip) throw SKIP; };
   let text = '';
   try { await new Promise(r => setTimeout(r)); text = await run(tick); }
-  catch (e) { console.error(e); api.notify('沒有完成，請按復原後再試。'); }
+  catch (e) { if (e === SKIP) api.notify('已停止，作品沒有改變。'); else { console.error(e); api.notify('沒有完成，請按復原後再試。'); } }
   finally { working = S.holdDraw = false; d.removeEventListener('cancel', hold); x.disabled = false; foot.replaceChildren(...old); }
   if (!text) { refresh(); return; }
   close(); await window.blocks.setMode('bench'); refresh(); window.blocks.fitView(); api.notify(text, 8000);
 }
-/** 換掉舊的、裝上新的，再把等著它或原本裝在它上面的機構裝回去。裝不上的排在旁邊。 */
-async function assemble(fn, ids, { swap = null, tick }) {
-  const [{ joinGroup, hostOf, removeGroup, wayText }, { placeAside }] = await Promise.all([import('./my-robot-join.js'), import('./my-robot-place.js')]);
-  let work = { comps: S.comps, modules: S.modules, params: S.topo.params, fabrication: S.fabrication, counter: S.counter, assemblyMembers: S.topo.assemblyMembers }, robot = S.topo.robot;
-  for (const id of ids) work.assemblyMembers = changeAssemblyMembership(work.comps, work.modules, work, id, true).members;
-  if (swap) { const r = removeGroup(work, swap); if (!r) throw Error('remove'); work = r.work; robot = assign(robot, null, swap); }
-  const ready = new Set(), said = []; let skipped = false;
-  for (const f of FUNCTIONS) for (const g of groupsOf(work.modules, robot, f.id)) {
-    const own = g.ids.includes(ids[0]), host = hostOf(work.modules, robot, f.id);
-    if (work.modules.find(m => m.id === g.root).mount || !(own || ready.has(host?.fn))) { if (own) ready.add(f.id); continue; }
-    if (f.id === 'chassis') { ready.add(f.id); if (own) work = placeAside(work, g.ids); continue; }
-    let r; try { r = skipped ? { reason: '已跳過接合。' } : await joinGroup(work, robot, g, f.id, { tick }); } catch (e) { if (e !== SKIP) console.error(e); skipped = e === SKIP; r = { reason: skipped ? '已跳過接合。' : '接合計算沒有完成。' }; }
-    if (r.ok) { work = r.work; ready.add(f.id); said.push(`${f.label}已裝在${functionById(r.host).label}上（${wayText(r)}）。`); }
-    else { work = placeAside(work, g.ids); if (own) ready.add(f.id); said.push(`${f.label}先放在旁邊：${r.reason}`); }
-  }
+const workNow = () => ({ comps: S.comps, modules: S.modules, params: S.topo.params, fabrication: S.fabrication, counter: S.counter, sizeLimit: S.topo.sizeLimit, assemblyMembers: S.topo.assemblyMembers });
+function apply(work, robot) {
   S.comps = work.comps; S.modules = work.modules; S.counter = work.counter; S.topo.params = work.params; S.topo.assemblyMembers = work.assemblyMembers; S.topo.robot = robot;
   S.designFocus = resolveFocus(S.comps, S.modules, S.designFocus);
-  return said.join('');
 }
-/** 已在作品裡、還沒接上的一組：按「裝上」。 */
-function attach(fn, g, api) {
-  if (working || api.busy()) return;
-  api.pause(); const box = shell(`裝上「${g.name}」`), before = S.undoStack.length; window.blocks.pushUndo();
-  busy(box, api, '正在準備…', async tick => { const text = await assemble(fn, g.ids, { tick }); S.undoStack.splice(before + 1); return text; });
+/** 新機構放進這一格：換掉舊的，先並排放在旁邊；位置與接合留給「排空間」。 */
+async function setIn(fn, ids, swap) {
+  const [{ removeGroup }, { placeAside }] = await Promise.all([import('./my-robot-join.js'), import('./my-robot-place.js')]);
+  let work = workNow(), robot = S.topo.robot;
+  for (const id of ids) work.assemblyMembers = changeAssemblyMembership(work.comps, work.modules, work, id, true).members;
+  if (swap) {
+    const r = removeGroup(work, swap); if (!r) throw Error('remove'); work = r.work; robot = assign(robot, null, swap);
+    // 新機構沿用原本的區域；位置重新排。
+    const place = { ...robot.space?.place }, old = swap.map(id => place[id]).find(Boolean); swap.forEach(id => delete place[id]); const root = work.modules.find(m => ids.includes(m.id) && !m.mount)?.id;
+    if (old && root) { place[root] = { zone: old.zone }; } if (robot.space) robot = { ...robot, space: { ...robot.space, place } };
+  }
+  apply(placeAside(work, ids), robot);
+  return S.modules.some(m => owners(S.modules, robot).get(m.id) === 'chassis') ? '接著按「排空間」看位置，或按「裝上」直接組立。' : '再選底盤，就能排空間與組立。';
 }
+/** 依空間配置組立整台；一次復原。robot 省略時用目前存著的配置。 */
+export function runAssembly(box, api, robot = S.topo.robot) {
+  return busy(box, api, '正在準備…', async tick => {
+    const { assembleRobot } = await import('./robot-assemble.js'), r = await assembleRobot(workNow(), robot, { tick }); if (!r) { api.notify('目前的底盤沒有水平的標準板可以承接，請換一個底盤。'); return ''; }
+    window.blocks.pushUndo(); apply(r.work, r.robot);
+    return r.said.join('') || '每個機構都已經裝在選定的位置。';
+  }, true);
+}
+function attach(g, api) { if (working || api.busy()) return; api.pause(); runAssembly(shell(`組立「${g.name}」`), api); }
 
+const space = api => { if (api.busy()) { api.notify('請先確認或取消接合預覽。'); return; } api.pause(); import('./space-ui.js').then(m => m.openSpace(api)); };
 /** 組立清單：板件收在所屬功能底下，沒選機構的功能顯示空格。清單每次重畫後呼叫。 */
 export function groupTree(tree, api) {
   if (!S.topo.robot || tree.querySelector('.robot-head')) return;
   styled(); tree.querySelector('.bench-empty')?.remove();
   const own = owners(S.modules, S.topo.robot), rows = new Map([...tree.querySelectorAll('.mate-tree-row')].map(r => [r.dataset.module, r])), selected = tree.querySelector('.mate-tree-row.selected')?.dataset.module;
   const active = new Set(assemblyWork(S.comps, S.modules, S.topo).modules.map(m => m.id)), fns = FUNCTIONS.filter(f => f.id in S.topo.robot.slots);
-  const filled = fns.filter(f => S.modules.some(m => own.get(m.id) === f.id)).length, head = el('div', 'robot-head');
+  const filled = fns.filter(f => f.id === 'electronics' && S.topo.robot.electronics || S.modules.some(m => own.get(m.id) === f.id)).length, head = el('div', 'robot-head');
   head.append(button(`${S.topo.projectName || '我的機器人'}（${filled}／${fns.length} 個功能）`, () => openRobot('', api))); head.firstChild.title = '改名稱、任務、最大外形與功能';
-  if (S.modules.some(m => own.get(m.id) === 'chassis')) head.append(button('排空間', () => { if (api.busy()) { api.notify('請先確認或取消接合預覽。'); return; } api.pause(); import('./space-ui.js').then(m => m.openSpace(api)); }, 'robot-space'));
+  if (S.modules.some(m => own.get(m.id) === 'chassis' )) head.append(button('排空間', () => space(api), 'robot-space'));
   const parts = [head];
+  const hasChassis = S.modules.some(m => own.get(m.id) === 'chassis');
   const section = (key, label, groups, swap, join) => {
     const ids = groups.flatMap(g => g.ids), inside = ids.filter(id => rows.has(id)), box = el('div', 'robot-group'), line = el('div', 'robot-fn'), show = open.has(key) || ids.includes(selected);
     line.dataset.fn = key; box.hidden = !show;
@@ -174,7 +179,8 @@ export function groupTree(tree, api) {
   for (const f of fns) {
     const groups = groupsOf(S.modules, S.topo.robot, f.id);
     const loose = f.id !== 'chassis' && groups.find(g => active.has(g.root) && !S.modules.find(m => m.id === g.root).mount);
-    if (groups.length) { section(f.id, f.label, groups, () => openRobot(f.id, api), loose && (() => attach(f.id, loose, api))); continue; }
+    if (groups.length) { section(f.id, f.label, groups, () => openRobot(f.id, api), loose && hasChassis && (() => attach(loose, api))); continue; }
+    if (f.id === 'electronics') { const e = S.topo.robot.electronics, line = el('div', `robot-fn${e ? '' : ' empty'}`), b = button('', () => space(api)); line.dataset.fn = f.id; b.append(el('b', '', f.label), el('small', '', !hasChassis ? '先選底盤，再排控制板與電池' : e ? `${{ two: '二板', three: '三板' }[e.kit] || ''}・在「排空間」更改` : '＋ 選控制板與電池')); b.disabled = !hasChassis; line.append(b); parts.push(line); continue; }
     const line = el('div', 'robot-fn empty'), b = button('', () => openRobot(f.id, api)); line.dataset.fn = f.id;
     b.append(el('b', '', f.label), el('small', '', '＋ 選機構')); line.append(b); parts.push(line);
   }

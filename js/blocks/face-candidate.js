@@ -69,20 +69,13 @@ export function buildFaceCandidate(source,{childId,hostEndpoint,childEndpoint,se
  return freezeData({ok:true,sourceRevision,selectionRevision:JSON.stringify(selection),hostSurface:host,childSurface:child,work:{...work,stockMm,joint,exportSettings},placement:placement.record,bracket,tabNut,
   validation:{status:'not_checked',sourceRevision,checks:[{status:'pass',code:'placement_valid'},{status:bracket||tabNut?'pass':'not_checked',code:bracket||tabNut?'fastener_valid':'fastener_not_requested'}],coverage:{scope:'face_candidate'}}});
 }
-export function faceCandidateModel(candidate,pose={}){
- // 只算組立成員：未放入的設計不擋放入
- const all=structuredClone(candidate.displayWork || candidate.work),act=assemblyWork(all.comps,all.modules,all.topo),work={...all,...act};
- work.fabrication ||= structuredClone(FABRICATION_DEFAULTS);
- work.topo ||= {params:work.params || {}};
- work.stockMm ||= Number(work.fabrication?.cnc?.stockThicknessMm) || FABRICATION_DEFAULTS.cnc.stockThicknessMm;
- work.exportSettings ||= work.fabrication?.export || {};work.joint ||= work.fabrication?.joint || FABRICATION_DEFAULTS.joint;
- work.topo.params.theta=pose.theta || 0;const prepared=prepareConnectionWork(work.comps,work.modules,work.topo,{stockMm:work.stockMm,exportSettings:work.exportSettings});work.modules=prepared.modules;work.params=work.topo.params;
- const asm=compileAssembly(work.comps,work.modules,work.topo),sol=solveAssembly(asm,{thetaDeg:pose.theta || 0,motorAngles:pose.motorAngles || {},_prevPoints:pose._prevPoints});
+/** cache：同一份作品連續算多個姿態時共用（傳同一個空物件）；接合與零件外形與姿態無關，只算一次。 */
+export function faceCandidateModel(candidate,pose={},cache={}){
+ const {all,work,prepared,asm}=cache.prep ||= prepareCandidate(candidate,pose);
+ work.params.theta=pose.theta || 0;
+ const sol=solveAssembly(asm,{thetaDeg:pose.theta || 0,motorAngles:pose.motorAngles || {},_prevPoints:pose._prevPoints});
  const validity=materialSolveValidity(work.comps,sol);if(!validity.valid)return {solveValidity:validity};
- const ids=motorPointIds(work.comps),groundIds=new Set(work.comps.flatMap(c=>[c.p1,c.p2,c.p3].filter(p=>p&&['fixed','motor'].includes(p.type)).map(p=>p.id)));
- const mounts=buildMotorMounts({motorIds:ids,groundIds,staticPoints:pointCoords(work.comps),comps:work.comps,compiledSteps:prepared.compiled.steps,sliderMountInfo:()=>null,isHiddenSliderRailPoint:()=>false,motorTypeForCenter:id=>motorTypeAt(work.comps,id)});
- const exportMounts=buildMotorExportMounts({comps:work.comps,pts:pointCoords(work.comps),motorCenterIds:ids,motorMounts:mounts,typeForCenter:id=>motorTypeAt(work.comps,id),ttSettings:work.fabrication?.ttMount || FABRICATION_DEFAULTS.ttMount,n20Settings:actuatorMountSettings(work.fabrication,'n20'),mg995Settings:work.fabrication?.mg995Mount || FABRICATION_DEFAULTS.mg995Mount});
- const catalog=buildPartGeometryCatalog({...work,mounts:exportMounts});
+ const {ids,groundIds,mounts,exportMounts,catalog}=cache.parts ||= candidateParts(work,prepared);
  const inputs=buildPreviewModelInputs({comps:work.comps,params:work.params,theta:pose.theta || 0,links:prepared.compiled.visualization.links,polygons:prepared.compiled.visualization.polygons || [],points:sol.points,groundIds,motorCenterIds:ids,motorTypes:new Map([...ids].map(id=>[id,motorTypeAt(work.comps,id)])),motorMounts:mounts,
   sliderTravelStart:c=>c.travelStart || 0,sliderTravelEnd:c=>c.travelEnd ?? work.params[c.lenParam],sliderBodyLength:c=>c.carriageLen || 32,rackBodyHeight:c=>c.bodyHeight || 20,rackPhaseShift:()=>0,pulleyRadius:()=>32,pulleyPinRadius:()=>20});
  const model=buildMaterialScene({...work,catalog,inputs:planeInputs(inputs,work.comps,work.modules,null),allPlanes:inputs,points:sol.points,asm,hullR:DEFAULT_PLATE_RADIUS_WORLD,solveValidity:validity});
@@ -91,6 +84,23 @@ export function faceCandidateModel(candidate,pose={}){
  const cg=catalog.parts[candidate.childSurface?.framePartId || candidate.childSurface?.compId],[ca,cb]=(cg?.binding.pointIds || []).map(id=>catalog.homePoints[id]);
  const childReference=candidate.childSurface?.kind==='frame'?{origin:{x:0,y:0},angle:0}:ca&&cb?{origin:ca,angle:Math.atan2(cb.y-ca.y,cb.x-ca.x)}:null;
  return {model,work:{...work,comps:all.comps,modules:all.modules.map(m=>work.modules.find(x=>x.id===m.id) || m)},scope:work,mounts:exportMounts,catalog,points:sol.points,hostReference,childReference,solveValidity:validity};
+}
+function candidateParts(work,prepared){
+ const ids=motorPointIds(work.comps),groundIds=new Set(work.comps.flatMap(c=>[c.p1,c.p2,c.p3].filter(p=>p&&['fixed','motor'].includes(p.type)).map(p=>p.id)));
+ const mounts=buildMotorMounts({motorIds:ids,groundIds,staticPoints:pointCoords(work.comps),comps:work.comps,compiledSteps:prepared.compiled.steps,sliderMountInfo:()=>null,isHiddenSliderRailPoint:()=>false,motorTypeForCenter:id=>motorTypeAt(work.comps,id)});
+ const exportMounts=buildMotorExportMounts({comps:work.comps,pts:pointCoords(work.comps),motorCenterIds:ids,motorMounts:mounts,typeForCenter:id=>motorTypeAt(work.comps,id),ttSettings:work.fabrication?.ttMount || FABRICATION_DEFAULTS.ttMount,n20Settings:actuatorMountSettings(work.fabrication,'n20'),mg995Settings:work.fabrication?.mg995Mount || FABRICATION_DEFAULTS.mg995Mount});
+ const catalog=buildPartGeometryCatalog({...work,mounts:exportMounts});
+ return {ids,groundIds,mounts,exportMounts,catalog};
+}
+function prepareCandidate(candidate,pose){
+ // 只算組立成員：未放入的設計不擋放入
+ const all=structuredClone(candidate.displayWork || candidate.work),act=assemblyWork(all.comps,all.modules,all.topo),work={...all,...act};
+ work.fabrication ||= structuredClone(FABRICATION_DEFAULTS);
+ work.topo ||= {params:work.params || {}};
+ work.stockMm ||= Number(work.fabrication?.cnc?.stockThicknessMm) || FABRICATION_DEFAULTS.cnc.stockThicknessMm;
+ work.exportSettings ||= work.fabrication?.export || {};work.joint ||= work.fabrication?.joint || FABRICATION_DEFAULTS.joint;
+ work.topo.params.theta=pose.theta || 0;const prepared=prepareConnectionWork(work.comps,work.modules,work.topo,{stockMm:work.stockMm,exportSettings:work.exportSettings});work.modules=prepared.modules;work.params=work.topo.params;
+ return {all,work,prepared,asm:compileAssembly(work.comps,work.modules,work.topo)};
 }
 export async function validateFaceCandidate(candidate,pose={},compute,sceneInput){
  if(!candidate.ok&&!candidate.displayWork)return candidate;

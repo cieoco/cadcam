@@ -1,6 +1,7 @@
 /** 組立畫面的整車資訊列：一行長寬高、重量、重心；點開看上視重心、估計項目與最大外形。用到才載入。 */
 import { S } from './state.js';
 import { summarizeMachine, overLimit } from './machine-summary.js';
+import { boardInfo } from './electronics.js';
 
 const CSS = `.machine-summary{position:absolute;right:10px;top:10px;z-index:3;max-width:min(340px,calc(100% - 96px));background:#fffffff2;border:1px solid #c9d6e6;border-radius:10px;color:#24496e;font-size:13px;line-height:1.5}
 .machine-summary>summary{min-height:44px;box-sizing:border-box;padding:4px 12px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;list-style:none}.machine-summary>summary::-webkit-details-marker{display:none}
@@ -42,7 +43,7 @@ function paint() {
   if (cg) body.append(topView(), el('div', `上視：紅點是重心，十字是外形中心。離中心長向 ${f(Math.abs(cg.lengthMm))} mm、寬向 ${f(Math.abs(cg.widthMm))} mm。`));
   const list = el('ul');
   if (missing.length) list.append(el('li', `沒有重量資料：${missing.join('、')}`));
-  list.append(...assumed.map(t => el('li', t)), el('li', '電池、控制板與電線不在作品裡，沒有計入。'), el('li', '全部是估計值，請以實物秤重為準。'));
+  list.append(...assumed.map(t => el('li', t)), el('li', data.boards ? '電線沒有計入；重心不含電控板與電池。' : '電池、控制板與電線不在作品裡，沒有計入。'), el('li', '全部是估計值，請以實物秤重為準。'));
   const set = el('fieldset'); set.append(el('legend', '最大外形（mm，留白＝不限制）'));
   for (const [k, name] of KEYS) {
     const label = el('label', name), input = Object.assign(el('input'), { type: 'number', min: 1, step: 'any', inputMode: 'decimal', value: limit?.[k] ?? '' });
@@ -57,19 +58,25 @@ function paint() {
   }
   body.append(list, set);
 }
+/** 我的機器人選的控制板與電池：秤過的加進重量，沒秤過的列出來，不當成 0。重心只含畫面上的零件。 */
+function addBoards(d) {
+  const r = S.topo.robot, ids = r?.space?.built ? Object.keys(r.space.place || {}).filter(k => k.startsWith('board-')).map(k => k.slice(6)) : []; if (!d || !ids.length) return d;
+  const list = ids.map(id => boardInfo(id, r.electronics)).filter(Boolean), known = list.filter(b => b.massG > 0);
+  return { ...d, massG: d.massG + known.reduce((s, b) => s + b.massG, 0), missing: [...d.missing, ...list.filter(b => !(b.massG > 0)).map(b => b.name)], boards: true };
+}
 /** 每幀都會呼叫：姿態停下 250 ms 後才重算，播放中保留上一次的數值。 */
 export function showSummary(model, api) {
   host = api;
   const root = document.getElementById('view3d'); if (!root) return;
   if (!box) build(root);
   if (S.mode !== 'bench' || !model) { box.hidden = true; return; }
-  const key = JSON.stringify([model.geometryKey, model.materialParts?.map(p => [p.partId, p.pose.matrix]), S.topo.sizeLimit, S.comps.map(c => [c.id, c.stock?.material])]);
+  const key = JSON.stringify([model.geometryKey, model.materialParts?.map(p => [p.partId, p.pose.matrix]), S.topo.sizeLimit, S.topo.robot?.electronics, S.topo.robot?.space?.built, S.comps.map(c => [c.id, c.stock?.material])]);
   if (key === last) { box.hidden = !data; return; }
   last = key; clearTimeout(timer);
   timer = setTimeout(() => {
     const ids = new Set(S.topo.assemblyMembers || []);
     loose = S.modules.filter(m => ids.has(m.id) && !m.mount).length > 1;
-    try { data = summarizeMachine(model, S.comps.filter(c => !S.modules.length || !c.moduleId || ids.has(c.moduleId)), S.fabrication); } catch (e) { console.error(e); data = null; }
+    try { data = addBoards(summarizeMachine(model, S.comps.filter(c => !S.modules.length || !c.moduleId || ids.has(c.moduleId)), S.fabrication)); } catch (e) { console.error(e); data = null; }
     paint();
   }, 250);
 }

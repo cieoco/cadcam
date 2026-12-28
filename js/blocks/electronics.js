@@ -62,10 +62,12 @@ export function seatBoard(info, { cols, rows }, want, turn = 0) {
   const sites = t.holes.map(p => [p.x + x, p.y + y].map(k => Math.round(k / P) * P)), corner = ([a, b]) => (a === 0 || a === (cols - 1) * P) && (b === 0 || b === (rows - 1) * P);
   return sites.every(s => s[0] >= 0 && s[1] >= 0 && s[0] <= (cols - 1) * P && s[1] <= (rows - 1) * P && !corner(s)) ? { sites, x, y, w: t.w, h: t.h, usb: t.usb } : null;
 }
+/** 排空間用的外形：要用托板的板子以托板大小計。 */
+export function layoutBoard(info) { const t = trayRecipe(info.id); return t ? { ...info, w: (t.cols - 1) * P + 13, h: (t.rows - 1) * P + 13, tray: true } : info; }
 /** 孔距不合 8 mm 的板子用的轉接托板配方：板子鎖在托板上，托板用自己的 8 mm 孔鎖在底盤。 */
 export function trayRecipe(id) {
   const info = boardById(id); if (!info?.holes || onGrid(info)) return null;
-  const cols = Math.ceil((info.w + 13) / P) + 1, rows = Math.ceil((info.h + 13) / P) + 1, ox = ((cols - 1) * P - info.w) / 2, oy = ((rows - 1) * P - info.h) / 2;
+  const xs = info.holes.map(p => p.x), cols = Math.max(9, Math.ceil((Math.max(...xs) - Math.min(...xs)) / P) + 1), rows = Math.ceil((info.h + 13) / P) + 1, ox = ((cols - 1) * P - info.w) / 2, oy = ((rows - 1) * P - info.h) / 2;
   const own = info.holes.map(p => [p.x + ox, p.y + oy]), feet = [];
   // 四個腳孔取最靠外、離板子固定孔至少 7 mm 的孔格；板角三孔是定位點，不用。
   const ok = (c, r) => own.every(([x, y]) => Math.hypot(c * P - x, r * P - y) >= 7);

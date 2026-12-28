@@ -39,10 +39,10 @@ export function growBox(box, solids, f) {
 const round = b => ({ lo: b.lo.map(v => Math.round(v * 10) / 10), hi: b.hi.map(v => Math.round(v * 10) / 10) });
 export const sizeOf = b => b.hi.map((v, i) => Math.round((v - b.lo[i]) * 10) / 10);
 
-/** 全行程的取樣姿態。舵機同步走全程，另加每顆各自的兩端；連續轉的每 30° 一個。輪子轉動不改變外形，底盤只取一個姿態。 */
+/** 全行程的取樣姿態。舵機同步走全程，另加每顆各自的兩端；連續轉的每 30° 一個。輪子轉動不改變外形，不取樣。 */
 export function cardPoses(comps) {
-  const r = [...motorRanges(comps)], servo = r.filter(([, [lo, hi]]) => hi - lo < 359), spin = r.filter(([, [lo, hi]]) => hi - lo >= 359);
-  if (!r.length || spin.length > 2) return [Object.fromEntries(r.map(([m, [lo]]) => [m, lo]))];
+  const r = [...motorRanges(comps)], servo = r.filter(([, [lo, hi]]) => hi > lo && hi - lo < 359), spin = r.filter(([, [lo, hi]]) => hi - lo >= 359);
+  if (r.every(([, [lo, hi]]) => lo === hi)) return [Object.fromEntries(r.map(([m, [lo]]) => [m, lo]))];
   const n = spin.length ? 13 : 9, out = Array.from({ length: n }, (_, i) => Object.fromEntries(r.map(([m, [lo, hi]]) => [m, lo + (hi - lo) * i / (n - 1)])));
   if (servo.length > 1) for (let k = 0; k < 2 ** servo.length; k++) out.push(Object.fromEntries(r.map(([m, v]) => { const i = servo.findIndex(s => s[0] === m); return [m, i < 0 ? v[0] : v[(k >> i) & 1]]; })));
   return out;
@@ -52,10 +52,10 @@ export function cardPoses(comps) {
 export function cardOf(source, ids = source.modules.map(m => m.id), { moduleId = '', zone = 'deck' } = {}) {
   const mine = new Set(ids), work = { ...source, comps: source.comps.filter(c => mine.has(c.moduleId)), modules: source.modules.filter(m => mine.has(m.id)).map(m => m.mount && !mine.has(m.mount.to?.module) ? { ...m, mount: null } : m) };
   const plate = basePlate(work.comps, work.modules); if (!plate) return null;
-  const params = work.params || work.topo?.params || {}, how = { posture: postureFor(moduleId, zone), forward: forwardOf(moduleId) }, active = empty();
+  const params = work.params || work.topo?.params || {}, how = { posture: postureFor(moduleId, zone), forward: forwardOf(moduleId) }, active = empty(), posed = { ...work, params };
   let rest = null, frame = null, sum = null, seen = 0; const plates = work.comps.filter(c => c.standardBlank?.kind === 'plate' && c.id !== plate.id), tracks = new Map(plates.map(c => [c.id, []]));
   for (const angles of cardPoses(work.comps)) {   // 靜止占用取行程起點
-    const s = solidsAt({ ...work, params }, angles); if (!s) continue;
+    const s = solidsAt(posed, angles); if (!s) continue;
     const part = id => s.model.materialParts.find(p => p.partId === id);
     frame ||= part(plate.id) && seatFrame(part(plate.id), plate, params, how); if (!frame) return null;
     rest ||= growBox(empty(), s.solids, frame); growBox(active, s.solids, frame); seen++;

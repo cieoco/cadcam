@@ -7,9 +7,9 @@ const flush = (host, child, offsetMm = 0) => ({ kind: 'flush', host, child, offs
 const center = (host, child, offsetMm = 0) => ({ kind: 'center', host, child, offsetMm });
 const x = ['left', 'right'];
 
-/** 外包側板底盤：cols 為車長方向孔數，rows 為車寬方向孔數。 */
-export function chassisRecipe({ cols = 25, rows = 18 } = {}) {
-  const size = `${plateMm(cols)}×${plateMm(rows)}`, flat = `雙層車架水平板（${size}）`, wall = `外包 TT 輪架側板（${plateMm(cols)}×61）`;
+/** 外包側板底盤：cols 為車長方向孔數，rows 為車寬方向孔數，wall 為側板高度方向孔數（艙內淨高＝wall × 8 − 17）。 */
+export function chassisRecipe({ cols = 25, rows = 18, wall: tall = 7 } = {}) {
+  const size = `${plateMm(cols)}×${plateMm(rows)}`, flat = `雙層車架水平板（${size}）`, wall = `外包 TT 輪架側板（${plateMm(cols)}×${plateMm(tall)}）`;
   const side = (alias, quarterTurns, face) => [
     { place: '外包輪架側板', as: alias, plane: 'xz' },
     { mate: alias, to: '下底板', hostPart: flat, childPart: wall, ...(quarterTurns ? { quarterTurns } : {}),
@@ -20,7 +20,7 @@ export function chassisRecipe({ cols = 25, rows = 18 } = {}) {
       水平底頂板: { parts: [{ id: '水平板', kind: 'plate', cols, rows, ground: true, color: '#64748b', name: flat }] },
       外包輪架側板: {
         parts: [
-          { id: '側板', kind: 'plate', cols, rows: 7, ground: true, color: '#94a3b8', name: wall },
+          { id: '側板', kind: 'plate', cols, rows: tall, ground: true, color: '#94a3b8', name: wall },
           { id: '後輪', kind: 'wheel', diameterMm: 65, widthMm: 15, name: '後驅 TT 輪子（Ø65）' },
           { id: '前輪', kind: 'wheel', diameterMm: 65, widthMm: 15, name: '前驅 TT 輪子（Ø65）' }
         ],

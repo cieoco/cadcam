@@ -82,18 +82,25 @@ function localMaterial(g){
  localCache.set(g,result);return result;
 }
 const boxOf=vertices=>{const min={x:Infinity,y:Infinity,z:Infinity},max={x:-Infinity,y:-Infinity,z:-Infinity};for(const p of vertices){if(p.x<min.x)min.x=p.x;if(p.y<min.y)min.y=p.y;if(p.z<min.z)min.z=p.z;if(p.x>max.x)max.x=p.x;if(p.y>max.y)max.y=p.y;if(p.z>max.z)max.z=p.z;}return {min,max};};
-const boxOverlap=(a,b)=>['x','y','z'].every(k=>Math.min(a.max[k],b.max[k])-Math.max(a.min[k],b.min[k])>E);
+const boxOverlap=(a,b)=>Math.min(a.max.x,b.max.x)-Math.max(a.min.x,b.min.x)>E&&Math.min(a.max.y,b.max.y)-Math.max(a.min.y,b.min.y)>E&&Math.min(a.max.z,b.max.z)-Math.max(a.min.z,b.min.z)>E;
 function prism(slab,m){
  const vertices=[...slab.triangle.map(p=>applyMatrix4(m,{...p,z:slab.z0})),...slab.triangle.map(p=>applyMatrix4(m,{...p,z:slab.z1}))];
  const edges=[sub(vertices[1],vertices[0]),sub(vertices[2],vertices[1]),sub(vertices[0],vertices[2]),sub(vertices[3],vertices[0])];
  const normals=[cross(edges[0],edges[1]),...edges.slice(0,3).map(e=>cross(e,edges[3]))].map(unit).filter(Boolean);
  return {vertices,edges,normals,box:boxOf(vertices)};
 }
+// 一條軸上的投影重疊；兩個三角柱各 6 個頂點，直接迴圈，不建立暫存陣列（組立互撞檢查的熱點）。
+function overlapOn(a,b,x,y,z){
+ let a0=Infinity,a1=-Infinity,b0=Infinity,b1=-Infinity;
+ for(const v of a.vertices){const d=v.x*x+v.y*y+v.z*z;if(d<a0)a0=d;if(d>a1)a1=d;}
+ for(const v of b.vertices){const d=v.x*x+v.y*y+v.z*z;if(d<b0)b0=d;if(d>b1)b1=d;}
+ return Math.min(a1,b1)-Math.max(a0,b0);
+}
 function sat(a,b){
  if(!boxOverlap(a.box,b.box))return false;
- const axes=[...a.normals,...b.normals,...a.edges.flatMap(e=>b.edges.map(f=>unit(cross(e,f))).filter(Boolean))];
  let depth=Infinity;
- for(const n of axes){const aa=a.vertices.map(v=>dot(v,n)),bb=b.vertices.map(v=>dot(v,n));const overlap=Math.min(Math.max(...aa),Math.max(...bb))-Math.max(Math.min(...aa),Math.min(...bb));if(overlap<=E)return false;depth=Math.min(depth,overlap);}
+ for(const list of [a.normals,b.normals])for(const n of list){const o=overlapOn(a,b,n.x,n.y,n.z);if(o<=E)return false;if(o<depth)depth=o;}
+ for(const e of a.edges)for(const f of b.edges){const x=e.y*f.z-e.z*f.y,y=e.z*f.x-e.x*f.z,z=e.x*f.y-e.y*f.x,l=Math.hypot(x,y,z);if(!(l>1e-10))continue;const o=overlapOn(a,b,x/l,y/l,z/l);if(o<=E)return false;if(o<depth)depth=o;}
  return depth;
 }
 const centerOfOverlap=(a,b)=>Object.fromEntries(['x','y','z'].map(k=>[k,(Math.max(a.box.min[k],b.box.min[k])+Math.min(a.box.max[k],b.box.max[k]))/2]));
@@ -166,12 +173,14 @@ function legitimateBend(a,b){
  for(const [p,other] of [[a,b],[b,a]]){const m=p.pose.matrix,n={x:m[4],y:m[5],z:m[6]},vs=vertices(p).map(v=>dot(v,n)),os=vertices(other).map(v=>dot(v,n)),lo=Math.max(Math.min(...vs),Math.min(...os)),hi=Math.min(Math.max(...vs),Math.max(...os));if(hi-lo>E&&Math.min(lo-Math.min(...vs),Math.max(...vs)-hi)>other.geometry.thicknessMm+1e-6)return false;}
  return true;
 }
+/** pairFilter（選用）：part => 是否要檢查；兩件都不在範圍內就略過，且找到第一個碰撞就停。 */
 /** Report covers cross-module material plus all connection hardware neighbors. */
-export function checkMaterialInterference({materialParts=[],collisionParts=[],geometryDiagnostics=[],geometryKey='',poseRevision=0}={}){
+export function checkMaterialInterference({materialParts=[],collisionParts=[],geometryDiagnostics=[],geometryKey='',poseRevision=0,pairFilter=null}={}){
  const pairs=[],findings=[],unsupported=geometryDiagnostics.map(d=>({...d,status:'not_supported'})),ready=[];
  for(const part of [...materialParts,...collisionParts])try{ready.push(prepared(part));}catch(e){unsupported.push({status:'not_supported',partId:part.partId,pickKey:part.pickKey,reason:e.message});}
  for(let i=0;i<ready.length;i++)for(let j=i+1;j<ready.length;j++){
   const a=ready[i],b=ready[j],pa=a.part,pb=b.part;
+  if(pairFilter){if(findings.length)break;if(!pairFilter(pa)&&!pairFilter(pb))continue;}
   if(pa.moduleId===pb.moduleId&&!hardware(pa)&&!hardware(pb))continue; // Existing in-plane checker remains responsible.
   const row={pairId:[pa.partId,pb.partId].sort().join('|'),partIds:[pa.partId,pb.partId],pickKeys:[pa.pickKey,pb.pickKey]};
   if((pa.geometry.kind.startsWith('screw')&&pb.geometry.kind.startsWith('screw')&&pairedId(pa)&&pairedId(pa)===pairedId(pb)&&pa.partId.replace(/\/head$/,'')===pb.partId.replace(/\/head$/,''))||legitimateBend(pa,pb)){pairs.push({...row,status:'pass',reason:'same_hardware_legal_contact'});continue;}

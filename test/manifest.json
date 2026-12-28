@@ -23,6 +23,10 @@
     {
       "reason": "共用的夾爪換裝檢查，由 seat-rule.mjs 與 seat-rule-more.mjs 匯入",
       "path": "test/_seat-grippers.mjs"
+    },
+    {
+      "reason": "共用的組車輔助，由 robot-assemble.mjs 匯入",
+      "path": "test/_robot-rig.mjs"
     }
   ],
   "timeoutMs": 90000,
@@ -455,7 +459,8 @@
     "test/json-examples-2.mjs",
     "test/module-card.mjs",
     "test/electronics.mjs",
-    "test/space.mjs"
+    "test/space.mjs",
+    "test/robot-assemble.mjs"
   ],
   "version": 1
 }

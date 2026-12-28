@@ -15,6 +15,13 @@ export function hostOf(modules, robot, fn) {
 const top = p => { const m = p.pose.matrix; return Math.max(...p.geometry.outlines.flat().map(q => m[2] * q.x + m[6] * q.y + m[14])); };
 /** 可以承接的標準板，最合適的排前面。會動的機構取末端跟著動的板；底盤取最高的水平板。 */
 export function hostPlates(work, ids, fn) {
+  const key = `${fn}|${ids.join()}`, memo = known.get(work) || known.set(work, new Map()).get(work); if (memo.has(key)) return memo.get(key).slice();
+  const out = findPlates(work, ids, fn); memo.set(key, out); return out.slice();
+}
+const known = new WeakMap();   // 同一份作品只算一次
+function findPlates(source, ids, fn) {
+  // 會動的板只看這一組自己；底盤也只看自己，不必連上面的機構一起解。
+  const own = new Set(ids), work = { ...source, comps: source.comps.filter(c => own.has(c.moduleId)), modules: source.modules.filter(m => own.has(m.id)).map(m => m.mount && !own.has(m.mount.to?.module) ? { ...m, mount: null } : m) };
   const mine = new Set(ids), comps = work.comps.filter(c => mine.has(c.moduleId)), plates = comps.filter(c => c.standardBlank?.kind === 'plate'), ranges = motorRanges(comps);
   const pose = i => solidsAt(work, Object.fromEntries([...motorRanges(work.comps)].map(([m, r]) => [m, ranges.has(m) ? r[i] : r[0]]))), a = pose(0), b = pose(1); if (!a || !b) return [];
   const of = (s, c) => s.model.materialParts.find(p => p.partId === c.id), big = c => Math.min(work.params[c.gParam] || 0, work.params[c.r1Param] || 0);
@@ -22,15 +29,15 @@ export function hostPlates(work, ids, fn) {
   return plates.filter(c => { const p = of(a, c)?.pose.matrix, q = of(b, c)?.pose.matrix; return p && q && p.some((v, i) => Math.abs(v - q[i]) > 1e-3); }).sort((x, y) => big(y) - big(x)).slice(0, 2);
 }
 /** 把已在作品裡的一組裝上去。成功回傳 { ok, work, way, seat, host }；失敗 { ok:false, reason }，不改輸入。 */
-export async function joinGroup(work, robot, group, fn, { tick } = {}) {
-  const host = hostOf(work.modules, robot, fn); if (!host) return { ok: false, reason: '沒有可以承接的功能。' };
+export async function joinGroup(work, robot, group, fn, { tick, at = null, posture = null, hostFn = null } = {}) {
+  const host = hostFn ? { fn: hostFn, groups: groupsOf(work.modules, robot, hostFn) } : hostOf(work.modules, robot, fn); if (!host) return { ok: false, reason: '沒有可以承接的功能。' };
   const label = functionById(host.fn).label; if (!host.groups.length) return { ok: false, wait: host.fn, reason: `先選${label}，選好會自動裝上。` };
   const entry = group.ids.map(id => sourceEntry(work.modules.find(m => m.id === id))).find(Boolean), hint = SEAT_HINTS[entry?.id] || {}; let why = '';
   for (const target of host.groups) {
     const plates = hostPlates({ ...work, comps: work.comps.filter(c => !group.ids.includes(c.moduleId)), modules: work.modules.filter(m => !group.ids.includes(m.id)) }, target.ids, host.fn);
     if (!plates.length) why ||= host.fn === 'arm' ? '這支手臂末端沒有座板；換成「可換夾爪舉臂」就能直接裝。' : `${label}沒有可以承接的標準板。`;
     for (const plate of plates) {
-      const r = await joinBySeat(work, { hostPart: plate.id, group: group.ids, posture: hint.posture, tick, aim: { forward: hint.forward || { a: 1, b: 0 }, to: { a: 1, b: 0 }, place: host.fn === 'chassis' && fn !== 'intake' && fn !== 'gripper' ? 'center' : 'front' } });
+      const r = await joinBySeat(work, { hostPart: plate.id, group: group.ids, posture: posture || hint.posture, tick, aim: { forward: hint.forward || { a: 1, b: 0 }, to: { a: 1, b: 0 }, at: host.fn === 'chassis' ? at : null, place: host.fn === 'chassis' && fn !== 'intake' && fn !== 'gripper' ? 'center' : 'front' } });
       if (r.ok) return { ...r, host: host.fn };
       why ||= r.reason;
     }

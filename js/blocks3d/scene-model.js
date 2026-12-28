@@ -34,22 +34,17 @@ import {jointAxialLayout} from './joint-axial-layout.js';
  *       floorOf 可覆寫樓地板，給「移到最上 / 最下」之類的手動調整用。
  */
 export function computeBodyLayers(bodies, groundIds = new Set(), opts = {}) {
-  const adj = new Map();
-  const link2 = (a, b) => { if (!adj.has(a)) adj.set(a, new Set()); adj.get(a).add(b); };
-  bodies.forEach(body => {
-    const js = body.joints;
-    for (let i = 0; i < js.length; i++) {
-      for (let k = i + 1; k < js.length; k++) { link2(js[i], js[k]); link2(js[k], js[i]); }
-    }
-  });
+  // 同一剛體的接點彼此相鄰。大板有數百個孔，不展開成兩兩配對，改由接點找剛體，深度相同。
+  const owners = new Map(), walked = new Set();
+  bodies.forEach(body => body.joints.forEach(id => { if (!owners.has(id)) owners.set(id, new Set()); owners.get(id).add(body); }));
   const depth = new Map();
   const seeds = [...new Set(bodies.flatMap(b => b.joints))].filter(id => groundIds.has(id));
   seeds.forEach(id => depth.set(id, 0));
   const queue = [...seeds];
-  while (queue.length) {
-    const cur = queue.shift();
+  for (let head = 0; head < queue.length; head++) {
+    const cur = queue[head];
     const d = depth.get(cur);
-    (adj.get(cur) || []).forEach(nb => { if (!depth.has(nb)) { depth.set(nb, d + 1); queue.push(nb); } });
+    for (const body of owners.get(cur) || []) if (!walked.has(body)) { walked.add(body); for (const nb of body.joints) if (!depth.has(nb)) { depth.set(nb, d + 1); queue.push(nb); } }
   }
   const depthOf = id => (depth.has(id) ? depth.get(id) : 0);
   const rankOf = body => body.joints.reduce((m, id) => Math.max(m, depthOf(id)), 0);
