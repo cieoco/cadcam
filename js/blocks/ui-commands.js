@@ -5,7 +5,7 @@ export const COMMAND_GROUPS = [
 ];
 // 以機器人為主，由大到小：整車、模組、零件；盒櫃是外掛，固定放最後。基本結構直接展開，其餘收合；教學頁寫有這些分類名稱，改名要一起改。
 export const ADD_SECTIONS = [
-  { id: 'robot', label: '機器人', hint: '先定外形，自動產生整車' },
+  { id: 'robot', label: '機器人', hint: '先選功能，再挑機構' },
   { id: 'modules', label: '加入模組', hint: '從完整機構開始' },
   { id: 'common', label: '基本結構', hint: '孔數決定大小，再點畫布放置', primary: true },
   { id: 'power', label: '動力', hint: '馬達、舵機與針筒' },
@@ -17,7 +17,7 @@ const B = 'window.blocks.';
 // [id, 名稱, 圖示, 說明, 函式, ...參數]
 const add = (section, rows) => rows.map(([id, label, icon, tip, run, ...args]) => ({ id, group: 'add', section, label, icon, tip, run: B + run, args, modes: ['design'] }));
 export const COMMANDS = [
-  ...add('robot', [['ballCar','撿球車','🚙','填球徑與最大外形，自動組成整車','openBoxMaker','ballCar']]),
+  ...add('robot', [['myRobot','我的機器人','🤖','先選功能，再替每個功能挑機構','openRobot'], ['ballCar','撿球車','🚙','填球徑與最大外形，自動組成整車','openBoxMaker','ballCar']]),
   ...add('plugin', [['organizer','整理盒／櫃子','▤','定外框或調內尺寸與板厚'],['stack','堆疊盒','☰','兩層'],['cabinet','抽屜櫃','▥','兩層'],['rack','工具架','╘','可換位'],['napkin','餐巾架','⊔','貫穿榫'],['tote','提籃','⊓','雙耳'],['bin','斜口盒','◣','零件盒']].map(r=>[...r,'openBoxMaker',r[0]])),
   ...add('common',[['bar','桿件','🔵','單排孔數','openStandardBlank','bar'],['plate','板材','🟩','長×寬孔數','openStandardBlank','plate'],['lshape','L型件','Ⅼ','兩臂孔數與臂寬；同平面','openStandardBlank','l'],['arms','彎桿／多臂件','Y','2-3臂','openStandardBlank','arms'],
     ['pin','插銷','⊙','點兩個孔連接；可轉、鎖固或拔除','startPin']]),

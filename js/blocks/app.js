@@ -312,7 +312,7 @@ function applySnapshot(norm, { recordUndo = true, fit = true, source = 'external
   gq=1;
   if(source!=='undo'){closedDesignTabs.clear();closedAssemblies.clear();}
   if (source !== 'undo') S.designFocus = source === 'local-autosave' ? savedFocus() : null;   // 開檔／範例／分享 → 第一頁；自動還原 → 回到上次那頁
-  S.topo = { lessonSequence: norm.lessonSequence || null, hydraulicSequence: norm.hydraulicSequence || null, assemblyMembers: norm.assemblyMembers ?? designIds(S.comps,S.modules), projectName: norm.projectName || '', rootDesignName: norm.rootDesignName || (!S.modules.length ? norm.projectName : '') || '', params: norm.params || {}, tracePoint: norm.tracePoint || '', tracePoints: norm.tracePoints || [], referencePoint: norm.referencePoint || '', dimensions: norm.dimensions || [], loads: norm.loads, gravity: norm.gravity, sizeLimit: norm.sizeLimit };
+  S.topo = { lessonSequence: norm.lessonSequence || null, hydraulicSequence: norm.hydraulicSequence || null, assemblyMembers: norm.assemblyMembers ?? designIds(S.comps,S.modules), projectName: norm.projectName || '', rootDesignName: norm.rootDesignName || (!S.modules.length ? norm.projectName : '') || '', params: norm.params || {}, tracePoint: norm.tracePoint || '', tracePoints: norm.tracePoints || [], referencePoint: norm.referencePoint || '', dimensions: norm.dimensions || [], loads: norm.loads, gravity: norm.gravity, sizeLimit: norm.sizeLimit, robot: norm.robot };
   if (source !== 'undo') dimUI?.reset();
   manualTrace = {};
   S.counter = Math.max(norm.counter || 0, Store.highestIdNum(S.comps));
@@ -743,7 +743,7 @@ function unloadDesigns(ids) {
   S.topo.assemblyMembers=(S.topo.assemblyMembers || []).filter(key=>!targets.has(key));
   ids.forEach(id=>{closedDesignTabs.delete(id);closedAssemblies.delete(id);});
   if(targets.has(ROOT_TAB))S.topo.rootDesignName='';
-  if(!S.comps.length&&!S.modules.length){S.topo.params={theta:0};S.topo.projectName='';}
+  if(!S.comps.length&&!S.modules.length){S.topo.params={theta:0};if(!S.topo.robot)S.topo.projectName='';}
   const points = pointIdsOf(remaining);
   S.topo.tracePoints = (S.topo.tracePoints || []).filter(p => points.has(p));
   if (!points.has(S.topo.tracePoint)) S.topo.tracePoint = '';
@@ -1228,6 +1228,8 @@ function openStartGallery(auto = false) {
   return import('./start-gallery.js').then(m => m.openStartGallery({ auto, requestExample, showAssembly: async () => { await bench.setMode(S.topo.assemblyMembers?.length > 1 ? 'bench' : 'design'); fitView(); }, hasWork: () => S.comps.length > 0 || S.modules.length > 0, startBar: () => window.blocks.openStandardBlank('bar') }))
     .catch(e => { console.error(e); transient('功能範例載入失敗，請重試。'); });
 }
+// 我的機器人（js/blocks/my-robot-ui.js）：功能清單與選機構；用到才載入。
+const openRobot = (name, arg) => import('./my-robot-ui.js').then(m => m[name](arg, { insert: id => moduleEditor.insertBuiltin(id), unload: unloadDesigns, busy: () => bench.inCandidate(), notify: transient, pause }));
 async function openBoxMaker(kind) {   // kind：成品種類；ballCar 為撿球車，與盒櫃共用寫入流程
   if(bench.inCandidate?.()){transient('請先確認或取消接合預覽。');return;}
   pause();const before=snapshotStr(),source=JSON.parse(before),selected=S.comps.find(c=>c.id===(S.selectedLinkId || S.selectedTriangleId));
@@ -1331,6 +1333,7 @@ const bench = createBench({
     transient('已準備接合；原尺寸與動力設定保留，可按復原。接著選「接合預覽」。');
   },
   directOps,
+  groupTree:tree=>{if(S.topo.robot)openRobot('groupTree',tree);},
   deleteDesign, openDesignList, changeMembership:requestAssemblyMembership, pause, isPlaying:()=>playbackActive, setCandidate, spawnPlate:id=>startPlacement(id,null,true), placementActive:()=>!!placementSession, placementDebug:()=>placementSession?.debug() || null, cancelPlacement,
   inCandidate: () => !!placementSession || faceWizardActive || !!mateCandidate.snapshot(), candidateSnapshot:()=>mateCandidate.snapshot(), takeCandidate:()=>mateCandidate.take(),
   faceWizardState:(active,model=null)=>{faceWizardActive=active;faceWizardModel=model;if(active&&model)viewer3D?.update(model);},
@@ -3561,7 +3564,7 @@ async function init() {
     const rawLocal=Store.loadLocal();
     await Store.prepareMotorParts(rawLocal);
     const local = Store.normalizeSnapshot(rawLocal);
-    if (local && local.comps.length) { applySnapshot(local, { recordUndo: false, source: 'local-autosave' }); loaded = true; }
+    if (local && (local.comps.length || local.robot)) { applySnapshot(local, { recordUndo: false, source: 'local-autosave' }); loaded = true; }
   }
   if (!loaded) { rebuild(); draw(); }
   setMobilePanel('build', {expandTools:false});
@@ -3586,7 +3589,7 @@ window.blocks.designDebug = () => ({
   motors: [...designMotorIds()]
 });
 Object.assign(window.blocks, commandActions, { openExamples: exampleController.openExamples,
-  openBoxMaker, openStartGallery: () => openStartGallery(),
+  openBoxMaker, openStartGallery: () => openStartGallery(), openRobot: fn => openRobot('openRobot', fn),
   copyMember,
   mountMemberToGear,
   setGearPinRadius: gearEditor.setGearPinRadius,

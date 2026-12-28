@@ -9,7 +9,7 @@ const CSS = `.machine-summary{position:absolute;right:10px;top:10px;z-index:3;ma
 .machine-summary input{box-sizing:border-box;width:100%;min-height:44px;font-size:16px;border:1px solid #bfced3;border-radius:8px;padding:4px 6px}.machine-summary[hidden]{display:none}
 @media(max-width:700px),(max-width:1099px) and (max-height:500px){.machine-summary>summary{padding:4px 8px;font-size:12px}.machine-summary b{font-size:12px}.machine-summary>div{max-height:26vh;padding:0 8px 8px}}`;
 const f = v => Number(v.toFixed(1)), KEYS = [['lengthMm', '長'], ['widthMm', '寬'], ['heightMm', '高']];
-let box = null, timer = 0, last = '', data = null, host = null;
+let loose = false, box = null, timer = 0, last = '', data = null, host = null;
 const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text || '', className: cls || '' });
 
 function build(root) {
@@ -35,7 +35,8 @@ function paint() {
   const { size, massG, cg, missing, assumed } = data, limit = S.topo.sizeLimit, over = overLimit(size, limit), [head, body] = box.children;
   const line = el('b', `長 ${f(size.lengthMm)} × 寬 ${f(size.widthMm)} × 高 ${f(size.heightMm)} mm`), note = el('span', `${missing.length ? '至少' : '約'} ${Math.round(massG)} g${cg ? `　重心高 ${f(cg.heightMm)} mm` : '　重心：重量資料不足'}`);
   head.replaceChildren(line, note);
-  if (over.length) head.append(el('span', over.join('、'), 'over'));
+  if (loose) head.append(el('span', `含還沒接上的機構${limit ? '，接好後再比對最大外形' : ''}`));
+  else if (over.length) head.append(el('span', over.join('、'), 'over'));
   if (body.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;   // 正在輸入時不重建欄位
   body.replaceChildren();
   if (cg) body.append(topView(), el('div', `上視：紅點是重心，十字是外形中心。離中心長向 ${f(Math.abs(cg.lengthMm))} mm、寬向 ${f(Math.abs(cg.widthMm))} mm。`));
@@ -67,6 +68,7 @@ export function showSummary(model, api) {
   last = key; clearTimeout(timer);
   timer = setTimeout(() => {
     const ids = new Set(S.topo.assemblyMembers || []);
+    loose = S.modules.filter(m => ids.has(m.id) && !m.mount).length > 1;
     try { data = summarizeMachine(model, S.comps.filter(c => !S.modules.length || !c.moduleId || ids.has(c.moduleId)), S.fabrication); } catch (e) { console.error(e); data = null; }
     paint();
   }, 250);

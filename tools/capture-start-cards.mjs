@@ -2,6 +2,7 @@
 //
 //   node tools/capture-start-cards.mjs                    全部重錄到 media/start/
 //   node tools/capture-start-cards.mjs --only car,lift
+//   node tools/capture-start-cards.mjs --modules          改錄「我的機器人」每個機構的縮圖到 media/modules/（可加 --only）
 //   node tools/capture-start-cards.mjs --out output/start-cards   改輸出資料夾（不動 media/）
 //
 // 做法：電腦版 1280×800 載入範例 → 隱藏介面只留畫布 → 把畫布視窗收緊到機構外框並置中（8:5）→ 截圖縮成 480×300。
@@ -12,13 +13,15 @@ import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { extname, join, normalize, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { FUNCTIONS } from '../js/blocks/my-robot.js';
 import { START_CARDS } from '../js/blocks/start-gallery.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const value = name => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : ''; };
 const only = value('only') ? new Set(value('only').split(',')) : null;
-const outDir = resolve(root, value('out') || 'media/start');
+const modules = args.includes('--modules'), outDir = resolve(root, value('out') || (modules ? 'media/modules' : 'media/start'));
+const CARDS = modules ? FUNCTIONS.flatMap(f => f.modules.map(id => ({ module: id, fn: f.id, image: `${id}.webp`, view3d: true }))) : START_CARDS;
 const W = 480, H = 300;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const key = card => card.image.replace(/^.*\/|\.\w+$/g, '');
@@ -47,6 +50,18 @@ async function shot3d(p, id, shot) {
   await load(p, id);
   // 多片設計看組立；單一設計看設計頁的 3D。
   await p.evaluate(async () => { const { S } = await import('/js/blocks/state.js'); return S.topo.assemblyMembers?.length > 1 ? window.blocks.setMode('bench') : window.blocks.toggle3D(); }); await sleep(2500);
+  return canvas3d(p, shot);
+}
+/** 走真的操作：建立我的機器人 → 打開那一格 → 點這個機構。 */
+async function shotModule(p, card, shot) {
+  await p.goto(base + 'blocks.html'); await p.waitForSelector('#modeBtnDesign'); await sleep(800);
+  await p.evaluate(() => window.blocks.openRobot());
+  await p.check(`.my-robot input[value="${card.fn}"]`); await p.click('.my-robot .mr-go'); await p.waitForSelector('.robot-head'); await sleep(500);
+  await p.click(`.robot-fn.empty[data-fn="${card.fn}"] button`); await p.click(`.my-robot [data-module="${card.module}"]`);
+  await p.waitForSelector(`.robot-fn:not(.empty)[data-fn="${card.fn}"]`, { timeout: 40000 }); await sleep(2500);
+  return canvas3d(p, shot);
+}
+async function canvas3d(p, shot) {
   await p.addStyleTag({ content: '#view3d > :not(canvas){display:none!important}#view3d,body[data-mode="bench"] #view3d{left:0!important;right:0!important;top:0!important;bottom:0!important;z-index:9}body *{visibility:hidden!important}#view3d canvas{visibility:visible!important}.bench-list,.bench-panel,.controls,.mode-banner{display:none!important}' });
   await p.evaluate(() => window.dispatchEvent(new Event('resize'))); await sleep(600);
   await p.evaluate(() => window.blocks.fitView()); await sleep(1500);
@@ -122,9 +137,9 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || 
 await mkdir(outDir, { recursive: true });
 let failed = 0;
 try {
-  for (const card of START_CARDS) {
+  for (const card of CARDS) {
     const id = key(card); if (only && !only.has(id)) continue;
-    const scene = SCENES[id] || (card.view3d ? (p, shot) => shot3d(p, card.example, shot) : null);
+    const scene = card.module ? (p, shot) => shotModule(p, card, shot) : SCENES[id] || (card.view3d ? (p, shot) => shot3d(p, card.example, shot) : null);
     if (!scene) { console.log('FAIL', id, '沒有對應的畫面腳本'); failed++; continue; }
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: 'zh-TW' });
     await context.addInitScript(() => { try { localStorage.setItem('blocks.startGallerySeen', '1'); } catch { /* 不自動跳出開始畫面 */ } });

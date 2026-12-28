@@ -43,7 +43,7 @@ const CSS = `.start-gallery{box-sizing:border-box;width:min(800px,calc(100vw - 1
 .start-gallery .sg-title{grid-area:title;padding:0 14px;font-size:16px}.start-gallery .sg-text{grid-area:text;padding:0 14px;font-size:13px;line-height:1.5;color:#46586b}
 .start-gallery footer{display:flex;align-items:center;gap:12px;padding:10px 18px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #e1e8ef;flex:none}
 .start-gallery .sg-note{flex:1;margin:0;font-size:13px;color:#52677b}
-.start-gallery .sg-go{min-height:44px;padding:8px 22px;border:0;border-radius:10px;background:#2c6fbb;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.start-gallery .sg-robot{margin:0 18px 12px;flex:none}.start-gallery .sg-go{min-height:44px;padding:8px 22px;border:0;border-radius:10px;background:#2c6fbb;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 @media(max-width:700px){.start-gallery h2{font-size:19px}.start-gallery ul{grid-template-columns:minmax(0,1fr);gap:10px;padding:4px 12px 10px}.start-gallery header{padding:12px 12px 2px 14px}.start-gallery .sg-sub{padding:0 14px 8px}
 .start-gallery .sg-card{grid-template-columns:128px minmax(0,1fr);grid-template-areas:'img n' 'img title' 'img text';align-content:center;padding:0 8px 0 0;column-gap:0}.start-gallery img{align-self:stretch;height:100%;min-height:92px;aspect-ratio:auto;border-bottom:0;border-right:1px solid #e1e8ef}.start-gallery .sg-n{padding:8px 0 0 12px}.start-gallery .sg-title{padding:0 0 0 12px}.start-gallery .sg-text{padding:0 0 8px 12px}
 .start-gallery footer p.sg-note{flex-basis:100%;order:1}.start-gallery footer{flex-wrap:wrap;gap:8px 12px;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}.start-gallery .sg-go{flex:none}}`;
@@ -67,6 +67,7 @@ export function openStartGallery({ requestExample, hasWork, startBar, showAssemb
     item.append(button); list.append(item);
   }
   const go = Object.assign(el('button', 'sg-go', '開始設計'), { type: 'button' }); go.onclick = close;
+  const robot = Object.assign(el('button', 'sg-go sg-robot', '做我的機器人：先選功能，再挑機構'), { type: 'button', onclick: () => { close(); window.blocks.openRobot(); } });
   const frame = el('button','sg-go','四軸輸送架');
   frame.type='button';
   frame.onclick=()=>{close();requestExample('roller-frame')};
@@ -74,7 +75,7 @@ export function openStartGallery({ requestExample, hasWork, startBar, showAssemb
   lift.href = 'examples/roller-lift.html'; lift.target = '_blank'; lift.rel = 'noopener';
   const foot = el('footer'); foot.append(frame, lift, el('p', 'sg-note', '之後也能從「說明 → 功能範例」再打開。'), go);
   dialog.addEventListener('cancel', e => { e.preventDefault(); close(); });
-  dialog.append(style, head, el('p', 'sg-sub', '機器人要做什麼？挑一個功能，載入會動的範例；或從空白自己做。'), list, foot);
+  dialog.append(style, head, robot, el('p', 'sg-sub', '也可以先挑一個功能，看會動的範例；或從空白自己做。'), list, foot);
   doc.body.append(dialog); dialog.showModal(); go.focus();
   return dialog;
 }

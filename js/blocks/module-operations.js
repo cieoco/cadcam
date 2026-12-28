@@ -125,6 +125,7 @@ export function prepareRootDesign(comps, modules, topo = {}) {
   return { ...r,
     comps: comps.map(c => ids.has(c.id) ? { ...c, moduleId: r.moduleId } : c),
     topo: { ...topo, rootDesignName: '',
+      ...(topo.robot ? { robot: JSON.parse(JSON.stringify(topo.robot).replaceAll('"#root"', JSON.stringify(r.moduleId))) } : {}),
       ...(Array.isArray(topo.assemblyMembers) ? {
         assemblyMembers: topo.assemblyMembers.map(id => id === '#root' ? r.moduleId : id)
       } : {})

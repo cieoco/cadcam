@@ -147,7 +147,7 @@ export function createMateWizard(h) {
       tree.dataset.selection = st.selected || '';
     }
     for (const id of collapsedBranches) if (!parents.has(id)) collapsedBranches.delete(id);
-    const sig = JSON.stringify([rows.map(r => [r.m.id, h.displayName(r.m.id), r.parent, r.depth, r.note, r.tag]), st.selected, names, S.topo.assemblyMembers, S.topo.rootDesignName, [...closedAssemblies], [...collapsedBranches]]);
+    const sig = JSON.stringify([rows.map(r => [r.m.id, h.displayName(r.m.id), r.parent, r.depth, r.note, r.tag]), st.selected, names, S.topo.assemblyMembers, S.topo.rootDesignName, S.topo.robot, S.topo.projectName, [...closedAssemblies], [...collapsedBranches]]);
     if (sig === treeSig) return;
     treeSig = sig;
     let note = document.getElementById('mateSpareNote');   // 還沒接上的提醒（沒有時整行藏起來）
@@ -219,7 +219,7 @@ export function createMateWizard(h) {
       }
       if(more.children.length>1)actions.appendChild(more);
     });
-    sizeTree(tree);
+    sizeTree(tree); h.deps.groupTree?.(tree);
   }
   // 手機：清單最多長到 3 列，再多就在清單裡捲動（選中的列捲進來）；3D 畫面的上緣跟著清單的高度。
   function sizeTree(tree) {
