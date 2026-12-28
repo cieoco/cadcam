@@ -10,7 +10,7 @@ import {Group} from '../js/vendor/three.module.js';
 const raw=JSON.parse(readFileSync(new URL('../examples/mecanum-chassis.json',import.meta.url)));
 const work=normalizeSnapshot(raw.project);
 assert.ok(work);
-for(const part of work.comps.filter(c=>c.boxPanel)){
+for(const part of work.comps){
  const g=boxPanelGeometry(part);
  assert.equal(g.holes.length,36);
  assert.equal(g.holes.filter(h=>h.r===1.7).length,5);

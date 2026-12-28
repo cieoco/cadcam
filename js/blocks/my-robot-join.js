@@ -3,6 +3,7 @@
 import { joinBySeat, solidsAt, motorRanges, takeOff, twins, SEAT_HINTS } from './seat-rule.js';
 import { unmountModule } from './module-operations.js';
 import { groupsOf, sourceEntry, functionById } from './my-robot.js';
+import { deckCentre, decksOf } from '../blocks3d/mecanum-solids.js';
 
 // 依序找第一個有選用的功能；那一格還空著就先等，不隨便裝到別處。
 const HOSTS = { gripper: ['arm', 'lift', 'chassis'] };
@@ -20,6 +21,8 @@ export function hostPlates(work, ids, fn) {
 }
 const known = new WeakMap();   // 同一份作品只算一次
 function findPlates(source, ids, fn) {
+  // 固定底盤：前、後兩片橫板都能承接，前面的優先。
+  if (fn === 'chassis') { const decks = decksOf(source.comps.filter(c => ids.includes(c.moduleId))); if (decks.length) return decks; }
   // 會動的板只看這一組自己；底盤也只看自己，不必連上面的機構一起解。
   const own = new Set(ids), work = { ...source, comps: source.comps.filter(c => own.has(c.moduleId)), modules: source.modules.filter(m => own.has(m.id)).map(m => m.mount && !own.has(m.mount.to?.module) ? { ...m, mount: null } : m) };
   const mine = new Set(ids), comps = work.comps.filter(c => mine.has(c.moduleId)), plates = comps.filter(c => c.standardBlank?.kind === 'plate'), ranges = motorRanges(comps);
@@ -29,17 +32,25 @@ function findPlates(source, ids, fn) {
   return plates.filter(c => { const p = of(a, c)?.pose.matrix, q = of(b, c)?.pose.matrix; return p && q && p.some((v, i) => Math.abs(v - q[i]) > 1e-3); }).sort((x, y) => big(y) - big(x)).slice(0, 2);
 }
 /** 把已在作品裡的一組裝上去。成功回傳 { ok, work, way, seat, host }；失敗 { ok:false, reason }，不改輸入。 */
-export async function joinGroup(work, robot, group, fn, { tick, at = null, posture = null, hostFn = null } = {}) {
+export async function joinGroup(work, robot, group, fn, { tick, at = null, posture = null, hostFn = null, forward = null } = {}) {
   const host = hostFn ? { fn: hostFn, groups: groupsOf(work.modules, robot, hostFn) } : hostOf(work.modules, robot, fn); if (!host) return { ok: false, reason: '沒有可以承接的功能。' };
   const label = functionById(host.fn).label; if (!host.groups.length) return { ok: false, wait: host.fn, reason: `先選${label}，選好會自動裝上。` };
   const entry = group.ids.map(id => sourceEntry(work.modules.find(m => m.id === id))).find(Boolean), hint = SEAT_HINTS[entry?.id] || {}; let why = '';
   for (const target of host.groups) {
     const plates = hostPlates({ ...work, comps: work.comps.filter(c => !group.ids.includes(c.moduleId)), modules: work.modules.filter(m => !group.ids.includes(m.id)) }, target.ids, host.fn);
     if (!plates.length) why ||= host.fn === 'arm' ? '這支手臂末端沒有座板；換成「可換夾爪舉臂」就能直接裝。' : `${label}沒有可以承接的標準板。`;
+    // 兩片橫板：先試離選定位置近的那一片；位置換算成離那片孔群中心的距離。
+    const local = plate => { if (!at || !plate.boxPanel) return at; const c = deckCentre(plate); return { x: at.x - c.x, y: at.y - c.y }; };
+    if (at && plates[0]?.boxPanel) plates.sort((a, b) => Math.abs(local(a).x) - Math.abs(local(b).x));
     for (const plate of plates) {
-      const r = await joinBySeat(work, { hostPart: plate.id, group: group.ids, posture: posture || hint.posture, tick, aim: { forward: hint.forward || { a: 1, b: 0 }, to: { a: 1, b: 0 }, at: host.fn === 'chassis' ? at : null, place: host.fn === 'chassis' && fn !== 'intake' && fn !== 'gripper' ? 'center' : 'front' } });
+      const r = await joinBySeat(work, { hostPart: plate.id, group: group.ids, posture: posture || hint.posture, tick, aim: { forward: forward || hint.forward || { a: 1, b: 0 }, to: { a: 1, b: 0 }, at: host.fn === 'chassis' ? local(plate) : null, place: host.fn === 'chassis' && fn !== 'intake' && fn !== 'gripper' ? 'center' : 'front' } });
       if (r.ok) return { ...r, host: host.fn };
       why ||= r.reason;
+    }
+    // 固定橫板只有原有的孔：選定位置對不上就改用最近的合格位置，前橫板優先。
+    if (at && plates[0]?.boxPanel) for (const plate of decksOf(plates)) {
+      const r = await joinBySeat(work, { hostPart: plate.id, group: group.ids, posture: posture || hint.posture, tick, aim: { forward: forward || hint.forward || { a: 1, b: 0 }, to: { a: 1, b: 0 }, place: fn === 'intake' || fn === 'gripper' ? 'front' : 'center' } });
+      if (r.ok) return { ...r, host: host.fn, moved: true };
     }
   }
   return { ok: false, reason: why };

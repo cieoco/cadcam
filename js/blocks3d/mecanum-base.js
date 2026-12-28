@@ -1,13 +1,13 @@
 import * as T from '../vendor/three.module.js';
 
 // STEP coordinates in mm. Reference hardware only, not additional cutting stock.
-export function addMecanumBase(deck){
+export function addMecanumBase(deck,xray=false){
  const root=new T.Group();
  root.position.set(-53,.4,-26);
  deck.add(root);
  const steel=0x718599,dark=0x243447,gold=0xd89436;
  function put(parent,geometry,color,x,y,z){
-  const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color,roughness:.58,metalness:.18}));
+  const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({color,roughness:.58,metalness:.18,...(xray?{transparent:true,opacity:.22,depthWrite:false}:{})}));
   mesh.position.set(x,y,z);parent.add(mesh);return mesh;
  }
  const box=(x,y,z,l,w,h,color)=>put(root,new T.BoxGeometry(l,w,h),color,x,y,z);

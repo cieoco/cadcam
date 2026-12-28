@@ -7,15 +7,15 @@ import { compositeToTemplate, instantiateComposite, instantiateTemplate } from '
 import { normalizeSnapshot } from './schema.js';
 import { prepareMotorParts, readStoredProject } from './project-envelope.js';
 import { buildFaceCandidate } from './face-candidate.js';
-import { joinBySeat, motorRanges, motionIssue, solidsAt, poses, takeOff, twins, templateWork } from './seat-rule.js';
+import { joinBySeat, seatable, motorRanges, motionIssue, solidsAt, poses, takeOff, twins, templateWork } from './seat-rule.js';
 import { hostPlates, joinGroup, release, riders, wayText } from './my-robot-join.js';
 import { placeAside } from './my-robot-place.js';
 import { groupsOf, assign, functionById } from './my-robot.js';
-import { postureFor, seatFrame } from './module-card.js';
-import { seatBoard, trayRecipe } from './electronics.js';
+import { postureFor, forwardOf, seatFrame } from './module-card.js';
+import { seatBoard, trayRecipe, turned } from './electronics.js';
 import { boardById } from './board-specs.js';
 import { CHASSIS_RANGE, FITTED, wristBoxes } from './space.js';
-import { boxSpec, chassisSpace, growKey, planRobot, placeOf, readSpace, seatedAt } from './robot-space.js';
+import { boxSpec, chassisSpace, growKey, planRobot, placeOf, readSpace, seatedAt, SEAT_SOURCE } from './robot-space.js';
 
 export const FRONT_MARK = '，長邊右端為車頭';
 const P = 8, clone = v => structuredClone(v), built = new Map(), NEAR = 8.01;
@@ -68,18 +68,25 @@ async function mountBoards(work, robot, read, plan, said) {
   const old = robot.space?.drilled || [], shown = [], rows = [], keepTrays = new Set(); let next = setDrill(work, old, false), slots = robot;
   const ch = chassisSpace(next, read.chassis.ids);
   for (const i of plan.items.filter(k => k.board)) {
-    const plateId = i.zone === 'cabin' ? ch.floor : ch.deck, plate = next.comps.find(c => c.id === plateId), name = `「${i.label}」`; if (!plate) { said.push(`${name}沒有可以鎖的底板。`); continue; }
-    if (i.zone !== 'cabin' && plan.issues.some(q => q.kind === 'overlap' && q.keys.includes(i.key))) { said.push(`${name}在板面上沒有空位，先不鎖；請在「排空間」移開機構。`); continue; }
+    if (ch.decks && ['cabin', 'sideL', 'sideR'].includes(i.zone)) {   // 原車體的板不列入切割：算出位置與要新鑽的孔，寫進製作包
+      const t = turned(i.board, i.turn), side = i.zone === 'sideL' ? 1 : i.zone === 'sideR' ? -1 : 0, where = side ? `${side > 0 ? '左' : '右'}立板外側` : '車體中間的控制板位置', f = v => Math.round(v * 10) / 10;
+      const holes = side ? i.wallHoles : t.holes?.map(p => [i.x - t.w / 2 + p.x, i.y - t.h / 2 + p.y]), spots = holes?.length && i.board.holes ? holes.map(([a, b]) => side ? `前後 ${f(a)}、高 ${f(b + 11)}` : `前後 ${f(a)}、左右 ${f(b)}`).join('；') : '';
+      if (i.noWall) { said.push(`「${i.label}」在立板上找不到能鑽孔的位置，先不放。`); continue; }
+      const note = `${where}，${spots ? `要新鑽 ${holes.length} 個 Ø3.2 孔（mm，前後離車體中心、${side ? '高離立板最下緣' : '左右離中線'}）：${spots}` : '固定孔待量，先留位置'}`; said.push(`「${i.label}」放在${where}${spots ? `，要新鑽 ${holes.length} 孔` : '，固定孔待量'}。`);
+      shown.push({ id: i.board.id, part: ch.deck, x: i.x - 53 - t.w / 2, w: t.w, h: t.h, note, ...(i.board.holes ? {} : { guess: true }), ...(side ? { side, y: 0, z: i.z - 26 } : { y: i.y + 0.4 - t.h / 2, z: -26 }) }); continue;
+    }
+    const near = ch.decks && [...ch.decks].sort((p, q) => Math.abs(p.x - i.x) - Math.abs(q.x - i.x))[0], plateId = near ? near.id : i.zone === 'cabin' ? ch.floor : ch.deck, plate = next.comps.find(c => c.id === plateId), name = `「${i.label}」`; if (!plate) { said.push(`${name}沒有可以鎖的底板。`); continue; }
+    if (i.zone !== 'cabin' && plan.issues.some(q => (q.kind === 'overlap' || q.kind === 'seat') && q.keys.includes(i.key))) { said.push(`${name}在板面上沒有空位，先不鎖；請在「排空間」移開機構。`); continue; }
     if (!i.board.holes) { said.push(`${name}固定孔待量，先只留位置。`); continue; }
-    const grid = { cols: Math.round(next.params[plate.gParam] / P) + 1, rows: Math.round(next.params[plate.r1Param] / P) + 1 }, at = toPlate(next, read.chassis.ids, ch.deck, plateId), tray = trayRecipe(i.board.id);
-    const show = root => { const own = next.comps.find(c => c.moduleId === root && c.standardBlank?.kind === 'plate'), info = boardById(i.board.id); shown.push({ id: i.board.id, part: own.id, x: ((tray.cols - 1) * P - info.w) / 2, y: ((tray.rows - 1) * P - info.h) / 2, w: info.w, h: info.h }); };
+    const grid = { cols: Math.round(next.params[plate.gParam] / P) + 1, rows: Math.round(next.params[plate.r1Param] / P) + 1 }, at = near ? null : toPlate(next, read.chassis.ids, ch.deck, plateId), tray = trayRecipe(i.board.id, !!ch.decks);
+    const show = root => { const own = next.comps.find(c => c.moduleId === root && c.standardBlank?.kind === 'plate'), info = boardById(i.board.id); shown.push({ id: i.board.id, part: own.id, x: tray.ox, y: tray.oy, w: info.w, h: info.h }); };
     if (tray) {
       const source = tray.source, group = groupsOf(next.modules, slots, 'electronics').find(g => next.modules.find(m => m.id === g.root).source === source);
       if (group) { keepTrays.add(group.root); const spot = seatedAt(next, group.root); if (spot && Math.max(Math.abs(spot.x - i.x), Math.abs(spot.y - i.y)) <= NEAR) { show(group.root); continue; } }
-      const { feet, cols, rows: n, ...recipe } = tray, t = (await template(source, recipe)).t;
+      const { feet, cols, rows: n, ox, oy, ...recipe } = tray, t = (await template(source, recipe)).t;
       if (group) next = takeOff(group.root && next.modules.find(m => m.id === group.root).mount ? release(next, group.root) : next, group.ids);
       const added = insert(next, t), odd = (i.turn || 0) % 2;
-      const r = await among(added.work, read.chassis.ids, added.ids, w => joinBySeat(w, { hostPart: plateId, group: added.ids, posture: 'flat', aim: { at: { x: i.x, y: i.y }, forward: { a: odd ? 0 : 1, b: odd ? 1 : 0 } } }));
+      const r = await among(added.work, read.chassis.ids, added.ids, w => joinBySeat(w, { hostPart: plateId, group: added.ids, posture: 'flat', aim: { at: near ? { x: i.x - near.x, y: i.y - near.y } : { x: i.x, y: i.y }, forward: { a: odd ? 0 : 1, b: odd ? 1 : 0 } } }));
       if (!r.ok) { said.push(`${name}的轉接托板沒裝上：${r.reason}`); continue; }
       next = r.work; keepTrays.add(r.moduleId); slots = assign(slots, 'electronics', r.moduleIds); said.push(`${name}用轉接托板固定。`); show(r.moduleId); continue;
     }
@@ -135,9 +142,29 @@ export async function assembleRobot(source, sourceRobot, { tick = () => {} } = {
     grown = next;
   }
 }
+/** 直立的機構沒有孔可鎖，座板孔位湊不上 16 mm 孔距的也不行：先裝在一片小底座上，之後整組照平放機構處理。改放手臂末端時拿掉底座。 */
+async function fitSeats(work, robot, read, said, tick) {
+  for (const i of read.items) {
+    if (i.board || i.alone) continue;
+    if (i.zone === 'wrist') {
+      if (!i.seated) continue; const rider = riders(work.modules, [i.key])[0]; let next = rider && release(work, rider); if (!next) continue; if (next.modules.find(m => m.id === i.key).mount) next = release(next, i.key);
+      const keep = i.ids.filter(id => id !== i.key); robot = swapSlot(robot, i.fn, i.ids, keep); work = takeOff(next, [i.key]); continue;
+    }
+    if (!read.ch.decks || i.seated) continue; const up = postureFor(i.moduleId, i.zone) === 'upright'; await tick(); if (!up && seatable(work, read.ch.deck, i.ids)) continue;
+    const across = !up && forwardOf(i.moduleId).b ? [1, 0] : [0, 1], holes = k => Math.round((i.card.seatMm[k] - 13) / P) + 1, cols = Math.max(11, holes(across[0]) + (up ? 2 : 0)), rows = up ? 9 : Math.max(9, holes(across[1])), t = (await template(`${SEAT_SOURCE}-${cols}-${rows}-${i.label}`, { name: '小底座', source: SEAT_SOURCE, designs: { 小底座: { parts: [{ id: '底座', kind: 'plate', cols, rows, ground: true, color: '#94a3b8', name: `${i.label}底座（${plateMm(cols)}×${plateMm(rows)}）` }] } }, assembly: [{ place: '小底座', as: '小底座', plane: 'xy' }] })).t;
+    let base = work.modules.find(m => m.id === i.key).mount ? release(work, i.key) : work; const added = insert(base, t), seat = added.ids[0];
+    added.work.modules.find(m => m.id === seat).source = SEAT_SOURCE;
+    const r = await among(added.work, [seat], i.ids, w => joinBySeat(w, { hostPart: w.comps.find(c => c.moduleId === seat).id, group: i.ids, posture: up ? 'upright' : 'flat', tick, aim: { forward: forwardOf(i.moduleId), to: { a: 1, b: 0 }, at: { x: 0, y: 0 } } }));
+    if (!r.ok) { said.push(`${functionById(i.fn).label}的小底座沒裝上：${r.reason}`); continue; }
+    work = r.work; robot = swapSlot(robot, i.fn, i.ids, [seat, ...i.ids]);
+  }
+  return { work, robot };
+}
 async function once(work, robot, grown, tick) {
   const said = [], failed = []; let canGrow = false; if (grown) { robot.space = { ...robot.space, grow: grown, built: false }; }
-  let read = readSpace(work, robot), state = planRobot(work, robot, read); if (!state.plan) return null; await tick();
+  let read = readSpace(work, robot); if (!read.ch) return null;
+  if (read.ch.decks || read.items.some(i => i.seated && i.zone === 'wrist')) { const r = await fitSeats(work, robot, read, said, tick); if (r.work !== work) { work = r.work; robot = r.robot; read = readSpace(work, robot); } }
+  let state = planRobot(work, robot, read); if (!state.plan) return null; await tick();
   let fixed = !read.ch.resizable || !!robot.space.lock;
   if (state.resize) {
     const r = await resizeChassis(work, robot, read.chassis, state.plan.spec); await tick();
@@ -152,13 +179,13 @@ async function once(work, robot, grown, tick) {
     const label = functionById(i.fn).label; let r;
     if (i.fitted) { r = await joinIntake(work, robot, i, plan.at.get(i.key).cells, deck(), tick, chassisIds()); if (r.work) { work = r.work; robot = r.robot; } if (r.same) continue; keys.set(i.key, groupsOf(work.modules, robot, 'intake').at(-1).root); }
     else if (!move.includes(i)) continue;
-    else { const ids = familyOf(work.modules, i.ids); r = await among(work, chassisIds(), i.on ? familyOf(work.modules, [...mods.find(k => k.key === i.on).ids, ...ids]) : ids, w => joinGroup(w, robot, { root: i.key, ids }, i.fn, { tick, at: i.on ? null : { x: i.x, y: i.y }, posture: postureFor(i.moduleId, i.zone), hostFn: i.on ? 'arm' : 'chassis' })); if (r.ok) work = r.work; }
-    if (r.ok) said.push(`${label}已裝在${i.on ? '手臂末端' : '底盤'}（${wayText(r)}）。`); else { failed.push(i.key); canGrow ||= !i.on && /空孔|互撞/.test(r.reason); said.push(`${label}先放在旁邊：${r.reason}`); }
+    else { const ids = familyOf(work.modules, i.ids); r = await among(work, chassisIds(), i.on ? familyOf(work.modules, [...mods.find(k => k.key === i.on).ids, ...ids]) : ids, w => joinGroup(w, robot, { root: i.key, ids }, i.fn, { tick, at: i.on ? null : { x: i.x, y: i.y }, posture: i.seated ? 'flat' : postureFor(i.moduleId, i.zone), ...(i.seated ? { forward: { a: 1, b: 0 } } : {}), hostFn: i.on ? 'arm' : 'chassis' })); if (r.ok) work = r.work; if (r.moved) Object.assign(i, seatedAt(work, i.key)); }
+    if (r.ok) said.push(`${label}已裝在${i.on ? '手臂末端' : '底盤'}（${i.seated ? '先鎖在小底座，' : ''}${wayText(r)}）。`); else { failed.push(i.key); canGrow ||= !i.on && /空孔|互撞/.test(r.reason); said.push(`${label}先放在旁邊：${r.reason}`); }
   }
   for (const i of plan.items) if (i.alone) { failed.push(i.key); said.push(`「${i.label}」${i.alone}。`); if (root(i.key).mount) work = release(work, i.key); }
   for (const id of failed) { const key = keys.get(id) || id; if (!root(key).mount) work = placeAside(work, familyOf(work.modules, [key])); }
   // 車頭標示：寫在頂板名稱，畫面、零件清單與輸出檔都看得到。
-  const marked = work.comps.find(c => c.id === deck()), all = twins(work, marked); if (!marked.name?.includes('車頭')) work = { ...work, comps: work.comps.map(c => all.has(c.id) ? { ...c, name: `${c.name || '頂板'}${FRONT_MARK}` } : c) };
+  const marked = work.comps.find(c => c.id === deck()), all = twins(work, marked); if (!marked.boxPanel && !marked.name?.includes('車頭')) work = { ...work, comps: work.comps.map(c => all.has(c.id) ? { ...c, name: `${c.name || '頂板'}${FRONT_MARK}` } : c) };
   const place = placeOf(plan, robot.space.place); for (const [a, z] of keys) { place[z] = place[a]; if (a !== z) delete place[a]; }
   robot = { ...robot, space: JSON.parse(JSON.stringify({ ...robot.space, place, built: !failed.length })) };
   return { work, robot, said, failed, plan, fixed, canGrow, key: growKey(read.items) };

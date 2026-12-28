@@ -2,10 +2,10 @@
 import { S } from './state.js';
 import { dimensionHandle } from './dimension-handle.js';
 import { shell, el, button, save, runAssembly } from './my-robot-ui.js';
-import { ZONES, sizeOf } from './module-card.js';
+import { ZONES, sizeOf, wheelMotors } from './module-card.js';
 import { groupsOf, FUNCTIONS } from './my-robot.js';
 import { KITS, boardById } from './board-specs.js';
-import { BATTERIES, ELECTRONICS_DEFAULTS, boardInfo, boardsFor, checkOutputs, powerNotes, unmeasured, wiringNotes } from './electronics.js';
+import { BATTERIES, DECK_KIT, ELECTRONICS_DEFAULTS, boardInfo, boardsFor, checkOutputs, powerNotes, unmeasured, wiringNotes } from './electronics.js';
 import { boxChassis, checkSpace, balance, placeItem, CHASSIS_RANGE, STEP_MM } from './space.js';
 import { planRobot, readSpace, placeOf } from './robot-space.js';
 
@@ -25,7 +25,7 @@ export async function openSpace(api, add = false) {
   const { dialog, body, foot, close } = shell('排空間'); dialog.classList.add('space');
   const wait = el('p', '', '正在量每個機構占多大…'); body.append(wait); foot.append(button('取消', close)); await new Promise(r => setTimeout(r, 30));
   const work = workNow(), robot = clone(S.topo.robot); robot.space ||= {}; robot.space.place ||= {}; if (add) robot.slots.electronics ||= [];
-  if ('electronics' in robot.slots && !robot.electronics) robot.electronics = clone(ELECTRONICS_DEFAULTS);
+  if ('electronics' in robot.slots && !robot.electronics) robot.electronics = { ...clone(ELECTRONICS_DEFAULTS), ...(wheelMotors(S.comps) ? DECK_KIT : {}) };
   for (const f of FUNCTIONS) for (const g of groupsOf(work.modules, robot, f.id)) { try { readSpace({ ...work }, { ...robot, slots: { [f.id]: g.ids } }); } catch (e) { console.error(e); } await new Promise(r => setTimeout(r)); if (!dialog.open) return; }   // 先逐個量好，畫面不會卡住
   let state = planRobot(work, robot);
   if (!state.plan) { wait.textContent = state.chassis ? '目前的底盤沒有水平的標準板可以承接，請換一個底盤。' : '先選車體，才能排空間。'; return; }
@@ -48,10 +48,10 @@ export async function openSpace(api, add = false) {
       return { rect, text, u };
     };
     const top = view(topSvg, [-w, -h, 2 * w, 2 * h], b => [-b.hi[1], -b.lo[1]]), side = view(sideSvg, [-w, -whole.hi[2] - 16, 2 * w, whole.hi[2] + 30], b => [-b.hi[2], -b.lo[2]]);
-    const deck = { lo: [-ch.A / 2, -ch.B / 2, ch.deckZ - 3], hi: [ch.A / 2, ch.B / 2, ch.deckZ] }, floor = { lo: [-ch.A / 2, 0, ch.cabin.z0 - 3], hi: [ch.A / 2, 0, ch.cabin.z0] };
+    const deck = { lo: [-ch.A / 2, -ch.B / 2, ch.deckZ - 3], hi: [ch.A / 2, ch.B / 2, ch.deckZ] }, plates = ch.decks ? ch.decks.map(d => ({ lo: [d.x - 43, d.y - 104.1, ch.deckZ - 2], hi: [d.x + 43, d.y + 104.1, ch.deckZ] })) : [deck], floor = { lo: [-ch.A / 2, 0, ch.cabin.z0 - 3], hi: [ch.A / 2, 0, ch.cabin.z0] };
     const cabin = items.filter(i => i.board && i.zone === 'cabin'), low = view(cabinSvg, [-ch.A / 2 - 24, -ch.B / 2 - 6, ch.A + 48, ch.B + 12], b => [-b.hi[1], -b.lo[1]]); cabinSvg.parentNode.hidden = !cabin.length;
     low.rect(deck, { fill: '#e6ecf1', stroke: '#7b8fa3' }); low.rect({ lo: [-ch.A / 2, -ch.cabin.width / 2], hi: [ch.A / 2, ch.cabin.width / 2] }, { fill: '#fff', stroke: '#7b8fa3' });
-    top.rect(ch.box, { fill: '#e6ecf1', stroke: '#b9c6d1' }); top.rect(deck, { fill: '#fff', stroke: '#7b8fa3' }); side.rect(ch.box, { fill: '#e6ecf1', stroke: '#b9c6d1' }); for (const b of [deck, floor]) side.rect(b, { fill: '#9fb0bf', stroke: '#7b8fa3' });
+    top.rect(ch.box, { fill: '#e6ecf1', stroke: '#b9c6d1' }); for (const d of plates) top.rect(d, { fill: '#fff', stroke: '#7b8fa3' }); side.rect(ch.box, { fill: '#e6ecf1', stroke: '#b9c6d1' }); for (const b of [...plates, floor]) side.rect(b, { fill: '#9fb0bf', stroke: '#7b8fa3' });
     if (lim) { const b = { lo: [-(lim.lengthMm || 2 * w) / 2, -(lim.widthMm || 2 * h) / 2, 0], hi: [(lim.lengthMm || 2 * w) / 2, (lim.widthMm || 2 * h) / 2, lim.heightMm || whole.hi[2]] }, dx = (plan.rest.lo[0] + plan.rest.hi[0]) / 2, dy = (plan.rest.lo[1] + plan.rest.hi[1]) / 2, at = { lo: [b.lo[0] + dx, b.lo[1] + dy, 0], hi: [b.hi[0] + dx, b.hi[1] + dy, b.hi[2]] }, over = plan.issues.some(i => i.kind === 'limit' && i.level === 'error'); for (const v of [top, side]) v.rect(at, { stroke: over ? '#c62f2f' : '#2a8a57', 'stroke-width': 1.2 * v.u, 'stroke-dasharray': `${8 * v.u} ${3 * v.u} ${2 * v.u} ${3 * v.u}` }); }
     for (const i of items) {
       if (i.alone) continue;
@@ -72,7 +72,7 @@ export async function openSpace(api, add = false) {
       if (state.least) { const m = state.least, c = m.ch, n = m.items.filter(i => !i.board).length; add('tip', `${n ? `放這 ${n} 個機構` : '只放底盤'}${m.items.some(i => i.board) ? '和電控' : ''}，車體至少要長 ${c.A + 20} × 寬 ${c.B + 64} × 高 ${f1(c.box.hi[2])} mm（頂板 ${c.A} × ${c.B}）${m.ok ? '' : '，這樣仍有放不下的'}。`); }
       if (state.resize) { const a = boxChassis(state.resize.from), b = boxChassis(state.resize.to); add('tip', `底盤要跟著改：長 ${a.A}→${b.A}、寬 ${a.B}→${b.B}、艙內淨高 ${a.cabin.height}→${b.cabin.height} mm。按「組立」才會改。`); }
       if (r.fixes?.length) add('tip', `可以這樣改：${r.fixes.join('；')}。`);
-      const e = robot.electronics; if (e && 'electronics' in robot.slots) { for (const t of checkOutputs(e, state.need).lines) add('', t); for (const t of powerNotes(e, state.need)) add('warn', t); }
+      const e = robot.electronics; if (e && 'electronics' in robot.slots) { for (const t of checkOutputs(e, state.need).lines) add('', t); for (const t of powerNotes(e, state.need, wheelMotors(S.comps))) add('warn', t); }
       for (const n of state.skipped) add('warn', `「${n}」沒有標準座板，不能排進空間。`);
     }
     issues.replaceChildren(...out);
@@ -85,11 +85,11 @@ export async function openSpace(api, add = false) {
     const { plan } = state, bad = new Set(plan.issues.filter(i => i.level === 'error').flatMap(i => i.keys)), out = [], mods = box('模組位置（mm，離底盤中心，一格 8 mm）');
     for (const i of plan.items) {
       const row = el('div', `sp-item${bad.has(i.key) ? ' bad' : ''}`), line = el('div', 'sp-row'); row.dataset.item = i.key; row.append(el('b', '', i.label), line);
-      const zones = i.board ? ['cabin', 'rear', 'deck'] : i.fn === 'gripper' && state.items.some(k => k.fn === 'arm') ? ['wrist', 'front', 'deck'] : ['front', 'deck', 'rear'];
+      const zones = i.board ? plan.ch.decks ? ['sideL', 'sideR', 'cabin', 'deck'] : ['cabin', 'rear', 'deck'] : i.fn === 'gripper' && state.items.some(k => k.fn === 'arm') ? ['wrist', 'front', 'deck'] : ['front', 'deck', 'rear'];
       line.append(choose('區域', `${i.key}/zone`, zones.map(z => [z, ZONES.find(q => q.id === z).label]), i.zone, zone => { robot.space.place[i.key] = { zone }; redo(); }));
-      if (i.alone) row.append(el('p', 'sp-note', '不裝在底盤上。')); else if (i.fitted) row.append(el('p', 'sp-note', '貼著車頭，座板寬度跟著底盤算。')); else if (i.on) row.append(el('p', 'sp-note', '裝在手臂末端，跟著手臂移動。'));
+      if (i.alone) row.append(el('p', 'sp-note', '不裝在底盤上。')); else if (i.fitted) row.append(el('p', 'sp-note', '貼著車頭，座板寬度跟著底盤算。')); else if (i.on) row.append(el('p', 'sp-note', '裝在手臂末端，跟著手臂移動。')); else if (/^side/.test(i.zone)) row.append(el('p', 'sp-note', '鎖在立板外側，位置照能鑽孔的地方決定；鑽孔尺寸寫在製作包。'));
       else line.append(number('前後（＋車頭）', `${i.key}/x`, f1(i.x), x => place(i.key, { x })), number('左右（＋左）', `${i.key}/y`, f1(i.y), y => place(i.key, { y })));
-      if (i.board) { const t = button('轉 90°', () => place(i.key, { turn: ((i.turn || 0) + 1) % 4 })); row.append(t, el('p', 'sp-note', `待量：${unmeasured(i.board).join('、') || '無'}`)); }
+      if (i.board && !/^side/.test(i.zone)) { const t = button('轉 90°', () => place(i.key, { turn: ((i.turn || 0) + 1) % 4 })); row.append(t, el('p', 'sp-note', `待量：${unmeasured(i.board).join('、') || '無'}`)); }
       else if (!i.fitted) { const [l, w, h] = sizeOf(i.card.active); row.append(el('p', 'sp-note', `動作時占 ${f1(l)} × ${f1(w)} × ${f1(h)} mm，約 ${i.card.massG} g`)); }
       mods.append(row);
     }
@@ -99,7 +99,7 @@ export async function openSpace(api, add = false) {
       const line = el('div', 'sp-row'), field = (k, label, value, toMm, unit) => number(label, `chassis/${k}`, value, v => { const [lo, hi] = CHASSIS_RANGE[k]; robot.space.lock = { ...spec, [k]: Math.max(lo, Math.min(hi, Math.round((v - toMm) / unit))) }; redo(); });
       line.append(field('cols', '頂板長', plan.ch.A, 5, 8), field('rows', '頂板寬', plan.ch.B, 5, 8), field('wall', '艙內淨高', plan.ch.cabin.height, -17, 8)); c.append(line, check('鎖定底盤尺寸', 'chassis/lock', !!lock, on => { robot.space.lock = on ? { ...spec } : undefined; redo(); }));
       c.append(number('板子需要的艙內高度（量到再填，留白＝39）', 'chassis/layer', robot.space.layerMm || '', v => { robot.space.layerMm = v || undefined; redo(); }, { min: 1, max: 111, blank: true }), button('照最小尺寸', () => { robot.space.lock = undefined; robot.space.built = false; robot.space.place = Object.fromEntries(plan.items.map(i => [i.key, { zone: i.zone }])); redo(); }));
-    } else c.append(el('p', 'sp-note', `頂板 ${f1(plan.ch.A)} × ${f1(plan.ch.B)} mm。這個底盤的尺寸固定；「外包側板底盤」才會跟著空間改。`)); out.push(c);
+    } else c.append(el('p', 'sp-note', plan.ch.decks ? '前、後兩片橫板各 86 × 208 mm，用原有的 16 mm 孔距。這個底盤的尺寸固定。' : `頂板 ${f1(plan.ch.A)} × ${f1(plan.ch.B)} mm。這個底盤的尺寸固定；「外包側板底盤」才會跟著空間改。`)); out.push(c);
 
     if ('electronics' in robot.slots) {
       const e = robot.electronics, b = box('電控'), set = p => { Object.assign(e, p); redo(); }, ids = boardsFor(e, state.need), line = el('div', 'sp-row'); line.style.gridTemplateColumns = 'repeat(2,minmax(0,1fr))';

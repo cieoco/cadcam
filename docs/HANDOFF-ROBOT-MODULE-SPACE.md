@@ -4,7 +4,7 @@
 
 ## 現況
 
-- A 到 G 七包完成，已含 `main` 的 6 mm 堆疊盒。版本 2026.12.28.8（已併入 `main` 的麥輪底盤，見 `js/blocks3d/mecanum-solids.js`；四步工作台，見 [SDD-WORKBENCH-UI.md](SDD-WORKBENCH-UI.md)）。
+- A 到 G 七包完成，已含 `main` 的 6 mm 堆疊盒。版本 2026.12.28.8（已併入 `main` 的麥輪底盤：以前、後兩片橫板承接，座標與孔格在 `js/blocks3d/mecanum-solids.js`，小底座在 `robot-assemble.js` 的 `fitSeats`；四步工作台，見 [SDD-WORKBENCH-UI.md](SDD-WORKBENCH-UI.md)）。
 - **等使用者試用。** 同意後才合併 `main`；`main` 會自動更新網站。
 
 ## 試用重點

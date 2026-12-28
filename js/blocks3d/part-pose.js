@@ -1,5 +1,5 @@
 import {attachTabNutHardware} from './tab-nut-hardware.js';
-import {mecanumBodies,mecanumStandoffs} from './mecanum-solids.js';
+import {mecanumBodies} from './mecanum-solids.js';
 /** Scene structure supplies heights; catalog supplies material. No shape reconstruction. */
 import { IDENTITY_4, multiply4 } from './orthogonal-3d.js';
 import {assemblyRoles} from '../blocks/assembly-roles.js';
@@ -85,6 +85,5 @@ export function attachPartMaterials(model,catalog,{comps=[],modules=[],params={}
   }
   attachTabNutHardware(materialParts,catalog.extras?.tabNutPlans,comps);
   const base=materialParts.find(p=>p.chassisDeck===1),collisionParts=base?mecanumBodies(base):[];
-  for(const m of base?modules:[])if(m.source==='mecanum-top'&&m.mount?.to?.module===base.moduleId&&materialParts.some(p=>p.moduleId===m.id))materialParts.push(...mecanumStandoffs(base,{moduleId:m.id}));
   return {...main,materialParts,...(base?{collisionParts}:{}),holeDisplaySource:{comps,modules,params,omitted:catalog.extras?.tabNutGeometry},geometryDiagnostics:diagnostics,geometryKey:catalog.key};
 }

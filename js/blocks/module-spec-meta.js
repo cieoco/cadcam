@@ -109,16 +109,16 @@ export const MODULE_SPEC_META = Object.freeze({
     forwardAxis: CHASSIS_FORWARD_AXIS,
     mountRoles: {
       attachToHost: '本身為車體底座（根設計）；不裝在其他機構上',
-      hostForOthers: '上裝板為 8 mm 孔格標準板，可承接機構；板與橫板共用 8 顆 M3 鎖在多孔梁上',
+      hostForOthers: '前、後兩片橫板用原有的 16 mm 孔距承接機構，不另外鑽孔；直立或孔位湊不上的機構自動加小底座',
       toolEnd: null,
       transferNote: null
     },
     evidenceIndex: {
       tests: ['test/mecanum-chassis.mjs', 'test/mecanum-robot.mjs'],
       physicalTested: false,
-      unverified: ['承載能力', '麥輪行駛', '原車體重量與馬達電流', '上裝板實際對孔', ...COMMON_CUT_UNVERIFIED]
+      unverified: ['承載能力', '麥輪行駛', '原車體重量與馬達電流', '橫板實際對孔', ...COMMON_CUT_UNVERIFIED]
     },
-    catalogHint: '固定尺寸麥輪底盤，加一片上裝板承接機構；行駛與承載未測。'
+    catalogHint: '固定尺寸麥輪底盤，機構鎖在前、後橫板；行駛與承載未測。'
   },
   'four-wheel-chassis': {
     primaryUse: '移動',

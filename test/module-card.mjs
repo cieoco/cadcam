@@ -17,7 +17,7 @@ check('升降柵欄：靜止約 148 高，動作時到 283', Math.abs(h('barrier
 check('積木夾爪：張合時最寬 384', Math.abs(sizeOf(cards['block-gear-gripper'].active)[1] - 384) < 2);
 check('馬達數由零件算出', cards['four-wheel-box-chassis'].motors === 4 && cards['amb82-pan-tilt-gimbal'].servos === 2 && cards['flywheel-hood'].motors === 1 && cards['flywheel-hood'].servos === 1);
 check('能承接別人：可換夾爪舉臂可以，減速升降臂的末端不是標準板', cards['swap-tool-arm'].hosts && !cards['crank-slider-pusher'].hosts);
-check('預設區域：沒有手臂時夾爪放車頭', defaultZone('gripper', ['arm']) === 'wrist' && defaultZone('gripper', []) === 'front' && defaultZone('chassis') === null && ZONES.length === 5);
+check('預設區域：沒有手臂時夾爪放車頭', defaultZone('gripper', ['arm']) === 'wrist' && defaultZone('gripper', []) === 'front' && defaultZone('chassis') === null && ZONES.length === 7);
 const t = builtinTemplate('barrier-gate'); await prepareMotorParts(t); const w = templateWork(t); await prepareMotorParts(w);
 const servo = w.comps.map(c => [c, c.motorMount]).find(([c]) => Number.isFinite(c.servoEnd))[0]; servo.servoEnd -= 40;
 check('反例：行程縮小，活動占用跟著變', sizeOf(cardOf(w, undefined, { moduleId: 'barrier-gate' }).active)[2] !== ha('barrier-gate'));

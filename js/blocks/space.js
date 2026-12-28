@@ -1,6 +1,7 @@
 /** 空間配置（docs/SDD-ROBOT-MODULE-SPACE.md 第 4 節）：用方塊排模組，檢查重疊、活動範圍與最大外形，並由需要的空間推算底盤。純資料，無 DOM。
  *  座標 mm：x 朝車頭、y 朝左、z 從地面往上；原點在底盤中心。項目的 x、y 是座板（或板子）中心。
  *  只排方塊、不算孔；孔位、固定件與真正的互撞在「組立」時才算。 */
+import { wallSeat } from '../blocks3d/mecanum-solids.js';
 import { overLimit } from './machine-summary.js';
 import { seatBoard, turned } from './electronics.js';
 
@@ -22,16 +23,26 @@ export function intakeCells(rows, ballMm = 42) {
 }
 const intakeBoxes = (ch, c) => { const a = ch.A / 2, axis = a - EDGE + reach(c) * P, w = c * P + 4, z = ch.deckZ; return [{ lo: [a - 37, -(c + 2) * 4 - EDGE, z], hi: [a, (c + 2) * 4 + EDGE, z + 19] }, { lo: [axis - tip(c), -w, z - 40.5], hi: [axis + tip(c), w, z + 19] }]; };
 
+/** 固定底盤的前、後橫板：座板要在同一片上蓋到至少兩行兩列原有的孔（16 mm 孔距），最寬一邊 48 mm。 */
+export function onDeck(ch, s) {
+  const hit = (list, k) => list.filter(v => v - 4.7 >= s.lo[k] && v + 4.7 <= s.hi[k]);
+  return ch.decks.some(d => { const u = hit([-24, -8, 8, 24].map(v => d.x + v), 0), v = hit([-56, -40, -24, -8, 8, 24, 40, 56].map(q => d.y + q), 1); return u.length > 1 && v.length > 1 && Math.max(u.at(-1) - u[0], v.at(-1) - v[0]) >= 48; });
+}
+const onWall = i => i.board && (i.zone === 'sideL' || i.zone === 'sideR');
 /** 一個項目放到底盤上之後的方塊。item：{ key, label, zone, x, y, turn?, card? 或 board?, fitted?, on? } */
 export function placeItem(item, ch, all = []) {
   const { x = 0, y = 0 } = item, move = (b, z) => ({ lo: [b.lo[0] + x, b.lo[1] + y, b.lo[2] + z], hi: [b.hi[0] + x, b.hi[1] + y, b.hi[2] + z] });
   if (item.fitted) { const c = intakeCells(ch.spec?.rows ?? 0, item.ballMm); if (!c) return { rest: [], active: [], seat: null }; const b = intakeBoxes(ch, c); return { rest: b, active: b, seat: null, cells: c }; }
+  if (onWall(item)) {   // 立板外側：板子立著，寬沿車長
+    const s = item.zone === 'sideL' ? 1 : -1, t = turned(item.board, item.turn), z = (item.z ?? 63) + ch.cabin.z0, y0 = 107.5, y1 = y0 + 8 + (item.board.heightMm || 20), b = { lo: [x - t.w / 2, s > 0 ? y0 : -y1, z - t.h / 2], hi: [x + t.w / 2, s > 0 ? y1 : -y0, z + t.h / 2] };
+    return { rest: [b], active: [b], seat: null, unknownHeight: false };
+  }
   if (item.board) {
     const t = turned(item.board, item.turn), h = item.board.heightMm, cabin = item.zone === 'cabin', z = cabin ? ch.cabin.z0 : ch.deckZ, tall = h > 0 ? h : cabin ? ch.cabin.height : 1000;
     const b = { lo: [x - t.w / 2, y - t.h / 2, z], hi: [x + t.w / 2, y + t.h / 2, z + tall] }; return { rest: [b], active: [b], seat: { lo: b.lo, hi: b.hi }, unknownHeight: !(h > 0) };
   }
   if (item.on) { const host = all.find(i => i.key === item.on), at = host && { ...item, x: host.x, y: host.y }; return at ? { ...placeItem({ ...at, on: null }, ch), seat: null } : { rest: [], active: [], seat: null }; }
-  const { card } = item, flat = card.posture === 'flat', [w, d] = flat && card.forward.b ? [card.seatMm[1], card.seatMm[0]] : card.seatMm, half = [w / 2, flat ? d / 2 : 1.5];
+  const { card } = item, flat = card.posture === 'flat', [w, d] = flat && card.forward.b ? [card.seatMm[1], card.seatMm[0]] : card.seatMm, half = !flat && ch.decks ? [w / 2 + 8, 38.5] : [w / 2, flat ? d / 2 : 1.5];   // 固定橫板上直立的機構會配 77 mm 寬的小底座
   return { rest: [move(card.rest, ch.deckZ)], active: [move(card.active, ch.deckZ)], seat: { lo: [x - half[0], y - half[1]], hi: [x + half[0], y + half[1]] } };
 }
 /** 兩組方塊的重疊；回傳差最少的水平方向與毫米數，沒有重疊回 null。 */
@@ -56,17 +67,19 @@ export function checkSpace(ch, items, limit) {
   for (const i of items) {
     const p = at.get(i.key), n = `「${i.label}」`;
     if (i.fitted) { if (!ch.resizable) say('error', 'seat', [i.key], `${n}要裝在可改尺寸的外包側板底盤上。`); else if (!p.cells) say('error', 'seat', [i.key], `${n}放不進兩側板之間，請改車寬。`); else if (ch.spec.wall > 7) say('error', 'height', [i.key], `${n}要貼近地面才夾得到球，艙內淨高只能是 39 mm，現在多了 ${(ch.spec.wall - 7) * P} mm。`); continue; }
+    if (onWall(i) && i.noWall) say('error', 'seat', [i.key], `${n}在立板上找不到能鑽孔的位置，請改放別處。`);
     if (i.on || !p.seat) continue;
     if (i.board && i.zone === 'cabin') {
-      const { width, height } = ch.cabin, long = Math.max(p.seat.hi[0] - ch.A / 2, -ch.A / 2 - p.seat.lo[0]), wide = Math.max(p.seat.hi[1] - width / 2, -width / 2 - p.seat.lo[1]);
-      if (long > 0.05) say('error', 'cabin', [i.key], `${n}超出艙內${p.seat.hi[0] > ch.A / 2 ? '前' : '後'}緣 ${up(long)} mm。`);
+      const { width, height } = ch.cabin, half = (ch.cabin.length || ch.A) / 2, long = Math.max(p.seat.hi[0] - half, -half - p.seat.lo[0]), wide = Math.max(p.seat.hi[1] - width / 2, -width / 2 - p.seat.lo[1]);
+      if (long > 0.05) say('error', 'cabin', [i.key], `${n}超出艙內${p.seat.hi[0] > half ? '前' : '後'}緣 ${up(long)} mm。`);
       if (wide > 0.05) say('error', 'cabin', [i.key], `${n}在左右方向碰到側板的馬達，差 ${up(wide)} mm。`);
       if (i.board.heightMm + GAP > height + 0.05) say('error', 'height', [i.key], `${n}高 ${r1(i.board.heightMm)} mm，加 ${GAP} mm 墊高，艙內淨高 ${height} mm，差 ${up(i.board.heightMm + GAP - height)} mm。`);
       continue;
     }
     const side = ch.B / 2 - (ch.wallMm || 0), front = i.zone === 'front' && !i.board ? Math.max(0, ch.A / 2 - p.seat.lo[0] < KEEP ? KEEP - (ch.A / 2 - p.seat.lo[0]) : 0) : Math.max(0, p.seat.hi[0] - ch.A / 2), back = -ch.A / 2 - p.seat.lo[0], wide = Math.max(p.seat.hi[1] - side, -side - p.seat.lo[1]);
-    if (front > 0.05) say('error', 'seat', [i.key], `${n}的座板超出頂板前緣，差 ${up(front)} mm。`);
-    if (back > 0.05) say('error', 'seat', [i.key], `${n}的座板超出頂板後緣 ${up(back)} mm。`);
+    if (ch.decks) { if (!onDeck(ch, p.seat)) say('error', 'seat', [i.key], `${n}沒有蓋到前橫板或後橫板的四個孔，請往前或往後移。`); }
+    else if (front > 0.05) say('error', 'seat', [i.key], `${n}的座板超出頂板前緣，差 ${up(front)} mm。`);
+    if (!ch.decks && back > 0.05) say('error', 'seat', [i.key], `${n}的座板超出頂板後緣 ${up(back)} mm。`);
     if (wide > 0.05) say('error', 'seat', [i.key], `${n}的座板超出頂板${p.seat.hi[1] - side > -side - p.seat.lo[1] ? '左' : '右'}側 ${up(wide)} mm，會碰到側板。`);
     if (i.card && i.card.rest.lo[2] < -0.5 && i.zone !== 'front') say('error', 'below', [i.key], `${n}底下凸出 ${up(-i.card.rest.lo[2])} mm，會碰到頂板。`);
   }
@@ -97,6 +110,7 @@ export function balance(ch, items, chassisCard) {
 
 /** 板子以固定孔對準孔格後的中心；from 給定時，後緣不超過它。孔位待量的板子原樣傳回。 */
 function snapBoard(i, ch, from = null) {
+  if (i.board.tray || ch.decks) return;
   const host = { cols: 999, rows: 999 }, ox = ch.A / 2 - EDGE + 400 * P, oy = ch.B / 2 - EDGE + 400 * P, at = (x, y) => { const s = seatBoard(i.board, host, { x: x + ox, y: y + oy }, i.turn); return s && { x: r1(s.x + s.w / 2 - ox), y: r1(s.y + s.h / 2 - oy), w: s.w }; };
   const s = at(i.x, i.y); if (!s) return; i.x = s.x; i.y = s.y; if (from !== null && s.x - s.w / 2 < from - 0.05) i.x = r1(i.x + P);
 }
@@ -105,17 +119,23 @@ const orders = n => n <= 1 ? [[...Array(n).keys()]] : orders(n - 1).flatMap(o =>
 const hit = (a, b) => a.some(p => b.some(q => p.lo[0] < q.hi[0] - 0.05 && q.lo[0] < p.hi[0] - 0.05 && p.lo[1] < q.hi[1] - 0.05 && q.lo[1] < p.hi[1] - 0.05 && p.lo[2] < q.hi[2] - 0.05 && q.lo[2] < p.hi[2] - 0.05));
 /** 把頂板上的機構排進去：前後、左右都可以並排，試不同先後順序。k 選靜止或活動方塊；排不下回 null。 */
 function packDeck(ch, list, solid, k, fore = 0) {
-  const a = ch.A / 2, side = ch.B / 2 - (ch.wallMm || 0), at0 = list.map(i => placeItem({ ...i, x: 0, y: 0 }, ch)), range = at0.map((p, n) => { const s = p.seat; return { x: [Math.ceil((-a - s.lo[0]) / P - 1e-9) * P, Math.floor((a - s.hi[0]) / P + 1e-9) * P], y: [Math.ceil((-side - s.lo[1]) / P - 1e-9) * P, Math.floor((side - s.hi[1]) / P + 1e-9) * P], zone: list[n].zone }; });
+  const a = ch.A / 2 + (ch.decks ? 24 : 0), side = ch.B / 2 - (ch.wallMm || 0), at0 = list.map(i => placeItem({ ...i, x: 0, y: 0 }, ch)), range = at0.map((p, n) => { const s = p.seat; return { x: [Math.ceil((-a - s.lo[0]) / P - 1e-9) * P, Math.floor((a - s.hi[0]) / P + 1e-9) * P], y: [Math.ceil((-side - s.lo[1]) / P - 1e-9) * P, Math.floor((side - s.hi[1]) / P + 1e-9) * P], zone: list[n].zone }; });
   if (range.some(r => r.x[0] > r.x[1] || r.y[0] > r.y[1])) return null;
   const shift = (b, x, y) => b.map(q => ({ lo: [q.lo[0] + x, q.lo[1] + y, q.lo[2]], hi: [q.hi[0] + x, q.hi[1] + y, q.hi[2]] })), rank = { front: 0, rear: 1, deck: 2 };
-  if (list.length === 1 && list[0].zone === 'deck' && !solid.length) return [[snap((range[0].x[0] + range[0].x[1]) / 2), range[0].y[0] <= 0 && range[0].y[1] >= 0 ? 0 : range[0].y[0]]];
+  if (!ch.decks && list.length === 1 && list[0].zone === 'deck' && !solid.length) return [[snap((range[0].x[0] + range[0].x[1]) / 2), range[0].y[0] <= 0 && range[0].y[1] >= 0 ? 0 : range[0].y[0]]];
   for (const order of list.length <= 4 ? orders(list.length).sort((p, q) => p.reduce((s, n, i) => s + (rank[list[n].zone] || 0) * (9 - i), 0) - q.reduce((s, n, i) => s + (rank[list[n].zone] || 0) * (9 - i), 0)) : [[...list.keys()]]) {
     const done = [...solid], spot = [];
     for (const n of order) {
-      const own = fore && list[n].board ? at0[n][k].map(b => ({ lo: [b.lo[0] - 2, b.lo[1] - 2, b.lo[2]], hi: [b.hi[0] + 2, b.hi[1] + 2, b.hi[2]] })) : at0[n][k], r = range[n], front = r.zone === 'front' || fore && !list[n].board, inX = v => v >= r.x[0] && v <= r.x[1], inY = v => v >= r.y[0] && v <= r.y[1];
+      const own = ch.decks && list[n].board ? at0[n][k].map(b => ({ lo: [b.lo[0] - 2, b.lo[1] - 2, b.lo[2]], hi: [b.hi[0] + 2, b.hi[1] + 2, b.hi[2]] })) : at0[n][k], r = range[n], front = r.zone === 'front', inX = v => v >= r.x[0] && v <= r.x[1], inY = v => v >= r.y[0] && v <= r.y[1];
       // 候選位置：靠邊、置中，或緊貼已放好的方塊。
+      if (ch.decks) {   // 橫板：機構先靠前橫板的前緣，板子先靠後橫板的後緣；放不下再往中間找
+        const grid = ([p, q]) => Array.from({ length: Math.max(0, (q - p) / P + 1) }, (_, m) => p + m * P), s = at0[n].seat, want = list[n].board || r.zone === 'rear' ? -ch.A / 2 - s.lo[0] : ch.A / 2 - s.hi[0];
+        const xs = grid(r.x).sort((p, q) => Math.abs(p - want) - Math.abs(q - want)), ys = grid(r.y).sort((p, q) => (fore & (list[n].board ? 1 : 2) ? -1 : 1) * (Math.abs(p) - Math.abs(q)));   // fore：1＝板子靠側邊，2＝機構靠側邊
+        const found = xs.flatMap(x => ys.map(y => [x, y])).find(([x, y]) => onDeck(ch, { lo: [s.lo[0] + x, s.lo[1] + y], hi: [s.hi[0] + x, s.hi[1] + y] }) && !done.some(d => hit(shift(own, x, y), d))); if (!found) break;
+        spot[n] = found; done.push(shift(own, ...found)); continue;
+      }
       const xs = [...new Set([r.x[0], r.x[1], ...done.flat().flatMap(d => own.flatMap(o => [Math.ceil((d.hi[0] - o.lo[0]) / P - 1e-6) * P, Math.floor((d.lo[0] - o.hi[0]) / P + 1e-6) * P]))])].filter(inX).sort((p, q) => front ? q - p : p - q);
-      const ys = [...new Set([0, r.y[0], r.y[1], ...done.flat().flatMap(d => own.flatMap(o => [Math.ceil((d.hi[1] - o.lo[1]) / P - 1e-6) * P, Math.floor((d.lo[1] - o.hi[1]) / P + 1e-6) * P]))])].filter(inY).sort((p, q) => (fore > 1 && !list[n].board ? -1 : 1) * (Math.abs(p) - Math.abs(q)));
+      const ys = [...new Set([0, r.y[0], r.y[1], ...done.flat().flatMap(d => own.flatMap(o => [Math.ceil((d.hi[1] - o.lo[1]) / P - 1e-6) * P, Math.floor((d.lo[1] - o.hi[1]) / P + 1e-6) * P]))])].filter(inY).sort((p, q) => Math.abs(p) - Math.abs(q));
       const found = (front || r.zone === 'rear' ? xs.slice(0, 1).concat(xs.slice(1)) : xs).flatMap(x => ys.map(y => [x, y])).find(([x, y]) => !done.some(d => hit(shift(own, x, y), d))); if (!found) break;
       spot[n] = found; done.push(shift(own, ...found));
     }
@@ -126,17 +146,26 @@ function packDeck(ch, list, solid, k, fore = 0) {
 /** 沒有指定位置的項目依區域排好；指定過的不動。車頭貼前緣、車尾貼後緣，頂板可以前後或左右並排；電控在艙內由後往前。 */
 export function autoPlace(ch, items) {
   const out = items.map(i => ({ ...i })), fixed = i => Number.isFinite(i.x) && Number.isFinite(i.y), done = [];
+  if (ch.decks) for (const i of out) if (onWall(i)) {   // 立板：預設放正中間能鑽孔的位置
+    const own = !i.auto && Number.isFinite(i.x), want = own && Number.isFinite(i.z) ? { x: i.x, z: i.z } : null;   // 使用者微調過的照他的，孔撞到就取最近能鑽的
+    const seat = (own && Number.isFinite(i.turn) ? [i.turn] : [0, 1]).map(turn => { const t = turned(i.board, turn); return { turn, s: wallSeat(t.w, t.h, t.holes, want) }; }).sort((p, q) => !!q.s - !!p.s || turned(i.board, p.turn).h - turned(i.board, q.turn).h)[0];
+    Object.assign(i, { x: seat.s?.x ?? i.x ?? 0, y: 0, z: seat.s?.z ?? i.z ?? 63, turn: seat.turn, wallHoles: seat.s?.holes, noWall: !seat.s });
+  } else if (i.board && i.zone === 'cabin' && !Number.isFinite(i.x)) { const w = i.board.w <= i.board.h ? 0 : 1; if (!out.some(k => k !== i && k.board && k.zone === 'cabin')) Object.assign(i, { x: 0, y: 0, turn: i.turn ?? w }); }
   for (const i of out) if (i.fitted || i.on) { i.x = 0; i.y = 0; if (i.fitted) done.push(i); } else if (i.alone) { i.x = 0; i.y = 0; } else if (fixed(i)) { if (i.board) snapBoard(i, ch); done.push(i); }
-  const a = ch.A / 2, free = out.filter(i => !done.includes(i) && !i.fitted && !i.on && !i.alone);
+  const a = (ch.cabin.length || ch.A) / 2, free = out.filter(i => !done.includes(i) && !i.fitted && !i.on && !i.alone);
   for (const i of free.filter(k => k.board)) {   // 用最省長度的方向：轉到寬度放得下、長度最短
     if (!Number.isFinite(i.turn)) i.turn = i.zone !== 'cabin' ? 0 : i.board.h <= ch.cabin.width && i.board.w <= ch.cabin.width ? (i.board.w <= i.board.h ? 0 : 1) : i.board.h <= ch.cabin.width ? 0 : 1;
     if (i.zone !== 'cabin') continue;
     i.y = 0; const w = turned(i.board, i.turn).w, rear = Math.max(-a, ...done.filter(d => d.board && d.zone === 'cabin').map(d => d.x + turned(d.board, d.turn).w / 2 + GAP)); i.x = r1(rear + w / 2); snapBoard(i, ch, rear); done.push(i);
   }
   const deck = free.filter(i => !i.board || i.zone !== 'cabin'), solid = k => done.filter(d => !d.board || d.zone !== 'cabin').map(d => placeItem(d, ch, out)[k]);
-  // 沒有艙的底盤，板子和機構共用板面：排不下就試著把板子轉 90 度，或把機構往前、往側邊移。
-  const flips = ch.cabin.width ? [0] : Array.from({ length: 2 ** deck.filter(i => i.board).length }, (_, n) => n), base = deck.map(i => i.turn), pack = k => { for (const n of flips) { let b = 0; deck.forEach((i, m) => { if (i.board) i.turn = (base[m] || 0) + (n >> b++ & 1); }); const s = packDeck(ch, deck, solid(k), k) || (ch.cabin.width ? null : packDeck(ch, deck, solid(k), k, 1) || packDeck(ch, deck, solid(k), k, 2)); if (s) return s; } deck.forEach((i, m) => { if (i.board) i.turn = base[m]; }); return null; };
-  const spot = deck.length ? pack('active') || pack('rest') : [];
+  // 固定橫板上板子和機構共用版面：排不下就把板子轉 90 度，或把機構往側邊移。
+  const flips = Array.from({ length: ch.decks ? 2 ** deck.filter(i => i.board).length : 1 }, (_, n) => n), base = deck.map(i => i.turn), pack = k => { for (const fore of ch.decks ? [0, 1, 2, 3] : [0]) for (const n of flips) { let b = 0; deck.forEach((i, m) => { if (i.board) i.turn = (base[m] || 0) + (n >> b++ & 1); }); const s = packDeck(ch, deck, solid(k), k, fore); if (s) return s; } deck.forEach((i, m) => { if (i.board) i.turn = base[m]; }); return null; };
+  let spot = deck.length ? pack('active') || pack('rest') : [];
+  if (!spot && ch.decks) {   // 全部放不下：先保住機構，再一塊一塊加板子；放不下的留在原點，由檢查說明
+    let ok = [], at = []; for (const i of [...deck].sort((p, q) => !!p.board - !!q.board)) { const list = [...ok, i], s = packDeck(ch, list, solid('rest'), 'rest') || packDeck(ch, list, solid('rest'), 'rest', 2); if (s) { ok = list; at = s; } }
+    spot = deck.map(i => at[ok.indexOf(i)]);
+  }
   deck.forEach((i, n) => { [i.x, i.y] = spot?.[n] || [i.zone === 'front' ? snap(a / 2) : 0, 0]; if (i.board) snapBoard(i, ch); });
   return out;
 }
