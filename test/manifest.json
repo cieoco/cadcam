@@ -307,6 +307,7 @@
     "test/seat-rule-more.mjs",
     "test/seat-rule-deck.mjs",
     "test/my-robot.mjs",
+    "test/board-specs.mjs",
     "test/my-robot-join.mjs",
     "test/machine-summary.mjs",
     "test/dual-roller-intake.mjs",
