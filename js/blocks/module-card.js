@@ -67,7 +67,8 @@ export function cardOf(source, ids = source.modules.map(m => m.id), { moduleId =
   const low = -rest.lo[2], gapMm = zone !== 'chassis' && how.posture === 'flat' && low > 0 ? RULE.gapsMm.find(g => g >= low - 1e-6) || 0 : 0;
   if (gapMm) { for (const b of [rest, active]) { b.lo[2] += gapMm; b.hi[2] += gapMm; } for (const t of tracks.values()) for (const q of t) q[2] += gapMm; }
   const moves = t => t.some(q => q.some((v, i) => Math.abs(v - t[0][i]) > 1e-3)), tips = plates.filter(c => moves(tracks.get(c.id))).map(c => ({ id: c.id, name: c.name, cols: Math.round(params[c.gParam] / 8) + 1, rows: Math.round(params[c.r1Param] / 8) + 1, at: tracks.get(c.id) }));
-  return { rest: round(rest), active: round(active), massG: Math.round(sum.massG), massAtLeast: sum.missing.length > 0, motors: sum.motors.tt + sum.motors.n20, servos: sum.motors.mg995,
+  const c = sum.cgAt?.map((v, i) => v - frame.o[i]), cg = c ? [frame.x, frame.y, frame.z].map((e, i) => Math.round((dot(c, e) + (i === 2 ? gapMm : 0)) * 10) / 10) : null;
+  return { rest: round(rest), active: round(active), cg, massG: Math.round(sum.massG), massAtLeast: sum.missing.length > 0, motors: sum.motors.tt + sum.motors.n20, servos: sum.motors.mg995,
     ...how, zone, gapMm, seatMm: [params[plate.gParam] + 13, params[plate.r1Param] + 13], hosts: tips.length > 0, tips };
 }
 /** 會動的板在模組座標的姿態：板中心（底面）與 u、v 方向，共 9 個數。 */

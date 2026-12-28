@@ -17,19 +17,19 @@ const CSS = `.my-robot{box-sizing:border-box;width:min(640px,calc(100vw - 16px))
 .my-robot footer{display:flex;gap:10px;justify-content:flex-end;padding:10px 18px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #e1e8ef}.my-robot .mr-status{flex:1;align-self:center;font-size:14px}.my-robot .mr-go{background:#2c6fbb;border-color:#2c6fbb;color:#fff;font-weight:700}
 .my-robot button:disabled{opacity:.55;cursor:default}@media(max-width:560px){.my-robot ul{grid-template-columns:minmax(0,1fr)}.my-robot .mr-pick:not(.mr-own){display:grid;grid-template-columns:120px minmax(0,1fr);grid-template-rows:auto 1fr;padding:0}.my-robot .mr-pick img{grid-row:1/3;height:100%;min-height:84px;margin:0}.my-robot .mr-pick>b{padding-top:8px}.my-robot .mr-pick>small{padding-bottom:8px}}
 .robot-head,.robot-fn{display:flex;align-items:stretch;gap:4px;flex:0 0 auto}.robot-head button,.robot-fn button{min-height:44px;font:inherit;font-size:14px;text-align:left;border:1px solid #c9d6e6;border-radius:10px;background:#fff;color:#24496e;cursor:pointer;padding:4px 10px;touch-action:manipulation}
-.robot-head button{flex:1;background:#24496e;color:#fff;font-weight:700}.robot-fn>button:first-child{flex:1;min-width:0}.robot-fn b,.robot-fn small{display:block;overflow-wrap:anywhere}.robot-fn small{font-size:12px;color:#52677b}.robot-fn.empty>button{border-style:dashed}.robot-fn.empty small{color:#2c6fbb;font-weight:700}.robot-fn .robot-swap,.robot-fn .robot-join{flex:none}.robot-fn .robot-join{background:#1f9d55;border-color:#1f9d55;color:#fff;font-weight:700}
+.robot-head button{flex:1;background:#24496e;color:#fff;font-weight:700}.robot-head .robot-space{flex:none;background:#1f7a5c;border-color:#1f7a5c}.robot-fn>button:first-child{flex:1;min-width:0}.robot-fn b,.robot-fn small{display:block;overflow-wrap:anywhere}.robot-fn small{font-size:12px;color:#52677b}.robot-fn.empty>button{border-style:dashed}.robot-fn.empty small{color:#2c6fbb;font-weight:700}.robot-fn .robot-swap,.robot-fn .robot-join{flex:none}.robot-fn .robot-join{background:#1f9d55;border-color:#1f9d55;color:#fff;font-weight:700}
 .bench-list:has(.robot-head) #mateTree{order:-1}
 @media(max-width:700px) and (orientation:portrait){body[data-mode=bench].mate-wizard #mateTree:has(.robot-head){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.robot-head,.robot-group,.robot-fn[data-fn='']{grid-column:1/-1}.robot-head{padding-right:92px}.robot-fn b,.robot-fn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.robot-fn .robot-swap,.robot-fn .robot-join{padding:4px 7px}}
 .robot-group{display:flex;flex-direction:column;gap:6px}.robot-group[hidden]{display:none}.robot-group select{min-height:44px;font-size:16px;border:1px solid #c9d6e6;border-radius:10px;background:#fff;width:100%}`;
-const el = (tag, cls = '', text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
-const button = (text, onclick, cls = '') => Object.assign(el('button', cls, text), { type: 'button', onclick });
+export const el = (tag, cls = '', text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+export const button = (text, onclick, cls = '') => Object.assign(el('button', cls, text), { type: 'button', onclick });
 const styled = () => { if (!document.getElementById('myRobotCss')) document.head.append(Object.assign(el('style', '', CSS), { id: 'myRobotCss' })); };
 const KEYS = [['lengthMm', '長'], ['widthMm', '寬'], ['heightMm', '高']];
 const open = new Set();   // 組立清單展開的功能；只影響畫面，不存檔
 const SKIP = Symbol('skip');
 let dialog = null, working = false;
 
-function shell(title) {
+export function shell(title) {
   styled(); dialog?.remove();
   dialog = el('dialog', 'my-robot'); dialog.setAttribute('aria-label', title);
   const mine = dialog, head = el('header'), body = el('div', 'mr-body'), foot = el('footer'), x = button('✕', () => mine.close(), 'mr-x');
@@ -38,7 +38,7 @@ function shell(title) {
   return { dialog: mine, body, foot, close: () => mine.close() };
 }
 /** 寫入作品：一次復原。 */
-function save(robot, more = {}) { window.blocks.pushUndo(); Object.assign(S.topo, more, { robot }); refresh(); }
+export function save(robot, more = {}) { window.blocks.pushUndo(); Object.assign(S.topo, more, { robot }); refresh(); }
 function refresh() { window.blocks.rebuild(); window.blocks.draw(); window.blocks.scheduleAutosave(); if (S.mode === 'bench') window.blocks.benchSelect(null); }
 
 /** fn 空白＝設定視窗；有值＝替該功能挑機構。 */
@@ -158,6 +158,7 @@ export function groupTree(tree, api) {
   const active = new Set(assemblyWork(S.comps, S.modules, S.topo).modules.map(m => m.id)), fns = FUNCTIONS.filter(f => f.id in S.topo.robot.slots);
   const filled = fns.filter(f => S.modules.some(m => own.get(m.id) === f.id)).length, head = el('div', 'robot-head');
   head.append(button(`${S.topo.projectName || '我的機器人'}（${filled}／${fns.length} 個功能）`, () => openRobot('', api))); head.firstChild.title = '改名稱、任務、最大外形與功能';
+  if (S.modules.some(m => own.get(m.id) === 'chassis')) head.append(button('排空間', () => { if (api.busy()) { api.notify('請先確認或取消接合預覽。'); return; } api.pause(); import('./space-ui.js').then(m => m.openSpace(api)); }, 'robot-space'));
   const parts = [head];
   const section = (key, label, groups, swap, join) => {
     const ids = groups.flatMap(g => g.ids), inside = ids.filter(id => rows.has(id)), box = el('div', 'robot-group'), line = el('div', 'robot-fn'), show = open.has(key) || ids.includes(selected);
