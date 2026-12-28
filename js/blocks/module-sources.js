@@ -4,7 +4,7 @@
  *  整機裡可單獨取用的設計登記在 parts（鍵是模組 id），整機本身仍是僅供開啟。
  *  幾何、孔位與馬達一律取自範例本身，這裡不抄任何尺寸。只隨模組面板載入，不進啟動。 */
 export const MODULE_SOURCES = {
-  'mecanum-chassis': { kind: 'open', status: '不適用', note: '固定尺寸底盤。從範例開啟後可加入上裝，輪組與框架為參考外觀。' },
+  'mecanum-chassis': { kind: 'composite', module: 'mecanum-chassis', status: '通過' },
   'stackable-organizer': { kind: 'composite', module: 'stackable-organizer', status: '通過' },
   'panel-drawer-cabinet': { kind: 'composite', module: 'panel-drawer-cabinet', status: '通過' },
   'panel-modular-tool-rack': { kind: 'composite', module: 'panel-modular-tool-rack', status: '通過' },

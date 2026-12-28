@@ -56,9 +56,12 @@ async function shot3d(p, id, shot) {
 async function shotModule(p, card, shot) {
   await p.goto(base + 'blocks.html'); await p.waitForSelector('#modeBtnDesign'); await sleep(800);
   await p.evaluate(() => window.blocks.openRobot());
-  await p.check(`.my-robot input[value="${card.fn}"]`); await p.click('.my-robot .mr-go'); await p.waitForSelector('.robot-head'); await sleep(500);
-  await p.click(`.robot-fn.empty[data-fn="${card.fn}"] button`); await p.click(`.my-robot [data-module="${card.module}"]`);
-  await p.waitForSelector(`.robot-fn:not(.empty)[data-fn="${card.fn}"]`, { timeout: 40000 }); await sleep(2500);
+  await p.waitForSelector('#stagePanel .sg-go');
+  if (card.fn === 'chassis') await p.click('#stagePanel .sg-go');
+  else { await p.click('.sg-add summary'); await p.click(`[data-add="${card.fn}"]`); }
+  await p.click(`[data-module="${card.module}"]`); await p.waitForSelector('.sg-using', { timeout: 40000 }); await sleep(2500);
+  // 縮圖只留機構：不要外形框與車頭、車尾字樣，也不照功能上色。
+  await p.evaluate(async () => { const { S } = await import('/js/blocks/state.js'); delete S.topo.robot; window.blocks.draw(); await window.blocks.setMode('bench'); }); await sleep(1500);
   return canvas3d(p, shot);
 }
 async function canvas3d(p, shot) {

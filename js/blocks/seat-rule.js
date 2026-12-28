@@ -149,7 +149,7 @@ export async function motionIssue(work, mine, tick = () => {}) {
     const lost = (at.model.geometryDiagnostics || []).find(d => ['axle_invalid', 'tab_nut_invalid', 'face_fastener_invalid'].includes(d.code)); if (lost) return lost.reason;
     const near = nearby(at.solids, mine), n = at.model.materialParts.length;
     const hit = checkMaterialInterference({ ...at.model, pairFilter: focus, materialParts: at.model.materialParts.filter(p => near.has(p)), collisionParts: at.solids.slice(n).filter(p => near.has(p)) }).findings[0];
-    if (hit) return `互撞：${hit.partIds.map(id => work.comps.find(c => c.id === String(id).split('/')[0])?.name || id).join('、')}`;
+    if (hit) return `互撞：${hit.partIds.map(id => work.comps.find(c => c.id === String(id).split('/')[0])?.name || String(id).split('/')[0]).join('、')}`;
   }
   return '';
 }

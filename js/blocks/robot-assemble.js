@@ -69,6 +69,7 @@ async function mountBoards(work, robot, read, plan, said) {
   const ch = chassisSpace(next, read.chassis.ids);
   for (const i of plan.items.filter(k => k.board)) {
     const plateId = i.zone === 'cabin' ? ch.floor : ch.deck, plate = next.comps.find(c => c.id === plateId), name = `「${i.label}」`; if (!plate) { said.push(`${name}沒有可以鎖的底板。`); continue; }
+    if (i.zone !== 'cabin' && plan.issues.some(q => q.kind === 'overlap' && q.keys.includes(i.key))) { said.push(`${name}在板面上沒有空位，先不鎖；請在「排空間」移開機構。`); continue; }
     if (!i.board.holes) { said.push(`${name}固定孔待量，先只留位置。`); continue; }
     const grid = { cols: Math.round(next.params[plate.gParam] / P) + 1, rows: Math.round(next.params[plate.r1Param] / P) + 1 }, at = toPlate(next, read.chassis.ids, ch.deck, plateId), tray = trayRecipe(i.board.id);
     const show = root => { const own = next.comps.find(c => c.moduleId === root && c.standardBlank?.kind === 'plate'), info = boardById(i.board.id); shown.push({ id: i.board.id, part: own.id, x: ((tray.cols - 1) * P - info.w) / 2, y: ((tray.rows - 1) * P - info.h) / 2, w: info.w, h: info.h }); };

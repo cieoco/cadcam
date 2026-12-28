@@ -42,6 +42,8 @@ export function summarizeMachine(model, comps = [], fabrication) {
       items.push({ g: s.volume * (density ?? PLYWOOD_DENSITY_KG_M3) * 1e-6, at: s.at });
     } else { assumed.add('螺絲、螺帽、角碼與隔柱以鋼材外形體積計'); items.push({ g: s.volume * STEEL_KG_M3 * 1e-6, at: s.at }); }
   }
+  // 固定底盤的原車體只有外形，沒有秤過：算尺寸，不算重量。
+  for (const part of model.collisionParts || []) if (part.reference) { solid(part); missing.add('麥輪底盤原車體（輪組、馬達、多孔梁與側板）'); }
   const motors = new Map();
   for (const part of bodies) {
     const key = motorKey(part.partId), s = solid(part), m = motors.get(key) || { volume: 0, at: [0, 0, 0], kind: part.partId.startsWith('servo') ? 'mg995' : part.partId === key ? 'n20' : 'tt' };

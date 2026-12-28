@@ -3,6 +3,8 @@
  *  座標：x 朝前、y 朝左、z 朝上；原點在座板孔格中心，z＝0 是座板貼著承接板的那一面。 */
 import { solidsAt, motorRanges, basePlate, SEAT_HINTS, RULE } from './seat-rule.js';
 import { summarizeMachine } from './machine-summary.js';
+import { wheelMotors } from '../blocks3d/mecanum-solids.js';
+export { wheelMotors };
 
 export const ZONES = Object.freeze([
   { id: 'front', label: '車頭' }, { id: 'deck', label: '頂板' }, { id: 'cabin', label: '艙內' }, { id: 'rear', label: '車尾' }, { id: 'wrist', label: '手臂末端' }
@@ -56,7 +58,7 @@ export function cardPoses(comps) {
  *  tips：會動的標準板在各姿態的位置（模組座標），供手臂末端承接夾爪時換算占用。 */
 export function cardOf(source, ids = source.modules.map(m => m.id), { moduleId = '', zone = 'deck' } = {}) {
   const mine = new Set(ids), work = { ...source, comps: source.comps.filter(c => mine.has(c.moduleId)), modules: source.modules.filter(m => mine.has(m.id)).map(m => m.mount && !mine.has(m.mount.to?.module) ? { ...m, mount: null } : m) };
-  const plate = basePlate(work.comps, work.modules); if (!plate) return null;
+  const plate = basePlate(work.comps, work.modules) || (zone === 'chassis' ? work.comps.find(c => c.standardBlank?.kind === 'plate') : null); if (!plate) return null;   // 固定底盤的根設計沒有標準板，用上裝板
   const params = work.params || work.topo?.params || {}, how = { posture: postureFor(moduleId, zone), forward: forwardOf(moduleId) }, active = empty(), posed = { ...work, params };
   let rest = null, frame = null, sum = null, seen = 0; const plates = work.comps.filter(c => c.standardBlank?.kind === 'plate' && c.id !== plate.id), tracks = new Map(plates.map(c => [c.id, []]));
   for (const angles of cardPoses(work.comps)) {   // 靜止占用取行程起點
@@ -73,7 +75,7 @@ export function cardOf(source, ids = source.modules.map(m => m.id), { moduleId =
   if (gapMm) { for (const b of [rest, active]) { b.lo[2] += gapMm; b.hi[2] += gapMm; } for (const t of tracks.values()) for (const q of t) q[2] += gapMm; }
   const moves = t => t.some(q => q.some((v, i) => Math.abs(v - t[0][i]) > 1e-3)), tips = plates.filter(c => moves(tracks.get(c.id))).map(c => ({ id: c.id, name: c.name, cols: Math.round(params[c.gParam] / 8) + 1, rows: Math.round(params[c.r1Param] / 8) + 1, at: tracks.get(c.id) }));
   const c = sum.cgAt?.map((v, i) => v - frame.o[i]), cg = c ? [frame.x, frame.y, frame.z].map((e, i) => Math.round((dot(c, e) + (i === 2 ? gapMm : 0)) * 10) / 10) : null;
-  return { rest: round(rest), active: round(active), cg, massG: Math.round(sum.massG), massAtLeast: sum.missing.length > 0, motors: sum.motors.tt + sum.motors.n20, servos: sum.motors.mg995,
+  return { rest: round(rest), active: round(active), cg, massG: Math.round(sum.massG), massAtLeast: sum.missing.length > 0, motors: sum.motors.tt + sum.motors.n20 + wheelMotors(work.comps), servos: sum.motors.mg995,
     ...how, zone, gapMm, seatMm: [params[plate.gParam] + 13, params[plate.r1Param] + 13], hosts: tips.length > 0, tips };
 }
 /** 會動的板在模組座標的姿態：板中心（底面）與 u、v 方向，共 9 個數。 */

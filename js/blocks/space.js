@@ -104,7 +104,7 @@ const snap = v => Math.round(v / P) * P;
 const orders = n => n <= 1 ? [[...Array(n).keys()]] : orders(n - 1).flatMap(o => Array.from({ length: n }, (_, k) => [...o.slice(0, k), n - 1, ...o.slice(k)]));
 const hit = (a, b) => a.some(p => b.some(q => p.lo[0] < q.hi[0] - 0.05 && q.lo[0] < p.hi[0] - 0.05 && p.lo[1] < q.hi[1] - 0.05 && q.lo[1] < p.hi[1] - 0.05 && p.lo[2] < q.hi[2] - 0.05 && q.lo[2] < p.hi[2] - 0.05));
 /** 把頂板上的機構排進去：前後、左右都可以並排，試不同先後順序。k 選靜止或活動方塊；排不下回 null。 */
-function packDeck(ch, list, solid, k) {
+function packDeck(ch, list, solid, k, fore = 0) {
   const a = ch.A / 2, side = ch.B / 2 - (ch.wallMm || 0), at0 = list.map(i => placeItem({ ...i, x: 0, y: 0 }, ch)), range = at0.map((p, n) => { const s = p.seat; return { x: [Math.ceil((-a - s.lo[0]) / P - 1e-9) * P, Math.floor((a - s.hi[0]) / P + 1e-9) * P], y: [Math.ceil((-side - s.lo[1]) / P - 1e-9) * P, Math.floor((side - s.hi[1]) / P + 1e-9) * P], zone: list[n].zone }; });
   if (range.some(r => r.x[0] > r.x[1] || r.y[0] > r.y[1])) return null;
   const shift = (b, x, y) => b.map(q => ({ lo: [q.lo[0] + x, q.lo[1] + y, q.lo[2]], hi: [q.hi[0] + x, q.hi[1] + y, q.hi[2]] })), rank = { front: 0, rear: 1, deck: 2 };
@@ -112,10 +112,10 @@ function packDeck(ch, list, solid, k) {
   for (const order of list.length <= 4 ? orders(list.length).sort((p, q) => p.reduce((s, n, i) => s + (rank[list[n].zone] || 0) * (9 - i), 0) - q.reduce((s, n, i) => s + (rank[list[n].zone] || 0) * (9 - i), 0)) : [[...list.keys()]]) {
     const done = [...solid], spot = [];
     for (const n of order) {
-      const own = at0[n][k], r = range[n], front = r.zone === 'front', inX = v => v >= r.x[0] && v <= r.x[1], inY = v => v >= r.y[0] && v <= r.y[1];
+      const own = fore && list[n].board ? at0[n][k].map(b => ({ lo: [b.lo[0] - 2, b.lo[1] - 2, b.lo[2]], hi: [b.hi[0] + 2, b.hi[1] + 2, b.hi[2]] })) : at0[n][k], r = range[n], front = r.zone === 'front' || fore && !list[n].board, inX = v => v >= r.x[0] && v <= r.x[1], inY = v => v >= r.y[0] && v <= r.y[1];
       // 候選位置：靠邊、置中，或緊貼已放好的方塊。
       const xs = [...new Set([r.x[0], r.x[1], ...done.flat().flatMap(d => own.flatMap(o => [Math.ceil((d.hi[0] - o.lo[0]) / P - 1e-6) * P, Math.floor((d.lo[0] - o.hi[0]) / P + 1e-6) * P]))])].filter(inX).sort((p, q) => front ? q - p : p - q);
-      const ys = [...new Set([0, r.y[0], r.y[1], ...done.flat().flatMap(d => own.flatMap(o => [Math.ceil((d.hi[1] - o.lo[1]) / P - 1e-6) * P, Math.floor((d.lo[1] - o.hi[1]) / P + 1e-6) * P]))])].filter(inY).sort((p, q) => Math.abs(p) - Math.abs(q));
+      const ys = [...new Set([0, r.y[0], r.y[1], ...done.flat().flatMap(d => own.flatMap(o => [Math.ceil((d.hi[1] - o.lo[1]) / P - 1e-6) * P, Math.floor((d.lo[1] - o.hi[1]) / P + 1e-6) * P]))])].filter(inY).sort((p, q) => (fore > 1 && !list[n].board ? -1 : 1) * (Math.abs(p) - Math.abs(q)));
       const found = (front || r.zone === 'rear' ? xs.slice(0, 1).concat(xs.slice(1)) : xs).flatMap(x => ys.map(y => [x, y])).find(([x, y]) => !done.some(d => hit(shift(own, x, y), d))); if (!found) break;
       spot[n] = found; done.push(shift(own, ...found));
     }
@@ -134,7 +134,9 @@ export function autoPlace(ch, items) {
     i.y = 0; const w = turned(i.board, i.turn).w, rear = Math.max(-a, ...done.filter(d => d.board && d.zone === 'cabin').map(d => d.x + turned(d.board, d.turn).w / 2 + GAP)); i.x = r1(rear + w / 2); snapBoard(i, ch, rear); done.push(i);
   }
   const deck = free.filter(i => !i.board || i.zone !== 'cabin'), solid = k => done.filter(d => !d.board || d.zone !== 'cabin').map(d => placeItem(d, ch, out)[k]);
-  const spot = deck.length ? packDeck(ch, deck, solid('active'), 'active') || packDeck(ch, deck, solid('rest'), 'rest') : [];
+  // 沒有艙的底盤，板子和機構共用板面：排不下就試著把板子轉 90 度，或把機構往前、往側邊移。
+  const flips = ch.cabin.width ? [0] : Array.from({ length: 2 ** deck.filter(i => i.board).length }, (_, n) => n), base = deck.map(i => i.turn), pack = k => { for (const n of flips) { let b = 0; deck.forEach((i, m) => { if (i.board) i.turn = (base[m] || 0) + (n >> b++ & 1); }); const s = packDeck(ch, deck, solid(k), k) || (ch.cabin.width ? null : packDeck(ch, deck, solid(k), k, 1) || packDeck(ch, deck, solid(k), k, 2)); if (s) return s; } deck.forEach((i, m) => { if (i.board) i.turn = base[m]; }); return null; };
+  const spot = deck.length ? pack('active') || pack('rest') : [];
   deck.forEach((i, n) => { [i.x, i.y] = spot?.[n] || [i.zone === 'front' ? snap(a / 2) : 0, 0]; if (i.board) snapBoard(i, ch); });
   return out;
 }

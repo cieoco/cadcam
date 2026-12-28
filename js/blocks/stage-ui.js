@@ -6,7 +6,7 @@ import { BUILTIN_MODULES } from './builtin-module-list.js';
 import { moduleSpecMeta } from './module-spec-meta.js';
 import { normalizeProjectName } from './project-name.js';
 import { overLimit } from './machine-summary.js';
-import { ZONES } from './module-card.js';
+import { ZONES, wheelMotors } from './module-card.js';
 import { KITS } from './board-specs.js';
 import { BATTERIES, ELECTRONICS_DEFAULTS, boardInfo, boardsFor, checkOutputs, powerNotes, unmeasured, wiringNotes } from './electronics.js';
 import { el, button, nameOf, save, space, addSlot, dropSlot, drawOwn, addMechanism, dropGroup, dropBoards, runAssembly, isWorking, chassisIn } from './my-robot-ui.js';
@@ -81,7 +81,7 @@ export function createStage(app) {
     for (const c of S.comps) for (const p of [c, c.p1, c.p2, c.p3, ...(c.holes || []), ...(c.standardBlank?.mountHoles || [])]) if (p?.physicalMotor && !out.has(String(p.physicalMotor))) out.set(String(p.physicalMotor), { id: String(p.physicalMotor), fn: own.get(c.moduleId) || '', servo: (p.motorType || c.motorType) === 'mg995' });
     return [...out.values()].sort((a, b) => a.id - b.id);
   }
-  const need = () => { const all = motors(), tt = all.filter(m => !m.servo); return { chassis: tt.filter(m => m.fn === 'chassis').length, motors: tt.filter(m => m.fn !== 'chassis').length, servos: all.length - tt.length }; };
+  const need = () => { const all = motors(), tt = all.filter(m => !m.servo); return { chassis: tt.filter(m => m.fn === 'chassis').length + wheelMotors(S.comps), motors: tt.filter(m => m.fn !== 'chassis').length, servos: all.length - tt.length }; };
 
   const go = async (n, id) => { sim.stop(); if (n !== 2 || id !== fn) note = ''; manual = false; stage = n; if (id) { fn = id; row = id; } if (S.mode !== 'bench') await window.blocks.setMode('bench'); sig = ''; sync(); api.redraw3D(); sync(); const x = xray(); if (x !== seen) { seen = x; const own = owners(S.modules, S.topo.robot); if (x) api.viewer()?.fitTo(k => own.get(/Mod\d+/.exec(k || '')?.[0]) === 'chassis', { fill: .6, insetBottom: 90 }); else api.viewer()?.fitTo(null, { fill: .62, insetBottom: 70 }); } };
   const redo = () => { sig = ''; sync(); };
@@ -204,12 +204,12 @@ export function createStage(app) {
     if (list === 'cut') for (const p of cut) item(p.fn, p.name, `${f1(p.mm)} mm`, () => { piece = piece === p.id ? '' : p.id; redo(); api.redraw3D(); }, piece === p.id);
     if (list === 'buy') {
       const all = motors(), by = new Map(); for (const m of all) { const k = `${m.fn}|${m.servo ? 'MG995 舵機' : 'TT 馬達'}`; by.set(k, (by.get(k) || 0) + 1); }
-      const wheels = S.comps.filter(c => c.wheelWidthMm !== undefined).length; if (wheels) by.set('chassis|輪子', wheels);
+      const wheels = S.comps.filter(c => c.wheelWidthMm !== undefined).length; if (wheels) by.set('chassis|輪子', wheels); const ready = wheelMotors(S.comps) / 4; if (ready) { by.set('chassis|原車體（照底盤 2026 圖組好）', ready); by.set('chassis|M3 銅柱 10 mm（墊上裝板）', ready * 8); }
       for (const [k, n] of by) { const [q, t] = k.split('|'); item(q, t, `${n} 個`); }
       if (filled({ id: 'electronics' }) && S.topo.robot.electronics) for (const id of boardsFor(S.topo.robot.electronics, need())) item('electronics', boardInfo(id, S.topo.robot.electronics).name, '1 塊');
       body.append(say('', '螺絲、螺帽、角碼的長度與數量列在「製作包」。'));
     }
-    if (list === 'order') { const order = [['chassis', '車體：底板、側板、馬達、輪子']]; if (filled({ id: 'electronics' })) order.push(['electronics', '控制板與電池放進車體，再蓋上頂板']); for (const f of [...slots()].sort((a, b) => (a.id === 'gripper') - (b.id === 'gripper'))) if (!['chassis', 'electronics'].includes(f.id)) for (const g of groups(f.id)) order.push([f.id, `${nameOf(f)}：先組好「${g.name}」，再鎖上${f.id === 'gripper' && groups('arm').length ? '手臂末端' : '車體'}`]); order.forEach(([q, t], i) => item(q, `${i + 1}. ${t}`, '')); body.append(say('', '每一步的接合面與螺絲寫在「製作包」。')); }
+    if (list === 'order') { const ready = wheelMotors(S.comps) > 0, order = [['chassis', ready ? '車體：照原圖組好底盤，再用 8 支銅柱架上裝板' : '車體：底板、側板、馬達、輪子']]; if (filled({ id: 'electronics' })) order.push(['electronics', ready ? '控制板與電池鎖在上裝板' : '控制板與電池放進車體，再蓋上頂板']); for (const f of [...slots()].sort((a, b) => (a.id === 'gripper') - (b.id === 'gripper'))) if (!['chassis', 'electronics'].includes(f.id)) for (const g of groups(f.id)) order.push([f.id, `${nameOf(f)}：先組好「${g.name}」，再鎖上${f.id === 'gripper' && groups('arm').length ? '手臂末端' : '車體'}`]); order.forEach(([q, t], i) => item(q, `${i + 1}. ${t}`, '')); body.append(say('', '每一步的接合面與螺絲寫在「製作包」。')); }
     const more = el('div', 'sg-two'); more.append(button('製作包（清單與步驟）', () => window.blocks.downloadBuildPack()), button('匯出 STEP', () => window.blocks.exportStep()), button('製作設定與板厚', () => window.blocks.openFabrication()), button('存檔', () => window.blocks.saveFile())); body.append(more);
     if (S.topo.robot.electronics) { const miss = boardsFor(S.topo.robot.electronics, need()).map(id => boardInfo(id, S.topo.robot.electronics)).filter(b => unmeasured(b).length); if (miss.length) body.append(say('warn', '切割前先量控制板和電池的高度、重量，車體裡的高度才準。')); }
     return ['切板子、買零件、組起來', '點一片，右邊會亮出它裝在哪裡。'];

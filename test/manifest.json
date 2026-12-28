@@ -77,6 +77,7 @@
     "test/stack-plan.mjs",
     "test/stack-workshop.mjs",
     "test/mecanum-chassis.mjs",
+    "test/mecanum-robot.mjs",
     "test/drawer-cabinet.mjs",
     "test/tool-rack.mjs",
     "test/envelope-shell.mjs",

@@ -4,7 +4,7 @@ import { BUILTIN_MODULES } from './builtin-module-list.js';
 
 // 候選依「拿來做什麼」分，不是依動作原理分；同一個機構只列在一個功能。
 export const FUNCTIONS = [
-  { id: 'chassis', label: '底盤', hint: '帶著整台機器人移動', modules: ['four-wheel-box-chassis', 'four-wheel-chassis', 'vex-iq-vrex-walking-leg'] },
+  { id: 'chassis', label: '底盤', hint: '帶著整台機器人移動', modules: ['four-wheel-box-chassis', 'mecanum-chassis', 'four-wheel-chassis', 'vex-iq-vrex-walking-leg'] },
   { id: 'intake', label: '進料', hint: '把地上的東西收進來', modules: ['dual-roller-intake', 'linkage-roller-intake'] },
   { id: 'lift', label: '升降', hint: '把東西直直抬高', modules: ['scissor-lift', 'apriltag-rack-lift', 'vex-iq-linq-scoop-lift'] },
   { id: 'arm', label: '手臂', hint: '帶著夾爪轉到高處或前方', modules: ['swap-tool-arm', 'geared-lift-arm', 'geared-reduction-lift', 'vex-iq-armbot-sixbar-arm'] },

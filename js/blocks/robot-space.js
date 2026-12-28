@@ -49,12 +49,12 @@ export function readSpace(work, robot) {
     const host = work.modules.find(m => m.id === g.root)?.mount?.to?.module, now = chassis?.ids.includes(host) ? seatedAt(work, g.root) : null, entry = g.ids.map(id => sourceEntry(work.modules.find(m => m.id === id))).find(Boolean), spot = { ...at(g.root, defaultZone(f.id, fns) || 'deck'), ...(now && !saved[g.root] ? { ...now, auto: true } : {}) }, moduleId = entry?.id || '';
     const card = liveCard(work, g.ids, { moduleId, zone: spot.zone }); if (!card) { skipped.push(g.name); continue; }
     need.motors += card.motors; need.servos += card.servos;
-    items.push({ key: g.root, ids: g.ids, fn: f.id, label: g.name, moduleId, card, ...spot, ...(isFitted(work, g, moduleId) ? { fitted: true } : {}), ...(cannotMount(moduleId, spot.zone) ? { alone: cannotMount(moduleId, spot.zone) } : {}) });
+    items.push({ key: g.root, ids: g.ids, fn: f.id, label: g.name, moduleId, card, ...spot, ...(ch?.resizable && isFitted(work, g, moduleId) ? { fitted: true } : {}), ...(cannotMount(moduleId, spot.zone) ? { alone: cannotMount(moduleId, spot.zone) } : {}) });
   }
   const arm = items.find(i => i.fn === 'arm');
   for (const i of items) if (i.zone === 'wrist') { const b = arm && wristBoxes(arm.card, i.card); if (b) Object.assign(i, { on: arm.key, card: { ...i.card, ...b, cg: null } }); else i.zone = 'front'; }
   const e = robot.electronics, unplaced = [];
-  if (e && 'electronics' in robot.slots) for (const id of boardsFor(e, need)) { const board = boardInfo(id, e); if (board.unknown) { unplaced.push(board); continue; } items.push({ key: `board-${id}`, fn: 'electronics', label: board.name, board: layoutBoard(board), ...at(`board-${id}`, 'cabin') }); }
+  if (e && 'electronics' in robot.slots) for (const id of boardsFor(e, need)) { const board = boardInfo(id, e); if (board.unknown) { unplaced.push(board); continue; } items.push({ key: `board-${id}`, fn: 'electronics', label: board.name, board: layoutBoard(board), ...at(`board-${id}`, ch && !ch.cabin.width ? 'deck' : 'cabin') }); }
   return { items, chassis, built: robot.space?.built ?? items.some(i => chassis?.ids.includes(work.modules.find(m => m.id === i.key)?.mount?.to?.module)), ch, chassisCard: base, need, unplaced, skipped };
 }
 // 目錄裡的雙滾輪進料：車頭用可調座板的版本。已改過尺寸或零件的，照一般機構處理。
