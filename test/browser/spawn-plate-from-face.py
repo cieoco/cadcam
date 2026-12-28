@@ -55,7 +55,7 @@ def exercise(browser, width, height):
     errors = []
 
     def setup(context):
-        context.add_init_script("localStorage.setItem('blocks.startGallerySeen','1')")
+        context.add_init_script("localStorage.setItem('blocks.start','design')")
         page = context.new_page()
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.set_default_timeout(10000)

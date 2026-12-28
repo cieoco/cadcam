@@ -18,7 +18,7 @@ const CARS=[
   const idle=async()=>{await page.waitForTimeout(250);await page.locator('#stagePanel:not(.mr-busy)').waitFor();await page.waitForTimeout(400);},step=n=>hit(`#stageNav [data-step="${n}"]`);
   const open=async fn=>{await step(1);if(await page.locator(`.sg-list>.sg-row[data-fn=${fn}]`).count())await hit(`.sg-list>.sg-row[data-fn=${fn}] button`);else{if(!await page.locator('.sg-add').evaluate(e=>e.open))await hit('.sg-add summary');await hit(`[data-add=${fn}]`);await page.waitForTimeout(300);}};
   const pick=async(fn,id)=>{await open(fn);await hit(`#stagePanel [data-module=${id}]`);await idle();};
-  await page.addInitScript(()=>localStorage.setItem('blocks.startGallerySeen','1'));
+  await page.addInitScript(()=>localStorage.setItem('blocks.start','design'));
   await page.goto(base+'/blocks.html');await page.waitForTimeout(1500);await page.evaluate(()=>window.blocks.openRobot());
   for(const [i,k] of ['lengthMm','widthMm','heightMm'].entries()){const q=page.locator(`[data-key="limit/${k}"]`);await q.fill(String(car.limit[i]));await q.press('Tab');await page.waitForTimeout(150);}
   for(const [i,[fn,id]] of car.picks.entries()){await open(fn);const n=(await state()).undo;await hit(`#stagePanel [data-module=${id}]`);await idle();const t=await state();assert.equal(t.undo,n+1,'裝一個機構只佔一次復原');if(i)assert.ok(t.on[fn],'加了就裝上 '+fn);}
@@ -44,7 +44,7 @@ const CARS=[
   const boards=again.robot.space.boards.length;assert.ok(boards>=2);
   const [pack]=await Promise.all([page.waitForEvent('download'),page.evaluate(()=>{window.blocks.downloadBuildPack();})]),html=require('node:fs').readFileSync(await pack.path(),'utf8');assert.match(html,/robotBoards/);assert.match(html,/長邊右端為車頭/);
   page.evaluate(()=>{window.blocks.exportLinksDxf();});const dxf=page.getByRole('button',{name:'確認下載'});await dxf.waitFor();assert.match(await page.locator('dialog[open]').innerText(),/目前組立：\d+ 份檔案/);const got=[];page.on('download',d=>got.push(d.suggestedFilename()));await dxf.click();await page.waitForTimeout(4000);assert.ok(got.length,'DXF 下載');console.log('  DXF',got.length,got[0]);await page.keyboard.press('Escape');
-  const url=await page.evaluate(async()=>{const st=await import('/js/blocks/storage.js'),{S}=await import('/js/blocks/state.js'),{toSnapshot}=await import('/js/blocks/schema.js');return st.buildShareUrl(toSnapshot(S.comps,S.topo,S.counter,{modules:S.modules,fabrication:S.fabrication}));}),other=await browser.newPage();await other.addInitScript(()=>localStorage.setItem('blocks.startGallerySeen','1'));await other.goto(url.replace(/^.*?\/blocks/,base+'/blocks'));await other.waitForTimeout(3500);
+  const url=await page.evaluate(async()=>{const st=await import('/js/blocks/storage.js'),{S}=await import('/js/blocks/state.js'),{toSnapshot}=await import('/js/blocks/schema.js');return st.buildShareUrl(toSnapshot(S.comps,S.topo,S.counter,{modules:S.modules,fabrication:S.fabrication}));}),other=await browser.newPage();await other.addInitScript(()=>localStorage.setItem('blocks.start','design'));await other.goto(url.replace(/^.*?\/blocks/,base+'/blocks'));await other.waitForTimeout(3500);
   assert.equal(await other.evaluate(async()=>JSON.stringify((await import('/js/blocks/state.js')).S.topo.robot.slots)),JSON.stringify(s.robot.slots),'分享連結開得回來');await other.close();
   assert.deepEqual(errors,[]);console.log('PASS',width,car.name);await page.close();
  }

@@ -46,21 +46,21 @@ const visible = page => page.evaluate(() => [...document.querySelectorAll('[data
   .filter(el => el.checkVisibility({ checkVisibilityCSS: true }) && !el.closest('dialog:not([open])'))
   .map(el => ({ id: el.dataset.command, where: el.closest('.controls') ? 'bar' : el.closest('.canvas-toolbar') ? 'toolbar' : el.closest('.mobile-panel') ? 'panel' : el.closest('.part-palette') ? 'palette' : el.closest('header') ? 'header' : 'other' })));
 
-// 新增面板各分類的預設狀態（順序、展開、數量、說明、按鈕順序），之後全部展開才看得到每顆按鈕
-const readSections = page => page.evaluate(() => [...document.querySelectorAll('[data-add-section]')].map(d => ({ id: d.dataset.addSection, open: d.tagName === 'DETAILS' ? d.open : true,
+// 工具箱各頁的預設狀態（順序、哪一頁開著、按鈕順序），之後一頁一頁換才看得到每顆按鈕
+const readSections = page => page.evaluate(() => [...document.querySelectorAll('[data-add-section]')].map(d => ({ id: d.dataset.addSection, open: d.tagName === 'DETAILS' ? d.open : !d.hidden,
   summary: (d.querySelector('summary')?.textContent || '').replace(/\s+/g, ' ').trim(), items: [...d.querySelectorAll('[data-command]')].map(b => b.dataset.command) })));
-const expandSections = page => page.evaluate(() => document.querySelectorAll('details[data-add-section]').forEach(d => { d.open = true; }));
+const eachPage = async (page, run) => { for (const id of ADD_SECTIONS.map(x => x.id).filter(x => x !== 'modules')) { const t = page.locator(`[data-add-tab="${id}"]`); if (!await t.isVisible()) continue; await t.click(); await run(); } };
 
 async function collect(page, layout, mode) {
   const seen = new Map();   // id -> Set(where)
   const add = async () => { for (const { id, where } of await visible(page)) (seen.get(id) ?? seen.set(id, new Set()).get(id)).add(where); };
   const menu = async g => { await page.click(`header [data-command-menu="${g}"] > summary`); await add(); await page.keyboard.press('Escape'); };
   const sections = mode === 'design' ? await readSections(page) : [];
-  if (mode === 'design') await expandSections(page);
+  if (mode === 'design') await eachPage(page, add);
   await add();
   if (layout === 'desktop') { await menu('project'); await menu('help'); }
   else {
-    if (mode === 'design') for (const tab of ['build', 'edit', 'view', 'project']) { await page.click(`.mobile-tab[data-tab="${tab}"]`); await add(); }
+    if (mode === 'design') for (const tab of ['build', 'edit', 'view', 'project']) { await page.click(`.mobile-tab[data-tab="${tab}"]`); await add(); if (tab === 'build') { if (!await page.locator('.add-tabs').isVisible()) await page.click('.sheet-bar'); await eachPage(page, add); } }
     else await menu('project');   // 組立沒有下方分頁，專案改由頂端選單
     await menu('help');
   }
@@ -74,7 +74,7 @@ const results = {};
 for (const mode of ['design', 'bench']) {
   for (const [layout, viewport] of Object.entries(LAYOUTS)) {
     const ctx = await browser.newContext(viewport);
-    await ctx.addInitScript(() => { try { localStorage.setItem('blocks.startGallerySeen', '1'); } catch { /* 工具腳本不要被開始畫面擋住 */ } });
+    await ctx.addInitScript(() => { try { localStorage.setItem('blocks.start','design'); } catch { /* 工具腳本不要被開始畫面擋住 */ } });
     const page = await ctx.newPage();
     page.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.location().url || '')) errors.push(`${layout}/${mode}: ${m.text()}`); });
     page.on('pageerror', e => errors.push(`${layout}/${mode}: ${e.message}`));
@@ -86,15 +86,14 @@ for (const mode of ['design', 'bench']) {
     const r = results[`${layout}/${mode}`] = await collect(page, layout, mode);
     const label = `${layout === 'desktop' ? '電腦' : '手機'}／${mode === 'design' ? '設計' : '組立'}`;
     // 該模式下每個指令都找得到
-    const expected = COMMANDS.filter(c => inMode(c, mode)).map(c => c.id).sort();
+    const expected = COMMANDS.filter(c => inMode(c, mode) && c.id !== 'releaseMesh').map(c => c.id).sort()   // 分開咬合：有齒輪才出現
+;
     ok(JSON.stringify([...r.seen.keys()].sort()) === JSON.stringify(expected), `${label}：看得見的指令 = 清單中該模式的全部指令（${expected.length} 個）`);
-    if (mode === 'design') {   // 新增面板：依工作順序分類，預設只展開固定、構件，收合時顯示數量與說明
+    if (mode === 'design') {   // 工具箱：四頁加上收合的加入模組
       const got = r.sections.map(({ id, items }) => ({ id, items }));
       const want = ADD_SECTIONS.map(sec => ({ id: sec.id, items: COMMANDS.filter(c => c.section === sec.id).map(c => c.id) }));   // 加入模組由模組庫填入，不在指令清單
       ok(JSON.stringify(got) === JSON.stringify(want), `${label}：新增面板分類與按鈕順序＝清單（${got.map(x => x.id).join('→')}）`);
-      ok(r.sections.every(x => x.open === (x.id === 'common')), `${label}：預設只展開常用零件（連桿、板件、馬達），其餘收合`);
-      const sec = id => r.sections.find(x => x.id === id).summary;
-      ok(/^動力（4）/.test(sec('power')) && ADD_SECTIONS.filter(x => !x.primary).every(x => sec(x.id).includes(x.hint)), `${label}：收合的分類顯示數量與說明（${sec('other')}）`);
+      ok(r.sections.every(x => x.open === (x.id === 'parts')), `${label}：先開「零件」這一頁，其他頁與加入模組收著`);
       ok(await page.evaluate(() => !document.querySelector('#linkMenu, #linkMenuToggle')), `${label}：沒有「連桿 ▾」下拉`);
     }
     // 控制列的快捷鍵
@@ -148,7 +147,7 @@ for (const [layout, viewport] of Object.entries(LAYOUTS)) {
 // 指令真的會動：兩種版面都從各自的入口點一次
 for (const [layout, viewport] of Object.entries(LAYOUTS)) {
   const ctx = await browser.newContext(viewport);
-  await ctx.addInitScript(() => { try { localStorage.setItem('blocks.startGallerySeen', '1'); } catch { /* 工具腳本不要被開始畫面擋住 */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('blocks.start','design'); } catch { /* 工具腳本不要被開始畫面擋住 */ } });
   const page = await ctx.newPage();
   page.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.location().url || '')) errors.push(`${layout}/act: ${m.text()}`); });
   page.on('pageerror', e => errors.push(`${layout}/act: ${e.message}`));

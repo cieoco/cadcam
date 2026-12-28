@@ -9,7 +9,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8196';
       const page=await context.newPage(),requests=[],errors=[];
       page.on('request',r=>{const path=new URL(r.url()).pathname;if(path.includes('/examples/')&&path.endsWith('.json'))requests.push(path.split('/').at(-1));});
       page.on('pageerror',error=>errors.push(error.message));
-      await page.addInitScript(()=>localStorage.setItem('blocks.startGallerySeen','1'));
+      await page.addInitScript(()=>localStorage.setItem('blocks.start','design'));
       await page.goto(base+'/blocks.html?example=gear-pair&gripperPilot=1');
       await page.getByRole('button',{name:'載入此範例',exact:true}).click();
       const snapshot=()=>page.evaluate(()=>JSON.stringify(blocks.gripperPilot.snapshot()));

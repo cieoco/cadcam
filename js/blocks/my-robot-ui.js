@@ -10,7 +10,7 @@ const CSS = `.my-robot{box-sizing:border-box;width:min(640px,calc(100vw - 16px))
 .my-robot .mr-body{overflow:auto;padding:0 18px 12px;min-height:0}.my-robot .mr-body>p{margin:0 0 10px;font-size:14px;color:var(--t2)}
 .my-robot input:not([type=checkbox]){width:100%;min-height:44px;font-size:16px;border:1px solid var(--l2);border-radius:var(--r);padding:6px 10px}
 .my-robot footer{display:flex;gap:10px;justify-content:flex-end;padding:10px 18px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--l1)}.my-robot .mr-status{flex:1;align-self:center;font-size:14px}.my-robot .mr-go{background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:700}
-.my-robot button:disabled{opacity:.55;cursor:default}
+.my-robot button:disabled{opacity:.55;cursor:default}.prop-picker h3{margin:8px 0 2px;font-size:16px}.prop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:8px 0 16px}.my-robot .prop-card{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;background:var(--s2)}.prop-card small{font-size:13px;color:var(--t2)}.prop-card svg{color:var(--a2)}
 .robot-head,.robot-fn{display:flex;align-items:stretch;gap:4px;flex:0 0 auto}.robot-head button,.robot-fn button{flex:1;min-width:0;min-height:44px;font:inherit;font-size:14px;text-align:left;border:1px solid var(--l2);border-radius:var(--r);background:var(--s2);color:var(--t1);cursor:pointer;padding:4px 10px;touch-action:manipulation}
 .robot-fn b,.robot-fn small{display:block;overflow-wrap:anywhere}.robot-fn small{font-size:13px;color:var(--t2)}
 .bench-list:has(.robot-head) #mateTree{order:-1}

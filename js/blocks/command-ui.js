@@ -19,6 +19,7 @@ function button(c, short) {
 }
 // 其他指令用到的小動作；app.js 併入 window.blocks。
 export const commandActions = {
+  openProps:(...a)=>import('./prop-picker.js').then(m=>m.openProps(...a)),
   openWheel:()=>import('./wheel-ui.js').then(m=>m.openWheel()),
   openExamples: () => $('examplesDialog').showModal(),
   openFabrication: () => $('fabricationDialog').showModal(),
@@ -29,23 +30,30 @@ export const commandActions = {
 export function setCommandState(id, on) {
   document.querySelectorAll(`[data-command="${id}"]`).forEach(b => { b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
 }
+/** 工具箱換頁；只影響畫面。 */
+export function showAddTab(id) {
+  document.querySelectorAll('.add-page').forEach(d => { d.hidden = d.dataset.addSection !== id; });
+  document.querySelectorAll('[data-add-tab]').forEach(t => t.setAttribute('aria-pressed', t.dataset.addTab === id));
+}
 export function initCommandUi() {
   for (const el of document.querySelectorAll('[data-command-group]')) {
     const skip = el.dataset.commandExcept || '';
     el.append(...COMMANDS.filter(c => c.group === el.dataset.commandGroup && !skip.includes(c.id)).map(c => button(c)));
   }
-  for (const el of document.querySelectorAll('[data-add-sections]')) for (const sec of ADD_SECTIONS) {
-    const items = COMMANDS.filter(c => c.section === sec.id), d = document.createElement(sec.primary ? 'div' : 'details'), box = document.createElement('div');
-    d.className = sec.primary ? 'creation-primary' : 'creation-category'; d.dataset.addSection = sec.id;
-    if (sec.primary) { d.setAttribute('role', 'group'); d.setAttribute('aria-label', sec.label); d.innerHTML = `<b class="creation-title">${sec.label}</b>`; }
-    else {
-      d.open = !!sec.open;
-      d.innerHTML = `<summary>${sec.label}<span class="add-count">${items.length ? `（${items.length}）` : ''}</span><small>${sec.hint}</small></summary>`;
+  for (const el of document.querySelectorAll('[data-add-sections]')) {
+    const tabs = document.createElement('div'); tabs.className = 'add-tabs'; tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', '零件種類'); el.append(tabs);
+    for (const sec of ADD_SECTIONS) {
+      const lib = sec.id === 'modules', d = document.createElement(lib ? 'details' : 'div'), box = document.createElement('div');
+      d.className = lib ? 'creation-category' : 'add-page'; d.dataset.addSection = sec.id;
+      if (lib) { d.innerHTML = `<summary>${sec.label}<small>${sec.hint}</small></summary>`; box.id = 'moduleLibrary'; box.className = 'tray-section-items'; }
+      else {
+        box.className = 'creation-items'; box.append(...COMMANDS.filter(c => c.section === sec.id).map(c => button(c)));
+        const t = document.createElement('button'); t.type = 'button'; t.dataset.addTab = sec.id; t.textContent = sec.label; t.onclick = () => showAddTab(sec.id); tabs.append(t);
+      }
+      d.append(box); el.append(d);
     }
-    if (sec.id === 'modules') { box.id = 'moduleLibrary'; box.className = 'tray-section-items'; }
-    else { box.className = 'creation-items'; box.append(...items.map(c => button(c))); }
-    d.append(box); el.append(d);
   }
+  showAddTab(ADD_SECTIONS[0].id);
   document.querySelectorAll('[data-command-shortcuts]').forEach(el => el.append(...SHORTCUTS.map(id => button(byId[id], 1))));
   for (const el of document.querySelectorAll('[data-group-label]')) el.textContent = COMMAND_GROUPS.find(g => g.id === el.dataset.groupLabel).label;
   const closeMenus = keep => document.querySelectorAll('details.cmd-menu[open]').forEach(d => { if (!keep || !d.contains(keep)) d.open = false; });

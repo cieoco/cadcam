@@ -54,7 +54,7 @@ const sideA=armSide(two,at),sideB=armSide({...two,p3:{...two.p3,y:-two.p3.y}},at
 check('armSide：一般為 +1、p3 鏡射後為 -1',sideA===1&&sideB===-1);
 // 接線：選單、標準積木面板轉接、啟動接線不手寫按鈕
 const cmds=readFileSync(new URL('../js/blocks/ui-commands.js',import.meta.url),'utf8');
-check('選單有「彎桿／多臂件」並走 openStandardBlank',/\['arms','彎桿／多臂件'[^\]]*'openStandardBlank','arms'\]/.test(cmds));
+check('選單有「彎桿／多臂件」並走 openStandardBlank',/\['arms', ?'彎桿／多臂件'[^\]]*'openStandardBlank', ?'arms'\]/.test(cmds));
 const html=readFileSync(new URL('../blocks.html',import.meta.url),'utf8');
 check('blocks.html 沒有手寫彎桿按鈕',!html.includes('彎桿／多臂件'));
 const ui=readFileSync(new URL('../js/blocks/standard-blank-ui.js',import.meta.url),'utf8');

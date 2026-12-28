@@ -8,7 +8,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   const mobile=width<700,page=await browser.newPage({viewport:{width,height:mobile?844:900},hasTouch:mobile,isMobile:mobile}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>m.type()==='error'&&!/WebGL|Failed to load/.test(m.text())&&errors.push(m.text()));page.setDefaultTimeout(60000);
   const hit=s=>mobile?page.locator(s).first().tap():page.locator(s).first().click(),shot=n=>shots?page.screenshot({path:`${shots}/space-${n}-${width}.png`}):0;
-  await page.addInitScript(()=>localStorage.setItem('blocks.startGallerySeen','1'));
+  await page.addInitScript(()=>localStorage.setItem('blocks.start','design'));
   await page.goto(base+'/blocks.html');await page.waitForTimeout(1500);await page.evaluate(()=>window.blocks.openRobot());
   const idle=async()=>{await page.waitForTimeout(250);await page.locator('#stagePanel:not(.mr-busy)').waitFor();await page.waitForTimeout(400);},step=n=>hit(`#stageNav [data-step="${n}"]`);
   const pick=async(fn,id)=>{await step(1);if(await page.locator(`.sg-list>.sg-row[data-fn=${fn}]`).count())await hit(`.sg-list>.sg-row[data-fn=${fn}] button`);else{if(!await page.locator('.sg-add').evaluate(e=>e.open))await hit('.sg-add summary');await hit(`[data-add=${fn}]`);}await hit(`#stagePanel [data-module=${id}]`);await idle();};

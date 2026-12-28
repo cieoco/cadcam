@@ -145,7 +145,7 @@ try {
     const scene = card.module ? (p, shot) => shotModule(p, card, shot) : SCENES[id] || (card.view3d ? (p, shot) => shot3d(p, card.example, shot) : null);
     if (!scene) { console.log('FAIL', id, '沒有對應的畫面腳本'); failed++; continue; }
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: 'zh-TW' });
-    await context.addInitScript(() => { try { localStorage.setItem('blocks.startGallerySeen', '1'); } catch { /* 不自動跳出開始畫面 */ } });
+    await context.addInitScript(() => { try { localStorage.setItem('blocks.start','design'); } catch { /* 不自動跳出開始畫面 */ } });
     const page = await context.newPage(); const errors = []; page.on('pageerror', e => errors.push(e.message));
     try {
       const png = await scene(page, async (what, opts) => what === 'stage' ? page.screenshot({ clip: await framedStage(page, opts) }) : what.screenshot());

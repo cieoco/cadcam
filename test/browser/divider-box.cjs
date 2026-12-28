@@ -7,7 +7,7 @@ const shots=process.env.SHOT_DIR;
  const browser=await chromium.launch(process.env.CHROMIUM?{args:['--use-gl=swiftshader']}:{channel:'msedge'});
  try{
   for(const width of [1320,390]){
-   const mobile=width<500,page=await browser.newPage({viewport:{width,height:850},hasTouch:mobile,isMobile:mobile});
+   const mobile=width<500,page=await browser.newPage({viewport:{width,height:850},hasTouch:mobile,isMobile:mobile});await page.addInitScript(()=>localStorage.setItem('blocks.start','design'));
    page.setDefaultTimeout(30000);
    const errors=[];
    page.on('pageerror',e=>errors.push(e.message));
@@ -19,11 +19,10 @@ const shots=process.env.SHOT_DIR;
    const download=async()=>{const [file]=await Promise.all([page.waitForEvent('download'),click('[data-file=dxf]')]);return fs.readFileSync(await file.path(),'utf8');};
    const count=(text,layer)=>text.split('\n'+layer+'\n').length-1;
    await page.goto(url);
-   if(mobile)await click('[data-tab=build]');
-   await page.locator('[data-add-section=plugin] summary').waitFor({state:'attached'});
-   if(!await page.locator('[data-add-section=plugin] summary').isVisible())await click('#creationTools > summary');
-   await click('[data-add-section=plugin] summary');
-   await click('[data-command=organizer]');await click('dialog.shell-maker [data-inner]');
+   
+   await page.locator('[data-command=props]').first().waitFor({state:'attached'});
+   await click(':is([data-tab=project],[data-command-menu=project]>summary):visible');await click('[data-command=props]:visible');
+   await click('[data-prop=organizer]');await click('dialog.shell-maker [data-inner]');
    await ready();
    await click('[data-divider]');
    await ready();
@@ -100,15 +99,14 @@ const shots=process.env.SHOT_DIR;
    assert.equal((await snapshot()).comps.length,7);
    // 重開：gripperPilot 不存檔，改用一般網址加入、重新整理後讀回
    const normal=url.split('?')[0],fresh=await browser.newContext({viewport:{width,height:850},hasTouch:mobile,isMobile:mobile});
-   const tab=await fresh.newPage();tab.setDefaultTimeout(30000);tab.on('pageerror',e=>errors.push(e.message));
+   await fresh.addInitScript(()=>localStorage.setItem('blocks.start','design'));const tab=await fresh.newPage();tab.setDefaultTimeout(30000);tab.on('pageerror',e=>errors.push(e.message));
    const tap=async selector=>tab.locator(selector).first()[mobile?'tap':'click']();
    const stored=()=>tab.evaluate(()=>Object.values(localStorage).filter(v=>v.includes('box-divider-v1')).length);
    await tab.goto(normal);await tab.waitForTimeout(2500);
    const gallery=tab.locator('dialog[open]');if(await gallery.count())await tab.keyboard.press('Escape');
-   if(mobile)await tap('[data-tab=build]');
-   await tab.locator('[data-add-section=plugin] summary').waitFor({state:'attached'});
-   if(!await tab.locator('[data-add-section=plugin] summary').isVisible())await tap('#creationTools > summary');
-   await tap('[data-add-section=plugin] summary');await tap('[data-command=organizer]');await tap('dialog.shell-maker [data-inner]');
+   
+   await tab.locator('[data-command=props]').first().waitFor({state:'attached'});
+   await tap(':is([data-tab=project],[data-command-menu=project]>summary):visible');await tap('[data-command=props]:visible');await tap('[data-prop=organizer]');await tap('dialog.shell-maker [data-inner]');
    await tab.locator('.box-confirm:enabled').waitFor();await tap('[data-divider]');
    await tab.locator('.box-confirm:enabled').waitFor();await tap('.box-confirm');
    await tab.locator('dialog.box-maker').waitFor({state:'detached'});await tab.waitForTimeout(2500);
@@ -116,10 +114,9 @@ const shots=process.env.SHOT_DIR;
    await tab.reload();await tab.waitForTimeout(3000);
    if(await gallery.count())await tab.keyboard.press('Escape');
    // 重新讀回後開啟盒體編輯，隔板仍勾選；取消勾選回到五片
-   if(mobile)await tap('[data-tab=build]');
-   await tab.locator('[data-add-section=plugin] summary').waitFor({state:'attached'});
-   if(!await tab.locator('[data-add-section=plugin] summary').isVisible())await tap('#creationTools > summary');
-   await tap('[data-add-section=plugin] summary');await tap('[data-command=organizer]');await tap('dialog.shell-maker [data-inner]');
+   
+   await tab.locator('[data-command=props]').first().waitFor({state:'attached'});
+   await tap(':is([data-tab=project],[data-command-menu=project]>summary):visible');await tap('[data-command=props]:visible');await tap('[data-prop=organizer]');await tap('dialog.shell-maker [data-inner]');
    await tab.locator('.box-confirm:enabled').waitFor();
    const options=await tab.locator('select[aria-label="編輯盒體"] option').count();
    assert.equal(options,2,'reloaded box is editable');

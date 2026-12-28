@@ -19,7 +19,7 @@ def exercise(browser, width, height):
     phone = width == 390
     with browser.new_context(viewport={'width': width, 'height': height}, has_touch=phone,
                              is_mobile=phone, reduced_motion='reduce') as context:
-        context.add_init_script("localStorage.setItem('blocks.startGallerySeen','1')")
+        context.add_init_script("localStorage.setItem('blocks.start','design')")
         page = context.new_page()
         errors = []
         page.on('pageerror', lambda err: errors.append(str(err)))

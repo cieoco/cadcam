@@ -26,7 +26,7 @@ body.robot-stage[data-mode=bench]:not(.stage-manual) #view3d{left:348px!importan
 .sg-foot{padding:12px 20px 16px;border-top:1px solid var(--l1)}.sg-foot footer{display:flex;gap:8px;align-items:center;margin-top:6px}.sg-foot .mr-status{flex:1;font-size:14px;line-height:1.5}#stagePanel button,#simBar button,#stageDraw button{font:inherit;min-height:44px;cursor:pointer;border:1px solid var(--l2);border-radius:var(--r);background:transparent;color:var(--t1);padding:6px 12px}
 #stagePanel .sg-go,#stageDraw .sg-go{flex:1;min-height:50px;background:var(--ac);border-color:var(--ac);color:var(--on);font-size:16px;font-weight:700}#stagePanel button:disabled{opacity:.5;cursor:default}#stagePanel .sg-dash{border-style:dashed}
 #stagePanel label{display:block;font-size:13px;color:var(--t2);min-width:0}#stagePanel :is(input,select){display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:2px;padding:4px 10px;border:1px solid var(--l2);border-radius:var(--r);background:var(--s0);color:var(--t1);font:16px var(--num)}#stagePanel select,#stagePanel input[type=text]{font-family:inherit}
-.sg-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sg-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sg-head{font-size:14px;color:var(--t2)}
+.sg-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sg-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sg-head{font-size:14px;color:var(--t2)}.sg-alt{margin-top:auto}
 .sg-sq{width:10px;height:10px;box-sizing:content-box;flex:none;border:2px solid var(--c);background:transparent}.on>.sg-sq,.sg-sq.on{background:var(--c)}
 .sg-row{border:1px solid var(--l1);background:var(--s2);margin-bottom:-1px;position:relative}.sg-row[data-open]{border-color:var(--ac);background:var(--s3);z-index:1}.sg-line{display:flex}.sg-line>button{border:0!important}
 .sg-line>button:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;min-height:54px!important}.sg-line span{min-width:0;line-height:1.4}.sg-line b,.sg-line small{display:block;overflow-wrap:anywhere}.sg-line small{font-size:13px;color:var(--t2)}.sg-line .warn{color:var(--wn)}.sg-more{padding:0 12px 12px;display:grid;gap:8px}.sg-list{padding-bottom:1px}
@@ -51,13 +51,14 @@ body.robot-stage[data-mode=bench][data-stage="3"]:not(.stage-manual) #simBar:not
 // 每個功能一個顏色：清單的方塊與 3D 共用。[板面, 邊線]
 export const FN_COLORS = { chassis: ['#5a80b4', '#8fc0ff'], intake: ['#3f93a8', '#8fd6e8'], lift: ['#b0644f', '#ff9d83'], arm: ['#c4863a', '#ffb858'], gripper: ['#36a27a', '#5fe3ab'], shooter: ['#b8577d', '#ff9dc2'], storage: ['#8c8a3a', '#dede7a'], aim: ['#5f74c4', '#a9b8ff'], electronics: ['#7d62b8', '#c6a6ff'], '': ['#8795a3', '#c3ced9'] };
 const LIMITS = [['lengthMm', '長'], ['widthMm', '寬'], ['heightMm', '高']], STEPS = ['規劃', '機構', '組立', '製作'];
+const LAST = 'blocks.stage';   // 上次停在哪一步；只影響重開後的畫面，不存進作品
 const light = () => document.documentElement.dataset.theme === 'light', colorOf = fn => FN_COLORS[fn || ''][light() ? 0 : 1];
 const f1 = v => Number(Number(v).toFixed(1)), $ = id => document.getElementById(id);
 
 export function createStage(app) {
   // 裝不上的原因留在面板上，不只閃一下。
   const api = { ...app, notify: (text, ms) => { app.notify(text, ms); note = /先放在旁邊：/.test(text) ? text : ''; sig = ''; } };
-  let stage = 0, fn = 'chassis', row = '', list = 'cut', piece = '', manual = false, sig = '', plan = null, planKey = '', note = '', hint = '', lastSize = null, unproject = null, seen = false, panel, body, foot, nav, strip;
+  let stage = 0, fn = 'chassis', row = '', list = 'cut', piece = '', manual = false, sig = '', plan = null, planKey = '', note = '', hint = '', lastSize = null, unproject = null, seen = false, fresh = true, panel, body, foot, nav, strip;
   const sim = createSimulation(api, () => { sig = ''; sync(); }), light0 = {};
 
   function build() {
@@ -84,7 +85,7 @@ export function createStage(app) {
   }
   const need = () => { const all = motors(), tt = all.filter(m => !m.servo); return { chassis: tt.filter(m => m.fn === 'chassis').length + wheelMotors(S.comps), motors: tt.filter(m => m.fn !== 'chassis').length, servos: all.length - tt.length }; };
 
-  const go = async (n, id) => { sim.stop(); if (n !== 2 || id !== fn) note = hint = ''; manual = false; stage = n; if (id) { fn = id; row = id; } if (S.mode !== 'bench') await window.blocks.setMode('bench'); sig = ''; sync(); api.redraw3D(); sync(); const x = xray(); if (x !== seen) { seen = x; const own = owners(S.modules, S.topo.robot); if (x) api.viewer()?.fitTo(k => own.get(/Mod\d+/.exec(k || '')?.[0]) === 'chassis', { fill: .6, insetBottom: 90 }); else api.viewer()?.fitTo(null, { fill: .62, insetBottom: 70 }); } };
+  const go = async (n, id) => { sim.stop(); try { localStorage.setItem(LAST, `${n}/${id || fn}`); } catch { /* 沒有儲存空間：下次照進度開 */ } if (n !== 2 || id !== fn) note = hint = ''; manual = false; stage = n; if (id) { fn = id; row = id; } if (S.mode !== 'bench') await window.blocks.setMode('bench'); sig = ''; sync(); api.redraw3D(); sync(); const x = xray(); if (x !== seen) { seen = x; const own = owners(S.modules, S.topo.robot); if (x) api.viewer()?.fitTo(k => own.get(/Mod\d+/.exec(k || '')?.[0]) === 'chassis', { fill: .6, insetBottom: 90 }); else api.viewer()?.fitTo(null, { fill: .62, insetBottom: 70 }); } };
   const redo = () => { sig = ''; sync(); };
 
   // ---- 清單用的小零件 ----
@@ -108,6 +109,8 @@ export function createStage(app) {
     if (rest.length) { d.open = row === '+'; d.ontoggle = () => { row = d.open ? '+' : ''; }; d.append(sum); for (const f of rest) { const r = line(f.id, false, nameOf(f), f.hint, () => { row = ''; addSlot(f.id); go(2, f.id); }); r.querySelector('button').dataset.add = f.id; d.append(r); } box1.append(d); }
     const size = el('div', 'sg-three'); for (const [q, t] of LIMITS) size.append(number(t, `limit/${q}`, S.topo.sizeLimit?.[q], v => { const next = { ...S.topo.sizeLimit }; if (v) next[q] = v; else delete next[q]; save(S.topo.robot, { sizeLimit: Object.keys(next).length ? next : undefined }); }, { min: 1, max: 10000 }));
     body.append(name, task, box1, el('div', 'sg-head', '最大尺寸 mm（比賽有規定才填，留白＝不限制）'), size);
+    // 還空白的時候才問：不做整車的人從這裡離開四步
+    if (!S.comps.length && !S.modules.length) { const t = el('div', 'sg-two'); t.append(button('只畫機構', () => window.blocks.drawMechanism()), button('只做道具', () => window.blocks.openProps())); body.append(el('div', 'sg-head sg-alt', '不做整車？'), t); }
     return ['決定要做什麼機器人', '車體大小不用填，裝上機構後自動算。'];
   }
 
@@ -315,7 +318,8 @@ export function createStage(app) {
   /** 每次重畫後呼叫；內容沒變就不動 DOM。 */
   function sync() {
     const on = !!S.topo.robot; document.body.classList.toggle('robot-stage', on); if (!on) { sim.stop(); stage = 0; manual = false; sig = ''; overlay(); return; }
-    build(); if (!stage) { stage = !chassisIn() ? 1 : todo() ? 2 : 3; setTimeout(() => api.redraw3D()); }
+    build(); if (!stage) {
+      stage = !chassisIn() ? 1 : todo() ? 2 : 3; if (fresh && chassisIn()) try { const [n, f] = (localStorage.getItem(LAST) || '').split('/'); if (n > 0 && n < 5) { stage = Number(n); if (f in S.topo.robot.slots) fn = row = f; } } catch { /* 照進度開 */ } fresh = false; setTimeout(() => api.redraw3D()); }
     if (api.busy()) manual = true;   // 接合預覽只在手動接合的面板確認
     document.body.classList.toggle('stage-manual', manual && S.mode === 'bench'); document.body.dataset.stage = stage; if (isWorking()) return;
     const key = JSON.stringify([stage, fn, row, list, piece, manual, note, S.mode, S.designFocus, light(), S.topo.robot, S.topo.projectName, S.topo.sizeLimit, S.modules.map(m => [m.id, m.name, m.source, m.mount?.to]), S.comps.length, lastSize, planKey === workSig() && !!plan, sim.state()]);

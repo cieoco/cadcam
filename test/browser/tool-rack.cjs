@@ -9,7 +9,7 @@ const shots=process.env.SHOT_DIR;
  try{
   for(const width of [1320,390]){
    const mobile=width<500,options={viewport:{width,height:850},hasTouch:mobile,isMobile:mobile},errors=[];
-   const start=async()=>{const c=await browser.newContext(options);await c.addInitScript(()=>localStorage.setItem('blocks.startGallerySeen','1'));const p=await c.newPage();p.setDefaultTimeout(30000);p.on('pageerror',e=>errors.push(e.message));return [c,p];};
+   const start=async()=>{const c=await browser.newContext(options);await c.addInitScript(()=>localStorage.setItem('blocks.start','design'));const p=await c.newPage();p.setDefaultTimeout(30000);p.on('pageerror',e=>errors.push(e.message));return [c,p];};
    const [context,page]=await start(),hit=l=>l[mobile?'tap':'click']();
    const shot=async n=>{if(shots)await page.screenshot({path:`${shots}/${n}-${width}.png`});};
    const row=name=>page.locator('.mate-tree-row').filter({hasText:name}).first(),plate=p=>page.locator(`[data-rack-plate="${p}"]`);
@@ -52,10 +52,9 @@ const shots=process.env.SHOT_DIR;
    // 從空白建立
    const [fresh,tab]=await start(),tap=l=>(typeof l==='string'?tab.locator(l):l).first()[mobile?'tap':'click']();
    await tab.goto(base);await tab.waitForTimeout(1500);
-   if(mobile)await tap('[data-tab=build]');
-   await tab.locator('[data-add-section=plugin] summary').waitFor({state:'attached'});
-   if(!await tab.locator('[data-add-section=plugin] summary').isVisible())await tap('#creationTools > summary');
-   await tap('[data-add-section=plugin] summary');await tap('[data-command=organizer]');await tap('dialog.shell-maker [data-inner]');await tap('dialog.box-maker [data-rack]');
+   
+   await tab.locator('[data-command=props]').first().waitFor({state:'attached'});
+   await tap(':is([data-tab=project],[data-command-menu=project]>summary):visible');await tap('[data-command=props]:visible');await tap('[data-prop=organizer]');await tap('dialog.shell-maker [data-inner]');await tap('dialog.box-maker [data-rack]');
    const n=tab.locator('dialog.cabinet-maker'),ready=()=>n.locator('.cabinet-confirm:enabled').waitFor();await ready();
    await n.getByText(/架外 寬 134 × 深 92 × 高 177 mm/).waitFor();await n.getByText(/工具孔依實際工具直徑填寫後才會開/).waitFor();
    await n.getByText(/架左側板.*差 0\.025 mm/).waitFor();

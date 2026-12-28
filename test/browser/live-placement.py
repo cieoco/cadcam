@@ -255,7 +255,7 @@ def exercise(browser, width, height):
         assert next(mod for mod in snapshot['modules'] if mod['id'] == member['id']) == member
 
     with browser.new_context(**options) as context:
-        context.add_init_script("localStorage.setItem('blocks.startGallerySeen', '1')")
+        context.add_init_script("localStorage.setItem('blocks.start','design')")
         page = new_page(context)
         activate(page.locator('#modeBtnBench'))
         with page.expect_file_chooser() as chooser:

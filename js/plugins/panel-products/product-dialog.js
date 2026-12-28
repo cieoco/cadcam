@@ -18,7 +18,7 @@ export function openProductDialog({source,kind,rootPart=null,problem='',onConfir
  const info=rootPart?productAt(source,rootPart):null;
  const dialog=document.createElement('dialog');dialog.className='box-maker product-maker';
  dialog.innerHTML=`<style>${BOX_STYLE}
- .product-maker .box-stage{max-height:360px;overflow:auto;border-radius:10px;background:#f0f6f5}
+ .product-maker .box-stage{max-height:360px;overflow:auto;border-radius:var(--r);background:var(--s0)}
  .product-maker button.nf-reset{width:44px;height:44px;flex:none}
  @media(max-width:700px){.product-maker .box-stage{max-height:300px;flex:none}.product-maker .box-body>section{flex:none}}
  </style><header><h2></h2><button type="button" data-close aria-label="關閉作品設定">關閉</button></header>

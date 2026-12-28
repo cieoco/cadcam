@@ -8,14 +8,11 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   const mobile=width<700,page=await browser.newPage({viewport:{width,height:mobile?844:900},hasTouch:mobile,isMobile:mobile}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(40000);
   const hit=s=>mobile?page.locator(s).first().tap():page.locator(s).first().click();
-  await page.addInitScript(()=>localStorage.setItem('blocks.startGallerySeen','1'));
+  await page.addInitScript(()=>localStorage.setItem('blocks.start','design'));
   await page.goto(base+'/blocks.html');await page.waitForTimeout(2000);
   if(mobile)await hit('[data-tab=build]');
-  if(!await page.locator('[data-add-section=robot] summary').isVisible())await hit('#creationTools > summary');
-  const text=await page.locator('.creation-sections').innerText();
-  for(const id of ['organizer','stack','cabinet','rack','napkin','tote','bin'])assert.equal(await page.locator(`[data-command=${id}]`).isVisible(),false,'外掛預設收合：'+id);
-  assert.ok(text.indexOf('機器人')<text.indexOf('外掛'),'機器人在前、外掛在後');
-  await hit('[data-add-section=robot] summary');await hit('[data-command=ballCar]');
+  for(const id of ['tote','organizer'])assert.equal(await page.locator(`.part-palette [data-command=${id}]`).count(),0,'盒櫃不在零件工具箱裡：'+id);
+  await hit(':is([data-tab=project],[data-command-menu=project]>summary):visible');await hit('[data-command=ballCar]:visible');
   await page.waitForFunction(()=>document.querySelector('.car-confirm')&&!document.querySelector('.car-confirm').disabled);
   await hit('.car-confirm');await page.locator('dialog.car-maker').waitFor({state:'detached'});
   const bar=page.locator('.machine-summary');await bar.waitFor();

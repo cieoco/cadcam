@@ -8,7 +8,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8024',out='output/example-cat
  try{for(const viewport of [{width:1280,height:900},{width:390,height:844},{width:360,height:640},{width:844,height:390}]){
   const mobile=viewport.width<900,ctx=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile}),page=await ctx.newPage(),errors=[];
   page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));
-  await page.addInitScript(()=>localStorage.setItem('blocks.startGallerySeen','1'));
+  await page.addInitScript(()=>localStorage.setItem('blocks.start','design'));
   const state=()=>page.evaluate(async()=>{const {S}=await import('/js/blocks/state.js');return JSON.stringify({comps:S.comps,params:S.topo.params,modules:S.modules,undo:S.undoStack.length});});
   const catalog=async()=>{await page.evaluate(()=>blocks.openExamples());await page.locator('[data-example-id="unit4-start"]').waitFor({state:'attached'});};
   const pick=async(id)=>{const family=page.locator('.example-family').filter({has:page.locator(`[data-example-id="${id}"]`)});if(!await family.evaluate(el=>el.open))await family.locator('summary').click();await page.locator(`[data-example-id="${id}"]`).click();};

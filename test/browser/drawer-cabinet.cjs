@@ -9,7 +9,7 @@ const shots=process.env.SHOT_DIR;
  try{
   for(const width of [1320,390]){
    const mobile=width<500,context=await browser.newContext({viewport:{width,height:850},hasTouch:mobile,isMobile:mobile});
-   await context.addInitScript(()=>localStorage.setItem('blocks.startGallerySeen','1'));
+   await context.addInitScript(()=>localStorage.setItem('blocks.start','design'));
    const page=await context.newPage(),errors=[];page.setDefaultTimeout(30000);page.on('pageerror',e=>errors.push(e.message));
    const hit=l=>l[mobile?'tap':'click'](),click=s=>hit(page.locator(s).first());
    const snap=()=>page.evaluate(()=>blocks.gripperPilot.snapshot());
@@ -75,14 +75,13 @@ const shots=process.env.SHOT_DIR;
 
    // 6 一般網址：從空白建立、拖尺寸、下載、保存重開
    const fresh=await browser.newContext({viewport:{width,height:850},hasTouch:mobile,isMobile:mobile});
-   await fresh.addInitScript(()=>localStorage.setItem('blocks.startGallerySeen','1'));
+   await fresh.addInitScript(()=>localStorage.setItem('blocks.start','design'));
    const tab=await fresh.newPage();tab.setDefaultTimeout(30000);tab.on('pageerror',e=>errors.push(e.message));
    const tap=async l=>{l=(typeof l==='string'?tab.locator(l):l).first();await l[mobile?'tap':'click']();};
    await tab.goto(base);await tab.waitForTimeout(1500);
-   if(mobile)await tap('[data-tab=build]');
-   await tab.locator('[data-add-section=plugin] summary').waitFor({state:'attached'});
-   if(!await tab.locator('[data-add-section=plugin] summary').isVisible())await tap('#creationTools > summary');
-   await tap('[data-add-section=plugin] summary');await tap('[data-command=organizer]');await tap('dialog.shell-maker [data-inner]');
+   
+   await tab.locator('[data-command=props]').first().waitFor({state:'attached'});
+   await tap(':is([data-tab=project],[data-command-menu=project]>summary):visible');await tap('[data-command=props]:visible');await tap('[data-prop=organizer]');await tap('dialog.shell-maker [data-inner]');
    await tap('dialog.box-maker [data-cabinet]');
    const d=tab.locator('dialog.cabinet-maker'),ready=()=>d.locator('.cabinet-confirm:enabled').waitFor();
    await ready();await d.getByText(/櫃外 寬 134 × 深 90 × 高 121 mm/).waitFor();

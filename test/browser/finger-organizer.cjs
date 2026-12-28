@@ -3,21 +3,20 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const url=(process.env.TEST_URL||'http://127.0.0.1:8196')+'/blocks.html?gripperPilot=1';
 (async()=>{
- const browser=await chromium.launch({channel:'msedge'});
+ const browser=await chromium.launch(process.env.CHROMIUM?{args:['--use-gl=swiftshader']}:{channel:'msedge'});
  try{
   for(const width of [1320,390]){
-   const page=await browser.newPage({viewport:{width,height:850},hasTouch:width<500,isMobile:width<500});
+   const page=await browser.newPage({viewport:{width,height:850},hasTouch:width<500,isMobile:width<500});await page.addInitScript(()=>localStorage.setItem('blocks.start','design'));
    page.setDefaultTimeout(8000);
    const errors=[];
    page.on('pageerror',e=>errors.push(e.message));
    const snapshot=()=>page.evaluate(()=>blocks.gripperPilot.snapshot());
    const click=async selector=>page.locator(selector)[width<500?'tap':'click']();
    await page.goto(url);
-   if(width<500)await click('[data-tab=build]');
-   await page.locator('[data-add-section=plugin] summary').waitFor({state:'attached'});
-   if(!await page.locator('[data-add-section=plugin] summary').isVisible())await click('#creationTools > summary');
-   await click('[data-add-section=plugin] summary');
-   await click('[data-command=organizer]');await click('dialog.shell-maker [data-inner]');
+   
+   await page.locator('[data-command=props]').first().waitFor({state:'attached'});
+   await click(':is([data-tab=project],[data-command-menu=project]>summary):visible');await click('[data-command=props]:visible');
+   await click('[data-prop=organizer]');await click('dialog.shell-maker [data-inner]');
    await page.locator('.box-confirm:enabled').waitFor();
    assert.equal(await page.locator('[data-joint-kind]').inputValue(),'finger');
    await page.locator('#box-lengthMm').fill('120.5');

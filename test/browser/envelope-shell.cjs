@@ -9,17 +9,16 @@ const shots=process.env.SHOT_DIR;
  try{
   for(const width of [1320,390]){
    const mobile=width<500,errors=[],context=await browser.newContext({viewport:{width,height:850},hasTouch:mobile,isMobile:mobile});
-   await context.addInitScript(()=>localStorage.setItem('blocks.startGallerySeen','1'));
+   await context.addInitScript(()=>localStorage.setItem('blocks.start','design'));
    const page=await context.newPage();page.setDefaultTimeout(30000);page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>{errors.push('dialog: '+d.message());d.dismiss();});
    let actions=0;const hit=l=>{actions++;l=typeof l==='string'?page.locator(l).first():l;return l[mobile?'tap':'click']();};
    const shot=async n=>{if(shots)await page.screenshot({path:`${shots}/${n}-${width}.png`});};
    const d=page.locator('dialog.shell-maker'),ready=()=>d.locator('.shell-confirm:enabled').waitFor(),layer=i=>d.locator(`[data-layer="${i}"]`);
    const enter=async()=>{
-    if(mobile)await hit('[data-tab=build]');
-    await page.locator('[data-add-section=plugin] summary').waitFor({state:'attached'});
-   if(!await page.locator('[data-add-section=plugin] summary').isVisible())await hit('#creationTools > summary');
-    if(!await page.locator('[data-command=organizer]').isVisible())await hit('[data-add-section=plugin] summary');
-    await hit('[data-command=organizer]');await ready();
+    
+    await page.locator('[data-command=props]').first().waitFor({state:'attached'});
+    await hit(':is([data-tab=project],[data-command-menu=project]>summary):visible');await hit('[data-command=props]:visible');
+    await hit('[data-prop=organizer]');await ready();
    };
    const drag=async(key,dx,dy)=>{const h=d.locator(`[data-dimension-handle="${key}"] circle`).first();await h.scrollIntoViewIfNeeded();const b=await h.boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y+dy,{steps:5});await page.mouse.up();await ready();};
    const rows=()=>page.locator('.mate-tree-row').count();
@@ -51,13 +50,12 @@ const shots=process.env.SHOT_DIR;
    await context.close();
 
    // 4 形狀、必敗例與加工
-   const fresh=await browser.newContext({viewport:{width,height:850},hasTouch:mobile,isMobile:mobile});await fresh.addInitScript(()=>localStorage.setItem('blocks.startGallerySeen','1'));
+   const fresh=await browser.newContext({viewport:{width,height:850},hasTouch:mobile,isMobile:mobile});await fresh.addInitScript(()=>localStorage.setItem('blocks.start','design'));
    const tab=await fresh.newPage();tab.setDefaultTimeout(30000);tab.on('pageerror',e=>errors.push(e.message));
    const n=tab.locator('dialog.shell-maker'),tap=l=>(typeof l==='string'?tab.locator(l).first():l)[mobile?'tap':'click'](),ok=()=>n.locator('.shell-confirm:enabled').waitFor();
-   await tab.goto(base);await tab.waitForTimeout(1500);if(mobile)await tap('[data-tab=build]');
-   await tab.locator('[data-add-section=plugin] summary').waitFor({state:'attached'});
-   if(!await tab.locator('[data-add-section=plugin] summary').isVisible())await tap('#creationTools > summary');
-   await tap('[data-add-section=plugin] summary');await tap('[data-command=organizer]');await ok();
+   await tab.goto(base);await tab.waitForTimeout(1500);
+   await tab.locator('[data-command=props]').first().waitFor({state:'attached'});
+   await tap(':is([data-tab=project],[data-command-menu=project]>summary):visible');await tap('[data-command=props]:visible');await tap('[data-prop=organizer]');await ok();
    await tap(n.locator('[data-iso-face=top]'));await n.getByText(/左右容易歪斜/).waitFor();assert.equal(await n.locator('.shell-confirm').isDisabled(),true);
    await tap(n.locator('[data-iso-face=top]'));await ok();
    await tap(n.locator('[data-iso-face=right]'));await n.getByText(/左面、右面與底面要承接其他板/).waitFor();

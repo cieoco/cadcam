@@ -17,7 +17,7 @@ const widths=(process.env.WIDTHS||'1366,390').split(',').map(Number);
    const mobile=width<500;
    async function session(){
     const context=await browser.newContext({viewport:{width,height:900},hasTouch:mobile,isMobile:mobile,acceptDownloads:true});
-    const page=await context.newPage();page.setDefaultTimeout(20000);
+    await context.addInitScript(()=>localStorage.setItem('blocks.start','design'));const page=await context.newPage();page.setDefaultTimeout(20000);
     page.on('pageerror',e=>errors.push(`${width} ${e.message}`));
     page.on('dialog',d=>{console.log(width,'dialog:',d.message().slice(0,80));if(/固定孔位/.test(d.message()))errors.push(width+' panel products have no mounting holes');d.accept();});
     const wait=ms=>page.waitForTimeout(ms);
@@ -39,10 +39,9 @@ const widths=(process.env.WIDTHS||'1366,390').split(',').map(Number);
 
     async function addCommand(){
      await design();
-     if(mobile&&!await page.locator('[data-add-section=plugin]').isVisible())await tap('[data-tab=build]');
-     if(!await page.locator('[data-add-section=plugin] summary').isVisible())await tap('#creationTools > summary');
-     if(!await page.locator('[data-command=organizer]').isVisible())await tap('[data-add-section=plugin] summary');
-     await tap('[data-command=organizer]');await tap('dialog.shell-maker [data-inner]');
+     
+     await tap(':is([data-tab=project],[data-command-menu=project]>summary):visible');await tap('[data-command=props]:visible');
+     await tap('[data-prop=organizer]');await tap('dialog.shell-maker [data-inner]');
      await page.locator('dialog.box-maker').waitFor();
     }
     const boxReady=()=>page.locator('dialog.box-maker:not(.product-maker) .box-confirm:enabled').waitFor();

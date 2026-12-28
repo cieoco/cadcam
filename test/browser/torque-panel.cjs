@@ -12,7 +12,7 @@ const fs=require('node:fs');if(shotDir)fs.mkdirSync(shotDir,{recursive:true});
   const ctx=await browser.newContext({viewport,isMobile:viewport.width<500,hasTouch:viewport.width<500}),page=await ctx.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(12000);
   const shot=name=>shotDir?page.screenshot({path:`${shotDir}/torque-${viewport.width}-${name}.png`}):null;
-  await page.addInitScript(()=>{try{localStorage.setItem('blocks.startGallerySeen','1');}catch(_){}});   // 不要自動跳出開始畫面
+  await page.addInitScript(()=>{try{localStorage.setItem('blocks.start','design');}catch(_){}});   // 不要自動跳出開始畫面
   const state=()=>page.evaluate(async()=>{const {S}=await import('/js/blocks/state.js');return {theta:S.theta,loads:S.topo.loads||[],gravity:S.topo.gravity||'vertical',undo:S.undoStack.length,sel:S.selectedNodeId};});
   await page.goto(base+'/blocks.html');await page.waitForFunction(()=>window.blocks);
   if(await page.locator('#startGalleryDialog[open], dialog[open]').count())await page.keyboard.press('Escape');   // 保險：開始畫面若仍開著就關掉

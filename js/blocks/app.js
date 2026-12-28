@@ -52,7 +52,7 @@ let benchmarkCoverage=null,benchmarkShapeKey=null;
 // 重用既有引擎：角色→步驟編譯 + 求解。針筒僅擴充距離約束編譯與結果驗證，沿用求解數學。
 import { compileTopology } from '../core/topology.js';
 import { initClassroomBridge } from './classroom-bridge.js';
-import { initCommandUi, commandActions, setCommandState } from './command-ui.js';
+import { initCommandUi, commandActions, setCommandState, showAddTab } from './command-ui.js';
 import { ARMS } from './standard-blank.js';
 import { APP_VERSION } from '../version.js?v=20261008_bracketalign';
 import { solveTopology } from '../multilink/solver.js';
@@ -382,12 +382,12 @@ const exampleController = createExampleController({
   isMobile: () => mobilePrompt(), showBuildPanel: () => setMobilePanel('build', {expandTools:false}),
   onLesson: setPractice
 });
-const creationPalette=createCreationPalette({cancel:()=>{Tools.exitDrawLink();Tools.exitDrawTriangle();Tools.exitDrawPolygon();cancelMotorMode();draw();}});
+const creationPalette=createCreationPalette({cancel:()=>{Tools.exitDrawLink();Tools.exitDrawTriangle();Tools.exitDrawPolygon();cancelMotorMode();draw();},frame:()=>setGuideFrame(),play:()=>togglePlay()});
 const designGuide=createDesignGuide({frame:setGuideFrame,next:stage=>{
   if(stage==='frame'){setGuideFrame();return;}
   if(stage==='try'){togglePlay();return;}
   setMobilePanel('build');document.getElementById('creationTools').open=true;
-  document.querySelector(`[data-add-section="${stage==='draw'?'common':'power'}"]`).open=true;
+  showAddTab(stage==='draw'?'parts':'power');
 }});
 function setGuideFrame(){
   const comps=viewComps(),nodeId=S.selectedNodeId;
@@ -1234,6 +1234,13 @@ const robotApi = { insert: id => moduleEditor.insertBuiltin(id), busy: () => ben
   // 模擬用：只換角度與姿態，不重建畫面。
   pose: angles => { for (const [id, a] of Object.entries(angles)) if (id === String(S.activeMotor)) S.theta = a; else S.motorAngles[id] = a; S.topo.params.theta = S.theta; renderFrame(); } };
 const openRobot = (name, arg) => import('./my-robot-ui.js').then(m => m[name](arg, robotApi));
+// 空白的機器人：改做別的時收掉
+const blankRobot = () => !!S.topo.robot && !S.comps.length && !S.modules.length;
+function dropBlankRobot(topo) { delete topo.robot; for (const k of ['projectName', 'rootDesignName']) if (topo[k] === '我的機器人') delete topo[k]; }
+async function drawMechanism() {   // 不做整車，只畫一個機構
+  if (blankRobot()) { pushUndo(); dropBlankRobot(S.topo); }
+  await bench.setMode('design'); rebuild(); draw(); scheduleAutosave(); setMobilePanel('build'); setSheet('half');
+}
 async function openBoxMaker(kind) {   // kind：成品種類；ballCar 為撿球車，與盒櫃共用寫入流程
   if(bench.inCandidate?.()){transient('請先確認或取消接合預覽。');return;}
   pause();const before=snapshotStr(),source=JSON.parse(before),selected=S.comps.find(c=>c.id===(S.selectedLinkId || S.selectedTriangleId));
@@ -1245,6 +1252,7 @@ async function openBoxMaker(kind) {   // kind：成品種類；ballCar 為撿球
       if(snapshotStr()!==before)return '作品已變更，請取消後重新開啟。';
       const normalized=Store.normalizeSnapshot(plan.work);if(!normalized)return '盒體資料無法保存，尚未修改作品。';
       if(!confirmMountingChange(source,normalized,{notify:transient}))return '已保留原孔位，請繼續調整。';
+      if(kind!=='ballCar'&&blankRobot())dropBlankRobot(normalized);
       applySnapshot(normalized,{fit:false,source:'box-maker'});
       presetDesignFocus(plan.rootModule);await bench.setMode('bench');fitView();
       transient(kind==='ballCar'?'已加入組立。再按「撿球車」可改整車尺寸。':'已加入組立。選取板件可修改整個盒體。');return '';
@@ -1735,6 +1743,12 @@ function solveFrame() {
   return { pts, sol };
 }
 
+function syncPalette() {
+  const el=document.getElementById('mechanismStatus');
+  creationPalette.sync({key:S.designFocus || ROOT_TAB,parts:viewComps().filter(c=>!['anchor','motor'].includes(c.type)),driven:hasDriveSource(),ready:el?.dataset.state==='ready',status:el?.textContent||'',playing:!!document.getElementById('playBtn')?.classList.contains('playing'),
+    drawing:!!(S.drawingLink||S.drawingTriangle||S.drawingPolygon),quiet:!!practice.id||S.mode!=='design'||viewComps().some(c=>c.boxPanel)});
+}
+
 function hasDriveSource() {
   return simulationScope().comps.some(c => c && c.isInput) || Model.motorPointIds(simulationScope().comps).size > 0;
 }
@@ -1981,7 +1995,7 @@ function drawNow() {
   document.getElementById('projectName').textContent=S.topo.projectName||'';
   designTabsUi.render();   // H1：設計分頁列
   designShelf?.render();
-  creationPalette.sync({key:S.designFocus || ROOT_TAB,count:viewComps().length,drawing:!!(S.drawingLink||S.drawingTriangle||S.drawingPolygon)});
+  queueMicrotask(syncPalette);   // 等狀態文字更新後再給建議
   designGuide.sync(viewComps(),S.selectedNodeId||S.selectedLinkId||S.selectedTriangleId,S.mode);
   document.getElementById('hint').style.display = (inDesign()?viewComps():assemblyWork(S.comps,S.modules,S.topo).comps).length ? 'none' : 'block';   // 焦點分頁是空的也要提示
   const planeHint = document.getElementById('viewPlaneHint');
@@ -2705,7 +2719,7 @@ function play() {
   const checked = checkPlaybackMotion();
   if (!checked.ok) { showMotionWarning(checked.message,checked); return; }
   playbackActive=true;onPlaybackChange();
-  document.getElementById('playBtn').classList.add('playing');
+  document.getElementById('playBtn').classList.add('playing');queueMicrotask(syncPalette);
   document.getElementById('playBtn').textContent = '⏸';
   playPlan = checked.plan;
   // 有限行程輸入（MG995 角度範圍 / 線性致動器行程）：覆寫成在兩端間來回擺。
@@ -2751,7 +2765,7 @@ function pause() {
   if (raf) cancelAnimationFrame(raf);
   raf = null;playbackActive=false;
   onPlaybackChange();
-  document.getElementById('playBtn').classList.remove('playing');
+  document.getElementById('playBtn').classList.remove('playing');queueMicrotask(syncPalette);
   document.getElementById('playBtn').textContent = '▶';
 }
 
@@ -3588,9 +3602,12 @@ async function init() {
   if(!location.hash&&new URLSearchParams(location.search).has('example')){
     import('./example-entry.js').then(m=>m.offerExampleFromUrl({loadExample,insertModule:id=>moduleEditor.insertBuiltin(id),notify:transient})).catch(()=>transient('範例載入失敗，請重試。'));
   }
-  let seen = true; try { seen = Boolean(localStorage.getItem('blocks.startGallerySeen')); } catch (_) { /* 讀不到儲存空間：不自動跳出 */ }
-  if (!seen && !loaded && !benchmarkSession && !gripperPilotSession && !new URLSearchParams(location.search).has('example')) { try { localStorage.setItem('blocks.startGallerySeen', '1'); } catch (_) { /* 沒有儲存空間 */ } openRobot('openRobot', ''); }   // 第一次開啟：空白的機器人，不跳選單（使用者 2026-12-28）
-  else if (loaded && S.topo.robot && !S.comps.length) bench.setMode('bench');
+  // 沒有作品就開空白的四步；有機器人回到四步，只有零件的留在設計頁（SDD-WORKBENCH-UI 3.1）。
+  // 課程連結用 ?start=design 直接開設計頁。
+  let page = new URLSearchParams(location.search).get('start'); try { page ||= localStorage.getItem('blocks.start'); } catch (_) { /* 讀不到儲存空間：照一般開啟 */ }
+  if (page === 'design' && blankRobot()) drawMechanism();
+  else if (!loaded) { if (page !== 'design' && !benchmarkSession && !gripperPilotSession && !new URLSearchParams(location.search).has('example')) openRobot('openRobot', ''); }
+  else if (S.topo.robot && (!S.comps.length || Object.values(S.topo.robot.slots).some(v => v.length))) bench.setMode('bench');
 }
 
 window.blocks = { inspectPin:at=>loadPinUI().then(m=>m.inspectPin(at)), startPin:()=>loadPinUI().then(m=>m.startPin()), startDrawStandardBar:()=>Tools.startDrawStandardBar(), pushUndo, pause, rebuild, scheduleAutosave, openStandardBlank:kind=>import('./standard-blank-ui.js').then(m=>m.openStandardBlank(kind,{start:Tools.startStandardBlank,update:Tools.updateStandardBlank,confirm:Tools.confirmStandardBlank,cancel:Tools.cancelStandardBlank})), selectModuleTarget, draw, startChainDrive, changeSprocketTeeth, setSprocketTeeth, alignChain, nudgeChain, deleteSprocketDrive, setSelectedMotorType, openAssemblySequence, openDesignList, checkSliderTask, exportVideo, setViewPlane, setDesignFocus: id => setDesignFocus(id), newDesign, designTabs: () => designTabs(S.comps, S.modules, focusOpts()), setMode: bench.setMode, benchSelect: bench.select, benchPickPort: bench.pickPort, benchCommit: bench.commit, benchCancel: bench.cancel, benchAdjust: bench.adjust, benchShowAll: bench.setShowAll, benchDebug: bench.debug, mateWizardDebug: bench.mateWizardDebug, benchLiveCheck: bench.liveCheck, benchTimeline: bench.runTimeline, benchJump: bench.jumpTo, placeMotor, openMotorChoice, pickMotorType, pickLinkTool, setMobilePanel, changeServoAngle, changeStroke, flipSlider, toggleSliderBase, convertLinkToSlider: Tools.convertLinkToSlider, changeSliderBodyLen, changeSliderCarrierLen, changeSliderRailOffset, changeSliderTravelStart, changeSliderTravelEnd, changeNodePos, addAnchor, addGearPair, addRackPinion, toggleRackOrientation, changeGearModule, changeGearTeeth, changeGearPinRadius, changeGearPinHoleDiameter, changeRackLength, changeRackBodyHeight, changeRackSlotLength, changeRackSlotWidth, applyRackStops, clearRackStops: gearEditor.clearRackStops, addLink, startDrawLink: Tools.startDrawLink, startDrawDisk: Tools.startDrawDisk, startDrawRail: Tools.startDrawRail, startDrawPolygon: Tools.startDrawPolygon, startDrawTriangle: () => Tools.startDrawTriangle('triangle'), startDrawJaw: () => Tools.startDrawTriangle('jaw'), clearAll, confirmClearAll, togglePlay, toggleMotorDirection, setLen, changeLen, setTriSide, setTriangleShapeMode, addTriangleOutlinePoint, selectLink, setNodeRole, removeNodeMotor, toggleTracePoint, toggleMeasurementReference, toggleGroundPositionLock, configureMotorMount, setMotorWorldMount, setMotorOrientation, toggleMotorReverse, deleteSelectedPart, releaseGearMesh, bringPart, toggle3D, fitView, undo: undoStep, redo: redoStep, saveFile, exportStep: () => import('./step-export.js').then(m => m.exportStepFile({ S, design: inDesign(), motorAngles: motorAnglesNow(), notify: transient })), setExportSetting: Settings.setExportSetting, setTtMountSetting: Settings.setTtMountSetting, setMg995MountSetting: Settings.setMg995MountSetting, setCncSetting: Settings.setCncSetting, setDriveSetting: Settings.setDriveSetting, setJointSetting: Settings.setJointSetting, exportLinksSvg, exportLinksDxf, downloadBuildPack, downloadAdapterStl, openFile, share, loadExample, requestExample };
@@ -3606,7 +3623,7 @@ window.blocks.designDebug = () => ({
   motors: [...designMotorIds()]
 });
 Object.assign(window.blocks, commandActions, { openExamples: exampleController.openExamples,
-  openBoxMaker, openStartGallery: () => openStartGallery(), openRobot: fn => openRobot('openRobot', fn), toggleTheme,
+  openBoxMaker, drawMechanism, openStartGallery: () => openStartGallery(), openRobot: fn => openRobot('openRobot', fn), toggleTheme,
   copyMember,
   mountMemberToGear,
   setGearPinRadius: gearEditor.setGearPinRadius,

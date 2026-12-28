@@ -67,9 +67,9 @@ class Shot {
   /** 手機下方分頁：build 新增／edit 調整／view 視圖／project 專案 */
   async tab(name) { await this.p.click(`.mobile-tab[data-tab="${name}"]`); await this.settle(300); }
   /** 指令按鈕（新增面板、視圖、專案等共用 data-command） */
-  async cmd(id) { const l = this.p.locator(`.mobile-panel [data-command="${id}"], .part-palette [data-command="${id}"]`).filter({ visible: true }).first(); await this.reach(l); await l.click(); await this.settle(300); }
-  /** 展開／收合新增面板的分類（常用零件以外）：其他零件、加入模組、外掛 */
-  async section(id, open = true) { await this.p.evaluate(([id, open]) => { const d = document.querySelector(`[data-add-section="${id}"]`); if (d) d.open = open; }, [id, open]); await this.settle(200); }
+  async cmd(id) { await this.p.evaluate(id => { const page = document.querySelector(`.add-page [data-command="${id}"]`)?.closest('.add-page'); if (page?.hidden) document.querySelector(`[data-add-tab="${page.dataset.addSection}"]`).click(); }, id); const l = this.p.locator(`.mobile-panel [data-command="${id}"], .part-palette [data-command="${id}"]`).filter({ visible: true }).first(); await this.reach(l); await l.click(); await this.settle(300); }
+  /** 工具箱換到某一頁；加入模組是收合的清單 */
+  async section(id, open = true) { await this.p.evaluate(([id, open]) => { const d = document.querySelector(`[data-add-section="${id}"]`); if (d?.tagName === 'DETAILS') d.open = open; else if (open) document.querySelector(`[data-add-tab="${id}"]`)?.click(); }, [id, open]); await this.settle(200); }
   async tap(x, y) { await this.p.touchscreen.tap(x, y); await this.settle(250); }
   async text(label, opts = {}) { const l = this.p.locator(`button:has-text("${label}"), summary:has-text("${label}")`).filter({ visible: true }).first(); await this.reach(l); await l.click(opts); await this.settle(300); }
   async mode(name) { await this.p.click(name === 'bench' ? '#modeBtnBench' : '#modeBtnDesign'); await this.settle(500); }
@@ -229,7 +229,7 @@ add(`${MEDIA}/first-link-save.png`, 'teaching.html', async s => {
 });
 
 add(`${MEDIA}/member-tools-current.png`, 'teaching.html', async s => {
-  // 第一單元速查：新增面板的「基本結構」（插銷、桿件、板材、L型件、彎桿／多臂件）
+  // 第一單元速查：新增面板的工具箱（零件、連接、動力、傳動）
   await s.open('wiper-missing-coupler'); await s.tab('build'); await s.p.locator('.part-palette > summary, .mobile-panel summary').first().click().catch(() => {});
 });
 
@@ -551,7 +551,7 @@ async function main() {
   try {
     for (const x of selected) {
       const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, locale: 'zh-TW' });
-      await context.addInitScript(() => { try { localStorage.setItem('blocks.startGallerySeen', '1'); } catch { /* 教學截圖不要拍到開始畫面 */ } });
+      await context.addInitScript(() => { try { localStorage.setItem('blocks.start','design'); } catch { /* 教學截圖不要拍到開始畫面 */ } });
       await context.route(url => !/^(http:\/\/127\.0\.0\.1|data:|blob:)/.test(url.href), route => route.abort()); // 不連外網，截圖不受外部資源影響
       if (x.mp4Shim) await context.route(/\/video-export\.js/, async route => {
         // 無頭 Chromium 沒有 H.264 編碼器：只為截圖把編碼改成 VP9（仍是 mediabunny 的真實匯出流程與同一個對話框）

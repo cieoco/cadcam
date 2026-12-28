@@ -7,14 +7,13 @@ const origin=process.env.TEST_URL||'http://127.0.0.1:8196',shots=process.env.SHO
  try{
   for(const width of [1320,390]){
    const mobile=width<500,errors=[],outside=[],context=await browser.newContext({viewport:{width,height:850},hasTouch:mobile,isMobile:mobile,permissions:['clipboard-read','clipboard-write']});
-   await context.addInitScript(()=>localStorage.setItem('blocks.startGallerySeen','1'));
+   await context.addInitScript(()=>localStorage.setItem('blocks.start','design'));
    const page=await context.newPage();page.setDefaultTimeout(30000);page.on('pageerror',e=>errors.push(e.message));
    const hit=l=>(typeof l==='string'?page.locator(l).first():l)[mobile?'tap':'click'](),d=page.locator('dialog.shell-maker'),ready=()=>d.locator('.shell-confirm:enabled').waitFor(),note=d.locator('[data-brief-note]');
    const read=async t=>{await d.locator('[data-brief]').fill(t);await hit(d.locator('[data-read]'));},value=k=>d.locator(`[data-shell=${k}]`).inputValue();
    await page.goto(origin+'/blocks.html');await page.waitForTimeout(1500);page.on('request',r=>{if(!r.url().startsWith(origin)&&!/^(data|blob):/.test(r.url()))outside.push(r.url());});
-   if(mobile)await hit('[data-tab=build]');await page.locator('[data-add-section=plugin] summary').waitFor({state:'attached'});
-   if(!await page.locator('[data-add-section=plugin] summary').isVisible())await hit('#creationTools > summary');
-   await hit('[data-add-section=plugin] summary');await hit('[data-command=organizer]');await ready();
+   await page.locator('[data-command=props]').first().waitFor({state:'attached'});
+   await hit(':is([data-tab=project],[data-command-menu=project]>summary):visible');await hit('[data-command=props]:visible');await hit('[data-prop=organizer]');await ready();
    // 一句話
    await read('寬 30 深 20 高 36，三個抽屜，前面打開');await d.getByText(/22 片板，外形 300 × 200 × 360 mm/).waitFor();await ready();
    assert.match(await note.innerText(),/讀到：外寬 300 mm.*替您假設：.*公分/);
