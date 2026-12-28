@@ -59,7 +59,7 @@ export function summarizeMachine(model, comps = [], fabrication) {
   const [L, W] = span[flat[0]] >= span[flat[1]] - 1e-6 ? flat : [flat[1], flat[0]];
   const massG = items.reduce((a, q) => a + q.g, 0), cg = [0, 1, 2].map(i => items.reduce((a, q) => a + q.g * q.at[i], 0) / massG);
   return {
-    size: { lengthMm: span[L], widthMm: span[W], heightMm: span[up] }, massG, assumed: [...assumed], missing: [...missing],
+    size: { lengthMm: span[L], widthMm: span[W], heightMm: span[up] }, motors: [...motors.values()].reduce((a, m) => ({ ...a, [m.kind]: a[m.kind] + 1 }), { tt: 0, mg995: 0, n20: 0 }), massG, assumed: [...assumed], missing: [...missing],
     cg: massG > 0 && !missing.size ? { lengthMm: cg[L] - (min[L] + max[L]) / 2, widthMm: cg[W] - (min[W] + max[W]) / 2, heightMm: cg[up] - min[up] } : null,
     // 上視外形：以外形中心為原點，x＝長向、y＝寬向。
     outline: outline.flatMap(o => o.rings.map(r => [0, o.thickness].flatMap(z => r.map(p => at(o.matrix, p, z))).map(p => ({ x: p[L] - (min[L] + max[L]) / 2, y: p[W] - (min[W] + max[W]) / 2 }))))

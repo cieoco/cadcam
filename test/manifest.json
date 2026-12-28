@@ -452,7 +452,8 @@
     "test/work-diff.mjs",
     "test/module-composer-stage2.mjs",
     "test/json-examples.mjs",
-    "test/json-examples-2.mjs"
+    "test/json-examples-2.mjs",
+    "test/module-card.mjs"
   ],
   "version": 1
 }
