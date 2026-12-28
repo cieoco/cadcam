@@ -136,7 +136,7 @@ export function createStage(app) {
   /** 板子的外形圖：照實際比例畫外框與固定孔；沒量過的畫虛線。 */
   function boardArt(ids) {
     const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), add = (t, a) => { const n = document.createElementNS(NS, t); for (const [k, v] of Object.entries(a)) n.setAttribute(k, v); svg.append(n); }; let x = 4;
-    for (const id of ids) { const b = boardInfo(id), w = b.w || 60, h = b.h || 40, y = 52 - h / 2; add('rect', { x, y, width: w, height: h, rx: 3, fill: 'none', stroke: 'currentColor', 'stroke-width': 2, ...(b.holes ? {} : { 'stroke-dasharray': '6 4' }) }); for (const q of b.holes || []) add('circle', { cx: x + q.x, cy: y + h - q.y, r: 2.6, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6 }); if (b.cells) for (let k = 0; k < b.cells; k++) add('rect', { x: x + w / 2 - b.cells * 10 + k * 20 + 1, y: y + h / 2 - Math.min(28, h / 2 - 8), width: 18, height: Math.min(56, h - 16), rx: 4, fill: 'currentColor', 'fill-opacity': .28 }); x += w + 8; }
+    for (const id of ids) { const b = boardInfo(id), w = b.w || 60, h = b.h || 40, y = 52 - h / 2; add('rect', { x, y, width: w, height: h, rx: 3, fill: 'none', stroke: 'currentColor', 'stroke-width': 2, ...(b.holes ? {} : { 'stroke-dasharray': '6 4' }) }); for (const q of [...b.holes || [], ...b.more || []]) add('circle', { cx: x + q.x, cy: y + h - q.y, r: 2.6, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6 }); if (b.cells) for (let k = 0; k < b.cells; k++) add('rect', { x: x + w / 2 - b.cells * 10 + k * 20 + 1, y: y + h / 2 - Math.min(28, h / 2 - 8), width: 18, height: Math.min(56, h - 16), rx: 4, fill: 'currentColor', 'fill-opacity': .28 }); x += w + 8; }
     svg.setAttribute('viewBox', `0 0 ${Math.max(200, x)} 104`); svg.setAttribute('class', 'sg-board'); svg.setAttribute('aria-hidden', 'true'); return svg;
   }
   /** 一排可選的卡片：現在用的亮起來，點別的就換。 */
@@ -168,7 +168,7 @@ export function createStage(app) {
         three.append(choose('位置', `zone/${i.key}`, zones.map(z => [z, zoneName(z)]), i.zone, zone => move(i.key, { zone })), number('前後（＋前）', `x/${i.key}`, f1(i.x), x => move(i.key, { x: x ?? 0 })), wall ? number('高低', `z/${i.key}`, f1(i.z + 11), z => move(i.key, { z: (z ?? 74) - 11 })) : number('左右（＋左）', `y/${i.key}`, f1(i.y), y => move(i.key, { y: y ?? 0 })));
         const spin = button('轉 90°', () => move(i.key, { turn: ((i.turn || 0) + 1) % 4 })), home = button('回預設', () => move(i.key, { reset: true })); spin.setAttribute('aria-label', `${name}轉 90°`); home.setAttribute('aria-label', `${name}回預設位置`); two.append(spin, home); box1.append(three, two); body.append(box1);
       }
-      if (mec) body.append(say('', '高低從立板最下緣量起。立板會避開原有的孔，撞到就移到最近能鑽的位置；新孔座標寫在製作包。'));
+      if (mec) body.append(say('', '高低從立板最下緣量起。能用立板原有的孔就用，不行才找能新鑽的位置；用哪些孔寫在製作包。'));
     }
     for (const x of [...check.lines, ...powerNotes(e, n, wheelMotors(S.comps))]) body.append(say('warn', x));
     const miss = boards.filter(b => unmeasured(b).length).map(b => `${b.name.replace(/（.*）/, '')}：${unmeasured(b).join('、')}`); if (miss.length) body.append(say('', `還要量：${miss.join('；')}。`));
@@ -189,7 +189,7 @@ export function createStage(app) {
     const next = plan.planRobot(workNow(), robot), bad = next.plan?.issues.find(i => i.level === 'error' && i.keys.includes(key));
     if (bad) { hint = ''; note = `這裡放不下：${bad.text}`; redo(); return; }
     const got = next.plan.items.find(i => i.key === key), off = ['x', 'y', 'z'].some(k => Number.isFinite(patch[k]) && Math.abs(got[k] - patch[k]) > 0.05);
-    note = ''; hint = off ? `已移到最近${/^side/.test(got.zone) ? '能鑽孔' : '對得到孔'}的位置。` : ''; api.pause(); runAssembly(box(), api, robot);
+    note = ''; hint = off ? `已移到最近${/^side/.test(got.zone) ? '能固定' : '對得到孔'}的位置。` : ''; api.pause(); runAssembly(box(), api, robot);
   }
   function fitStep() {
     for (const t of over()) body.append(say('bad', `${t}。把機構往車尾移、換小一點的，或改最大尺寸。`));

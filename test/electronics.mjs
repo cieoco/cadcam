@@ -27,7 +27,7 @@ check('三台驗收車的路數，二板與三板都夠', [claw, ball, throwing]
 const short = checkOutputs(D, { chassis: 4, motors: 5, servos: 3 });
 check('反例：路數不足時說出差幾路、要加哪塊板', !short.ok && /馬達差 1 路.*DRIVE/.test(short.lines[0]) && /舵機差 1 路.*PCA9685/.test(short.lines[1]));
 check('加一塊底盤板就補足馬達', checkOutputs({ ...D, extra: ['drive'] }, { chassis: 4, motors: 5, servos: 2 }).ok);
-check('控制板跟著功能走：只有底盤時不用 Blockly 板', boardsFor(D, { chassis: 4, motors: 0, servos: 0 }).join() === 'host-direct,battery-2s-compact' && boardsFor({ ...D, kit: 'three' }, claw).join() === 'host-nodemcu,drive,blockly,battery-2s-compact');
+check('控制板跟著功能走：只有底盤時不用 Blockly 板', boardsFor(D, { chassis: 4, motors: 0, servos: 0 }).join() === 'host-direct,battery-2s-compact' && boardsFor({ ...D, kit: 'three' }, claw).join() === 'r2,drive,blockly,battery-2s-compact');
 const has = (e, n, re) => powerNotes({ ...D, ...e }, n).some(t => re.test(t));
 check('電池提醒：2 串配 6～12 V 不提醒，3 串略高', !has({}, ball, /TT/) && has({ battery: 'battery-3s' }, ball, /12\.6 V.*12 V/));
 check('電池提醒：3～6 V 馬達兩種電池都超過', ['battery-2s', 'battery-3s'].every(battery => has({ battery, ttVolts: '3-6' }, ball, /會超過/)));

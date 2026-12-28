@@ -10,13 +10,13 @@ export const BOARDS = Object.freeze([
   board({ id: 'blockly', name: 'Blockly 配件板 A15', kind: 'control', w: 96, h: 87.5, holes: at([4, 83.75], [84, 83.75], [4, 3.75], [84, 3.75]), motors: 4, servos: 2, encoders: 2 }),
   board({ id: 'arm', name: '手臂板 ARM', kind: 'control', w: 96, h: 72, holes: at([4, 60.5], [84, 60.5], [4, 12.5], [84, 12.5]) }),
   board({ id: 'sorter', name: '分球板', kind: 'control', w: 96, h: 87.5, holes: at([4, 83.75], [84, 83.75], [4, 3.75], [84, 3.75]) }),
-  // R2 的 (15.24, 50.80) 只對位，不裝螺絲，所以不列。
-  board({ id: 'r2', name: 'R2 擴張板', kind: 'control', w: 68.58, h: 53.34, holes: at([13.97, 2.54], [66.04, 35.56], [66.04, 7.62]) }),
+  // 主控 R2 疊在 D1 R32 上，用 UNO 的三個固定孔；(15.24, 50.80) 只對位，不裝螺絲，所以不列。板檔在 i2cESP32 的 hardware/wemos_r32_master_shield，2026-12-28 逐孔核對。
+  board({ id: 'r2', name: '主控 R2（D1 R32＋擴張板）', kind: 'control', w: 68.58, h: 53.34, holes: at([13.97, 2.54], [66.04, 35.56], [66.04, 7.62]) }),
   board({ id: 'host-direct', name: '二板主控（D1 R32＋馬達盾板）', kind: 'control', w: null, h: null, holes: null, motors: 4 }),
   board({ id: 'host-nodemcu', name: '三板主控 NodeMCU-32S', kind: 'control', w: null, h: null, holes: null }),
-  // 18650 電源板。完整版上緣多三個孔，四角孔已足夠固定。
-  board({ id: 'battery-2s', name: '2 串完整版 A22', kind: 'battery', cells: 2, w: 84, h: 90, holes: at([10, 85], [74, 85], [10, 5], [74, 5]), regulated: true }),
-  board({ id: 'battery-3s', name: '3 串完整版 A17', kind: 'battery', cells: 3, w: 84, h: 99, holes: at([10, 94], [74, 94], [10, 6], [74, 6]), regulated: true }),
+  // 18650 電源板。完整版上緣是一排 5 孔、間距 16 mm（more 是四角以外的三個），可對齊 16 mm 孔距的車體；外形與孔位 2026-12-28 用送廠的 Gerber 核對。
+  board({ id: 'battery-2s', name: '2 串完整版 A22', kind: 'battery', cells: 2, w: 84, h: 90, holes: at([10, 85], [74, 85], [10, 5], [74, 5]), more: at([26, 85], [42, 85], [58, 85]), regulated: true }),
+  board({ id: 'battery-3s', name: '3 串完整版 A17', kind: 'battery', cells: 3, w: 84, h: 99, holes: at([10, 94], [74, 94], [10, 6], [74, 6]), more: at([26, 94], [42, 94], [58, 94]), regulated: true }),
   board({ id: 'battery-2s-compact', name: '2 串精簡版 A1', kind: 'battery', cells: 2, w: 84, h: 66, holes: at([6, 61], [78, 61], [6, 5], [78, 5]), regulated: false }),
   board({ id: 'battery-3s-compact', name: '3 串精簡版 A2', kind: 'battery', cells: 3, w: 84, h: 82, holes: at([6, 77], [78, 77], [6, 5], [78, 5]), regulated: false }),
   board({ id: 'battery-2s-slim', name: '2 串窄版 A1', kind: 'battery', cells: 2, w: 99, h: 49, holes: at([3, 45.5], [96, 45.5], [3, 3.5], [96, 3.5]), regulated: false })
@@ -24,7 +24,7 @@ export const BOARDS = Object.freeze([
 /** 套組：馬達與舵機路數由所含的板子加總。二板主控不裝 R2：R2 的模式開關占用 GPIO27，與 M3 馬達衝突。 */
 export const KITS = Object.freeze([
   Object.freeze({ id: 'two', name: '二板', boards: Object.freeze(['host-direct', 'blockly']) }),
-  Object.freeze({ id: 'three', name: '三板', boards: Object.freeze(['host-nodemcu', 'drive', 'blockly']) })
+  Object.freeze({ id: 'three', name: '三板', boards: Object.freeze(['r2', 'drive', 'blockly']) })
 ]);
 export const boardById = id => BOARDS.find(b => b.id === id);
 /** 固定孔彼此的距離都是 8 mm 的倍數，才能直接鎖在標準板上。孔位未知回 null。

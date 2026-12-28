@@ -23,7 +23,7 @@ const pick = o => Object.fromEntries(['w', 'h', 'heightMm', 'massG'].filter(k =>
  *  need：{ chassis: 底盤的馬達數, motors: 其他馬達數, servos } */
 export function boardsFor(e, need) {
   const kit = kitById(e?.kit), out = []; if (!kit) return e?.battery ? [e.battery] : [];
-  for (const id of kit.boards) if (id.startsWith('host') || (id === 'drive' && need.chassis > 0) || (id === 'blockly' && (need.motors > 0 || need.servos > 0 || need.chassis > 4))) out.push(id);
+  for (const id of kit.boards) if (id === kit.boards[0] || (id === 'drive' && need.chassis > 0) || (id === 'blockly' && (need.motors > 0 || need.servos > 0 || need.chassis > 4))) out.push(id);
   out.push(...(e.extra || []).filter(id => boardById(id)?.kind === 'control'), ...(e.custom || []).map((_, i) => `custom-${i}`));
   if (e.battery) out.push(e.battery); return out;
 }
@@ -55,7 +55,7 @@ export const unmeasured = info => [[info.unknown || info.estimated, '外形'], [
 /** 轉 turn 個直角後的外形與孔位（左下角為原點）；外形、孔位與 USB 方向一起轉。 */
 export function turned(info, turn = 0) {
   const q = ((turn % 4) + 4) % 4, { w, h } = info, spin = p => q === 0 ? { x: p.x, y: p.y } : q === 1 ? { x: h - p.y, y: p.x } : q === 2 ? { x: w - p.x, y: h - p.y } : { x: p.y, y: w - p.x };
-  return { w: q % 2 ? h : w, h: q % 2 ? w : h, holes: info.holes?.map(spin) || null, usb: ['左', '下', '右', '上'][q] };
+  return { w: q % 2 ? h : w, h: q % 2 ? w : h, holes: info.holes?.map(spin) || null, more: info.more?.map(spin) || [], usb: ['左', '下', '右', '上'][q] };
 }
 /** 把板子鎖在一片標準板上：以固定孔定位，不以外形置中。
  *  want 是板子中心希望的位置（承接板第一孔為原點）；回傳 { sites:[[u,v]…], x, y, w, h, usb }，x、y 是實際左下角。孔不合格或會落在板外回 null。 */

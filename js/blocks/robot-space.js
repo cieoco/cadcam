@@ -64,14 +64,14 @@ export function readSpace(work, robot) {
   if (e && 'electronics' in robot.slots) for (const id of boardsFor(e, need)) {
     let board = boardInfo(id, e); if (board.unknown && ch?.decks && id.startsWith('host')) board = { ...board, w: 60, h: 40, estimated: true, unknown: false };   // 立板上先留 60 × 40 的位置
     if (board.unknown) { unplaced.push(board); continue; }
-    const spot = at(`board-${id}`, ch?.decks ? deckZone(ch, e, id, board) : 'cabin'); items.push({ key: `board-${id}`, fn: 'electronics', label: board.name, board: layoutBoard(board, !!ch?.decks && !['cabin', 'sideL', 'sideR'].includes(spot.zone)), ...spot });
+    const spot = at(`board-${id}`, ch?.decks ? deckZone(ch, e, id, board) : 'cabin'); items.push({ key: `board-${id}`, fn: 'electronics', label: board.name, board: ch?.decks && ['cabin', 'sideL', 'sideR'].includes(spot.zone) ? board : layoutBoard(board, !!ch?.decks), ...spot });
   }
   return { items, chassis, built: robot.space?.built ?? items.some(i => chassis?.ids.includes(work.modules.find(m => m.id === i.key)?.mount?.to?.module)), ch, chassisCard: base, need, unplaced, skipped };
 }
 /** 直立機構裝在固定橫板上時，自動配的小底座（robot-assemble.js 產生）。 */
 export const SEAT_SOURCE = 'deck-seat';
-/** 固定麥輪底盤的預設（使用者 2026-12-28 指定）：主控在左立板、電源在右立板、底盤控制板在中間，其餘（Blockly 等）在橫板。二板的主控兼管四輪，放中間。 */
-const deckZone = (ch, e, id, b) => boardById(id)?.kind === 'battery' ? [0, 1].some(k => { const t = turned(b, k); return wallSeat(t.w, t.h, t.holes); }) ? 'sideR' : 'deck' : id === 'host-nodemcu' ? 'sideL' : (id === 'drive' || id === 'host-direct') && fitsCabin(ch, b) ? 'cabin' : 'deck';
+/** 固定麥輪底盤的預設（使用者 2026-12-28 指定）：主控 R2 在左立板、電源在右立板、底盤控制板在中間，其餘（Blockly 等）在橫板。二板的主控兼管四輪，放中間。 */
+const deckZone = (ch, e, id, b) => boardById(id)?.kind === 'battery' ? [0, 1].some(k => wallSeat(turned(b, k))) ? 'sideR' : 'deck' : id === 'r2' || id === 'host-nodemcu' ? 'sideL' : (id === 'drive' || id === 'host-direct') ? 'cabin' : 'deck';
 const fitsCabin = (ch, b) => Math.min(b.w, b.h) <= ch.cabin.length && Math.max(b.w, b.h) <= ch.cabin.width;
 // 目錄裡的雙滾輪進料：車頭用可調座板的版本。已改過尺寸或零件的，照一般機構處理。
 const isFitted = (work, g, moduleId) => moduleId === FITTED && g.ids.length === 1;

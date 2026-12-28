@@ -40,4 +40,9 @@ const jaw = await startRobot({ chassis: box, gripper: 'compact-crab-claw' }), j 
 ball.robot.space.lock = { cols: 18, rows: 16, wall: 7 }; const small = planRobot(ball.work, ball.robot); check('反例：鎖定太小的底盤，只回報放不下', !small.plan.ok && /超出艙內/.test(small.plan.issues.map(i => i.text).join('')));
 ball.robot.space.lock = undefined; const side = ball.work.comps.find(c => /輪架側板/.test(c.name)); ball.work = { ...ball.work, comps: ball.work.comps.map(c => c.id === side.id ? { ...c, holes: c.holes.map((h, i) => i === 20 ? { ...h, manufactured: true } : h) } : c) }; ball.robot.electronics.battery = 'battery-3s';
 const edited = await ball.build(); check('反例：底盤已逐片改過，不自動改尺寸並說明', edited.said.some(t => /已逐片改過/.test(t)) && ball.work.comps.some(c => c.id === side.id), edited.said.join(''));
+// 三板的主控 R2 要轉接托板；托板裝好後再換進料座板，尺寸不能讀到舊資料（2026-12-28 修正）
+const shot = await startRobot({ chassis: box, intake: 'dual-roller-intake', shooter: 'flywheel-hood' }, { electronics: { kit: 'three', battery: 'battery-3s-compact' }, limit: { lengthMm: 450, widthMm: 300, heightMm: 320 } });
+const bc = await shot.build(); check('投球車：三板含 R2 托板，進料與發射都裝上，在最大外形內', !bc.failed.length && bc.plan.ok && /R2.*轉接托板/.test(bc.said.join('')), bc.said.join('') + bc.plan.issues.map(i => i.text).join(''));
+check('車艙排不下一排時，兩塊板並排', bc.plan.items.filter(i => i.board && Math.abs(i.y) > 20).length >= 2, bc.plan.items.filter(i => i.board).map(i => `${i.x},${i.y}`).join(' '));
+check('並排後存檔重開不互撞', await shot.clash(shot.reopen()) === '');
 report('robot-assemble');

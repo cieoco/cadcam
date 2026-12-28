@@ -178,7 +178,7 @@ export function twins(work, plate) {
 /** 依通則把一個模組裝到承接板上；replace 為要換下的設計。成功才回傳新作品，不改輸入。
  *  group：改為安裝作品裡已有的一組設計（id 不變），取代 template。tick：每算一步呼叫一次，讓畫面能更新。
  *  回傳的 seat 說明用了哪四孔、加多高的隔柱；失敗時 reason 說明最接近成功的原因。 */
-export async function joinBySeat(source, { hostPart, template, aim = {}, replace = null, tries = 10, posture, group = null, tick = () => {} }) {
+export async function joinBySeat(source, { hostPart, template, aim = {}, replace = null, tries = 10, posture, group = null, lift = 0, tick = () => {} }) {   // lift：指定的隔柱高度（要跨過別的東西時）
   let work = clone(source); work.params = work.params || work.topo?.params || {}; delete work.topo;
   if (replace) {
     if (work.modules.some(m => m.mount?.to?.module === replace)) return fail('要換下的設計上還接有其他設計，請先拆下。');
@@ -211,7 +211,7 @@ export async function joinBySeat(source, { hostPart, template, aim = {}, replace
   if (why && aim.at) { const far = findSeats(hostMap, childMap, { ...aim, at: null }).sort((a, b) => Math.hypot(a.x - aim.at.x, a.y - aim.at.y) - Math.hypot(b.x - aim.at.x, b.y - aim.at.y))[0]; if (far) why = `選定位置附近沒有四個共同空孔；最近的在前後 ${far.x}、左右 ${far.y} mm，請在「排空間」改位置`; }
   const same = twins(work, host);
   // 底面只有螺絲、螺帽凸出時先用剛好夠高的隔柱；凸出更多（馬達）就只能伸出板外，由互撞檢查決定。
-  const gaps = lowest > 0 && lowest <= RULE.gapsMm.at(-1) ? RULE.gapsMm.filter(g => g >= lowest) : [0];
+  const gaps = lift ? [lift] : lowest > 0 && lowest <= RULE.gapsMm.at(-1) ? RULE.gapsMm.filter(g => g >= lowest) : [0];
   for (const seat of seats.slice(0, tries)) for (const gap of gaps.slice(0, 1)) {
     const hs = seat.bolts.map(b => b.host), cs = seat.bolts.map(b => b.child), l = { a: cs[0][0] - cc[0], b: cs[0][1] - cc[1] }, r = turn(l, seat.quarterTurns);
     const next = { ...work, params, counter: made.counter, modules: [...work.modules, ...mods], comps: [...work.comps.map(c => same.has(c.id) && !c.boxPanel ? drill(c, hs) : c), ...made.comps.map(c => c.id === plate.id ? drill(c, cs) : c)], ...(work.assemblyMembers ? { assemblyMembers: [...work.assemblyMembers, ...mine] } : {}) };

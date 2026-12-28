@@ -38,16 +38,36 @@ export function deckFrame(deck) {
 }
 // 側板原有的 Ø5 孔與提把開口（STEP 座標：x 往車頭、z 往上）；兩側相同。
 const WALL_HOLES = [...[1, 19].flatMap(z => [-75, 75].map(x => [x, z])), ...[39, 55, 71, 87].flatMap(z => Array.from({ length: 10 }, (_, i) => [16 * i - 72, z])), ...[-72, -56, 56, 72].map(x => [x, 103])];
-/** 板子鎖在側板外側：找出新鑽 M3 孔的位置，離原有孔、提把與板邊都留 3 mm 以上。want：使用者想放的中心，取最近能鑽的位置。
- *  回傳中心 { x, z } 與 holes；找不到回 null。 */
-export function wallSeat(w, h, holes = null, want = null) {
-  const clear = (x, z) => Math.abs(x) <= 80 - 4.7 && z >= (Math.abs(x) < 56 ? 21 : -11) + 4.7 && z <= 111 - 4.7 && Math.hypot(Math.max(0, Math.abs(x) - 35), Math.max(0, 100 - z)) >= 4.7 && WALL_HOLES.every(([u, v]) => Math.hypot(u - x, v - z) >= 2.5 + 1.6 + 3 || Math.hypot(u - x, v - z) < 0.01);
-  const span = (lo, hi) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i), ox = want ? want.x - Math.round(want.x) : 0, oz = want ? want.z - Math.round(want.z) : 0, spots = span(-56, 56).flatMap(x => span(20, 110).map(z => [x + ox, z + oz]));
-  // 沒指定時放正中間，並盡量不蓋到提把開口（高 100 mm 以上）。
-  const cost = ([x, z]) => want ? Math.hypot(x - want.x, z - want.z) : Math.hypot(x, z - 63) + 5 * Math.max(0, z + h / 2 - 100);
-  spots.sort((a, b) => cost(a) - cost(b));
-  for (const [x, z] of spots) { if (Math.abs(x) + w / 2 > 86 || z - h / 2 < 0) continue; const at = (holes || []).map(p => [x - w / 2 + p.x, z - h / 2 + p.y]); if (at.every(q => clear(...q))) return { x, z, holes: at }; }
-  return null;
+/** 板子鎖在側板外側。先找能直接用原有 Ø5 孔的位置（至少 3 孔、跨 48 mm 以上），沒有才新鑽 M3 孔；新孔離原有孔、提把與板邊都留 3 mm 以上。
+ *  t：turned() 的結果；mirror：左側板從外面看，車頭在左邊，孔位要左右鏡射；want：使用者想放的中心。
+ *  回傳中心 { x, z }、keep＝用到的原有孔、holes＝要新鑽的孔；c＝排序用的分數，越小越好；找不到回 null。 */
+export function wallSeat(t, opts = {}) {
+  const key = JSON.stringify([t.w, t.h, t.holes, t.more, opts]); if (!seats.has(key)) { if (seats.size > 200) seats.clear(); seats.set(key, findWallSeat(t, opts)); }
+  return structuredClone(seats.get(key));
 }
+const seats = new Map();   // 同一塊板、同一個位置只找一次
+function findWallSeat(t, { mirror = false, want = null }) {
+  const { w, h } = t, flip = p => ({ x: mirror ? w - p.x : p.x, y: p.y }), four = (t.holes || []).map(flip), all = [...four, ...(t.more || []).map(flip)], same = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.05;
+  const clear = ([x, z]) => Math.abs(x) <= 80 - 4.7 && z >= (Math.abs(x) < 56 ? 21 : -11) + 4.7 && z <= 111 - 4.7 && Math.hypot(Math.max(0, Math.abs(x) - 35), Math.max(0, 100 - z)) >= 4.7 && WALL_HOLES.every(q => Math.hypot(q[0] - x, q[1] - z) >= 2.5 + 1.6 + 3);
+  const span = (lo, hi) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i), ox = want ? want.x - Math.round(want.x) : 0, oz = want ? want.z - Math.round(want.z) : 0;
+  const spots = [...span(-56, 56).flatMap(x => span(20, 110).map(z => [x + ox, z + oz])), ...all.flatMap(p => WALL_HOLES.map(q => [q[0] - p.x + w / 2, q[1] - p.y + h / 2]))];
+  // 沒指定時靠近正中間，並盡量不蓋到提把開口（高 100 mm 以上）；能用原有孔的優先。
+  const cost = ([x, z]) => want ? Math.hypot(x - want.x, z - want.z) : Math.hypot(x, z - 63) + 5 * Math.max(0, z + h / 2 - 100);
+  let best = null;
+  for (const [x, z] of spots) {
+    if (Math.abs(x) + w / 2 > 86 || z - h / 2 < 0) continue;
+    const at = p => [x - w / 2 + p.x, z - h / 2 + p.y], keep = all.map(at).filter(p => WALL_HOLES.some(q => same(p, q))), far = keep.length > 2 ? Math.max(...keep.map(p => Math.hypot(p[0] - keep[0][0], p[1] - keep[0][1]))) : 0, reuse = far >= 48;
+    const c = cost([x, z]) + (reuse ? -2 * keep.length : want ? 4 : 1000); if (best && c >= best.c - 1e-9) continue;
+    const rest = four.map(at).filter(p => !keep.some(q => same(p, q)));
+    // 原有孔夠用時，另一側再建議鑽一孔，板子才不會單邊懸空。
+    if (reuse) best = { c, x, z, keep, holes: rest.filter(clear).sort((p, q) => Math.hypot(q[0] - keep[0][0], q[1] - keep[0][1]) - Math.hypot(p[0] - keep[0][0], p[1] - keep[0][1])).slice(0, 1), spare: true };
+    else if (rest.every(clear)) best = { c, x, z, keep, holes: rest };
+  }
+  return best;
+}
+/** 車體中間那塊板原有的 4 孔就是 UNO／D1 R32 的固定孔；控制板用它們定位，不用新鑽。DRIVE 疊在 D1 R32 上面，位置由兩片板檔的排針換算。
+ *  銅柱至少 15 mm，DRIVE 才會高過旁邊的橫管與多孔梁。x、y 是板子中心，w、h 已轉好。 */
+export const UNO_SEATS = Object.freeze({ drive: { x: 12.1, y: -28.4, w: 72, h: 96, turn: 1 }, 'host-direct': { x: 3, y: -28.7, w: 53.34, h: 68.58, turn: 1 } });
+export const UNO_STACK_MM = 52, STACK_LIFT_MM = 30;   // 銅柱 15＋D1 R32＋中介板＋馬達盾板的估計總高，待實物量；座板跨過它的機構改用 30 mm 銅柱
 /** 這種底盤的四顆輪馬達沒有做成零件；算電控路數時要補上。 */
 export const wheelMotors = comps => 4 * comps.filter(c => c.boxPanel?.chassisDeck === 1).length;
