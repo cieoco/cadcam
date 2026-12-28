@@ -58,7 +58,7 @@ export function createExampleController({ applySnapshot, insertModule, notify, c
     const example = getExample(id);
     if (!example) return tried?false:loadUnitStarts(id).then(()=>load(id,true),()=>{notify('範例載入失敗');return false;});
     const snapshot = normalizeSnapshot(example.snapshot);
-    if (!snapshot) { notify('⚠️ 範例格式不正確'); return false; }
+    if (!snapshot) { notify('範例格式不正確'); return false; }
     applySnapshot(snapshot, { source: 'example' });
     activeExampleId = example.id;
     onLesson(example);
@@ -66,7 +66,7 @@ export function createExampleController({ applySnapshot, insertModule, notify, c
       const card = document.getElementById('exampleLessonCard');
       if (card) card.dataset.lessonVisible = 'false';
     } else renderLessonCard(example);
-    notify('📘 已載入：' + example.title);
+    notify('已載入：' + example.title);
     closeExamples();
     if (isMobile()) showBuildPanel();
     return true;

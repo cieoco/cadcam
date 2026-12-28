@@ -119,7 +119,7 @@ function showCandidate(candidate){
  box.dataset.status=v?.status || 'not_checked';box.dataset.candidateId=candidate.candidateId || '';box.dataset.poseRevision=v?.poseRevision || '';
  const coverageText=candidateCoverageText(candidate);
  const line=document.createElement('div');line.textContent=!candidate.saveable?(candidate.reason || '目前姿態無法驗證，不能確認。'):v.status==='fail'?`此姿態有干涉；可保存接合後調整作品。`:v.status==='not_supported'?coverageText.summary:'此姿態：已檢查範圍無干涉。';
- line.style.color=v?.status==='fail'?'#b34436':'#425e60';box.append(line);
+ line.style.color=v?.status==='fail'?'var(--bd)':'var(--a2)';box.append(line);
  const omitted=candidate.bracket?.omittedHoles;
  if(omitted && (omitted.host.length || omitted.child.length)){
   const note=document.createElement('div');note.textContent=`角碼固定孔避讓：承接板 ${omitted.host.length} 孔、安裝板 ${omitted.child.length} 孔略過加工，原設計格點保留。`;box.append(note);
@@ -463,7 +463,7 @@ function scene(mate) {
     bracketPlan = integrated?parentCandidate?.bracket || null:perpendicular?planFaceBrackets(hosts[draft.host],children[draft.child],mate,bracketOffsets,true,{joint:jointSettings}):null;
     if(integrated&&bracketPlan){const box=hosts[draft.host].surface.box,center=Object.fromEntries(['x','y','z'].map(k=>[k,(box.min[k]+box.max[k])/2]));const move=p=>Object.fromEntries(['x','y','z'].map(k=>[k,p[k]-center[k]]));bracketPlan={...bracketPlan,brackets:bracketPlan.brackets.map(b=>({...b,corner:move(b.corner),wings:b.wings.map(r=>r.map(move)),hostHole:move(b.hostHole),childHoleWorld:move(b.childHoleWorld)}))};}
     bracketSpan = bracketPlan?.span || 0;
-    bracketNote.style.color = bracketPlan && !bracketPlan.ok ? '#b34436' : '#206f63';
+    bracketNote.style.color = bracketPlan && !bracketPlan.ok ? 'var(--bd)' : 'var(--a2)';
     bracketNote.textContent = !perpendicular ? '非直角接合，未配置角碼孔。' : !bracketPlan?.ok ? `角碼孔待調整（${bracketPlan?.reason || '正在驗證候選'}）` : `角碼 ${bracketPlan.brackets.length} 顆 · 確認後生成兩板固定孔 Ø3.2`;
     for (const slot of bracketPlan?.brackets || []) {
       const active = selectedBracket === slot.id;
@@ -558,7 +558,7 @@ function preview() {
    document.querySelector('section[data-step="3"] h2').textContent=workflowPhase==='fixing'?'設定此接合的固定方式':'建立組立關係';
    $('progress').hidden=true;$('back').hidden=true;if($('facePair'))$('facePair').hidden=true;
    if(!draft.faceRelations?.length||relationControls?.pending())$('next').disabled=true;
-   for(const i of [1,2])document.querySelector(`section[data-step="${i}"] h2`).style.color=i===1?'#258bd0':'#0a947c';
+   for(const i of [1,2])document.querySelector(`section[data-step="${i}"] h2`).style.color=i===1?'var(--a2)':'var(--a2)';
    $('progress').replaceChildren();for(let i=1;i<=3;i++){const dot=document.createElement('span');if(i<=step)dot.className='current';$('progress').append(dot);}
    if(step<3)$('next').textContent='用這個面';
   }
@@ -604,7 +604,7 @@ if (integrated) {
      }
      if(!relationControls){
       const pair=document.createElement('div');pair.id='facePair';pair.style.cssText='display:flex;gap:8px;padding:8px';
-      for(const [i,color]of [[1,'#258bd0'],[2,'#0a947c']]){const b=button(i===1?'▱ ①':'▱ ②',()=>{relationControls?.cancel();step=i;render();$('panelScroll').scrollTop=0;});b.dataset.faceStep=i;b.setAttribute('aria-label',i===1?'第一個面':'第二個面');b.style.cssText=`flex:1;min-height:44px;color:${color};border:2px solid ${color};background:white`;pair.append(b);}
+      for(const [i,color]of [[1,'#258bd0'],[2,'#0a947c']]){const b=button(i===1?'▱ ①':'▱ ②',()=>{relationControls?.cancel();step=i;render();$('panelScroll').scrollTop=0;});b.dataset.faceStep=i;b.setAttribute('aria-label',i===1?'第一個面':'第二個面');b.style.cssText=`flex:1;min-height:44px;color:${color};border:2px solid ${color};background:var(--s1)`;pair.append(b);}
       $('progress').after(pair);
       const section=document.querySelector('section[data-step="3"]'),hint=document.createElement('p'),root=document.createElement('div');hint.textContent=workflowPhase==='position'&&(e.data.selection?.brackets||e.data.selection?.fastener)?'修改定位後，請重新設定這處接合的固定方式。':'';if(hint.textContent)hint.style.setProperty('display','block','important');section.querySelector('h2').after(hint);root.id='faceRelationControls';root.hidden=workflowPhase==='fixing';section.querySelector('h2').after(root);
       relationControls=createFaceRelationControls({root,read:()=>draft,surfaces:()=>({host:hosts[draft.host].surface,child:children[draft.child].surface}),changed:()=>render(),status:()=>solve(),pick:task=>parent.postMessage({type:'face-wizard-relation-request',loadGraph:LOAD_GRAPH_TOKEN,task},location.origin)});

@@ -7,10 +7,10 @@ export function openGearHoleDialog({S,pause,snapshotStr,pushUndo,rebuild,draw,up
   const gear=source.comps.find(c=>c.id===id&&c.type==='gear');if(!gear)return;
   const dialog=document.createElement('dialog');dialog.className='gear-hole-dialog';dialog.setAttribute('aria-label','設定輸出孔位');
   dialog.innerHTML=`<style>
-    .gear-hole-dialog{box-sizing:border-box;width:min(540px,calc(100vw - 16px));max-height:92dvh;overflow:auto;padding:12px;border:1px solid #abc;border-radius:12px;background:white;color:#23415a;font:14px system-ui}
-    .gear-hole-dialog::backdrop{background:#1236}.gear-hole-dialog h2{font-size:18px;margin:0 0 8px}.gear-hole-dialog p{margin:8px 0;line-height:1.5;overflow-wrap:anywhere}
-    .gear-hole-dialog label{display:grid;grid-template-columns:6em minmax(0,1fr);align-items:center;gap:6px;margin:6px 0}.gear-hole-dialog input,.gear-hole-dialog select,.gear-hole-dialog button{box-sizing:border-box;min-width:0;min-height:44px;font:16px system-ui;border:1px solid #abc;border-radius:8px;padding:6px;background:white;color:inherit}
-    .gear-hole-dialog svg{display:block;width:100%;height:clamp(150px,27dvh,220px);background:#f3f7fa;border-radius:8px;touch-action:none}.gear-hole-dialog footer{position:sticky;bottom:-12px;display:flex;gap:8px;padding:6px 0 calc(4px + env(safe-area-inset-bottom,0px));background:white}.gear-hole-dialog footer button{flex:1}.gear-hole-dialog footer button:last-child{background:#236e5e;color:white}.gear-hole-dialog button:disabled{opacity:.5}.gear-hole-dialog [hidden]{display:none}
+    .gear-hole-dialog{box-sizing:border-box;width:min(540px,calc(100vw - 16px));max-height:92dvh;overflow:auto;padding:12px;border:1px solid var(--l2);border-radius:var(--r);background:var(--s1);color:var(--t1);font:14px system-ui}
+    .gear-hole-dialog::backdrop{background:#000a}.gear-hole-dialog h2{font-size:18px;margin:0 0 8px}.gear-hole-dialog p{margin:8px 0;line-height:1.5;overflow-wrap:anywhere}
+    .gear-hole-dialog label{display:grid;grid-template-columns:6em minmax(0,1fr);align-items:center;gap:6px;margin:6px 0}.gear-hole-dialog input,.gear-hole-dialog select,.gear-hole-dialog button{box-sizing:border-box;min-width:0;min-height:44px;font:16px system-ui;border:1px solid var(--l2);border-radius:var(--r);padding:6px;background:var(--s1);color:inherit}
+    .gear-hole-dialog svg{display:block;width:100%;height:clamp(150px,27dvh,220px);background:var(--s1);border-radius:var(--r);touch-action:none}.gear-hole-dialog footer{position:sticky;bottom:-12px;display:flex;gap:8px;padding:6px 0 calc(4px + env(safe-area-inset-bottom,0px));background:var(--s1)}.gear-hole-dialog footer button{flex:1}.gear-hole-dialog footer button:last-child{background:var(--ac);color:var(--on)}.gear-hole-dialog button:disabled{opacity:.5}.gear-hole-dialog [hidden]{display:none}
   </style><h2>與另一齒輪對稱</h2>
   <label data-ref>對稱來源<select aria-label="對稱來源齒輪"></select></label>
   <p>以馬達 0° 為起點：0°向右、90°向上、180°向左。預覽不改變目前播放角度。</p>

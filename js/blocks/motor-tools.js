@@ -75,7 +75,7 @@ export function createMotorTools({
     svg.style.cursor = '';
     clearBanner();
   }
-  const motorTypeLabel = (type) => (type === 'mg995') ? 'MG995 🟦' : (type === 'linear') ? '線性致動器 🟢' : (type === 'n20') ? 'N20 減速馬達 ⚙️' : 'TT馬達 🔴';
+  const motorTypeLabel = (type) => (type === 'mg995') ? 'MG995' : (type === 'linear') ? '線性致動器' : (type === 'n20') ? 'N20 減速馬達' : 'TT馬達';
   function placeMotor() {
     pause();
     exitDrawTools();
@@ -94,7 +94,7 @@ export function createMotorTools({
     // 線性致動器：目標是滑塊點（slider 的 p3），讓滑塊改由直線位移驅動（活塞）。
     if (S.pendingMotorType === 'linear') {
       const sl = S.comps.find(c => c.type === 'slider' && c.p3 && c.p3.id === nodeId);
-      if (!sl) { setBanner('線性致動器要放在滑塊（🟩 滑軌的方塊）上喔'); return; }
+      if (!sl) { setBanner('線性致動器要放在滑塊（滑軌的方塊）上喔'); return; }
       driveSliderAt(sl.id);
       return;
     }

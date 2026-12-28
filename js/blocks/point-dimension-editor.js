@@ -30,7 +30,7 @@ export function pointDimensionEditor({member,redraw,comps,openEditor}){
     let button=buttons.children[i];
     if(!button){button=document.createElement('button');button.type='button';button.style.cssText='min-height:44px;padding:6px 8px;white-space:normal;text-align:left;flex:1 1 120px;min-width:0';buttons.append(button);}
     button.dataset.dimensionChoice=d.key;button.textContent=`${i+1} · ${d.optionLabel}`;
-    button.setAttribute('aria-pressed',String(d.key===choice));button.style.background=d.key===choice?'#dff2f6':'';
+    button.setAttribute('aria-pressed',String(d.key===choice));button.style.background=d.key===choice?'var(--s3)':'';
     button.onclick=()=>choose(d.key);
   });
   const dimension=choices.find(d=>d.key===choice);

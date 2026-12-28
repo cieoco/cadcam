@@ -967,12 +967,12 @@
     {
       "id": "torque-arm-direct",
       "title": "TT 直接帶手臂（舉不起 50 g？）",
-      "note": "160 mm 手臂、末端 50 g。按 ⚖ 扭力看 TT 夠不夠，再換 MG995 比較。"
+      "note": "160 mm 手臂、末端 50 g。按 扭力看 TT 夠不夠，再換 MG995 比較。"
     },
     {
       "id": "torque-arm-geared",
       "title": "TT＋3:1 齒輪帶手臂",
-      "note": "同一支手臂與 50 g，TT 加 12:36 齒輪。按 ⚖ 扭力看使用率降多少、速度慢多少。"
+      "note": "同一支手臂與 50 g，TT 加 12:36 齒輪。按 扭力看使用率降多少、速度慢多少。"
     },
     {
       "id": "bell-crank-gripper",

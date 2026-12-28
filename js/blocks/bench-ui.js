@@ -797,7 +797,7 @@ export function createBench(deps) {
     deps.pause?.();
     const before=JSON.stringify([S.comps,S.modules,S.topo.params]);
     const dialog=document.createElement('dialog');dialog.id='assemblyDetachDialog';
-    dialog.style.cssText='max-width:420px;width:calc(100vw - 64px);border:1px solid #bacddd;border-radius:12px;padding:20px;';
+    dialog.style.cssText='max-width:420px;width:calc(100vw - 64px);border:1px solid var(--l2);border-radius:var(--r);padding:20px;';
     dialog.append(el('h3',null,`拆下「${displayName(id)}」`));
     dialog.append(el('p',null,'保留所有設計與尺寸，拆下後可重新接合；可按復原還原。'));
     const descendants=new Set([id]);
@@ -939,7 +939,7 @@ export function createBench(deps) {
       ids.forEach(id => root.appendChild(cards.get(id)));
       let empty = root.querySelector('.bench-empty');
       if (!S.modules.length) {
-        if (!empty) { empty = el('div', 'bench-empty', '作品裡還沒有模組。回「✏️ 設計」從模組庫插入。'); root.appendChild(empty); }
+        if (!empty) { empty = el('div', 'bench-empty', '作品裡還沒有模組。回「設計」從模組庫插入。'); root.appendChild(empty); }
       } else if (empty) empty.remove();
     }
     S.modules.forEach(m => {
@@ -1141,7 +1141,7 @@ export function createBench(deps) {
     // B7：有模組裝在它上面時，可以把整組存成組合積木（進模組庫，下次整組插入）。
     if (mod && hasChildren(mod)) {
       const sec = el('div', 'bench-section');
-      const b = bigBtn('💾 存成組合積木', () => {
+      const b = bigBtn('存成組合積木', () => {
         const t = saveComposite(mod.id);
         if (t) say(`已存成組合積木「${t.name}」`, { toast: false });
       });
@@ -1296,7 +1296,7 @@ export function createBench(deps) {
       const mod = modOf(drag.id);
       if (mod && mod.mount) say(`「${displayName(mod.id)}」已經裝上了，要先「拆下」才能重新拖到別處`);
       else select(drag.id);
-      const proxy = el('div', 'bench-drag-proxy', mod ? `🧩 ${displayName(mod.id)}` : '🧩');
+      const proxy = el('div', 'bench-drag-proxy', mod ? displayName(mod.id) : '機構');
       document.body.appendChild(proxy);
       drag.proxy = proxy;
       document.body.classList.add('bench-dragging');

@@ -7,13 +7,13 @@ export function openGearMemberMount({source,id,positions={},motion={},settings={
   const member=gearMountMember(source,id,positions),dialog=document.createElement('dialog');
   dialog.className='gear-member-mount';dialog.setAttribute('aria-label','安裝到齒輪');
   dialog.innerHTML=`<style>
-    .gear-member-mount{box-sizing:border-box;width:min(600px,calc(100vw - 16px));max-height:92dvh;overflow:auto;padding:12px;border:1px solid #9ab2c5;border-radius:12px;color:#23415a;background:white;font:14px system-ui}
-    .gear-member-mount::backdrop{background:#142d4666}.gear-member-mount h2{font-size:18px;margin:0 0 8px}
-    .gear-member-mount p{margin:8px 0;line-height:1.5;overflow-wrap:anywhere}.gear-member-mount select,.gear-member-mount button{min-height:44px;font:16px system-ui;border:1px solid #a4b9b6;border-radius:8px;background:white;color:#25453f;padding:6px 8px;max-width:100%}
+    .gear-member-mount{box-sizing:border-box;width:min(600px,calc(100vw - 16px));max-height:92dvh;overflow:auto;padding:12px;border:1px solid var(--l2);border-radius:var(--r);color:var(--t1);background:var(--s1);font:14px system-ui}
+    .gear-member-mount::backdrop{background:#000a}.gear-member-mount h2{font-size:18px;margin:0 0 8px}
+    .gear-member-mount p{margin:8px 0;line-height:1.5;overflow-wrap:anywhere}.gear-member-mount select,.gear-member-mount button{min-height:44px;font:16px system-ui;border:1px solid var(--ac);border-radius:var(--r);background:var(--s1);color:var(--t1);padding:6px 8px;max-width:100%}
     .gear-member-mount .mount-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gear-member-mount label{min-width:0;display:flex;align-items:center;gap:6px;min-height:44px}.gear-member-mount .mount-fields label{display:block}.gear-member-mount select{display:block;width:100%;margin-top:4px}
     .gear-member-mount .mount-target{display:grid;grid-template-columns:5em minmax(0,1fr)}
-    .gear-member-mount svg{width:100%;height:clamp(160px,30dvh,240px);background:#f5f8fa;border-radius:8px;display:block}.gear-member-mount svg [role=button]{cursor:pointer}.gear-member-mount svg text{pointer-events:none}
-    .gear-member-mount footer{display:flex;gap:8px;position:sticky;bottom:-12px;background:white;padding:8px 0 calc(4px + env(safe-area-inset-bottom,0px))}.gear-member-mount footer button{flex:1}.gear-member-mount footer button:last-child{background:#236e5e;color:white}.gear-member-mount button:disabled{opacity:.5}.gear-member-mount [hidden]{display:none}
+    .gear-member-mount svg{width:100%;height:clamp(160px,30dvh,240px);background:var(--s1);border-radius:var(--r);display:block}.gear-member-mount svg [role=button]{cursor:pointer}.gear-member-mount svg text{pointer-events:none}
+    .gear-member-mount footer{display:flex;gap:8px;position:sticky;bottom:-12px;background:var(--s1);padding:8px 0 calc(4px + env(safe-area-inset-bottom,0px))}.gear-member-mount footer button{flex:1}.gear-member-mount footer button:last-child{background:var(--ac);color:var(--on)}.gear-member-mount button:disabled{opacity:.5}.gear-member-mount [hidden]{display:none}
   </style><h2>安裝到齒輪</h2><label class="mount-target">目標齒輪<select aria-label="目標齒輪"></select></label>
   <p>先選齒輪，再選夾指的軸心孔、定位孔。也可直接點預覽圖；整片移動，不拉長。</p>
   <svg role="group" aria-label="齒輪與夾指兩孔安裝預覽"></svg>

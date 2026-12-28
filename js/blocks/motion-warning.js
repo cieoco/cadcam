@@ -15,7 +15,7 @@ export function showMotionWarning({message,svg,banner,issue,comps,points,project
   for(const [k,v]of Object.entries({points:pts.map(p=>`${p.x},${p.y}`).join(' '),fill:'none',stroke:'#dc2626','stroke-width':8,'stroke-dasharray':'8 5','vector-effect':'non-scaling-stroke'}))line.setAttribute(k,v);layer.append(line);
   if(!['bar','triangle','gear'].includes(c.type))continue;
   const b=document.createElement('button');b.type='button';b.textContent=`選取${c.name||({bar:'連桿',triangle:'板件',gear:'齒輪'}[c.type])}${issue.componentIds.length>1?' '+(actions.children.length+1):''}`;
-  b.style.cssText='pointer-events:auto;min-height:44px;padding:4px 10px;background:white;color:#7f1d1d;border:1px solid #fca5a5;border-radius:8px';
+  b.style.cssText='pointer-events:auto;min-height:44px;padding:4px 10px;background:var(--s1);color:var(--bd);border:1px solid var(--l2);border-radius:var(--r)';
   b.onpointerenter=()=>{line.setAttribute('stroke-width',12);};b.onpointerleave=()=>line.setAttribute('stroke-width',8);
   b.onclick=()=>{select(c);if(sheetMode())setSheet('half');if(c.type==='bar'){document.getElementById('memberOperations').hidden=false;document.getElementById('memberOperationsToggle').setAttribute('aria-expanded','true');}};actions.append(b);
  }

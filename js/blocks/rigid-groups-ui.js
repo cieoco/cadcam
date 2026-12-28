@@ -30,7 +30,7 @@ export function createRigidGroupsUI(h) {
     h.pause();
     const original=JSON.stringify([S.comps,S.modules]);
     const dialog=document.createElement('dialog');dialog.id='componentNameDialog';
-    dialog.style.cssText='width:min(360px,calc(100vw - 64px));border:1px solid #bacddd;border-radius:12px;padding:20px;';
+    dialog.style.cssText='width:min(360px,calc(100vw - 64px));border:1px solid var(--l2);border-radius:var(--r);padding:20px;';
     const form=document.createElement('form'),title=document.createElement('h3');title.textContent='命名組件';
     const input=document.createElement('input');input.value=entry.saved?entry.group.name:'';input.placeholder='例如：料斗';input.required=true;input.maxLength=40;input.setAttribute('aria-label','組件名稱');input.style.cssText='box-sizing:border-box;width:100%;padding:10px;font-size:16px;';
     const error=document.createElement('p');error.setAttribute('role','status');
@@ -55,7 +55,7 @@ export function createRigidGroupsUI(h) {
         const { host, group, key } = entry;
         const check = inspectRigidGroup(S.comps, S.modules, host.id, group);
         const row = document.createElement('div'); row.className = 'rigid-group-row';
-        const choose = button(`${entry.saved?group.name:"固定組件"} · ${group.members.length + 1} 板${check.ok ? '' : ' ⚠'}`, () => {
+        const choose = button(`${entry.saved?group.name:"固定組件"} · ${group.members.length + 1} 板${check.ok ? '' : '・待修'}`, () => {
           if (h.busy()) { h.say('請先確認或取消接合預覽'); return; }
           selected = key; editing = false; h.clearSelection(); h.sync();
         });

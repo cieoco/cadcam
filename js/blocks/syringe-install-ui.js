@@ -72,7 +72,7 @@ export function openSyringeInstallation({stage=null,redraw=()=>{},source,points,
  const setAngle=value=>{if(keepEar.checked&&request.position&&Number.isFinite(value)&&Number.isFinite(request.axisDeg))Object.assign(request,rotateClampAboutEar(request.position,request.axisDeg,value));else request.axisDeg=value;autoAxis=false;};
  const snap=el('button','移到所選機架',positionPanel);
  const outputCoords=el('p','',precise);
- const caveat=el('details',null,adjustPanel);caveat.dataset.installCaveat='';el('summary','⚠ 製作前請核對固定環尺寸',caveat);
+ const caveat=el('details',null,adjustPanel);caveat.dataset.installCaveat='';el('summary','製作前請核對固定環尺寸',caveat);
  el('p',`筒身與固定環夾牢，固定環再鎖到底座上，兩個耳孔相距 ${2*SYRINGE_EAR_MM} mm。現有參考固定環的環壁、耳孔與 M3 墊片會互相干涉，固定架要改製並對照實物核對；筒身目前只能鎖在不動的零件上。`,caveat);
  // 進階：安裝方式與前後（收合）
  const advanced=el('details',null,adjustPanel);advanced.dataset.installAdvanced='';const advancedSummary=el('summary','',advanced);

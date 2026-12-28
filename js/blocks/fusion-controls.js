@@ -40,8 +40,8 @@ export function createFusionEditor({settings,pause,pushUndo,rebuild,draw,save,se
     const host=document.getElementById(selected.type==='gear'?'gearEditor':'lenEditor');
     if(!host)return;
     const box=document.createElement('div');box.dataset.fusionControls='';
-    box.style.cssText='flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;padding:8px 0;border-top:1px solid #dae4ea;order:-1';
-    const button=(label,action)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='min-height:44px;padding:8px 12px;border:1px solid #c8d9df;border-radius:10px;background:#f1f8f7;color:#205b55;font:inherit;cursor:pointer';b.onclick=action;box.append(b);return b;};
+    box.style.cssText='flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;padding:8px 0;border-top:1px solid var(--l1);order:-1';
+    const button=(label,action)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='min-height:44px;padding:8px 12px;border:1px solid var(--l1);border-radius:var(--r);background:var(--s2);color:var(--t1);font:inherit;cursor:pointer';b.onclick=action;box.append(b);return b;};
     if(selected.type==='bar'){
       const root=fusionRoot(S.comps,selected.id);
       if(root){

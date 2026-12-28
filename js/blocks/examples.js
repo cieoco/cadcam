@@ -461,7 +461,7 @@ const ALL_BLOCK_EXAMPLES = [
   {
     id: 'slider-crank',
     title: '滑塊曲柄：往復運動',
-    note: '紅色馬達整圈轉，透過連桿推動綠色滑塊在🟩滑軌上往復滑動（活塞原理）。',
+    note: '紅色馬達整圈轉，透過連桿推動綠色滑塊在滑軌上往復滑動（活塞原理）。',
     snapshot: {
       kind: 'blocks',
       v: 1,

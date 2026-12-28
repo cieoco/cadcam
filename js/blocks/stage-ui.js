@@ -1,0 +1,301 @@
+/** 我的機器人的工作台（docs/SDD-WORKBENCH-UI.md）：上面四步隨時可跳，左邊固定「現在」與「接下來」，右邊一直是 3D。
+ *  這裡只管畫面與派送；放入、裝上、電控與空間的計算都在原本的模組。有機器人才載入。 */
+import { S, motorAnglesNow } from './state.js';
+import { FUNCTIONS, functionById, owners, groupsOf } from './my-robot.js';
+import { BUILTIN_MODULES } from './builtin-module-list.js';
+import { moduleSpecMeta } from './module-spec-meta.js';
+import { normalizeProjectName } from './project-name.js';
+import { overLimit } from './machine-summary.js';
+import { ZONES } from './module-card.js';
+import { KITS } from './board-specs.js';
+import { BATTERIES, ELECTRONICS_DEFAULTS, boardInfo, boardsFor, checkOutputs, powerNotes, unmeasured, wiringNotes } from './electronics.js';
+import { el, button, nameOf, save, space, addSlot, dropSlot, drawOwn, addMechanism, dropGroup, dropBoards, runAssembly, isWorking, chassisIn } from './my-robot-ui.js';
+import { icon } from './icons.js';
+import { createSimulation } from './stage-sim.js';
+
+const CSS = `
+#stageNav{display:none}body.robot-stage #stageNav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:1 1 560px;align-self:stretch;margin:-10px 0;border-left:1px solid var(--l1)}
+body.robot-stage :is(#modeSwitch,.project-name){display:none}body.robot-stage .app-identity{min-width:0}
+#stageNav button{display:flex;align-items:center;gap:12px;min-width:0;min-height:62px;padding:0 14px;border:0;border-right:1px solid var(--l1);border-bottom:3px solid transparent;border-radius:0;background:transparent;color:var(--t1);font:inherit;text-align:left;cursor:pointer}
+#stageNav button[aria-current=step]{background:var(--s3);border-bottom-color:var(--ac)}#stageNav i{font:500 21px var(--num);color:var(--t2)}#stageNav :is([aria-current=step],.next) i{color:var(--a2)}
+#stageNav span{min-width:0;line-height:1.35}#stageNav b{display:block;font-size:16px}#stageNav small{display:block;font-size:13px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#stageNav small.bad{color:var(--bd)}#stageNav em{margin-left:auto;font-style:normal;font-size:13px;color:var(--a2);border:1px solid var(--l2);padding:1px 6px;white-space:nowrap}
+#stagePanel,#simBar{display:none}body.robot-stage[data-mode=bench]:not(.stage-manual) #stagePanel{display:flex;flex-direction:column;position:absolute;left:0;top:0;bottom:0;width:348px;z-index:5;background:var(--s1);border-right:1px solid var(--l1);box-sizing:border-box}
+body.robot-stage[data-mode=bench]:not(.stage-manual) #view3d{left:348px!important;right:0!important;top:0!important;bottom:0!important}body.robot-stage[data-mode=bench]:not(.stage-manual) :is(#benchList,#benchPanel,#assemblyDesignShelf,#assemblyMembership,.controls,.canvas-status,#lessonSequenceBtn,.canvas-top,.hint,.tray,.inspector-panel,#moduleEditor,.lesson-card){display:none!important}body.robot-stage[data-mode=bench]:not(.stage-manual) .canvas-wrap::after{display:none}
+.sg-top{padding:14px 20px 12px;border-bottom:1px solid var(--l1)}.sg-cue{font-size:13px;color:var(--a2)}.sg-top h2{margin:2px 0 0;font-size:19px;line-height:1.35}.sg-top p{margin:3px 0 0;font-size:14px;color:var(--t2);line-height:1.5}
+.sg-body{flex:1;min-height:0;overflow-y:auto;padding:14px 20px;display:flex;flex-direction:column;gap:12px}.sg-body>*{flex:none}.mr-busy .sg-body{pointer-events:none;opacity:.45}
+.sg-foot{padding:12px 20px 16px;border-top:1px solid var(--l1)}.sg-foot footer{display:flex;gap:8px;align-items:center;margin-top:6px}.sg-foot .mr-status{flex:1;font-size:14px;line-height:1.5}#stagePanel button,#simBar button,#stageDraw button{font:inherit;min-height:44px;cursor:pointer;border:1px solid var(--l2);border-radius:var(--r);background:transparent;color:var(--t1);padding:6px 12px}
+#stagePanel .sg-go,#stageDraw .sg-go{flex:1;min-height:50px;background:var(--ac);border-color:var(--ac);color:var(--on);font-size:16px;font-weight:700}#stagePanel button:disabled{opacity:.5;cursor:default}#stagePanel .sg-dash{border-style:dashed}
+#stagePanel label{display:block;font-size:13px;color:var(--t2);min-width:0}#stagePanel :is(input,select){display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:2px;padding:4px 10px;border:1px solid var(--l2);border-radius:var(--r);background:var(--s0);color:var(--t1);font:16px var(--num)}#stagePanel select,#stagePanel input[type=text]{font-family:inherit}
+.sg-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sg-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sg-head{font-size:14px;color:var(--t2)}
+.sg-sq{width:10px;height:10px;box-sizing:content-box;flex:none;border:2px solid var(--c);background:transparent}.on>.sg-sq,.sg-sq.on{background:var(--c)}
+.sg-row{border:1px solid var(--l1);background:var(--s2);margin-bottom:-1px;position:relative}.sg-row[data-open]{border-color:var(--ac);background:var(--s3);z-index:1}.sg-line{display:flex}.sg-line>button{border:0!important}
+.sg-line>button:first-child{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;min-height:54px!important}.sg-line span{min-width:0;line-height:1.4}.sg-line b,.sg-line small{display:block;overflow-wrap:anywhere}.sg-line small{font-size:13px;color:var(--t2)}.sg-line .warn{color:var(--wn)}.sg-more{padding:0 12px 12px;display:grid;gap:8px}.sg-list{padding-bottom:1px}
+.sg-add>summary{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:9px;border:1px dashed var(--l2);cursor:pointer;list-style:none}.sg-add>summary::-webkit-details-marker{display:none}.sg-add[open]>summary{margin-bottom:8px}.sg-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr))}.sg-tabs button{padding:4px 2px!important;min-height:52px!important;border-color:var(--l1)!important;border-bottom:3px solid var(--c)!important;border-radius:0!important;line-height:1.3}.sg-tabs [aria-pressed=true]{background:var(--s3)!important}.sg-tabs b,.sg-tabs small{display:block}.sg-tabs small{font-size:13px;color:var(--t2)}
+.sg-using{display:flex;align-items:center;flex-wrap:wrap;gap:8px;border:1px solid var(--l1);background:var(--s2);padding:8px 10px 8px 12px}.sg-using span{flex:1 1 120px;line-height:1.4}.sg-using b{display:block}.sg-using small{font-size:13px;color:var(--t2)}
+#stagePanel .sg-card{padding:0;display:flex;flex-direction:column;text-align:left;overflow:hidden;background:var(--s2);border-color:var(--l1)}#stagePanel .sg-card[aria-pressed=true]{border-color:var(--c)}.sg-card img{display:block;width:100%;height:92px;object-fit:cover;filter:grayscale(1) brightness(1.3)}.sg-card span{padding:8px 10px;line-height:1.4}.sg-card b{display:block;font-size:14px}.sg-card small{display:block;font-size:13px;color:var(--t2)}
+.sg-note{border:1px solid var(--l2);padding:8px 12px;font-size:14px;line-height:1.5}.sg-note.warn{background:var(--wnb);color:var(--wn)}.sg-note.bad{background:var(--bdb);color:var(--bd)}.sg-note.ok{background:var(--okb);color:var(--ok)}
+.sg-wire{display:flex;align-items:center;gap:10px;min-height:40px;border:1px solid var(--l1);background:var(--s2);margin-bottom:-1px;padding:2px 12px;font-size:14px}.sg-wire i{font:500 14px var(--num);min-width:52px;color:var(--c)}.sg-wire span{flex:1}
+#stagePanel .sg-piece{display:flex;width:100%;align-items:center;gap:12px;border:0;border-bottom:1px solid var(--l1);border-radius:0;text-align:left;padding:4px 10px}.sg-piece span{flex:1;min-width:0;overflow-wrap:anywhere}.sg-piece small{font:14px var(--num);color:var(--t2);white-space:nowrap}#stagePanel .sg-piece[aria-pressed=true]{background:var(--sel);font-weight:700}
+body.robot-stage[data-mode=bench][data-stage="3"]:not(.stage-manual) #simBar:not([hidden]){display:flex;align-items:stretch;position:absolute;left:364px;right:16px;bottom:16px;z-index:4;border:1px solid var(--l2);background:var(--s1);min-height:56px}
+#simBar button{border:0;border-right:1px solid var(--l1);border-radius:0;white-space:nowrap;font-size:14px;border-bottom:3px solid transparent}#simBar [aria-pressed=true]{border-bottom-color:var(--ac)}#simBar .sim-go{display:flex;align-items:center;justify-content:center;gap:8px;min-width:104px;background:var(--ac);color:var(--on);font-weight:700;font-size:15px}.sim-tracks{display:flex;overflow-x:auto}.sim-bar{flex:1 1 60px;align-self:center;height:4px;margin:0 16px;background:var(--l1)}.sim-bar i{display:block;height:100%;width:0;background:var(--ac)}.sim-out{align-self:center;padding-right:16px;font:14px var(--num);white-space:pre}
+#stageDraw{display:none}body.robot-stage:not([data-mode=bench]) #stageDraw{display:flex;align-items:center;gap:16px;padding:8px 16px;background:var(--s1);border-bottom:1px solid var(--l1)}#stageDraw p{flex:1;margin:0;font-size:15px;line-height:1.5}#stageDraw .sg-go{flex:none;min-height:44px;padding:0 20px}
+.board-tag{position:absolute;z-index:3;transform:translate(-50%,-50%);pointer-events:none;background:var(--s1);border:1px solid #c6a6ff;padding:3px 8px;font-size:13px;line-height:1.35;white-space:nowrap}.board-tag.guess{border-style:dashed}.board-lines{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible}.board-lines path{stroke:#c6a6ff;stroke-width:1.2}.board-tag small{display:block;color:var(--t2)}
+@media(min-width:900px){body.robot-stage[data-mode=bench]:not(.stage-manual) .view-presets{width:auto;max-height:none;overflow:visible;background:var(--s1);border-color:var(--l2)}body.robot-stage[data-mode=bench]:not(.stage-manual) .view-presets summary{color:var(--t1)}}
+@media(max-width:1180px){#stageNav em{display:none!important}body.robot-stage .app-version{display:none}}
+@media(max-width:899px){body.robot-stage .appbar{flex-wrap:wrap;gap:0 8px;padding:6px 10px 0}body.robot-stage #stageNav{order:3;flex:1 0 100%;margin:4px -10px 0;border-left:0;border-top:1px solid var(--l1)}#stageNav button{min-height:52px;padding:2px 4px;flex-direction:column;align-items:center;justify-content:center;gap:0;text-align:center}#stageNav i{display:none}#stageNav b{font-size:15px}#stageNav span{max-width:100%}
+body.robot-stage[data-mode=bench]:not(.stage-manual) .mobile-tabs,body.robot-stage[data-mode=bench]:not(.stage-manual) .work-sheet,body.robot-stage[data-mode=bench]:not(.stage-manual) .mobile-panel{display:none!important}body.robot-stage .app-commands{display:flex!important}body.robot-stage :is(#btnUndo,.app-identity,.app-identity h1){display:block!important}.board-tag small{display:none}body.robot-stage .app-commands .cmd-menu{display:block!important}
+body.robot-stage[data-mode=bench]:not(.stage-manual) #view3d{left:0!important;bottom:58%!important}body.robot-stage[data-mode=bench]:not(.stage-manual) #stagePanel{top:42%;width:auto;right:0;border-right:0;border-top:1px solid var(--l1)}.sg-top{padding:8px 14px}.sg-top h2{font-size:17px}.sg-top p{font-size:13px}.sg-body{padding:10px 14px}.sg-foot{padding:6px 14px calc(8px + env(safe-area-inset-bottom))}.sg-foot footer{margin-top:2px}
+body.robot-stage[data-mode=bench][data-stage="3"]:not(.stage-manual) #simBar:not([hidden]){left:8px;right:8px;bottom:calc(58% + 8px);min-height:44px}#simBar .sim-go{min-width:76px}.sim-bar{display:none}.sim-out{display:none}.sim-tracks{flex:1}#stageDraw{flex-wrap:wrap;gap:6px 12px!important}#stageDraw p{font-size:14px}}
+@media(max-width:899px) and (max-height:500px){body.robot-stage[data-mode=bench]:not(.stage-manual) #view3d{right:50%!important;bottom:0!important}body.robot-stage[data-mode=bench]:not(.stage-manual) #stagePanel{top:0;left:50%;right:0}body.robot-stage[data-mode=bench][data-stage="3"]:not(.stage-manual) #simBar:not([hidden]){right:calc(50% + 8px);bottom:8px}}`;
+
+// 每個功能一個顏色：清單的方塊與 3D 共用。[板面, 邊線]
+export const FN_COLORS = { chassis: ['#5a80b4', '#8fc0ff'], intake: ['#3f93a8', '#8fd6e8'], lift: ['#b0644f', '#ff9d83'], arm: ['#c4863a', '#ffb858'], gripper: ['#36a27a', '#5fe3ab'], shooter: ['#b8577d', '#ff9dc2'], storage: ['#8c8a3a', '#dede7a'], aim: ['#5f74c4', '#a9b8ff'], electronics: ['#7d62b8', '#c6a6ff'], '': ['#8795a3', '#c3ced9'] };
+const LIMITS = [['lengthMm', '長'], ['widthMm', '寬'], ['heightMm', '高']], STEPS = ['規劃', '機構', '組立', '製作'];
+const light = () => document.documentElement.dataset.theme === 'light', colorOf = fn => FN_COLORS[fn || ''][light() ? 0 : 1];
+const f1 = v => Number(Number(v).toFixed(1)), $ = id => document.getElementById(id);
+
+export function createStage(app) {
+  // 裝不上的原因留在面板上，不只閃一下。
+  const api = { ...app, notify: (text, ms) => { app.notify(text, ms); note = /先放在旁邊：/.test(text) ? text : ''; sig = ''; } };
+  let stage = 0, fn = 'chassis', row = '', list = 'cut', piece = '', manual = false, sig = '', plan = null, planKey = '', note = '', lastSize = null, unproject = null, seen = false, panel, body, foot, nav, strip;
+  const sim = createSimulation(api, () => { sig = ''; sync(); }), light0 = {};
+
+  function build() {
+    if (nav) return;
+    document.head.append(Object.assign(el('style', '', CSS), { id: 'stageCss' }));
+    nav = Object.assign(el('nav'), { id: 'stageNav' }); nav.setAttribute('aria-label', '四個步驟'); document.querySelector('.appbar .app-identity').after(nav);
+    strip = Object.assign(el('div'), { id: 'stageDraw' }); document.querySelector('.appbar').after(strip);
+    panel = Object.assign(el('section'), { id: 'stagePanel' }); panel.setAttribute('aria-label', '目前步驟'); body = el('div', 'sg-body'); foot = el('footer');
+    const top = el('div', 'sg-top'), end = el('div', 'sg-foot'); end.append(el('div', 'sg-cue', '接下來'), foot); panel.append(top, body, end);
+    const wrap = document.querySelector('.canvas-wrap'); wrap.append(panel, sim.bar);
+  }
+  const box = () => ({ dialog: panel, foot, close() {} });
+  const groups = id => groupsOf(S.modules, S.topo.robot, id), slots = () => FUNCTIONS.filter(f => f.id in S.topo.robot.slots);
+  const filled = f => f.id === 'electronics' ? !!S.topo.robot.electronics && !!S.topo.robot.space?.built : groups(f.id).length > 0;
+  const loose = () => chassisIn() ? slots().flatMap(f => f.id === 'chassis' ? [] : groups(f.id).map(g => ({ f, g }))).filter(({ g }) => !S.modules.find(m => m.id === g.root)?.mount) : [];
+  const over = () => lastSize ? overLimit(lastSize, S.topo.sizeLimit) : [];
+  const todo = () => slots().find(f => !filled(f));
+  /** 馬達屬於哪個功能；底盤的 TT 馬達是輪子。 */
+  function motors() {
+    const own = owners(S.modules, S.topo.robot), out = new Map();
+    for (const c of S.comps) for (const p of [c, c.p1, c.p2, c.p3, ...(c.holes || []), ...(c.standardBlank?.mountHoles || [])]) if (p?.physicalMotor && !out.has(String(p.physicalMotor))) out.set(String(p.physicalMotor), { id: String(p.physicalMotor), fn: own.get(c.moduleId) || '', servo: (p.motorType || c.motorType) === 'mg995' });
+    return [...out.values()].sort((a, b) => a.id - b.id);
+  }
+  const need = () => { const all = motors(), tt = all.filter(m => !m.servo); return { chassis: tt.filter(m => m.fn === 'chassis').length, motors: tt.filter(m => m.fn !== 'chassis').length, servos: all.length - tt.length }; };
+
+  const go = async (n, id) => { sim.stop(); if (n !== 2 || id !== fn) note = ''; manual = false; stage = n; if (id) { fn = id; row = id; } if (S.mode !== 'bench') await window.blocks.setMode('bench'); sig = ''; sync(); api.redraw3D(); sync(); const x = xray(); if (x !== seen) { seen = x; const own = owners(S.modules, S.topo.robot); if (x) api.viewer()?.fitTo(k => own.get(/Mod\d+/.exec(k || '')?.[0]) === 'chassis', { fill: .6, insetBottom: 90 }); else api.viewer()?.fitTo(null, { fill: .62, insetBottom: 70 }); } };
+  const redo = () => { sig = ''; sync(); };
+
+  // ---- 清單用的小零件 ----
+  const sq = (id, on) => { const s = el('i', `sg-sq${on ? ' on' : ''}`); s.style.setProperty('--c', colorOf(id)); s.setAttribute('aria-hidden', 'true'); return s; };
+  const line = (id, on, title, sub, click, cls = '') => { const r = el('div', 'sg-row'), l = el('div', 'sg-line'), b = button('', click), t = el('span'); t.append(el('b', '', title), el('small', cls, sub)); b.append(sq(id, on), t); l.append(b); r.append(l); r.dataset.fn = id; return r; };
+  const number = (label, key, value, commit, more = {}) => { const l = el('label', '', label), i = Object.assign(el('input'), { type: 'number', step: 'any', inputMode: 'decimal', value: value ?? '', ...more }); i.dataset.key = key; i.onchange = () => { if (!i.checkValidity()) { i.reportValidity(); return; } commit(i.value.trim() === '' ? undefined : Number(i.value)); }; l.append(i); return l; };
+  const choose = (label, key, options, value, commit) => { const l = el('label', '', label), s = el('select'); s.dataset.key = key; s.append(...options.map(([v, t]) => new Option(t, v, false, v === value))); s.onchange = () => commit(s.value); l.append(s); return l; };
+  const say = (cls, text) => el('div', `sg-note ${cls}`, text);
+
+  // ---- 1 規劃 ----
+  function planStep() {
+    const name = el('label', '', '名稱'), i = Object.assign(el('input'), { type: 'text', value: S.topo.projectName || '', maxLength: 40 }); i.dataset.key = 'name';
+    i.onchange = () => save(S.topo.robot, { projectName: normalizeProjectName(i.value) || '我的機器人' }); name.append(i);
+    const task = el('label', '', '任務（它要完成什麼）'), k = Object.assign(el('input'), { type: 'text', value: S.topo.robot.task || '', maxLength: 60 }); k.dataset.key = 'task'; k.onchange = () => save({ ...S.topo.robot, task: k.value.trim() }); task.append(k);
+    const box1 = el('div', 'sg-list'); box1.append(el('div', 'sg-head', '功能'));
+    for (const f of slots()) {
+      const g = groups(f.id), r = line(f.id, filled(f), nameOf(f), f.id === 'electronics' ? kitName() || '還沒選' : g.map(x => x.name).join('、') || '還沒選', () => go(2, f.id));
+      if (f.id !== 'chassis' && !filled(f) && !g.length) { const x = button('拿掉', () => f.id === 'electronics' ? save({ ...S.topo.robot, slots: Object.fromEntries(Object.entries(S.topo.robot.slots).filter(([q]) => q !== 'electronics')), electronics: undefined }) : dropSlot(f.id)); x.setAttribute('aria-label', `拿掉${nameOf(f)}`); r.firstChild.append(x); } box1.append(r);
+    }
+    const rest = FUNCTIONS.filter(f => !(f.id in S.topo.robot.slots)), d = el('details', 'sg-add'), sum = el('summary', '', '＋ 加一個功能');
+    if (rest.length) { d.open = row === '+'; d.ontoggle = () => { row = d.open ? '+' : ''; }; d.append(sum); for (const f of rest) { const r = line(f.id, false, nameOf(f), f.hint, () => { row = ''; addSlot(f.id); go(2, f.id); }); r.querySelector('button').dataset.add = f.id; d.append(r); } box1.append(d); }
+    const size = el('div', 'sg-three'); for (const [q, t] of LIMITS) size.append(number(t, `limit/${q}`, S.topo.sizeLimit?.[q], v => { const next = { ...S.topo.sizeLimit }; if (v) next[q] = v; else delete next[q]; save(S.topo.robot, { sizeLimit: Object.keys(next).length ? next : undefined }); }, { min: 1, max: 10000 }));
+    body.append(name, task, box1, el('div', 'sg-head', '最大尺寸 mm（比賽有規定才填，留白＝不限制）'), size);
+    return ['決定要做什麼機器人', '車體大小不用填，裝上機構後自動算。'];
+  }
+
+  // ---- 2 機構 ----
+  const kitName = () => { const e = S.topo.robot.electronics; return e ? `${KITS.find(k => k.id === e.kit)?.name || ''}＋${BATTERIES.find(b => b.id === e.battery)?.name || ''}` : ''; };
+  function partStep() {
+    const f = functionById(fn) && fn in S.topo.robot.slots ? functionById(fn) : slots()[0]; fn = f.id;
+    const tabs = el('div', 'sg-tabs'); for (const q of slots()) { const b = button('', () => go(2, q.id)); b.dataset.fn = q.id; b.style.setProperty('--c', colorOf(q.id)); b.setAttribute('aria-pressed', String(q.id === fn)); b.append(el('b', '', nameOf(q)), el('small', '', !filled(q) ? '還沒選' : loose().some(w => w.f === q) ? '沒裝上' : '已裝')); tabs.append(b); } body.append(tabs);
+    if (f.id === 'electronics') return electronicsStep();
+    const mine = groups(f.id);
+    for (const g of mine) {
+      const r = el('div', 'sg-using'), t = el('span'); t.append(el('b', '', g.name), el('small', '', f.id === 'chassis' ? '目前的車體' : S.modules.find(m => m.id === g.root)?.mount ? '已裝到車上' : '還沒裝上'));
+      r.append(t, button('改零件', async () => { await window.blocks.setMode('design'); window.blocks.setDesignFocus(g.root); }), button('拿掉', () => dropGroup(f, g, api))); body.append(r);
+    }
+    const grid = el('div', 'sg-two');
+    for (const id of f.modules) {
+      const entry = BUILTIN_MODULES.find(m => m.id === id), b = button('', () => addMechanism(f, entry, api, box()), 'sg-card'), t = el('span'), img = Object.assign(el('img'), { src: `media/modules/${id}.webp`, alt: '', loading: 'lazy', width: 480, height: 300 });
+      b.dataset.module = id; b.style.setProperty('--c', colorOf(f.id)); b.setAttribute('aria-pressed', String(mine.some(g => g.name === entry.name))); t.append(el('b', '', entry.name), el('small', '', moduleSpecMeta(id)?.catalogHint || entry.description)); b.append(img, t); grid.append(b);
+    }
+    if (note) body.append(say('bad', note));
+    body.append(grid, button('＋ 自己畫一個', () => drawOwn(f, api), 'sg-dash'));
+    return [`替「${nameOf(f)}」選一個機構`, !f.modules.length ? '還沒有現成的，可以自己畫。' : mine.length === 1 ? '點別的就直接換掉，其他功能不變。' : mine.length ? '這一格有好幾組，再點會多加一組。' : chassisIn() || f.id === 'chassis' ? '點一下就裝到車上。' : '先放著，選了車體就會裝上。'];
+  }
+  function putBoards(patch) { const r = S.topo.robot; api.pause(); runAssembly(box(), api, structuredClone({ ...r, slots: { ...r.slots, electronics: r.slots.electronics || [] }, electronics: { ...ELECTRONICS_DEFAULTS, ...r.electronics, ...patch } })); }
+  function electronicsStep() {
+    const e = S.topo.robot.electronics, ready = filled(functionById('electronics'));
+    if (!chassisIn()) { body.append(say('warn', '控制板與電池放在車體裡，請先選車體。')); return ['先選車體，再放電控', '車體會自動加長到放得下。']; }
+    if (!ready) {
+      const grid = el('div', 'sg-two'); for (const k of KITS) { const b = button('', () => putBoards({ kit: k.id }), 'sg-card'), t = el('span'); b.dataset.kit = k.id; t.append(el('b', '', k.name), el('small', '', `${k.boards.map(id => boardInfo(id)?.name.replace(/（.*）/, '')).join('、')}`)); b.append(t); grid.append(b); }
+      body.append(grid); return ['替「電控」選控制板', '點一下就放進車體，車體自動加長到放得下。'];
+    }
+    const n = need(), ids = boardsFor(e, n), check = checkOutputs(e, n), r = el('div', 'sg-using'), t = el('span'); t.append(el('b', '', kitName()), el('small', '', '已放進車體')); r.append(t, button('拿掉', () => dropBoards(api))); body.append(r);
+    const wires = el('div'), all = motors(), boards = ids.map(id => boardInfo(id, e)), free = boards.map(b => ({ b, motors: b.motors || 0, servos: b.servos || 0 })), rows = new Map(); wires.append(el('div', 'sg-head', `接線建議　馬達 ${check.need.motors}／${check.have.motors} 路・舵機 ${check.need.servos}／${check.have.servos} 路`));
+    for (const m of all) { const k = m.servo ? 'servos' : 'motors', at = free.find(q => q[k] > 0); if (at) at[k]--; const key = `${m.fn}/${m.servo}/${at?.b.id}`; if (!rows.has(key)) rows.set(key, { m, at, ids: [] }); rows.get(key).ids.push(m.id); }
+    for (const { m, at, ids: q } of rows.values()) { const w = el('div', 'sg-wire'), i = el('i', '', q.map(x => `M${x}`).join(' ')); w.style.setProperty('--c', colorOf(m.fn)); if (q.length > 2) i.textContent = `M${q[0]}–M${q.at(-1)}`; w.append(i, el('span', '', `${m.fn ? nameOf(functionById(m.fn)) : '其他'} ${m.servo ? 'MG995' : 'TT 馬達'}`), el('b', '', at ? at.b.name.replace(/（.*）/, '') : '沒有空的輸出')); wires.append(w); }
+    body.append(wires); for (const x of wiringNotes(ids)) body.append(say('', x));
+    const two = el('div', 'sg-two'); two.append(choose('控制板', 'kit', KITS.map(k => [k.id, k.name]), e.kit, kit => putBoards({ kit })), choose('電池', 'battery', BATTERIES.map(k => [k.id, k.name]), e.battery, battery => putBoards({ battery }))); body.append(two);
+    for (const x of [...check.lines, ...powerNotes(e, n)]) body.append(say('warn', x));
+    const miss = boards.filter(b => unmeasured(b).length).map(b => `${b.name.replace(/（.*）/, '')}：${unmeasured(b).join('、')}`); if (miss.length) body.append(say('', `還要量：${miss.join('；')}。`));
+    body.append(button('填板子尺寸、改位置…', () => space(api), 'sg-dash')); return ['看電控放哪裡、線怎麼接', '車殼變透明，紫色框是控制板與電池。'];
+  }
+
+  // ---- 3 組立 ----
+  const workNow = () => ({ comps: S.comps, modules: S.modules, params: S.topo.params, fabrication: S.fabrication, counter: S.counter, sizeLimit: S.topo.sizeLimit, assemblyMembers: S.topo.assemblyMembers });
+  const workSig = () => JSON.stringify([S.modules.map(m => [m.id, m.mount]), S.topo.robot, S.topo.sizeLimit, S.comps.length, S.fabrication]);
+  function readPlan() {   // 量每個機構要一兩秒，展開某一列才量，量完記住
+    const key = workSig(); if (planKey === key) return plan; planKey = key; plan = null;
+    setTimeout(async () => { const { planRobot, placeOf } = await import('./robot-space.js'); if (planKey !== key) return; try { const r = structuredClone(S.topo.robot); r.space ||= {}; plan = { ...planRobot(workNow(), r), planRobot, placeOf }; } catch (e) { console.error(e); plan = { plan: null }; } redo(); }, 30); return null;
+  }
+  function move(key, patch) {
+    const robot = structuredClone(S.topo.robot), now = plan.plan.items.find(i => i.key === key); robot.space = { ...robot.space, place: { ...plan.placeOf(plan.plan, robot.space?.place) } }; robot.space.place[key] = patch.zone ? { zone: patch.zone } : { zone: now.zone, x: now.x, y: now.y, ...patch };
+    const next = plan.planRobot(workNow(), robot), bad = next.plan?.issues.find(i => i.level === 'error' && i.keys.includes(key));
+    if (bad) { note = `這裡放不下：${bad.text}`; redo(); return; }
+    note = ''; api.pause(); runAssembly(box(), api, robot);
+  }
+  function fitStep() {
+    for (const t of over()) body.append(say('bad', `${t}。把機構往車尾移、換小一點的，或改最大尺寸。`));
+    const r0 = sim.result(); if (r0) body.append(r0.hits.length ? say('bad', `模擬時撞到：${r0.hits.slice(0, 3).map(h => h.text).join('；')}`) : say('ok', `模擬 ${r0.samples} 個姿勢，沒有互撞。`));
+    if (note) body.append(say('bad', note));
+    const listBox = el('div', 'sg-list'), waiting = loose();
+    for (const f of slots()) {
+      const g = groups(f.id), un = waiting.find(q => q.f === f), seat = plan?.plan?.items?.find(i => i.key === g[0]?.root), where = seat && ZONES.find(z => z.id === seat.zone)?.label;
+      const sub = f.id === 'electronics' ? filled(f) ? '已放進車體' : '還沒選' : !g.length ? '還沒選' : f.id === 'chassis' ? g[0].name : un ? '還沒裝上' : `已裝上${where ? `・${where}` : ''}`;
+      const r = line(f.id, filled(f), `${nameOf(f)}${g.length && f.id !== 'chassis' ? `・${g.map(q => q.name).join('、')}` : ''}`, sub, () => { if (!filled(f) || f.id === 'electronics') return go(2, f.id); row = row === f.id ? '' : f.id; note = ''; redo(); }, un ? 'warn' : '');
+      if (un) { const b = button('裝上', () => { api.pause(); runAssembly(box(), api); }); b.setAttribute('aria-label', `裝上${nameOf(f)}`); r.firstChild.append(b); }
+      if (row === f.id && filled(f) && f.id !== 'electronics') {
+        r.dataset.open = ''; const more = el('div', 'sg-more'), p = readPlan(); r.append(more);
+        if (!p) more.append(el('small', 'sg-head', '正在量每個機構占多大…')); else if (!p.plan) more.append(el('small', 'sg-head', '這個車體沒有水平的標準板，不能排位置。'));
+        else if (f.id === 'chassis') { const m = p.least || p.plan, c = m.ch; more.append(el('small', 'sg-head', `放現在這些，車體至少要長 ${c.A + 20} × 寬 ${c.B + 64} × 高 ${f1(c.box.hi[2])} mm。`), button('改車體大小、看上視圖…', () => space(api))); }
+        else if (!seat) more.append(el('small', 'sg-head', '這個機構沒有標準座板，請用「手動接合」。'));
+        else {
+          const arm = p.plan.items.some(k => k.fn === 'arm'), zones = seat.fn === 'gripper' && arm ? ['wrist', 'front', 'deck'] : ['front', 'deck', 'rear'], three = el('div', 'sg-three');
+          three.append(choose('位置', 'pos/zone', zones.map(z => [z, ZONES.find(q => q.id === z).label]), seat.zone, zone => move(seat.key, { zone })));
+          if (!seat.on && !seat.fitted && !seat.alone) three.append(number('前後（＋前）', 'pos/x', f1(seat.x), x => move(seat.key, { x: x ?? 0 }), { step: 8 }), number('左右（＋左）', 'pos/y', f1(seat.y), y => move(seat.key, { y: y ?? 0 }), { step: 8 }));
+          more.append(three, el('small', 'sg-head', seat.on ? '裝在手臂末端，跟著手臂移動。' : seat.fitted ? '貼著車頭，寬度跟著車體算。' : seat.alone || '單位 mm，一格 8 mm；改了會重新裝好並檢查互撞。'), button('用拖的排位置（上視圖）…', () => space(api)));
+        }
+      }
+      listBox.append(r);
+    }
+    const other = groupsOf(S.modules, S.topo.robot, null); if (other.length) listBox.append(line('', true, '其他零件', other.map(g => g.name).join('、'), () => { manual = true; redo(); }));
+    body.append(listBox, button('手動接合…', () => { sim.stop(); manual = true; redo(); }, 'sg-dash'));
+    return ['看放不放得下、會不會撞', '點一個來移動；下面按「模擬」看它動。'];
+  }
+
+  // ---- 4 製作 ----
+  function pieces() {
+    const own = owners(S.modules, S.topo.robot), byId = new Map(S.comps.map(c => [c.id, c])), out = [];
+    for (const p of api.model()?.materialParts || []) { const c = byId.get(p.partId); if (c && c.wheelWidthMm === undefined && !out.some(q => q.id === c.id)) out.push({ id: c.id, fn: own.get(c.moduleId) || '', name: (c.name || '零件').replace(/，長邊右端為車頭/, ''), mm: p.geometry.thicknessMm }); }
+    return out.sort((a, b) => FUNCTIONS.findIndex(f => f.id === a.fn) - FUNCTIONS.findIndex(f => f.id === b.fn));
+  }
+  function makeStep() {
+    const tabs = el('div', 'sg-tabs'), cut = pieces(); for (const [k, t] of [['cut', `切割片 ${cut.length}`], ['buy', '要買的'], ['order', '組裝順序']]) { const b = button(t, () => { list = k; piece = ''; redo(); api.redraw3D(); }); b.setAttribute('aria-pressed', String(list === k)); b.style.setProperty('--c', list === k ? 'var(--ac)' : 'var(--l1)'); tabs.append(b); } body.append(tabs);
+    const box1 = el('div'); body.append(box1);
+    const item = (id, name, more, click, on) => { const b = button('', click || (() => {}), 'sg-piece'); b.append(sq(id, false), el('span', '', name), el('small', '', more)); if (click) b.setAttribute('aria-pressed', String(!!on)); else b.disabled = false; box1.append(b); };
+    if (list === 'cut') for (const p of cut) item(p.fn, p.name, `${f1(p.mm)} mm`, () => { piece = piece === p.id ? '' : p.id; redo(); api.redraw3D(); }, piece === p.id);
+    if (list === 'buy') {
+      const all = motors(), by = new Map(); for (const m of all) { const k = `${m.fn}|${m.servo ? 'MG995 舵機' : 'TT 馬達'}`; by.set(k, (by.get(k) || 0) + 1); }
+      const wheels = S.comps.filter(c => c.wheelWidthMm !== undefined).length; if (wheels) by.set('chassis|輪子', wheels);
+      for (const [k, n] of by) { const [q, t] = k.split('|'); item(q, t, `${n} 個`); }
+      if (filled({ id: 'electronics' }) && S.topo.robot.electronics) for (const id of boardsFor(S.topo.robot.electronics, need())) item('electronics', boardInfo(id, S.topo.robot.electronics).name, '1 塊');
+      body.append(say('', '螺絲、螺帽、角碼的長度與數量列在「製作包」。'));
+    }
+    if (list === 'order') { const order = [['chassis', '車體：底板、側板、馬達、輪子']]; if (filled({ id: 'electronics' })) order.push(['electronics', '控制板與電池放進車體，再蓋上頂板']); for (const f of [...slots()].sort((a, b) => (a.id === 'gripper') - (b.id === 'gripper'))) if (!['chassis', 'electronics'].includes(f.id)) for (const g of groups(f.id)) order.push([f.id, `${nameOf(f)}：先組好「${g.name}」，再鎖上${f.id === 'gripper' && groups('arm').length ? '手臂末端' : '車體'}`]); order.forEach(([q, t], i) => item(q, `${i + 1}. ${t}`, '')); body.append(say('', '每一步的接合面與螺絲寫在「製作包」。')); }
+    const more = el('div', 'sg-two'); more.append(button('製作包（清單與步驟）', () => window.blocks.downloadBuildPack()), button('匯出 STEP', () => window.blocks.exportStep()), button('製作設定與板厚', () => window.blocks.openFabrication()), button('存檔', () => window.blocks.saveFile())); body.append(more);
+    if (S.topo.robot.electronics) { const miss = boardsFor(S.topo.robot.electronics, need()).map(id => boardInfo(id, S.topo.robot.electronics)).filter(b => unmeasured(b).length); if (miss.length) body.append(say('warn', '切割前先量控制板和電池的高度、重量，車體裡的高度才準。')); }
+    return ['切板子、買零件、組起來', '點一片，右邊會亮出它裝在哪裡。'];
+  }
+
+  // ---- 接下來 ----
+  function nextStep() {
+    if (sim.state()[0]) return ['停止模擬', () => sim.stop(), 3];
+    const t = todo();
+    if (t && (stage !== 2 || t.id !== fn)) return [`選${nameOf(t)}`, () => go(2, t.id), 2];
+    if (t) { if (t.id === 'electronics') return ['裝上「二板」', () => putBoards({ kit: 'two' }), 2]; const e = BUILTIN_MODULES.find(m => m.id === t.modules[0]); return e ? [`裝上「${e.name}」`, () => addMechanism(t, e, api, box()), 2] : ['自己畫一個', () => drawOwn(t, api), 2]; }
+    if (slots().length === 1) return stage === 1 ? ['加一個功能', () => { row = '+'; redo(); body.querySelector('.sg-add')?.scrollIntoView({ block: 'start' }); }, 1] : ['回「規劃」加功能', () => { row = '+'; go(1); }, 1];
+    if (stage === 3 && over().length) return ['改最大尺寸', () => go(1), 1];
+    const w = loose()[0]; if (w && note) return [`換一個${nameOf(w.f)}`, () => go(2, w.f.id), 2];
+    if (w) return [`把「${w.g.name}」裝上`, () => { api.pause(); stage = 3; runAssembly(box(), api); }, 3];
+    if (stage === 3) { if (!sim.result()) return ['跑一次模擬', () => sim.start('all'), 3]; if (sim.result().hits.length) return ['看哪裡撞到', () => { manual = true; redo(); }, 3]; }
+    if (stage === 4) return ['下載切割檔（DXF）', () => window.blocks.exportLinksDxf(), 4];
+    return sim.result() && !over().length && stage !== 2 ? ['到「製作」', () => go(4), 4] : ['到「組立」', () => go(3), 3];
+  }
+
+  function render() {
+    if (/先放在旁邊/.test(note) && !loose().length) note = '';
+    const keep = document.activeElement?.closest?.('#stagePanel') ? document.activeElement.dataset.key : '', at = body.scrollTop, sameStep = body.dataset.at === `${stage}/${fn}`;
+    body.replaceChildren(); const [now, hint] = [planStep, partStep, fitStep, makeStep][stage - 1](), [text, run, target] = nextStep();
+    panel.firstChild.replaceChildren(el('div', 'sg-cue', '現在'), el('h2', '', now), el('p', '', hint)); const b = button(text, run, 'sg-go'); foot.replaceChildren(b);
+    body.dataset.at = `${stage}/${fn}`; body.scrollTop = sameStep ? at : 0; if (keep) body.querySelector(`[data-key="${CSS.escape(keep)}"]`)?.focus();
+    const done = slots().filter(filled).length, r = sim.result(), bad = over(), w = loose().length, subs = [`${slots().length} 個功能`, `${done}／${slots().length} 已裝`, bad.length ? bad[0] : w ? `${w} 個還沒裝上` : r ? r.hits.length ? '模擬時有互撞' : '模擬過了' : done > 1 ? '還沒模擬' : '選完再看', done > 1 ? `${pieces().length} 片要切` : '先看看'];
+    nav.replaceChildren(...STEPS.map((name, i) => { const n = i + 1, q = button('', () => go(n)), t = el('span'); q.dataset.step = n; t.append(el('b', '', name), el('small', n === 3 && (bad.length || r?.hits.length) ? 'bad' : '', subs[i])); q.append(el('i', '', `0${n}`), t); if (n === stage) q.setAttribute('aria-current', 'step'); else if (n === target) { q.className = 'next'; q.append(el('em', '', '下一步')); } return q; }));
+    const own = owners(S.modules, S.topo.robot).get(S.designFocus) || Object.entries(S.topo.robot.slots).find(([, v]) => v.includes(S.designFocus) || v.includes('#root'))?.[0], f = functionById(own), p = el('p'); p.append(el('span', 'sg-cue', '現在　'), document.createTextNode(`自己畫${f ? `「${nameOf(f)}」` : ''}的零件，拖圖上的點或打數字都可以。`));
+    strip.replaceChildren(p, button(f && f.id !== 'chassis' ? '畫好了，裝到車上' : '畫好了，回機構', async () => { await go(2, f?.id); if (f && loose().some(q => q.f.id === f.id)) runAssembly(box(), api); }, 'sg-go'));
+  }
+
+  // ---- 3D ----
+  const xray = () => stage === 2 && fn === 'electronics' && !!S.topo.robot.electronics && !!S.topo.robot.space?.built;
+  /** 依功能上色、加邊線；電控那一步車殼透明，製作那一步只亮選到的那片。 */
+  function dress(scene) {
+    if (!S.topo.robot || manual || !stage || !scene?.materialParts) return;
+    const own = owners(S.modules, S.topo.robot), byId = new Map(S.comps.map(c => [c.id, c])), x = xray();
+    scene.materialParts = scene.materialParts.map(p => {
+      const c = byId.get(p.partId) || byId.get(String(p.partId).split('/')[0]), mod = c?.moduleId || p.moduleId || /Mod\d+/.exec(p.pickKey || '')?.[0]; if (!c && !/frame/.test(p.pickKey || '') || c?.wheelWidthMm !== undefined) return p;
+      const [fill, edge] = FN_COLORS[own.get(mod) || ''], ink = light() ? '#22303d' : edge;
+      if (stage === 4) return c && c.id === piece ? { ...p, color: '#35c08c', edge: light() ? '#0b4a33' : '#5fe3ab' } : { ...p, color: light() ? '#aeb9c4' : '#485664', edge: light() ? '#5d6c7a' : '#6f8294' };
+      return x ? { ...p, color: `${fill}`.replace(/.$/, d => d === '0' ? '1' : '0'), edge, xray: true } : { ...p, color: fill, edge: ink };
+    });
+    const boards = (scene.brackets || []).filter(b => b.board), e = S.topo.robot.electronics, place = S.topo.robot.space?.place || {};
+    if (boards.length) {
+      scene.brackets = scene.brackets.map(b => b.board ? { ...b, edge: '#c6a6ff' } : b);
+      // 還沒量的板子：用估的外形畫框，位置由同一層的板子推出來。
+      const ref = boards.find(b => place[`board-${b.board}`]?.zone === 'cabin'), r = ref && place[`board-${ref.board}`];
+      if (r) for (const [k, q] of Object.entries(place)) { const id = k.slice(6), info = k.startsWith('board-') && boardInfo(id, e); if (!info || q.zone !== 'cabin' || boards.some(b => b.board === id) || !(info.w > 0)) continue; const [w, h] = (q.turn || 0) % 2 ? [info.h, info.w] : [info.w, info.h]; scene.brackets.push({ center: { x: ref.center.x + q.x - r.x, y: ref.center.y + q.y - r.y, z: ref.center.z }, axes: [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }], size: { x: w, y: h, z: 1.6 }, board: id, ghost: true, edge: '#c6a6ff' }); }
+    }
+  }
+  let tags = [];
+  function tagBoards(v) {
+    const want = xray() && v ? (api.model()?.brackets || []).filter(b => b.board) : []; tags.forEach(t => t.node.remove()); tags = []; unproject?.(); unproject = null; if (!want.length) return;
+    const host = $('view3d'), info = id => boardInfo(id, S.topo.robot.electronics);
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'ui-ico board-lines'); svg.setAttribute('aria-hidden', 'true'); host.append(svg);
+    tags = want.map(b => { const node = el('div', `board-tag${b.ghost ? ' guess' : ''}`, info(b.board).name.replace(/（.*）/, '')), miss = unmeasured(info(b.board)), path = document.createElementNS(NS, 'path'); if (miss.length) node.append(el('small', '', `待量：${miss.join('、')}`)); host.append(node); svg.append(path); return { b, node, path }; });
+    tags.push({ node: svg });
+    // 標籤排在畫面下緣，拉線到板子，才不會互相蓋住。
+    const place = () => {
+      const r = host.getBoundingClientRect(), real = tags.filter(t => t.b), at = v.projectPoints(real.map(t => t.b.center)), order = real.map((t, i) => i).sort((a, b) => (at[a]?.x || 0) - (at[b]?.x || 0)), slot = r.width / real.length, tall = r.width < 560;
+      order.forEach((i, k) => { const p = at[i], t = real[i], x = slot * (k + 0.5), y = r.height - (tall ? 26 + 40 * (real.length - 1 - k) : 44); t.node.hidden = !p; t.node.style.left = `${tall ? r.width / 2 : x}px`; t.node.style.top = `${y}px`; t.path.setAttribute('d', p ? `M${p.x - r.left} ${p.y - r.top}L${tall ? r.width / 2 : x} ${y - 18}` : ''); });
+    }; place(); unproject = v.subscribeProjection(place);
+  }
+  let tagKey = '';
+  function overlay() {
+    const v = api.viewer(); if (!v?.stageOverlay) return;
+    if (S.mode !== 'bench' || !S.topo.robot || manual || !stage) { v.stageOverlay.hide(); tagBoards(null); tagKey = ''; return; }
+    if (v.viewUp === 'z' || !S.comps.length) v.stageOverlay.show({ limit: stage === 4 || xray() ? null : S.topo.sizeLimit, line: light() ? '#0b6b7a' : '#4fd1e0', bad: light() ? '#c4312b' : '#ff5a52', text: light() ? '#4d5f70' : '#a9b9c9' });
+    const key = JSON.stringify([xray(), (api.model()?.brackets || []).filter(b => b.board).map(b => [b.board, b.center])]); if (key !== tagKey) { tagKey = key; tagBoards(v); }
+  }
+
+  /** 每次重畫後呼叫；內容沒變就不動 DOM。 */
+  function sync() {
+    const on = !!S.topo.robot; document.body.classList.toggle('robot-stage', on); if (!on) { sim.stop(); stage = 0; manual = false; sig = ''; overlay(); return; }
+    build(); if (!stage) { stage = !chassisIn() ? 1 : todo() ? 2 : 3; setTimeout(() => api.redraw3D()); }
+    if (api.busy()) manual = true;   // 接合預覽只在手動接合的面板確認
+    document.body.classList.toggle('stage-manual', manual && S.mode === 'bench'); document.body.dataset.stage = stage; if (isWorking()) return;
+    const key = JSON.stringify([stage, fn, row, list, piece, manual, note, S.mode, S.designFocus, light(), S.topo.robot, S.topo.projectName, S.topo.sizeLimit, S.modules.map(m => [m.id, m.name, m.source, m.mount?.to]), S.comps.length, lastSize, planKey === workSig() && !!plan, sim.state()]);
+    sim.sync(stage === 3 && !manual && S.mode === 'bench' ? tracks() : []);
+    if (key !== sig) { sig = key; render(); } overlay();
+  }
+  /** 模擬列的軌道：輪子一組，其他馬達各一條。 */
+  function tracks() { const all = motors(), wheels = all.filter(m => m.fn === 'chassis' && !m.servo); return [...(wheels.length ? [{ ids: wheels.map(m => m.id), label: '輪子', spin: true, color: colorOf('chassis') }] : []), ...all.filter(m => !wheels.includes(m)).map(m => ({ ids: [m.id], label: `M${m.id} ${m.fn ? nameOf(functionById(m.fn)) : ''}`, color: colorOf(m.fn) }))]; }
+  window.blocks.stage = (n, id) => go(n, id);
+  window.addEventListener('machine-size', e => { lastSize = e.detail; if (!isWorking()) sync(); });
+  return { sync, dress };
+}

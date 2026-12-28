@@ -7,6 +7,7 @@ import {normalizeMaterialVoids,materialCircleContour} from '../blocks/material-v
 import {diskOrientationMark} from '../blocks/disk-orientation.js';
 import {wheelAppearance} from '../blocks/wheel-appearance.js';
 import {retainedSceneKey,createSceneLifetime} from './scene-reuse.js';
+import {createStageOverlay} from './stage-overlay.js';
 import {createSurfacePickFocus} from './surface-pick-focus.js';
 /**
  * blocks3d / viewer
@@ -435,10 +436,14 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
         metalness: 0.1,
         roughness: 0.6,
         side: THREE.DoubleSide,
+        polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,   // 讓邊線（part.edge）不會跟板面互閃
       }));
     }
     return matCache.get(color);
   }
+  const edgeCache = new Map(), xrayCache = new Map();
+  const edgeMaterial = color => edgeCache.get(color) || edgeCache.set(color, new THREE.LineBasicMaterial({ color })).get(color);
+  const xrayMaterial = color => xrayCache.get(color) || xrayCache.set(color, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .1, depthWrite: false, side: THREE.DoubleSide })).get(color);
 
   // ghost 材質：把任一來源材質做成半透明複本（快取，避免逐幀重建）。
   // 用複本而非直接改共用材質，非 ghost 的部件材質才不受影響。
@@ -651,7 +656,8 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
       if (!b || !b.center || !Array.isArray(b.axes) || b.axes.length !== 3 || !b.size) return;
       const ax = b.axes.map(a => new THREE.Vector3(a.x, a.y, a.z));
       const dims = [b.size.x, b.size.y, b.size.z];
-      const mesh = new THREE.Mesh(bracketLegGeometry(b, ax, dims), b.board ? boardMat : bracketMat);
+      const mesh = new THREE.Mesh(bracketLegGeometry(b, ax, dims), b.ghost ? xrayMaterial('#c6a6ff') : b.board ? boardMat : bracketMat);
+      if (b.edge) { const ink = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 28), edgeMaterial(b.edge)); ink.raycast = () => {}; mesh.add(ink); }
       mesh.matrixAutoUpdate = false;
       if (b.hole) {
         // 共用實體指定薄軸；舊盒體退回最小尺寸，其餘兩軸當板面的 x、y，z＝x×y（擠出方向，已對中到 −厚/2…+厚/2）
@@ -754,7 +760,10 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
         const geo=new THREE.ExtrudeGeometry(shape,{depth:g.thicknessMm,bevelEnabled:false,curveSegments:24});
         const material=diagnostic?unsupportedMaterial:g.kind==='bracket-wing'?bracketMat:g.kind.startsWith('screw')?gearBoltMat:plateMaterial(part.color || '#8799aa');
         const seeThrough=conveyor.active&&!diagnostic&&conveyor.isSide(part.partId);
-        const mesh=new THREE.Mesh(geo,seeThrough?ghostMaterialFor(material):material);mesh.matrixAutoUpdate=false;mesh.matrix.fromArray(part.pose.matrix);mesh.matrixWorldNeedsUpdate=true;
+        const mesh=new THREE.Mesh(geo,part.xray?xrayMaterial(part.color):seeThrough?ghostMaterialFor(material):material);
+        // part.edge：機器人工作台依功能上色的邊線，見 stage-ui.js
+        if(part.edge){const ink=new THREE.LineSegments(new THREE.EdgesGeometry(geo,28),edgeMaterial(part.edge));ink.raycast=()=>{};mesh.add(ink);}
+        mesh.matrixAutoUpdate=false;mesh.matrix.fromArray(part.pose.matrix);mesh.matrixWorldNeedsUpdate=true;
         mesh.userData.partId=part.partId;mesh.userData.geometryVersion=g.geometryVersion;
         if(diagnostic)mesh.userData.geometryDiagnostic=diagnostic;
         if(full&&display.reserved.length){
@@ -1836,8 +1845,9 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
   resize();
   start();
 
+  const stageOverlay = createStageOverlay(scene, { grid, partsBox });
   const api = {
-    renderNow,
+    stageOverlay, renderNow,
     get holeDisplay(){return holeDisplay;},setHoleDisplay(value){if(!['compact','selected','all'].includes(value)||value===holeDisplay)return;holeDisplay=value;try{localStorage.setItem('blocks.3d.holes',value);}catch{}lifetime.retire();if(lastModel)update(lastModel);},
     cacheStats:()=>({...lifetime.stats(),geometryBuilds,geometryReuses,geometryDisposals}),
     stackControls, update, resize, dispose, start, stop, showAll, fitTo, getCameraPose, setCameraPose, setViewPreset, setExplode, getExtents, set onRebuilt(fn) { onRebuilt = fn; }, get viewUp() { return viewUp; }, viewFill, releaseFit() { fitHeld = false; }, setMarkers, setPreviewGhost, setHighlight, setCollisionLocations, project, projectPoints, subscribeProjection, tiltView, pickSurface, highlightSurface, setSurfacePickFocus:key=>surfacePickFocus.set(key),

@@ -77,7 +77,7 @@ export function createSliderEditor({
     document.getElementById('roleEditor').style.display = 'none';
     document.getElementById('servoEditor').style.display = 'none';
     document.getElementById('strokeEditor').style.display = 'none';
-    document.getElementById('lenTitle').textContent = '🟩 可滑動長度';
+    document.getElementById('lenTitle').textContent = '可滑動長度';
     setLenButtonTitles('滑軌短 1mm', '滑軌長 1mm');
     document.getElementById('triSideSelect').style.display = 'none';
     updatePlateShapeControls(null);

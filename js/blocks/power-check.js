@@ -35,7 +35,7 @@ export function powerCheckSection(snapshot, { specIds = {} } = {}) {
   if (!rows.length) return '';
   const loads = Array.isArray(snapshot.loads) ? snapshot.loads.length : 0;
   return `<h2 id="powerCheck">動力檢查</h2>
-<p class="muted">靜態估算（不含摩擦、慣量與衝擊），重力方向：${snapshot.gravity === 'flat' ? '平放' : '直立'}；負載標記 ${loads} 個；齒輪每級效率預設 ${Math.round(DEFAULT_EFFICIENCY * 100)}%。燈號：綠＝夠用、黃＝勉強、紅＝不夠或太吃力。規格若沒在「⚖ 扭力」面板改選，這裡用該馬達型號的預設規格。</p>
+<p class="muted">靜態估算（不含摩擦、慣量與衝擊），重力方向：${snapshot.gravity === 'flat' ? '平放' : '直立'}；負載標記 ${loads} 個；齒輪每級效率預設 ${Math.round(DEFAULT_EFFICIENCY * 100)}%。燈號：綠＝夠用、黃＝勉強、紅＝不夠或太吃力。規格若沒在「扭力」面板改選，這裡用該馬達型號的預設規格。</p>
 <table id="powerCheckTable"><thead><tr><th>馬達</th><th>動力規格</th><th>最大需求扭力</th><th>使用率</th><th>行程時間</th><th>峰值電流</th></tr></thead><tbody>${rows.join('')}</tbody></table>
 <p class="muted">假設與略過：</p>
 <ul>${[...notes, ...skipped].map(n => `<li>${esc(n)}</li>`).join('')}</ul>

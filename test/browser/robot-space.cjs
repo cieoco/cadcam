@@ -10,9 +10,10 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   const hit=s=>mobile?page.locator(s).first().tap():page.locator(s).first().click(),shot=n=>shots?page.screenshot({path:`${shots}/space-${n}-${width}.png`}):0;
   await page.addInitScript(()=>localStorage.setItem('blocks.startGallerySeen','1'));
   await page.goto(base+'/blocks.html');await page.waitForTimeout(1500);await page.evaluate(()=>window.blocks.openRobot());
-  const pick=async(fn,id)=>{if(fn==='chassis')await hit('.robot-fn[data-fn=chassis] button');else{await hit('.robot-add button');await hit(`[data-add=${fn}]`);}await hit(`.my-robot [data-module=${id}]`);await page.locator('dialog.my-robot').waitFor({state:'detached'});await page.waitForTimeout(400);};
+  const idle=async()=>{await page.waitForTimeout(250);await page.locator('#stagePanel:not(.mr-busy)').waitFor();await page.waitForTimeout(400);},step=n=>hit(`#stageNav [data-step="${n}"]`);
+  const pick=async(fn,id)=>{await step(1);if(await page.locator(`.sg-list>.sg-row[data-fn=${fn}]`).count())await hit(`.sg-list>.sg-row[data-fn=${fn}] button`);else{if(!await page.locator('.sg-add').evaluate(e=>e.open))await hit('.sg-add summary');await hit(`[data-add=${fn}]`);}await hit(`#stagePanel [data-module=${id}]`);await idle();};
   await pick('chassis','four-wheel-box-chassis');await pick('arm','swap-tool-arm');
-  await hit('.robot-add button');await hit('[data-add=electronics]');await page.locator('.space .sp-item').first().waitFor();
+  await page.evaluate(async()=>{const m=await import('/js/blocks/my-robot-ui.js');m.space({busy:()=>false,notify(){},pause(){}},true);});await page.locator('.space .sp-item').first().waitFor();
   const text=()=>page.locator('.sp-issues').innerText(),spec=()=>page.locator('[data-sp="chassis/cols"]').inputValue();
   assert.match(await text(),/底盤要跟著改/);assert.equal(await spec(),'237','電控放得下的最小車長');await shot('auto');
   assert.match(await page.locator('.space').innerText(),/待量：外形、固定孔、總高、重量/);

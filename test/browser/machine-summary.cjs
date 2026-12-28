@@ -20,7 +20,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   await hit('.car-confirm');await page.locator('dialog.car-maker').waitFor({state:'detached'});
   const bar=page.locator('.machine-summary');await bar.waitFor();
   const line=await bar.locator('summary').innerText();
-  assert.match(line,/長 324\.5 × 寬 205 × 高 74 mm/);assert.match(line,/約 56\d g/);assert.match(line,/重心高 36\.7 mm/);
+  assert.match(line.replace(/\s+/g," "),/長 324\.5 330 寬 205 210 高 74 80/);assert.match(line,/約 56\d g/);assert.match(line,/重心高 36\.7 mm/);
   assert.ok(!line.includes('超出'),'剛建立的車在設定的最大外形內');
   if(shots)await page.screenshot({path:`${shots}/summary-${width}.png`});
   // 不遮住播放列與視角按鈕

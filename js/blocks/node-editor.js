@@ -129,14 +129,14 @@ export function createNodeEditor({
     const point=pointCoords()[id]; if(!point)return;
     if(!pointIsGround(id)){ transient('量測基準必須是固定於機架或地面的接點'); return; }
     pushUndo(); S.topo.referencePoint=S.topo.referencePoint===id?'':id; rebuild(); draw(); Panels.updateRoleEditor(); scheduleAutosave();
-    transient(S.topo.referencePoint ? `📐 已將 ${id} 設為量測基準` : '已取消量測基準');
+    transient(S.topo.referencePoint ? `已將 ${id} 設為量測基準` : '已取消量測基準');
   }
   function toggleGroundPositionLock() {
     const id=S.selectedNodeId; if(!id||!pointIsGround(id)){ transient('只有固定點或馬達軸心需要位置鎖'); return; }
     // 格孔上的軸心不能單獨拖離零件。
     if(S.comps.some(c=>[...localHoles(c),...(c.standardBlank?.mountHoles||[])].some(h=>h.id===id))){ transient('這個軸心在零件的格孔上，不能單獨拖動；要換孔請用「調整馬達安裝」，或移動整個零件。'); return; }
     unlockedGroundPointId=unlockedGroundPointId===id?'':id; Panels.updateRoleEditor();
-    transient(unlockedGroundPointId ? '🔓 固定點已解除鎖定，可拖曳一次' : '🔒 固定點已鎖定');
+    transient(unlockedGroundPointId ? '固定點已解除鎖定，可拖曳一次' : '固定點已鎖定');
   }
   const isGroundPositionUnlocked = id => unlockedGroundPointId === id;
   function relockGroundPosition(id) { if(unlockedGroundPointId===id) unlockedGroundPointId=''; Panels.updateRoleEditor(); }

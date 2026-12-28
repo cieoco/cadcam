@@ -27,7 +27,7 @@ function edit(plan,label){
  if(ok){source=null;active=false;host.svg.removeAttribute('data-pin-picking');host.clear();if(result.retarget)host.select(result.retarget[1]);renderPanel();}return ok;
 }
 function action(kind,pair){edit(w=>Ops[kind](w,pair),kind==='planUnpin'?'拔除插銷':kind==='planPinLock'?'鎖固插銷':'插銷可轉');}
-function panel(){let p=document.getElementById('pinEditor');if(!p){p=el('section');p.id='pinEditor';p.style.cssText='display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid #9db8c9;border-radius:8px';document.getElementById('roleEditor')?.prepend(p);}return p;}
+function panel(){let p=document.getElementById('pinEditor');if(!p){p=el('section');p.id='pinEditor';p.style.cssText='display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid var(--ac);border-radius:var(--r)';document.getElementById('roleEditor')?.prepend(p);}return p;}
 export function renderPanel(){
  if(!host)return;
  const p=panel();if(!p)return;p.parentElement.classList.toggle('pin-placing',active);if(active)p.parentElement.style.display='flex';
@@ -52,7 +52,7 @@ export function renderPanel(){
  p.append(el('span',`${partName(a)} ↔ ${partName(b)}`));
  const locked=locks(a,b,pair.at).length>0,multiple=pinPoints(a).some(q=>q.id!==pair.at&&pinPoints(b).some(r=>q.id===r.id));
  const row=el('div');row.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
- for(const [label,kind,on]of [['可轉','planPinUnlock',!locked],['鎖固','planPinLock',locked],[`拔除「${name(pair.ownerId)}」`,'planUnpin',false]]){const button=el('button',label);button.type='button';button.setAttribute('aria-pressed',String(on));button.onclick=()=>action(kind,pair);if(kind==='planPinLock'&&[a,b].some(c=>c.type==='anchor'||c.type==='slider')){button.disabled=true;button.title='支點或滑塊連接只提供可轉插銷，不能鎖固相對方向。';}if(on)button.style.background='#d9f3f4';row.append(button);}p.append(row);
+ for(const [label,kind,on]of [['可轉','planPinUnlock',!locked],['鎖固','planPinLock',locked],[`拔除「${name(pair.ownerId)}」`,'planUnpin',false]]){const button=el('button',label);button.type='button';button.setAttribute('aria-pressed',String(on));button.onclick=()=>action(kind,pair);if(kind==='planPinLock'&&[a,b].some(c=>c.type==='anchor'||c.type==='slider')){button.disabled=true;button.title='支點或滑塊連接只提供可轉插銷，不能鎖固相對方向。';}if(on)button.style.background='var(--sel)';row.append(button);}p.append(row);
  const which=el('select');which.setAttribute('aria-label','拔除哪個積木');for(const c of [a,b]){const o=el('option',name(c.id));o.value=c.id;o.disabled=c.type==='anchor';which.append(o);}which.onchange=()=>{selected={ownerId:pair.otherId,otherId:pair.ownerId,at:pair.at};renderPanel();};p.append(which);
  if(multiple)p.append(el('small','另有插銷限制兩件轉動；可拔除其中一支。'));
 }

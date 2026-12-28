@@ -132,7 +132,7 @@ export function createPlateEditor({
     document.getElementById('servoEditor').style.display = 'none';
     document.getElementById('strokeEditor').style.display = 'none';
     const comp = S.comps.find(x => x.id === id && x.type === 'triangle');
-    document.getElementById('lenTitle').textContent = comp && comp.shape === 'jaw' ? '⌒ 夾爪板' : '🔺 三點桿';
+    document.getElementById('lenTitle').textContent = comp && comp.shape === 'jaw' ? '⌒ 夾爪板' : '三點桿';
     Panels.setLenButtonTitles('短 8mm（少一孔）', '長 8mm（多一孔）');
     S.triSide = 'g';
     const sel = document.getElementById('triSideSelect');

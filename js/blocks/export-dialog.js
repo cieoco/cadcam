@@ -11,7 +11,7 @@ export function openScopedExport({readSource,readOptions,format,notify}) {
   let available=[];
   try{available=resolveExportScope(source,{...options,scope:options.mode==='design'?'design':'assembly'}).targets.filter(c=>['bar','triangle','gear','rack','syringe'].includes(c.type));}catch{}
   const dialog=document.createElement('dialog');dialog.setAttribute('aria-label','匯出範圍與零件清單');
-  dialog.style.cssText='width:min(480px,calc(100vw - 24px));max-height:85dvh;overflow:auto;border:1px solid #afc4d6;border-radius:14px;padding:16px;color:#23415a';
+  dialog.style.cssText='width:min(480px,calc(100vw - 24px));max-height:85dvh;overflow:auto;border:1px solid var(--l2);border-radius:var(--r);padding:16px;color:var(--t1)';
   const title=document.createElement('h2');title.style.cssText='font-size:19px;margin:0 0 12px';title.textContent=`匯出 ${format.toUpperCase()}`;dialog.append(title);
   const label=document.createElement('label');label.textContent='匯出範圍';
   const select=document.createElement('select');select.setAttribute('aria-label','匯出範圍');select.style.cssText='display:block;width:100%;min-height:44px;font:inherit;margin:8px 0';
@@ -37,12 +37,12 @@ export function openScopedExport({readSource,readOptions,format,notify}) {
   const square=source.comps?.some(c=>c.boxPanel?.settings.thicknessMm===6);
   const sheetW=sizeInput('板材長（mm）',square?390:NEST_DEFAULTS.sheetW),sheetH=sizeInput('板材寬（mm）',square?390:NEST_DEFAULTS.sheetH);
   if(format==='dxf')dialog.append(methodLabel,sheet);
-  const fileChoices=document.createElement('fieldset');fileChoices.setAttribute('aria-label','選擇輸出板件');fileChoices.style.cssText='margin:8px 0;padding:8px;border:1px solid #afc4d6';dialog.append(fileChoices);
+  const fileChoices=document.createElement('fieldset');fileChoices.setAttribute('aria-label','選擇輸出板件');fileChoices.style.cssText='margin:8px 0;padding:8px;border:1px solid var(--l2)';dialog.append(fileChoices);
   const excludedFiles=new Set();let fileInputs=[];
   const result=document.createElement('div');result.setAttribute('aria-live','polite');dialog.append(result);
-  const footer=document.createElement('div');footer.style.cssText='display:flex;gap:8px;position:sticky;bottom:-16px;background:white;padding:12px 0';
+  const footer=document.createElement('div');footer.style.cssText='display:flex;gap:8px;position:sticky;bottom:-16px;background:var(--s1);padding:12px 0';
   const cancel=document.createElement('button'),confirm=document.createElement('button');
-  for(const b of [cancel,confirm])b.style.cssText='min-height:44px;flex:1;font:inherit;border:1px solid #afc4d6;border-radius:8px;padding:8px;background:#f0f6fb;color:#23415a';
+  for(const b of [cancel,confirm])b.style.cssText='min-height:44px;flex:1;font:inherit;border:1px solid var(--l2);border-radius:var(--r);padding:8px;background:var(--s2);color:var(--t1)';
   cancel.textContent='取消';confirm.textContent='確認下載';footer.append(cancel,confirm);dialog.append(footer);
   const close=()=>{dialog.close();dialog.remove();};cancel.onclick=close;
   dialog.addEventListener('cancel',e=>{e.preventDefault();close();});

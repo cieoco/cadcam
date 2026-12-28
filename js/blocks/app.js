@@ -360,7 +360,7 @@ function applySnapshot(norm, { recordUndo = true, fit = true, source = 'external
   if (missingFabrication) transient(source === 'local-autosave'
     ? '舊本機自存已帶入本機加工偏好；下次保存會隨作品帶走'
     : '舊作品未附加工設定，已套用固定預設，請核對孔徑');
-  else if (norm.warnings?.length) transient('⚠️ ' + norm.warnings[0]);
+  else if (norm.warnings?.length) transient('⚠ ' + norm.warnings[0]);
 }
 
 function normalizeIncomingSnapshot(raw) {
@@ -653,7 +653,7 @@ function closeDesignTab(id){
   const referenced=family.length>1 || (id===ROOT_TAB?joined.comps.some(c=>!c.moduleId):joined.modules.some(m=>m.id===id));
   const before=snapshotStr();
   const dialog=document.createElement('dialog');dialog.id='closeDesignDialog';dialog.setAttribute('aria-label','關閉設計');
-  dialog.style.cssText='width:min(440px,calc(100vw - 48px));max-height:80vh;overflow:auto;border:1px solid #bacddd;border-radius:12px;padding:20px;';
+  dialog.style.cssText='width:min(440px,calc(100vw - 48px));max-height:80vh;overflow:auto;border:1px solid var(--l2);border-radius:var(--r);padding:20px;';
   const title=document.createElement('h3');title.textContent=`關閉「${tab.label}」`;
   const note=document.createElement('p');note.textContent='關閉後會退出目前工作區，之後存檔也不再包含它。尚未另存的內容請先存檔；不會刪除電腦上的檔案。';
   dialog.append(title,note);
@@ -687,7 +687,7 @@ function openDesignList(){
     row.dataset.designId=tab.id;
     row.style.borderBottom='1px solid #e2e8ef';row.style.paddingBottom='8px';
     const label=document.createElement('b');label.textContent=tab.label;label.style.cssText='flex-basis:100%;overflow-wrap:anywhere;';row.append(label);
-    const status=document.createElement('small');status.textContent=closedDesignTabs.has(tab.id)?'編輯分頁已關閉':'編輯分頁開啟中';status.style.cssText='flex-basis:100%;color:#60717d;';row.append(status);
+    const status=document.createElement('small');status.textContent=closedDesignTabs.has(tab.id)?'編輯分頁已關閉':'編輯分頁開啟中';status.style.cssText='flex-basis:100%;color:var(--t2);';row.append(status);
     const open=document.createElement('button');open.textContent=closedDesignTabs.has(tab.id)?'重新開啟編輯':'編輯';open.style.cssText='min-height:44px;flex-shrink:0;';open.onclick=async()=>{document.getElementById('designListDialog').close();await bench.setMode('design');setDesignFocus(tab.id);};row.append(open);
     const included=includedIds.has(tab.id);
     const member=document.createElement('button');member.textContent=included?'從組立移除':'加入組立';member.style.cssText='min-height:44px;flex-shrink:0;';member.onclick=()=>{document.getElementById('designListDialog').close();requestAssemblyMembership(tab.id,!included);};row.append(member);
@@ -709,7 +709,7 @@ function requestAssemblyMembership(id,include){
   const commit=()=>{pushUndo();S.topo.assemblyMembers=result.members;if(include)result.affected.forEach(key=>closedAssemblies.delete(key));bench.workReplaced();rebuild();draw();transient(include?'已加入組立':'已從組立移除，設計仍保留');};
   if(include){commit();return;}
   const before=snapshotStr();
-  const dialog=document.createElement('dialog');dialog.id='assemblyMembershipDialog';dialog.style.cssText='width:min(420px,calc(100vw - 64px));border:1px solid #bacddd;border-radius:12px;padding:20px;';
+  const dialog=document.createElement('dialog');dialog.id='assemblyMembershipDialog';dialog.style.cssText='width:min(420px,calc(100vw - 64px));border:1px solid var(--l2);border-radius:var(--r);padding:20px;';
   const title=document.createElement('h3');title.textContent='從目前組立移除';
   const note=document.createElement('p');const tabs=designTabs(S.comps,S.modules,focusOpts());note.textContent='移除：'+result.affected.map(key=>tabs.find(t=>t.id===key)?.label||key).join('、')+'。退出組立畫面、模擬與檢查；設計與內部接合保留，可重新加入或復原。';
   const cancel=document.createElement('button');cancel.textContent='取消';cancel.style.minHeight='44px';cancel.onclick=()=>dialog.close();
@@ -722,7 +722,7 @@ function deleteDesign(id) {
   if (!tab) return;
   const mod = S.modules.find(m => m.id === id);
   if (mod?.mount || S.modules.some(m => m.mount?.to?.module === id)) {
-    transient('⚠️ 這組設計已有組立連接。請先到組立台拆下它與相連模組，再刪除；其他設計不會被連帶刪除。', 6000);   // 提示不是確認：走訊息帶，不開對話框
+    transient('⚠ 這組設計已有組立連接。請先到組立台拆下它與相連模組，再刪除；其他設計不會被連帶刪除。', 6000);   // 提示不是確認：走訊息帶，不開對話框
     return;
   }
   if (!window.confirm(`刪除「${tab.label}」及其 ${tab.count} 個零件？其他設計會保留，可按復原還原。`)) return;
@@ -1230,7 +1230,10 @@ function openStartGallery(auto = false) {
     .catch(e => { console.error(e); transient('功能範例載入失敗，請重試。'); });
 }
 // 我的機器人（js/blocks/my-robot-ui.js）：功能清單與選機構；用到才載入。
-const openRobot = (name, arg) => import('./my-robot-ui.js').then(m => m[name](arg, { insert: id => moduleEditor.insertBuiltin(id), busy: () => bench.inCandidate(), notify: transient, pause }));
+const robotApi = { insert: id => moduleEditor.insertBuiltin(id), busy: () => bench.inCandidate(), notify: transient, pause, viewer: () => view3DActive ? viewer3D : null, model: () => lastShown, ranges: currentMotorRanges, redraw3D: push3D,
+  // 模擬用：只換角度與姿態，不重建畫面。
+  pose: angles => { for (const [id, a] of Object.entries(angles)) if (id === String(S.activeMotor)) S.theta = a; else S.motorAngles[id] = a; S.topo.params.theta = S.theta; renderFrame(); } };
+const openRobot = (name, arg) => import('./my-robot-ui.js').then(m => m[name](arg, robotApi));
 async function openBoxMaker(kind) {   // kind：成品種類；ballCar 為撿球車，與盒櫃共用寫入流程
   if(bench.inCandidate?.()){transient('請先確認或取消接合預覽。');return;}
   pause();const before=snapshotStr(),source=JSON.parse(before),selected=S.comps.find(c=>c.id===(S.selectedLinkId || S.selectedTriangleId));
@@ -1319,7 +1322,16 @@ function renderMateCandidate() {
   if(viewer3D&&preview.scene.model){viewer3D.update(preview.scene.model);viewer3D.setHighlight([]);viewer3D.setCollisionLocations(preview.result?.validation?.material?.findings || []);}
   return true;
 }
-const viewerSource=createAsyncResource(async()=>{const {createViewer}=await import('../blocks3d/viewer.js?v=20261007_m4b');return createViewer(document.getElementById('view3d'));});
+const viewerSource=createAsyncResource(async()=>{const {createViewer}=await import('../blocks3d/viewer.js?v=20261007_m4b');return themed(createViewer(document.getElementById('view3d')));});
+// 深色／淺色：色票在 blocks.html 的 :root；3D 底色與格線跟著換。
+const themed = v => { const light = document.documentElement.dataset.theme === 'light'; v?.stageOverlay.theme(light ? { bg: '#e6ebf0', major: '#a9b8c6', minor: '#cdd7e0' } : { bg: '#111820', major: '#34475a', minor: '#202c38' }); return v; };
+function toggleTheme() { const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; document.documentElement.dataset.theme = next; try { localStorage.setItem('blocks.theme', next); } catch (_) { /* 沒有儲存空間：只換這一次 */ } themed(viewer3D); draw(); }
+// 我的機器人的四步工作台（stage-ui.js）：有機器人才載入；每次重畫後核對一次，內容沒變就不動 DOM。
+let stageUi = null, stageLoading = null, lastShown = null;
+function syncStage() {
+  if (stageUi) { stageUi.sync(); return; }
+  if (S.topo.robot && !stageLoading) stageLoading = import('./stage-ui.js').then(m => { stageUi = m.createStage(robotApi); stageUi.sync(); push3D(); }).catch(e => { console.error(e); stageLoading = null; });
+}
 async function set3D(on) { if (view3DActive !== !!on) await toggle3D();else if(on)viewer3D=await viewerSource.get(); }
 const bench = createBench({
   prepareRoot: () => {
@@ -1955,7 +1967,7 @@ const PART_DRAW = {
   triangle: { phase: 'layered',  draw: drawTrianglePart },
 };
 
-function draw() { if(S.holdDraw||renderMateCandidate())return;return drawNow(); }   // M4：接合精靈預覽中，重畫看的是候選的作品
+function draw() { if(S.holdDraw||renderMateCandidate())return;const r=drawNow();syncStage();return r; }   // M4：接合精靈預覽中，重畫看的是候選的作品
 const fusionEditor=createFusionEditor({settings:Settings.exportSettings,pause,pushUndo,rebuild,draw,save:scheduleAutosave,selectGear,selectTriangle,positions:displayCoords,notify:transient});
 function drawNow() {
   hydraulic?.sync(lastFullPts);
@@ -2425,7 +2437,8 @@ function push3DNow() {
   if(inDesign())shown.syringes=assemblySyringeShapes(shown,viewComps(),S.modules,S.topo.params,lastFullPts,{flatten:true});
   hydraulic?.setMountPreview(shown.syringes || []);
   if(S.mode==='bench'&&S.topo.robot?.space?.boards)shown.brackets=[...(shown.brackets || []),...boardBoxes(shown.materialParts,S.topo.robot.space.boards)];
-  viewer3D.update(shown);
+  if (S.mode === 'bench') stageUi?.dress(shown);
+  viewer3D.update(shown); lastShown = shown;
   if(measuring)frame3dCpu={poseMs:posedAt-started,submit3dMs:performance.now()-posedAt};
   bench.afterScene({ pts: planesApi.pts, ptsAll: allPlanes ? allPlanes.pts : planesApi.pts, model, shown });
   if(S.mode==='bench'&&!playbackActive&&!bench.inCandidate?.())import('./machine-summary-ui.js').then(m=>m.showSummary(model,window.blocks));   // 組立台：接口標記跟著這一幀的宿主位置
@@ -2881,7 +2894,7 @@ function selectLink(id, {openPanel=true} = {}) {
   document.getElementById('frameEditor').style.display = 'none';
   document.getElementById('servoEditor').style.display = 'none';
   document.getElementById('strokeEditor').style.display = 'none';
-  document.getElementById('lenTitle').textContent = '🔵 連桿長度';
+  document.getElementById('lenTitle').textContent = '連桿長度';
   Panels.setLenButtonTitles('短 8mm（少一孔）', '長 8mm（多一孔）');
   document.getElementById('triSideSelect').style.display = 'none';
   updatePlateShapeControls(null);
@@ -3462,7 +3475,7 @@ async function downloadBuildPack() {
 function openFile() {
   if(!S.comps.length && !S.modules.length){pickWorkFile();return;}
   const dialog=document.createElement('dialog');dialog.id='openWorkDialog';
-  dialog.style.cssText='max-width:400px;width:calc(100vw - 64px);border:1px solid #bacddd;border-radius:12px;padding:20px;';
+  dialog.style.cssText='max-width:400px;width:calc(100vw - 64px);border:1px solid var(--l2);border-radius:var(--r);padding:20px;';
   const title=document.createElement('h3');title.textContent='開啟另一份作品';dialog.append(title);
   const note=document.createElement('p');note.textContent='選擇並成功讀取檔案後，會替換目前全部設計與組立接合，不是加入零件。需要保留目前作品，請先存檔。';dialog.append(note);
   const button=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.style.cssText='min-height:44px;margin:4px;';b.onclick=fn;dialog.append(b);};
@@ -3483,12 +3496,12 @@ function pickWorkFile() {
       try {
         const incoming = await normalizeIncomingSnapshotAsync(JSON.parse(r.result));
         const norm = incoming.norm;
-        if (!norm) { transient('⚠️ ' + incoming.error); return; }
+        if (!norm) { transient('⚠ ' + incoming.error); return; }
         if(!norm.projectName)norm.projectName=normalizeProjectName(f.name);
         applySnapshot(norm, { source: 'external' });
         // applySnapshot 已清除舊教學卡，或依任務 marker 恢復夾爪；不再覆寫其狀態。
-        transient('📂 已開啟');
-      } catch (e) { transient('⚠️ 讀取失敗：' + (e.message || e)); }
+        transient('已開啟');
+      } catch (e) { transient('⚠ 讀取失敗：' + (e.message || e)); }
     };
     r.readAsText(f);
   };
@@ -3499,12 +3512,12 @@ async function share() {
   try {
     url = Store.buildShareUrl(await Store.toStoredShape(Store.toSnapshot(S.comps, S.topo, S.counter, motorSnapshotState())));
   } catch (e) {
-    transient('⚠️ ' + (e.message || '無法產生連結'));
+    transient('⚠ ' + (e.message || '無法產生連結'));
     return;
   }
   try {
     await navigator.clipboard.writeText(url);
-    transient('🔗 連結已複製，貼給別人就能打開');
+    transient('連結已複製，貼給別人就能打開');
   } catch (_) {
     window.prompt('複製這條連結分享：', url);
   }
@@ -3552,7 +3565,7 @@ async function init() {
         normalizeIncomingSnapshotAsync(hashObj).then(incoming => {
           if (!incoming.norm) throw new Error(incoming.error);
           applySnapshot(incoming.norm, { recordUndo: false, source: 'share' });
-        }).catch(e => { console.warn('share link load failed:', e); transient('⚠️ ' + (e.message || '分享連結讀取失敗')); });
+        }).catch(e => { console.warn('share link load failed:', e); transient('⚠ ' + (e.message || '分享連結讀取失敗')); });
       } else {
         const incoming = normalizeIncomingSnapshot(hashObj);
         if (!incoming.norm) throw new Error(incoming.error);
@@ -3561,7 +3574,7 @@ async function init() {
     }
   } catch (e) {
     console.warn('share link load failed:', e);
-    transient('⚠️ 分享連結讀取失敗');
+    transient('⚠ 分享連結讀取失敗');
   }
   if (!loaded && !benchmarkSession && !gripperPilotSession) {
     const rawLocal=Store.loadLocal();
@@ -3593,7 +3606,7 @@ window.blocks.designDebug = () => ({
   motors: [...designMotorIds()]
 });
 Object.assign(window.blocks, commandActions, { openExamples: exampleController.openExamples,
-  openBoxMaker, openStartGallery: () => openStartGallery(), openRobot: fn => openRobot('openRobot', fn),
+  openBoxMaker, openStartGallery: () => openStartGallery(), openRobot: fn => openRobot('openRobot', fn), toggleTheme,
   copyMember,
   mountMemberToGear,
   setGearPinRadius: gearEditor.setGearPinRadius,

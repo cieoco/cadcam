@@ -21,7 +21,7 @@ export function createLivePlacement({id,point,viewer,selected,source,pose,curren
   const sourceId=source.modules.find(m=>m.id===id)?.designInstance?.sourceId || id;
   const isRepeat=!unmountedOccurrence(source,sourceId)&&source.modules.some(m=>included(m)&&(m.designInstance?.sourceId || m.id)===sourceId);
   // 直接操作：放開或點到底座板面就定位；方向按鈕只在不接板時使用。
-  const hint=document.createElement('p');hint.id='livePlacementHint';hint.style.cssText='margin:4px 0 0;font-size:13px;color:#33536b';
+  const hint=document.createElement('p');hint.id='livePlacementHint';hint.style.cssText='margin:4px 0 0;font-size:13px;color:var(--a2)';
   hint.textContent=isRepeat?'這個設計已安裝，放上會新增共用尺寸的新一件；若只想改原本的，請先在清單選它按「拆下」。':'點底座的板面，直接接上；或選放置方向先放著。';
   // 重疊的板或多片固定板：就地列出選項，滑過或聚焦時高亮對應的板。
   const choiceBox=document.createElement('div');choiceBox.id='livePlacementChoices';choiceBox.style.cssText='display:flex;flex-direction:column;gap:4px;margin-top:5px';
@@ -116,7 +116,7 @@ export function createLivePlacement({id,point,viewer,selected,source,pose,curren
     candidate=next;model=scene.model;previewMember=null;
     const parts=model.materialParts.filter(p=>p.moduleId!==next.moduleId);
     targetKey=hit?.key || (parts.find(p=>p.moduleId===targetModuleId) || parts[0])?.pickKey;
-    for(const [key,b] of buttons){b.setAttribute('aria-pressed',String(plane===key));b.style.backgroundColor=plane===key?'#d7ede7':'';}
+    for(const [key,b] of buttons){b.setAttribute('aria-pressed',String(plane===key));b.style.backgroundColor=plane===key?'var(--okb)':'';}
     fit();
   }
   return {

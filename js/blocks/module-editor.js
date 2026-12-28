@@ -1,3 +1,4 @@
+import { icon } from './icons.js';
 import {slotCount,slotProblem} from './module-slots.js';
 import {deriveMotorMounts} from './build-plan-core.js';
 import {planActuatorPlateHoles} from './actuator-plate-holes.js';
@@ -493,7 +494,7 @@ export function createModuleEditor(deps) {
     if (item.primaryUse) div.dataset.primaryUse = item.primaryUse;
     const ico = document.createElement('span');
     ico.setAttribute('class', 'ico');
-    ico.textContent = item.composite ? '🧩🧩' : '🧩';
+    ico.innerHTML = icon(item.composite ? 'stack' : 'module');
     const name = document.createElement('span');
     name.setAttribute('class', 'name');
     name.textContent = item.name;
@@ -530,7 +531,7 @@ export function createModuleEditor(deps) {
     div.setAttribute('class', 'block module-block');
     const ico = document.createElement('span');
     ico.setAttribute('class', 'ico');
-    ico.textContent = '📥';
+    ico.innerHTML = icon('load');
     const name = document.createElement('span');
     name.setAttribute('class', 'name');
     name.textContent = '匯入模組';
@@ -618,9 +619,9 @@ export function createModuleEditor(deps) {
       const host=findHostPanel();if(host)host.appendChild(el);el.style.display=host?'flex':'none';return;
     }
     if (ps.kind === 'root') {
-      addButton(el, '🧩 存成模組', () => saveAsModule());
+      addButton(el, '存成模組', () => saveAsModule());
     } else if (ps.kind === 'module') {
-      addTextSpan(el, null, '🧩');
+      addTextSpan(el, null, '');
       const nameInput = document.createElement('input');
       nameInput.value = ps.name;
       nameInput.addEventListener('change', () => rename(nameInput.value));
@@ -691,8 +692,8 @@ export function createModuleEditor(deps) {
           sel.addEventListener('change', () => { btn.disabled = !sel.value; });
         } else addButton(el, '設為輸出端', () => setOutput());
       }
-      addButton(el, '💾 存到我的模組庫', () => { saveToLibrary(); renderLibrary(); });
-      if (ps.hasChildren) addButton(el, '💾 存成組合積木', () => saveCompositeToLibrary(ps.moduleId));
+      addButton(el, '存到我的模組庫', () => { saveToLibrary(); renderLibrary(); });
+      if (ps.hasChildren) addButton(el, '存成組合積木', () => saveCompositeToLibrary(ps.moduleId));
       if (ps.hasChildren) addButton(el, '⬇ 匯出組合積木', () => exportComposite(ps.moduleId));
       addButton(el, '⬇ 匯出模組', () => exportTemplate());
       if (ps.canDissolve) addButton(el, '解散模組', () => dissolve());

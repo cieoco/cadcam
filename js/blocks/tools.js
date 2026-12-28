@@ -130,7 +130,7 @@ function resolveDrawEnd(start, cur, startNodeId, snapToHoles = true) {
 }
 function linkLenLabel(len, nodeId = null) {
   const holes = (Math.abs(len % LEGO_STEP) < 0.01) ? ` / ${Math.round(len / LEGO_STEP) + 1}孔` : '';
-  return Number(len.toFixed(2)) + 'mm' + holes + (nodeId ? ' 🔗' : '');
+  return Number(len.toFixed(2)) + 'mm' + holes + (nodeId ? '・已接' : '');
 }
 export function drawDrawPreview() {
   if (!S.drawingLink || !S.drawActive || !S.drawStart || !S.drawPreview) return;
@@ -816,7 +816,7 @@ function finishDrawRail(res) {
   if (res.nodeId && res.nodeId !== S.drawStartNodeId) S.comps = Model.mergePoints(S.comps, 'S' + n + 'b', res.nodeId);
   exitDrawLink();
   rebuild(); draw();
-  setBanner(promptText('用🔵連桿把曲柄端接到滑塊，按 ▶ 看它滑動', '用🔵連桿把曲柄端接到滑塊，按 ▶ 看它滑動'));
+  setBanner(promptText('用連桿把曲柄端接到滑塊，按 ▶ 看它滑動', '用連桿把曲柄端接到滑塊，按 ▶ 看它滑動'));
 }
 // 連桿就地升級成滑軌：另一條建置路徑——先用連桿把結構接好、錨好，再把要滑動的那根變成滑軌。
 // 沿用連桿兩端點的 id 當承載桿件固定孔（m1/m2），原本的連接 / 地錨都靠 id 參照自動保留；
@@ -858,5 +858,5 @@ export function convertLinkToSlider() {
   S.selectedLinkId = null;
   rebuild(); draw();
   selectSlider('Slider' + n);
-  setBanner(promptText('連桿已變成滑軌：用🔵連桿把曲柄端接到滑塊，按 ▶ 看它滑動', '連桿已變成滑軌：用🔵連桿把曲柄端接到滑塊，按 ▶ 看它滑動'));
+  setBanner(promptText('連桿已變成滑軌：用連桿把曲柄端接到滑塊，按 ▶ 看它滑動', '連桿已變成滑軌：用連桿把曲柄端接到滑塊，按 ▶ 看它滑動'));
 }

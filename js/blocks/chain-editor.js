@@ -239,10 +239,10 @@ export function createChainEditor({
       const aligned = Math.abs(check.deviationMm) <= 0.05 && !check.issues.some(i => i.code === 'odd-links');
       row.style.display = '';
       text.textContent = `鏈條 #25：${check.links} 節，中心距 ${C.toFixed(1)} mm` + (aligned ? '' : `（差 ${check.deviationMm >= 0 ? '+' : ''}${check.deviationMm.toFixed(2)} mm）`);
-      btn.style.background = aligned ? '' : '#fde68a';
-      btn.style.borderColor = aligned ? '' : '#d97706';
+      btn.style.background = aligned ? '' : 'var(--wnb)';
+      btn.style.borderColor = aligned ? '' : 'var(--wn)';
       btn.style.fontWeight = aligned ? '' : '700';
-      btn.style.color = aligned ? '' : '#7c2d12';
+      btn.style.color = aligned ? '' : 'var(--bd)';
       btn.textContent = aligned ? '已對齊整數鏈節' : '對齊整數鏈節';
       editableNumber($('sprocketDistVal'),C,v=>nudge(v-C),{label:'鏈輪中心距（mm）',min:1,max:10000});
       setText('sprocketWrapVal', `${wrapAngle(C, a.teeth, b.teeth).toFixed(0)}°（小鏈輪）`);

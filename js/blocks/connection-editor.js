@@ -32,16 +32,16 @@ export function openConnectionEditor({ mod, comps, params, settings, commit }) {
   const previous = connectionSelection(mod, mod.faceParts?.receive ? 'host' : 'child');
   let selected = candidates.find(c => c.id === previous?.part)?.id || null, face = previous?.face || 'top';
   const dialog = document.createElement('dialog'); dialog.setAttribute('aria-label', '選接合面');
-  dialog.style.cssText = 'box-sizing:border-box;width:min(400px,94vw);max-height:94dvh;overflow:auto;border:0;border-radius:16px;padding:18px;color:#18364b;';
+  dialog.style.cssText = 'box-sizing:border-box;width:min(400px,94vw);max-height:94dvh;overflow:auto;border:0;border-radius:var(--r);padding:18px;color:var(--t1);';
   const title = document.createElement('h3'); title.textContent = '點桿件，再選一面'; title.style.margin = '0 0 12px';
-  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 340 230'); svg.setAttribute('aria-label', '選接合桿件'); svg.style.cssText = 'width:100%;height:230px;background:#f3f7fa;border-radius:12px;touch-action:manipulation;';
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 340 230'); svg.setAttribute('aria-label', '選接合桿件'); svg.style.cssText = 'width:100%;height:230px;background:var(--s1);border-radius:var(--r);touch-action:manipulation;';
   const status = document.createElement('p'); status.setAttribute('aria-live', 'polite');
   const group = document.createElement('div'); group.setAttribute('role', 'group'); group.setAttribute('aria-label', '接合面'); group.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:8px;';
   const done = document.createElement('button'); done.textContent = '完成';
   const cancel = document.createElement('button'); cancel.textContent = '取消';
   const footer = document.createElement('div'); footer.style.cssText = 'display:flex;gap:8px;margin-top:18px;'; footer.append(cancel, done);
-  for (const b of [done, cancel]) b.style.cssText = 'min-height:46px;flex:1;font:inherit;border:1px solid #c8d6df;border-radius:10px;';
-  done.style.background = '#206f63'; done.style.color = 'white';
+  for (const b of [done, cancel]) b.style.cssText = 'min-height:46px;flex:1;font:inherit;border:1px solid var(--l1);border-radius:var(--r);';
+  done.style.background = 'var(--ac)'; done.style.color = 'var(--on)';
   const all = candidates.flatMap(c => c.rings.flat());
   const minX = Math.min(...all.map(p => p.x)), maxX = Math.max(...all.map(p => p.x)), minY = Math.min(...all.map(p => p.y)), maxY = Math.max(...all.map(p => p.y));
   const scale = Math.min(290 / Math.max(1, maxX - minX), 180 / Math.max(1, maxY - minY));
@@ -82,9 +82,9 @@ export function openConnectionEditor({ mod, comps, params, settings, commit }) {
     }
     status.textContent = selected ? `${candidates.find(c => c.id === selected).name} · ${faces.find(f => f[0] === face)[1]}` : '點選要接合的桿件';
     done.disabled = !selected;
-    group.querySelectorAll('button').forEach(b => { const active = b.dataset.face === face; b.disabled = !selected; b.setAttribute('aria-pressed', active); b.style.background = active && selected ? faceColors[face] : '#fff'; b.style.color = active && selected ? '#fff' : '#18364b'; b.style.borderColor = active && selected ? faceColors[face] : '#c8d6df'; });
+    group.querySelectorAll('button').forEach(b => { const active = b.dataset.face === face; b.disabled = !selected; b.setAttribute('aria-pressed', active); b.style.background = active && selected ? faceColors[face] : 'var(--s1)'; b.style.color = active && selected ? 'var(--on)' : 'var(--t1)'; b.style.borderColor = active && selected ? faceColors[face] : 'var(--l1)'; });
   };
-  for (const [value, name] of faces) { const b = document.createElement('button'); b.textContent = name; b.dataset.face = value; b.style.cssText = 'min-height:46px;font:inherit;border:1px solid;border-radius:10px;'; b.onclick = () => { face = value; paint(); }; group.append(b); }
+  for (const [value, name] of faces) { const b = document.createElement('button'); b.textContent = name; b.dataset.face = value; b.style.cssText = 'min-height:46px;font:inherit;border:1px solid;border-radius:var(--r);'; b.onclick = () => { face = value; paint(); }; group.append(b); }
   done.onclick = () => {
     const item = candidates.find(c => c.id === selected); if (!item) return;
     const existing = mod.outputs?.find(o => o.body?.id === selected && o.body?.kind === item.comp?.type);

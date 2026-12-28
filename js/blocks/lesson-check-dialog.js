@@ -3,7 +3,7 @@ export { checkSliderLesson } from './lesson-check.js';
 export function showSliderLessonResult(result, record) {
   const dialog = document.createElement('dialog');
   dialog.setAttribute('aria-label', '80 mm 推送器成果');
-  dialog.style.cssText = 'box-sizing:border-box;width:min(92vw,420px);max-height:85vh;overflow:auto;border:1px solid #bccddd;border-radius:14px;padding:20px;color:#234;background:white';
+  dialog.style.cssText = 'box-sizing:border-box;width:min(92vw,420px);max-height:85vh;overflow:auto;border:1px solid var(--l1);border-radius:var(--r);padding:20px;color:var(--t1);background:var(--s1)';
   const title = document.createElement('h2'); title.textContent = '80 mm 推送器成果';
   const message = document.createElement('p'); message.dataset.lessonResult = result.status;
   message.textContent = (result.status === 'unknown' ? '無法判定：' : '') + result.message;

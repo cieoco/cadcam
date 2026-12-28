@@ -10,22 +10,22 @@ import {diffWorks, workKey, changedMembers} from './work-diff.js';
 // 手機版面：面板收在頂端列，使用者點開才蓋到畫面下方。
 const NARROW = '(max-width:700px),(max-width:1099px) and (max-height:500px)';
 const CSS = `
-#aiReview{position:fixed;z-index:60;right:8px;top:76px;width:300px;max-height:calc(100dvh - 88px);display:flex;flex-direction:column;background:#fff;color:#2c3e50;border:1px solid #9db7d0;border-radius:12px;box-shadow:0 8px 24px #18324b33;font-size:14px;line-height:1.55}
-#aiReview button{min-height:44px;min-width:44px;font:inherit;border:1px solid #cbd5e1;background:#fff;color:inherit;border-radius:10px;padding:6px 12px;cursor:pointer}
+#aiReview{position:fixed;z-index:60;right:8px;top:76px;width:300px;max-height:calc(100dvh - 88px);display:flex;flex-direction:column;background:var(--s1);color:var(--t1);border:1px solid var(--ac);border-radius:var(--r);box-shadow:0 8px 24px #18324b33;font-size:14px;line-height:1.55}
+#aiReview button{min-height:44px;min-width:44px;font:inherit;border:1px solid var(--l1);background:var(--s1);color:inherit;border-radius:var(--r);padding:6px 12px;cursor:pointer}
 #aiReview button:disabled{opacity:.45;cursor:default}
-#aiReview button[aria-pressed=true]{background:#eaf2ff;border-color:#2c5282;font-weight:800}
-#aiReview button.primary{background:#2c5282;border-color:#2c5282;color:#fff;font-weight:800}
+#aiReview button[aria-pressed=true]{background:var(--s2);border-color:var(--ac);font-weight:800}
+#aiReview button.primary{background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:800}
 #aiReview .ai-head{border:0;border-radius:inherit;font-weight:800;text-align:left;flex:none}
-#aiReview:not(.open){width:auto;border-radius:22px}
+#aiReview:not(.open){width:auto;border-radius:var(--r)}
 #aiReview .ai-body{overflow:auto;overscroll-behavior:contain;padding:0 12px 8px;min-height:0}
 #aiReview h2{font-size:16px;margin:0 0 6px;overflow-wrap:anywhere}
-#aiReview h3{font-size:13px;margin:10px 0 2px;color:#526574}
+#aiReview h3{font-size:13px;margin:10px 0 2px;color:var(--t2)}
 #aiReview p{margin:4px 0;overflow-wrap:anywhere;white-space:pre-wrap}
 #aiReview ul{margin:2px 0;padding-left:18px;overflow-wrap:anywhere}
 #aiReview summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
-#aiReview .ai-bad{color:#a32929}#aiReview .ai-warn{color:#8a5300}
+#aiReview .ai-bad{color:var(--bd)}#aiReview .ai-warn{color:var(--wn)}
 #aiReview .ai-row{display:flex;gap:8px;margin:8px 0}#aiReview .ai-row>*{flex:1}
-#aiReview .ai-foot{flex:none;padding:0 12px;border-top:1px solid #e2e8f0}
+#aiReview .ai-foot{flex:none;padding:0 12px;border-top:1px solid var(--l1)}
 #aiReview input{box-sizing:border-box;width:100%;min-height:44px;font-size:16px}
 @media ${NARROW}{
  #aiReview{top:6px;right:80px;max-width:calc(100vw - 220px);font-size:12px;line-height:1.3}

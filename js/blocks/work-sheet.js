@@ -72,7 +72,7 @@ function summary() {
     const card = dim.querySelector('.dim-card.sel') || dim.querySelector('.dim-card');
     const now = card?.querySelector('.dim-now');
     const row = card && dimensionSummaryText({name: card.querySelector('input.dim-name')?.value || txt(card.querySelector('b')), value: now?.dataset.value ? Number(now.dataset.value) : null});
-    return {text: `📏 量尺：${(dim.classList.contains('stepping') ? txt(dim.querySelector('.dim-note')) : row) || '點「＋ 新量尺」'}`};
+    return {text: `量尺：${(dim.classList.contains('stepping') ? txt(dim.querySelector('.dim-note')) : row) || '點「＋ 新量尺」'}`};
   }
   const range = $('workRangeCard');
   if (shown(range)) return {text: `${txt($('workRangeValue'))} · ${txt($('workRangeDetail'))}`};

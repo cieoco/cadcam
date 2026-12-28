@@ -8,7 +8,7 @@ export function openLessonSequence(options) {
   if(open)return; open=true;
   const dialog=document.createElement('dialog');
   dialog.setAttribute('aria-label','第八課模擬動作序列');
-  dialog.style.cssText='box-sizing:border-box;width:min(94vw,460px);max-height:55vh;overflow:auto;margin:auto auto 12px;border:1px solid #b8cbd2;border-radius:12px;padding:14px;color:#18324b';
+  dialog.style.cssText='box-sizing:border-box;width:min(94vw,460px);max-height:55vh;overflow:auto;margin:auto auto 12px;border:1px solid var(--l2);border-radius:var(--r);padding:14px;color:var(--t1)';
   const title=document.createElement('h2');title.textContent='第八課：模擬動作序列';
   const note=document.createElement('p');note.textContent='M1 −40～60°，M2 0～30°。TT 馬達不具實體角度定位；此處只模擬順序，不驗證抓取或碰撞。';
   const status=document.createElement('p');status.setAttribute('role','status');status.textContent='改角度與秒數後播放；結束或停止都回到原姿態。按「保存序列」可隨作品保存。';

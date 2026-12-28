@@ -25,7 +25,7 @@ export function openHydraulicSequence({readSource,applyExtensions,restore,initia
   const startNow=()=>Object.fromEntries(readSource().comps.filter(c=>c.type==='syringe').map(c=>[c.id,c.extension]));
   let steps=(initialSequence?.steps?.length?initialSequence.steps:DEFAULT_HYDRAULIC_SEQUENCE(source)).map(s=>({...s}));
   if(!steps.length)steps=[{name:'步驟 1',syringe:options[0].id,extension:options[0].stroke,seconds:2}];
-  const dialog=el('dialog',null,null,'box-sizing:border-box;width:min(94vw,520px);margin:auto auto 8px;border:1px solid #b8cbd2;border-radius:12px;padding:0;color:#18324b;overflow:hidden');
+  const dialog=el('dialog',null,null,'box-sizing:border-box;width:min(94vw,520px);margin:auto auto 8px;border:1px solid var(--l2);border-radius:var(--r);padding:0;color:var(--t1);overflow:hidden');
   const shell=el('div',null,dialog,'display:flex;flex-direction:column;max-height:min(62dvh,560px)');
   dialog.setAttribute('aria-label','液壓動作序列');
   const body=el('div',null,shell,'padding:12px 12px 4px;overflow:auto;flex:1 1 auto;min-height:0');
@@ -34,14 +34,14 @@ export function openHydraulicSequence({readSource,applyExtensions,restore,initia
   const status=el('p','改好步驟後按「驗證」，再按「播放」。結束或停止都會回到原姿勢。',body,'margin:0 0 6px;font-weight:600;font-size:14px');
   status.setAttribute('role','status');status.setAttribute('aria-live','polite');
   const list=el('div',null,body);
-  const footer=el('div',null,shell,'display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 12px;border-top:1px solid #d5e1e6;background:#fff;flex:0 0 auto');
+  const footer=el('div',null,shell,'display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 12px;border-top:1px solid var(--l1);background:var(--s1);flex:0 0 auto');
   const btn=(text,fn)=>{const b=el('button',text,footer,'min-height:44px;min-width:44px;padding:0 12px');b.type='button';b.onclick=fn;return b;};
   const small=(text,label,parent,fn)=>{const b=el('button',text,parent,'min-width:44px;min-height:44px;padding:0');b.type='button';b.setAttribute('aria-label',label);b.onclick=fn;return b;};
   const rows=[];
   function render(focus){
     list.textContent='';rows.length=0;
     steps.forEach((s,i)=>{
-      const card=el('div',null,list,'border:1px solid #c9d8de;border-radius:8px;padding:6px;margin:6px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:6px');
+      const card=el('div',null,list,'border:1px solid var(--l1);border-radius:var(--r);padding:6px;margin:6px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:6px');
       const top=el('div',null,card,'display:flex;gap:4px;align-items:center');
       el('span',`${i+1}`,top,'min-width:20px;font-weight:700');
       const name=el('input',null,top,'flex:1 1 0;width:0;min-width:0;min-height:44px;box-sizing:border-box');name.type='text';name.maxLength=40;name.value=s.name;name.setAttribute('aria-label',`第${i+1}步名稱`);
@@ -65,7 +65,7 @@ export function openHydraulicSequence({readSource,applyExtensions,restore,initia
     });
     if(focus){const m=/^(up|down)(\d+)$/.exec(focus),r=m&&rows[Number(m[2])];(m&&(m[1]==='up'?r?.up:r?.down)?.disabled?r?.name:m&&(m[1]==='up'?r?.up:r?.down))?.focus();}
   }
-  const mark=message=>{rows.forEach(r=>{r.card.style.borderColor='#c9d8de';});const n=/^第 (\d+) 步/.exec(message||'');if(n&&rows[Number(n[1])-1]){const r=rows[Number(n[1])-1];r.card.style.borderColor='#b3261e';r.card.scrollIntoView?.({block:'nearest'});}};
+  const mark=message=>{rows.forEach(r=>{r.card.style.borderColor='var(--l1)';});const n=/^第 (\d+) 步/.exec(message||'');if(n&&rows[Number(n[1])-1]){const r=rows[Number(n[1])-1];r.card.style.borderColor='var(--bd)';r.card.scrollIntoView?.({block:'nearest'});}};
   const plan=()=>{const p=prepareHydraulicSequence(readSource(),steps.map(s=>({...s})),startNow());mark(p.ok?null:p.message);return p;};
   let busy=false,raf=0,running=false,play,stopBtn,validate,add,save,exportBtn;
   const lock=on=>{for(const b of [validate,add,save,exportBtn,play])b.disabled=on;list.querySelectorAll('input,select,button').forEach(n=>{n.disabled=on;});};

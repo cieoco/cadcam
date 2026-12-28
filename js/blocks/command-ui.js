@@ -1,6 +1,7 @@
 // UI-1：由 ui-commands.js 產生頂端選單、畫布工具列、手機面板與控制列；點擊集中在這裡派送。
 import { COMMANDS, COMMAND_GROUPS, SHORTCUTS, ADD_SECTIONS } from './ui-commands.js';
 import {S} from './state.js';
+import { icon } from './icons.js';
 const byId = Object.fromEntries(COMMANDS.map(c => [c.id, c]));
 const $ = id => document.getElementById(id);
 export const plainKey=e=>!e.defaultPrevented&&!e.isComposing&&e.keyCode!==229&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey;
@@ -12,8 +13,8 @@ function button(c, short) {
   if(c.id==='deleteSelected'){b.setAttribute('aria-keyshortcuts','Delete');b.title+='（Delete）';}
   if (c.modes) b.dataset.modes = c.modes.join(' ');
   if (short) { b.className = 'clear-btn'; b.setAttribute('aria-label', c.label); b.textContent = c.icon || c.label; }
-  else if (c.group === 'add') { b.className = 'block'; b.innerHTML = `<span class="ico">${c.icon}</span><span class="name">${c.label}</span><span class="role">${c.tip}</span>`; }
-  else { b.className = 'tool-btn' + (c.danger ? ' danger-btn' : ''); b.textContent = (c.icon ? c.icon + ' ' : '') + c.label; }
+  else if (c.group === 'add') { b.className = 'block'; b.innerHTML = `<span class="ico">${icon(c.icon)}</span><span class="name">${c.label}</span><span class="role">${c.tip}</span>`; }
+  else { b.className = 'tool-btn' + (c.danger ? ' danger-btn' : ''); b.textContent = c.label; }
   return b;
 }
 // 其他指令用到的小動作；app.js 併入 window.blocks。

@@ -17,26 +17,26 @@ const KIND_NAME = {distance: '距離', height: '高度', horizontal: '水平', d
 const PICK_PX = 30, SNAP_PX = 36;  // 觸控點選／拖曳吸附半徑（畫面 px）
 const OUT_OF_SCOPE = '量尺目前只量設計模式、同一個平面；組立與跨平面量測之後再做。';
 const CSS = `
-#dimPanel{box-sizing:border-box;position:absolute;left:12px;bottom:64px;width:292px;max-height:46%;overflow:auto;z-index:6;padding:8px;background:rgba(255,255,255,.97);border:1px solid #f0b7cf;border-radius:10px;box-shadow:0 6px 18px #0002;color:#7a1038;font-size:13px;line-height:1.4}
+#dimPanel{box-sizing:border-box;position:absolute;left:12px;bottom:64px;width:292px;max-height:46%;overflow:auto;z-index:6;padding:8px;background:var(--s1);border:1px solid var(--l2);border-radius:var(--r);box-shadow:0 6px 18px #0002;color:var(--bd);font-size:13px;line-height:1.4}
 #dimPanel[hidden]{display:none}
 @media (max-width:700px),(max-width:1099px) and (max-height:500px){#dimPanel{position:static;flex:0 0 auto;width:auto;max-height:34vh;margin:0 8px;z-index:auto}}
 #dimPanel button,#dimPanel select,#dimPanel input{font:inherit;color:inherit}
 #dimPanel .dim-head{display:flex;align-items:center;gap:6px;margin-bottom:4px}
 #dimPanel .dim-head b{flex:1}
-#dimPanel .dim-btn{min-height:44px;padding:6px 10px;border:1px solid #e9a3c2;border-radius:8px;background:#fff0f6;cursor:pointer}
+#dimPanel .dim-btn{min-height:44px;padding:6px 10px;border:1px solid var(--l2);border-radius:var(--r);background:var(--bdb);cursor:pointer}
 #dimPanel .dim-big{min-height:56px;padding:4px;font-size:14px;font-weight:700;line-height:1.25}
 #dimPanel .dim-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #dimPanel .dim-grid.four{grid-template-columns:repeat(4,1fr)}
 #dimPanel.stepping{height:168px;max-height:none}
 #dimPanel .dim-list{display:flex;flex-direction:column;gap:6px}
-#dimPanel .dim-card{border:1px solid #f0c6d8;border-radius:8px;padding:6px 8px;background:#fff}
+#dimPanel .dim-card{border:1px solid var(--l2);border-radius:var(--r);padding:6px 8px;background:var(--s1)}
 #dimPanel .dim-card.sel{border:2px solid ${COLOR};padding:5px 7px}
 #dimPanel .dim-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-#dimPanel .dim-name{flex:1;min-width:0;min-height:36px;padding:2px 6px;border:1px solid #e7c3d3;border-radius:6px;background:#fff;font-weight:700}
+#dimPanel .dim-name{flex:1;min-width:0;min-height:36px;padding:2px 6px;border:1px solid var(--l2);border-radius:var(--r);background:var(--s1);font-weight:700}
 #dimPanel .dim-now{font-size:16px;font-weight:800}
-#dimPanel .dim-sub{color:#6b4a58;font-size:12px}
+#dimPanel .dim-sub{color:var(--bd);font-size:12px}
 #dimPanel .dim-x{min-width:44px;min-height:44px}
-#dimPanel .dim-note{color:#8a5a6c;font-size:12px}`;
+#dimPanel .dim-note{color:var(--bd);font-size:12px}`;
 
 const el = (tag, text, parent, cls) => {
   const n = document.createElement(tag);
@@ -203,7 +203,7 @@ export function createDimensionUI(h) {
     panel.classList.toggle('stepping', !!mode);
     if (panel.hidden) return;
     const head = el('div', null, panel, 'dim-head');
-    el('b', '📏 量尺', head);
+    el('b', '量尺', head);
     if (mode) { el('button', '取消', head, 'dim-btn').onclick = cancel; }
     else el('button', '＋ 新量尺', head, 'dim-btn').onclick = () => start();
     if (mode) { buildSteps(); return; }

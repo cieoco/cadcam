@@ -55,11 +55,11 @@ export function openOverlapPicker(items, choose) {
   if (items.some(i => !i.label)) { if (!labels) return loadLabels().then(() => openOverlapPicker(items, choose)); items = items.map(i => i.label ? i : {...i, label:labels.itemLabel(i, S.comps)}); }
   const dialog = document.createElement('dialog');
   dialog.setAttribute('aria-label', '選取重疊物件');
-  dialog.style.cssText = 'width:min(360px,calc(100vw - 32px));max-height:70vh;overflow:auto;border:1px solid #b8cbd2;border-radius:16px;padding:18px;color:#18324b;background:white;box-shadow:0 12px 40px #0004';
+  dialog.style.cssText = 'width:min(360px,calc(100vw - 32px));max-height:70vh;overflow:auto;border:1px solid var(--l2);border-radius:var(--r);padding:18px;color:var(--t1);background:var(--s1);box-shadow:0 12px 40px #0004';
   const heading = document.createElement('h3'); heading.textContent = '這裡有多個物件，要選哪一個？'; heading.style.margin = '0 0 12px'; dialog.appendChild(heading);
   const button = (label, action) => {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
-    b.style.cssText = 'display:block;width:100%;min-height:48px;margin:8px 0;padding:10px;text-align:left;white-space:normal;font:inherit;color:#18324b;background:#edf6fa;border:1px solid #b8cbd2;border-radius:8px';
+    b.style.cssText = 'display:block;width:100%;min-height:48px;margin:8px 0;padding:10px;text-align:left;white-space:normal;font:inherit;color:var(--t1);background:var(--s2);border:1px solid var(--l2);border-radius:var(--r)';
     // 手機放開畫布才開選單；同一手勢的合成 click 不可誤選剛出現的按鈕。
     let pressed=false;
     b.addEventListener('pointerdown',()=>{pressed=true;});

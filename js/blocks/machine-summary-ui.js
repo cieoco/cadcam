@@ -3,12 +3,12 @@ import { S } from './state.js';
 import { summarizeMachine, overLimit } from './machine-summary.js';
 import { boardInfo } from './electronics.js';
 
-const CSS = `.machine-summary{position:absolute;right:10px;top:10px;z-index:3;max-width:min(340px,calc(100% - 96px));background:#fffffff2;border:1px solid #c9d6e6;border-radius:10px;color:#24496e;font-size:13px;line-height:1.5}
-.machine-summary>summary{min-height:44px;box-sizing:border-box;padding:4px 12px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;list-style:none}.machine-summary>summary::-webkit-details-marker{display:none}
-.machine-summary b{font-size:14px}.machine-summary .over{color:#a52e2e;font-weight:700}.machine-summary>div{padding:0 12px 10px;max-height:46vh;overflow:auto}.machine-summary svg{display:block;width:100%;height:130px;background:#f0f6fb;border-radius:8px}
-.machine-summary ul{margin:4px 0;padding-left:18px}.machine-summary fieldset{border:1px solid #dbe3ea;border-radius:8px;margin:8px 0 0;padding:6px 8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.machine-summary input{box-sizing:border-box;width:100%;min-height:44px;font-size:16px;border:1px solid #bfced3;border-radius:8px;padding:4px 6px}.machine-summary[hidden]{display:none}
-@media(max-width:700px),(max-width:1099px) and (max-height:500px){.machine-summary>summary{padding:4px 8px;font-size:12px}.machine-summary b{font-size:12px}.machine-summary>div{max-height:26vh;padding:0 8px 8px}}`;
+const CSS = `.machine-summary{position:absolute;right:10px;top:10px;z-index:3;max-width:min(300px,calc(100% - 96px));background:var(--s1);border:1px solid var(--l1);border-radius:var(--r);color:var(--t2);font-size:13px;line-height:1.5}
+.machine-summary>summary{min-height:44px;box-sizing:border-box;padding:8px 14px;min-width:190px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;list-style:none}.machine-summary>summary::-webkit-details-marker{display:none}
+.machine-summary b{font:500 16px var(--num);color:var(--t1);min-width:52px;text-align:right}.ms-row{display:flex;align-items:center;gap:10px;color:var(--t2)}.ms-row>i{flex:1;min-width:52px;height:4px;background:var(--l1)}.ms-row>i>i{display:block;height:100%;background:var(--ac)}.ms-row small{font:13px var(--num);margin-left:auto}.ms-row.over b{color:var(--bd)}.ms-row.over>i>i{background:var(--bd)}.machine-summary .over{color:var(--bd);font-weight:700}.machine-summary>div{padding:0 12px 10px;max-height:46vh;overflow:auto}.machine-summary svg{display:block;width:100%;height:130px;background:var(--s2);border-radius:var(--r)}
+.machine-summary ul{margin:4px 0;padding-left:18px}.machine-summary fieldset{border:1px solid var(--l1);border-radius:var(--r);margin:8px 0 0;padding:6px 8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.machine-summary input{box-sizing:border-box;width:100%;min-height:44px;font-size:16px;border:1px solid var(--l2);border-radius:var(--r);padding:4px 6px}.machine-summary[hidden]{display:none}
+@media(max-width:700px),(max-width:1099px) and (max-height:500px){.machine-summary>summary{padding:4px 8px;font-size:12px}.machine-summary b{font-size:13px}.ms-row>i{display:none!important}.machine-summary>div{max-height:26vh;padding:0 8px 8px}}`;
 const f = v => Number(v.toFixed(1)), KEYS = [['lengthMm', '長'], ['widthMm', '寬'], ['heightMm', '高']];
 let loose = false, box = null, timer = 0, last = '', data = null, host = null;
 const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text || '', className: cls || '' });
@@ -34,8 +34,12 @@ function paint() {
   if (!data) { box.hidden = true; return; }
   box.hidden = false;
   const { size, massG, cg, missing, assumed } = data, limit = S.topo.sizeLimit, over = overLimit(size, limit), [head, body] = box.children;
-  const line = el('b', `長 ${f(size.lengthMm)} × 寬 ${f(size.widthMm)} × 高 ${f(size.heightMm)} mm`), note = el('span', `${missing.length ? '至少' : '約'} ${Math.round(massG)} g${cg ? `　重心高 ${f(cg.heightMm)} mm` : '　重心：重量資料不足'}`);
-  head.replaceChildren(line, note);
+  const note = el('span', `${missing.length ? '至少' : '約'} ${Math.round(massG)} g${cg ? `　重心高 ${f(cg.heightMm)} mm` : ''}`);
+  head.replaceChildren(...KEYS.map(([k, name]) => {
+    const v = size[k], m = limit?.[k], bad = m > 0 && v > m + 0.05, row = el('span', '', 'ms-row'), bar = el('i');
+    bar.append(el('i')); bar.firstChild.style.width = `${m > 0 ? Math.min(100, v / m * 100) : 0}%`; row.classList.toggle('over', bad);
+    row.append(el('span', name), el('b', f(v)), bar, el('small', m > 0 ? String(f(m)) : 'mm')); bar.hidden = !(m > 0); return row;
+  }), note);
   if (loose) head.append(el('span', `含還沒接上的機構${limit ? '，接好後再比對最大外形' : ''}`));
   else if (over.length) head.append(el('span', over.join('、'), 'over'));
   if (body.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;   // 正在輸入時不重建欄位
@@ -52,7 +56,7 @@ function paint() {
       const v = Number(input.value), next = { ...S.topo.sizeLimit };
       if (input.value.trim() !== '' && !(v > 0 && v <= 10000)) { input.value = S.topo.sizeLimit?.[k] ?? ''; return; }
       if (v > 0) next[k] = v; else delete next[k];
-      host.pushUndo(); S.topo.sizeLimit = Object.keys(next).length ? next : undefined; host.scheduleAutosave(); input.blur(); paint();
+      host.pushUndo(); S.topo.sizeLimit = Object.keys(next).length ? next : undefined; host.scheduleAutosave(); input.blur(); paint(); host.draw();
     };
     label.append(input); set.append(label);
   }
@@ -77,7 +81,8 @@ export function showSummary(model, api) {
     const ids = new Set(S.topo.assemblyMembers || []);
     loose = S.modules.filter(m => ids.has(m.id) && !m.mount).length > 1;
     try { data = addBoards(summarizeMachine(model, S.comps.filter(c => !S.modules.length || !c.moduleId || ids.has(c.moduleId)), S.fabrication)); } catch (e) { console.error(e); data = null; }
-    paint();
+    paint(); tell();
   }, 250);
 }
+const tell = () => window.dispatchEvent(new CustomEvent('machine-size', { detail: data?.size || null }));
 export const hideSummary = () => { if (box) box.hidden = true; };

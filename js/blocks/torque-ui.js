@@ -18,24 +18,24 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 
 const CSS = `
 #torquePanel{position:fixed;right:12px;bottom:12px;z-index:40;width:min(392px,calc(100vw - 24px));max-height:min(86vh,720px);overflow:auto;box-sizing:border-box;
- background:#fff;border:1px solid #c9d6e6;border-radius:12px;box-shadow:0 8px 28px rgba(20,40,70,.28);padding:0 12px 12px;font-size:13px;color:#2c3e50}
-#torquePanel header{display:flex;align-items:center;gap:8px;margin-bottom:6px;position:sticky;top:0;z-index:2;background:#fff;padding:10px 0 4px}
-#torquePanel header b{font-size:15px}#torquePanel header small{color:#60717d;flex:1}
-#torquePanel button{font:inherit;min-height:36px;padding:4px 10px;border:1px solid #9fb3cc;border-radius:8px;background:#f4f8fd;color:#1f3a5a;cursor:pointer}
-#torquePanel button.tq-primary{background:#2c5282;border-color:#2c5282;color:#fff;font-weight:700}
+ background:var(--s1);border:1px solid var(--l1);border-radius:var(--r);box-shadow:0 8px 28px rgba(20,40,70,.28);padding:0 12px 12px;font-size:13px;color:var(--t1)}
+#torquePanel header{display:flex;align-items:center;gap:8px;margin-bottom:6px;position:sticky;top:0;z-index:2;background:var(--s1);padding:10px 0 4px}
+#torquePanel header b{font-size:15px}#torquePanel header small{color:var(--t2);flex:1}
+#torquePanel button{font:inherit;min-height:36px;padding:4px 10px;border:1px solid var(--ac);border-radius:var(--r);background:var(--s1);color:var(--t1);cursor:pointer}
+#torquePanel button.tq-primary{background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:700}
 #torquePanel button.tq-close{min-width:40px;font-size:20px;line-height:1;padding:0 8px}
-#torquePanel button.tq-link{min-height:28px;padding:0 6px;border:0;background:transparent;color:#2c5282;text-decoration:underline}
+#torquePanel button.tq-link{min-height:28px;padding:0 6px;border:0;background:transparent;color:var(--a2);text-decoration:underline}
 #torquePanel .tq-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:6px 0}
-#torquePanel label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:#60717d;min-width:0}
-#torquePanel label.tq-inline{flex-direction:row;align-items:center;gap:4px;font-size:13px;color:#2c3e50}
-#torquePanel select,#torquePanel input[type=text],#torquePanel input[type=number]{font:inherit;min-height:34px;max-width:100%;border:1px solid #b8c6d8;border-radius:6px;padding:2px 6px;background:#fff;color:#2c3e50}
-#torquePanel .tq-sum{padding:7px 10px;border-left:6px solid var(--lv,#999);background:#f6f8fb;border-radius:6px;font-weight:700;line-height:1.5}
-#torquePanel .tq-note{color:#60717d;font-size:12px;line-height:1.5}
-#torquePanel svg{width:100%;height:auto;display:block;margin:6px 0;background:#fcfdff;border:1px solid #e1e8f0;border-radius:6px}
+#torquePanel label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--t2);min-width:0}
+#torquePanel label.tq-inline{flex-direction:row;align-items:center;gap:4px;font-size:13px;color:var(--t1)}
+#torquePanel select,#torquePanel input[type=text],#torquePanel input[type=number]{font:inherit;min-height:34px;max-width:100%;border:1px solid var(--l2);border-radius:var(--r);padding:2px 6px;background:var(--s1);color:var(--t1)}
+#torquePanel .tq-sum{padding:7px 10px;border-left:6px solid var(--lv,var(--l2));background:var(--s1);border-radius:var(--r);font-weight:700;line-height:1.5}
+#torquePanel .tq-note{color:var(--t2);font-size:12px;line-height:1.5}
+#torquePanel svg{width:100%;height:auto;display:block;margin:6px 0;background:var(--s1);border:1px solid var(--l1);border-radius:var(--r)}
 #torquePanel h4{margin:10px 0 4px;font-size:13px}#torquePanel ul{margin:2px 0;padding-left:18px;line-height:1.55}
 #torquePanel .tq-loads li{display:flex;gap:6px;align-items:center;list-style:none;margin-left:-18px;flex-wrap:wrap}
-#torquePanel .tq-form{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;padding:8px;border:1px dashed #9fb3cc;border-radius:8px;margin-top:6px}
-#torquePanel .tq-form .wide{grid-column:1/-1}#torquePanel .tq-err{color:#c0392b;font-weight:700;grid-column:1/-1}
+#torquePanel .tq-form{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;padding:8px;border:1px dashed var(--ac);border-radius:var(--r);margin-top:6px}
+#torquePanel .tq-form .wide{grid-column:1/-1}#torquePanel .tq-err{color:var(--bd);font-weight:700;grid-column:1/-1}
 @media (max-width:700px){#torquePanel{left:8px;right:8px;width:auto;bottom:calc(66px + env(safe-area-inset-bottom,0px));max-height:min(56vh,calc(100dvh - 150px));overscroll-behavior:contain;-webkit-overflow-scrolling:touch}}`;
 
 let panel = null, timer = null, lastKey = '', busy = false, again = false;
@@ -80,7 +80,7 @@ async function render(host) {
   syncWork();const c = await loadCore();
   lastKey = modelKey();
   const snap = snapshot(), motors = c.findMotors(snap.comps);
-  const head = `<header><b>⚖ 扭力估算</b><small>目前設計；靜態估算，不含摩擦與慣量</small><button class="tq-close" data-act="close" aria-label="關閉">×</button></header>`;
+  const head = `<header><b>扭力估算</b><small>目前設計；靜態估算，不含摩擦與慣量</small><button class="tq-close" data-act="close" aria-label="關閉">×</button></header>`;
   if(S.mode!=='design'){panel.innerHTML=head+'<p class="tq-note">組立扭力估算尚未支援；請回設計頁，只估目前獨立平面機構。</p>';return;}
   if (!motors.length) { panel.innerHTML = head + '<p class="tq-note">作品中還沒有馬達或舵機。先從「新增 → 動力」加入動力，這裡才會估算。</p>'; return; }
   const motor = motors.find(m => m.id === ui.motorId) || motors[0]; ui.motorId = motor.id;
@@ -110,7 +110,7 @@ async function render(host) {
   if (geo) body += curveSvg(geo, motor);
   if (result.ok) body += `<div class="tq-row"><button class="tq-primary" data-act="worst">顯示最吃力姿態</button><span class="tq-note" data-pose-note>${esc(ui.poseNote || (motor.id === String(S.activeMotor) ? '' : '會改成控制這顆馬達'))}</span></div>`;
   const est = c.strokeEstimate(result, spec);
-  if (result.ok) body += `<h4>速度與電流（估算）</h4><ul class="tq-speed">${speedRows(est, spec).map(r => `<li${r.bad ? ' style="color:#c0392b;font-weight:700"' : ''}><b>${esc(r.label)}</b>：${esc(r.text)}</li>`).join('')}</ul>
+  if (result.ok) body += `<h4>速度與電流（估算）</h4><ul class="tq-speed">${speedRows(est, spec).map(r => `<li${r.bad ? ' style="color:var(--bd);font-weight:700"' : ''}><b>${esc(r.label)}</b>：${esc(r.text)}</li>`).join('')}</ul>
    <details><summary>電源建議</summary><ul>${powerAdvice(est, spec).map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>`;
   const tips = suggestions(result, ev, spec, { specs, flatPeakNmm: flatPeak });
   if (ev.ok) body += `<h4>${ev.level === 'green' ? '判定' : '建議（估算）'}</h4><ul>${ev.level === 'green' ? '<li>目前在綠燈範圍，不需要調整。</li>' : tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;

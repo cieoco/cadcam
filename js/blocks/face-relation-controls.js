@@ -11,13 +11,13 @@ export function createFaceRelationControls({root,read,surfaces,changed,pick,stat
  const prompt=document.createElement('p');prompt.setAttribute('role','status');
  const stop=button('取消選面',cancel),fallback=document.createElement('details'),summary=document.createElement('summary');summary.textContent='被遮住的面';fallback.append(summary);
  const choices=document.createElement('div');choices.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:6px';fallback.append(choices);
- const list=document.createElement('div'),feedback=document.createElement('p');feedback.setAttribute('role','status');feedback.style.color='#b34436';
+ const list=document.createElement('div'),feedback=document.createElement('p');feedback.setAttribute('role','status');feedback.style.color='var(--bd)';
  root.append(actions,prompt,stop,fallback,list,feedback);
  function cancel(){task=null;refs=[];editing=-1;pick(null);changed();render();}
  function begin(kind,index=-1){task=kind;refs=[];editing=index;request();}
  function request(){
   const count=task==='center'?2:1,endpoint=refs.length<count?'host':'child',which=endpoint==='host'?'①':'②',second=refs.length%count===1;
-  prompt.textContent=`${which} ${task==='center'?(second?'選另一側的面':'選一側的面'):'選一個面'}`;prompt.style.color=endpoint==='host'?'#258bd0':'#0a947c';
+  prompt.textContent=`${which} ${task==='center'?(second?'選另一側的面':'選一側的面'):'選一個面'}`;prompt.style.color=endpoint==='host'?'var(--a2)':'var(--a2)';
   pick({endpoint,relation:true});choices.replaceChildren();
   const surface=surfaces()[endpoint];
   for(const [id,name]of Object.entries(faces)){const b=button(name,()=>accept({face:id}));b.disabled=!surface||(!['top','bottom'].includes(id)&&!faceBoundaryEdges(surface,id).length);choices.append(b);}
@@ -39,7 +39,7 @@ export function createFaceRelationControls({root,read,surfaces,changed,pick,stat
   if(next!==signature){signature=next;list.replaceChildren();
    if(d.edgeRelations?.length){const legacy=document.createElement('div');legacy.textContent='原有邊定位（保留）';legacy.append(button('移除原有邊定位',()=>{delete read().edgeRelations;changed();render();}));list.append(legacy);}
    rules.forEach((r,i)=>{
-    const row=document.createElement('div');row.dataset.relation=i;row.style.cssText='border:1px solid #ccd7da;border-radius:10px;padding:8px;margin-top:8px';
+    const row=document.createElement('div');row.dataset.relation=i;row.style.cssText='border:1px solid var(--l1);border-radius:var(--r);padding:8px;margin-top:8px';
     const focus=()=>{if(!task)pick({focusRelation:i});};row.onpointerdown=focus;row.onfocusin=focus;
     const title=document.createElement('strong');title.textContent=`${i+1} · ${FACE_RELATION_NAMES[r.kind]}`;
     const refsLabel=document.createElement('div');refsLabel.style.cssText='display:flex;gap:8px;margin:6px 0';
@@ -50,7 +50,7 @@ export function createFaceRelationControls({root,read,surfaces,changed,pick,stat
    });
   }
   const result=status?.();feedback.textContent=rules.length?(result&&!result.ok?result.reason:result?.remainingTranslations>0?`仍有 ${result.remainingTranslations} 個平移方向可調整；可繼續加入關係。`:''):'選一種關係開始；順序不限。';
-  for(const row of list.querySelectorAll('[data-relation]'))row.style.borderColor=result&&!result.ok&&(!result.relationConflicts||result.relationConflicts.includes(Number(row.dataset.relation)))?'#c54c42':'#ccd7da';
+  for(const row of list.querySelectorAll('[data-relation]'))row.style.borderColor=result&&!result.ok&&(!result.relationConflicts||result.relationConflicts.includes(Number(row.dataset.relation)))?'var(--bd)':'var(--l1)';
  }
  return {render,accept,cancel,pending:()=>!!task};
 }

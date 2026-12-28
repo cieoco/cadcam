@@ -59,10 +59,10 @@ function styleOnce() {
   st.id = 'integrityHintStyle';
   // 桌機：畫布左上、設計分頁與尺規之下的細長提示；手機與液壓版面：依序排在畫布上方，占版面而不蓋住零件。
   const flow = 'position:relative;top:auto!important;left:auto;margin:4px 8px;max-width:none;width:auto;box-shadow:none;flex:0 0 auto';
-  st.textContent = '#integrityHint{position:absolute;left:12px;top:var(--ih-top,150px);z-index:4;box-sizing:border-box;max-width:min(760px,calc(100% - 24px));padding:6px 8px;background:#fff;color:#34495e;border:1px solid #f1c27d;border-left:4px solid #f97316;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.14);font-size:13px;line-height:1.45}'
+  st.textContent = '#integrityHint{position:absolute;left:12px;top:var(--ih-top,150px);z-index:4;box-sizing:border-box;max-width:min(760px,calc(100% - 24px));padding:6px 8px;background:var(--s1);color:var(--t1);border:1px solid var(--wn);border-left:4px solid var(--wn);border-radius:var(--r);box-shadow:0 4px 14px rgba(0,0,0,.14);font-size:13px;line-height:1.45}'
     + '#integrityHint .ih-item{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}#integrityHint .ih-item+.ih-item{margin-top:6px}'
-    + '#integrityHint .ih-short{flex:1 1 110px;font-weight:700;min-width:0}#integrityHint .ih-detail{flex:1 0 100%;margin:0;color:#4a5b6c}#integrityHint .ih-detail[hidden]{display:none}'
-    + '#integrityHint .tool-btn{min-height:36px;padding:4px 10px;font-size:13px}#integrityHint .tool-btn.primary{background:#2563eb;border-color:#2563eb;color:#fff}#integrityHint .tool-btn.quiet{color:#6b7a8a}'
+    + '#integrityHint .ih-short{flex:1 1 110px;font-weight:700;min-width:0}#integrityHint .ih-detail{flex:1 0 100%;margin:0;color:var(--t2)}#integrityHint .ih-detail[hidden]{display:none}'
+    + '#integrityHint .tool-btn{min-height:36px;padding:4px 10px;font-size:13px}#integrityHint .tool-btn.primary{background:var(--ac);border-color:var(--ac);color:var(--on)}#integrityHint .tool-btn.quiet{color:var(--t2)}'
     + `@media (max-width:700px),(max-width:1099px) and (max-height:500px){#integrityHint{${flow}}#integrityHint .tool-btn{min-height:44px}}`
     + `.hydraulic-active #integrityHint{${flow}}`;
   document.head?.append(st);

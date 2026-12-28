@@ -78,7 +78,7 @@ export function createSpawnPlate({id,viewer,source,sourceModel,hostName,pose,cur
   style.textContent=`
     #spawnPlatePanel {display:grid;gap:5px;font:14px system-ui}
     #spawnPlatePanel p {margin:0;line-height:1.4}
-    #spawnPlatePanel summary {cursor:pointer;color:#29628a;padding:4px 0}
+    #spawnPlatePanel summary {cursor:pointer;color:var(--a2);padding:4px 0}
     #spawnPlatePanel button,#spawnPlatePanel select,#spawnPlatePanel input[type=number] {font:inherit;min-height:38px}
     #spawnPlatePanel button {margin:0;padding:3px 8px}
     #spawnPlatePanel .spawn-controls,#spawnPlatePanel .spawn-actions {display:flex;gap:5px;flex-wrap:wrap;align-items:center}
@@ -87,9 +87,9 @@ export function createSpawnPlate({id,viewer,source,sourceModel,hostName,pose,cur
     #spawnPlatePanel header strong {flex:1}
     #spawnPlatePanel header button {flex:none}
     #spawnPlatePanel .spawn-count {display:inline-flex;align-items:center;gap:3px}
-    #spawnPlatePanel input[type=number] {width:4ch;box-sizing:content-box;border:1px solid #bdcada;border-radius:5px;text-align:center;appearance:textfield;padding:0 2px}
+    #spawnPlatePanel input[type=number] {width:4ch;box-sizing:content-box;border:1px solid var(--l2);border-radius:var(--r);text-align:center;appearance:textfield;padding:0 2px}
     #spawnPlatePanel input::-webkit-inner-spin-button {appearance:none}
-    #spawnPlatePanel select {max-width:100%;border:1px solid #bdcada;border-radius:5px;background:white}
+    #spawnPlatePanel select {max-width:100%;border:1px solid var(--l2);border-radius:var(--r);background:var(--s1)}
     #spawnPlatePanel [hidden] {display:none}
     #spawnPlatePanel [data-spawn-face] {display:inline-block}
     @media(max-width:640px){body:has(#spawnPlatePanel) #benchList {display:none}
