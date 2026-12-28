@@ -1,6 +1,6 @@
 /**
- * 末端座試作（docs/SDD-MY-ROBOT.md P0）：一支減速舉臂，末端是水平的「末端座板」，前緣有 48 × 8 mm 四顆 M3 的共同座。
- * 夾爪不在配方裡，由 js/blocks/seats.js 裝上或互換。
+ * 末端座試作（docs/SDD-MY-ROBOT.md P0）：一支減速舉臂，末端是水平的「末端座板」，前緣露出兩排空孔。
+ * 夾爪不在配方裡，由 js/blocks/seat-rule.js 依通則裝上或互換。
  */
 const mate = (host, child, offsetMm = 0) => ({ kind: 'mate', host, child, offsetMm });
 const center = (host, child, offsetMm = 0) => ({ kind: 'center', host, child, offsetMm });

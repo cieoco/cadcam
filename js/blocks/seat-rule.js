@@ -1,0 +1,191 @@
+/** 積木接合通則（docs/SDD-MY-ROBOT.md 第 4 節）：兩片標準板面對面，8 mm 孔格對齊，
+ *  用雙方在全行程都空著的共同孔鎖 M3。哪裡能接由幾何算出，不為個別機構列表。純資料，無 DOM。 */
+import { faceCandidateModel } from './face-candidate.js';
+import { withPivotHardware } from '../blocks3d/pivot-hardware.js';
+import { motorCollisionParts } from '../blocks3d/motor-collision.js';
+import { checkMaterialInterference } from './material-interference.js';
+import { buildFaceCandidate } from './face-candidate.js';
+import { instantiateTemplate, instantiateComposite, unmountModule, referencedParamKeys } from './module-operations.js';
+import { prepareMotorParts } from './project-envelope.js';
+import { normalizeSnapshot } from './schema.js';
+import { TAB_NUT_DEFAULTS } from './tab-nut-geometry.js';
+
+export const RULE = Object.freeze({
+  pitchMm: 8,
+  clearMm: 3.6,        // 孔中心到其他零件：M3 螺帽對角半徑 3.2 加 0.4 餘量
+  minBolts: 4,         // 兩排，每排兩顆，避免只靠一條線
+  minSpanMm: 48,       // 至少一個方向的孔距
+  gapsMm: Object.freeze([0, 5, 6, 8, 10]),   // 底面有凸出物時加的隔柱高度，由低到高試
+  samples: 7
+});
+const P = RULE.pitchMm, EPS = 1e-6;
+
+/** 機構唯一要自己說明的事；其餘都由幾何算出。
+ *  forward：前方是座板的哪個方向（a＝沿 p1→p2，b＝與它垂直），預設 a。
+ *  posture：flat 只能平放、upright 只能直立；沒寫就兩種都試。多片組成且底座平放的機構自動視為 flat。 */
+const B = Object.freeze({ a: 0, b: 1 });
+export const SEAT_HINTS = Object.freeze({
+  'block-gear-gripper': { forward: B }, 'fused-gear-gripper': { forward: B }, 'geared-dual-gripper': { forward: B }, 'vex-v5-dual-jaw-claw': { forward: B }, 'rack-parallel-gripper': { forward: B },
+  'dual-roller-intake': { posture: 'flat' }
+});
+
+const seg = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy); };
+const inside = (p, r) => { let y = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) y = !y; } return y; };
+const dist = (p, r) => inside(p, r) ? 0 : Math.min(...r.map((a, i) => seg(p, a, r[(i + 1) % r.length])));
+const hull = pts => { const s = [...pts].sort((a, b) => a.x - b.x || a.y - b.y), half = q => { const h = []; for (const p of q) { while (h.length > 1 && (h.at(-1).x - h.at(-2).x) * (p.y - h.at(-2).y) - (h.at(-1).y - h.at(-2).y) * (p.x - h.at(-2).x) <= 0) h.pop(); h.push(p); } h.pop(); return h; }; return [...half(s), ...half(s.reverse())]; };
+
+/** 每顆馬達的行程；連續轉的取整圈。 */
+export function motorRanges(comps) {
+  const out = new Map();
+  for (const c of comps) { const m = c.motorMount?.motor ?? c.p1?.physicalMotor ?? c.physicalMotor; if (m === undefined || m === null) continue; const servo = Number.isFinite(c.servoStart) && Number.isFinite(c.servoEnd); if (servo || !out.has(String(m))) out.set(String(m), servo ? [c.servoStart, c.servoEnd] : [0, 360]); }
+  return out;
+}
+/** 整件作品在一個姿態的所有實體（含五金與馬達）。 */
+export function solidsAt(work, angles) {
+  const first = Object.keys(angles)[0] || '1', s = faceCandidateModel({ work: { ...work, activeMotor: first } }, { theta: angles[first] ?? 0, motorAngles: angles });
+  if (!s?.model || s.solveValidity?.valid === false) return null;
+  const model = withPivotHardware(s.model), have = new Set((model.collisionParts || []).map(p => p.partId));
+  return { model, solids: [...model.materialParts, ...(model.collisionParts || []), ...motorCollisionParts(model, work.fabrication).filter(p => !have.has(p.partId))] };
+}
+export const poses = (ranges, n = RULE.samples) => ranges.size ? Array.from({ length: n }, (_, i) => Object.fromEntries([...ranges].map(([m, [lo, hi]]) => [m, lo + (hi - lo) * i / (n - 1)]))) : [{}];
+
+/** 一片標準板的空孔圖：每個格孔在全行程是否空著，以及兩面凸出物的高度與輪廓（板的局部座標，第一孔為原點）。 */
+export function freeHoles(work, plate, { reachMm = Infinity } = {}) {
+  const params = work.params || work.topo?.params || {}, cols = Math.round(params[plate.gParam] / P) + 1, rows = Math.round(params[plate.r1Param] / P) + 1;
+  const at0 = new Set((plate.holes || []).map(h => `${Math.round(h.u / P)},${Math.round(h.v / P)}`));   // 板角三孔是定位點，不能指定加工
+  const free = Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => at0.has(`${c},${r}`))), below = [], above = []; let seen = 0;
+  for (const angles of poses(motorRanges(work.comps))) {
+    const at = solidsAt(work, angles); if (!at) continue; seen++;
+    const own = at.model.materialParts.find(p => p.partId === plate.id); if (!own) return null;
+    const M = own.pose.matrix, t = own.geometry.thicknessMm;
+    // 板的局部座標：匯出外形以 p1（第一孔）為原點、p1→p2 為 u。
+    const loc = p => { const d = [p[0] - M[12], p[1] - M[13], p[2] - M[14]]; return { x: d[0] * M[0] + d[1] * M[1] + d[2] * M[2], y: d[0] * M[4] + d[1] * M[5] + d[2] * M[6], z: d[0] * M[8] + d[1] * M[9] + d[2] * M[10] }; };
+    const others = at.solids.filter(p => p.partId !== plate.id).map(p => {
+      const m = p.pose.matrix, h = p.geometry.thicknessMm, pts = p.geometry.outlines.flat().flatMap(q => [0, h].map(z => loc([0, 1, 2].map(i => m[i] * q.x + m[4 + i] * q.y + m[8 + i] * z + m[12 + i]))));
+      const flat = Math.abs(Math.abs(m[8] * M[8] + m[9] * M[9] + m[10] * M[10]) - 1) < 1e-6;
+      return { z0: Math.min(...pts.map(q => q.z)), z1: Math.max(...pts.map(q => q.z)), rings: flat ? p.geometry.outlines.map((r, i) => r.map((_, k) => { const n = p.geometry.outlines.slice(0, i).reduce((s, x) => s + x.length, 0) + k; return { x: pts[2 * n].x, y: pts[2 * n].y }; })) : [hull(pts)] };
+    });
+    for (const s of others) { if (s.z0 < -EPS) below.push(s); if (s.z1 > t + EPS) above.push(s); }
+    const near = others.filter(s => s.z0 < t + reachMm && s.z1 > -reachMm), marks = own.geometry.holes, cuts = (own.geometry.cutouts || []).map(c => (c.points || c).map(q => ({ x: q.x, y: q.y }))), rim = own.geometry.outlines[0];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      if (!free[r][c]) continue;
+      const p = { x: c * P, y: r * P };
+      if (!inside(p, rim) || Math.min(...rim.map((a, i) => seg(p, a, rim[(i + 1) % rim.length]))) < RULE.clearMm || marks.some(h => Math.hypot(h.x - p.x, h.y - p.y) < h.r + 1.6 + 1.5 && Math.hypot(h.x - p.x, h.y - p.y) > .01) || cuts.some(q => dist(p, q) < RULE.clearMm) || near.some(s => s.rings.some(g => dist(p, g) < RULE.clearMm))) free[r][c] = false;
+    }
+  }
+  return seen ? { cols, rows, free, below, above, poses: seen } : null;
+}
+
+const turn = (n, q) => q === 0 ? n : q === 1 ? { a: -n.b, b: n.a } : q === 2 ? { a: -n.a, b: -n.b } : { a: n.b, b: -n.a };
+/** 找出子件在承接板上所有合格的位置，最好的排前面。
+ *  aim：{ forward:{a,b} 子件的前方（格座標單位向量）, to:{a,b} 希望朝向, place:'front'|'center' }。 */
+export function findSeats(host, child, { forward = { a: 1, b: 0 }, to = { a: 1, b: 0 }, place = 'center' } = {}) {
+  const q = [0, 1, 2, 3].find(k => { const v = turn(forward, k); return v.a === to.a && v.b === to.b; }), cells = [];
+  for (let r = 0; r < child.rows; r++) for (let c = 0; c < child.cols; c++) if (child.free[r][c]) cells.push({ ...turn({ a: c, b: r }, q), c, r });
+  const corner = [[0, 0], [child.cols - 1, child.rows - 1]].map(([a, b]) => turn({ a, b }, q)), lo = { a: Math.min(...corner.map(v => v.a)), b: Math.min(...corner.map(v => v.b)) }, hi = { a: Math.max(...corner.map(v => v.a)), b: Math.max(...corner.map(v => v.b)) }, out = [];
+  for (let da = -hi.a; da < host.cols - lo.a; da++) for (let db = -hi.b; db < host.rows - lo.b; db++) {
+    const common = cells.map(v => ({ ...v, a: v.a + da, b: v.b + db })).filter(v => host.free[v.b]?.[v.a]);
+    if (common.length < RULE.minBolts) continue;
+    const bolts = widest(common, db + (lo.b + hi.b) / 2); if (!bolts) continue;
+    const off = db + (lo.b + hi.b) / 2 - (host.rows - 1) / 2, along = place === 'front' ? host.cols - 1 - (da + lo.a) : Math.abs(da + (lo.a + hi.a) / 2 - (host.cols - 1) / 2);
+    out.push({ quarterTurns: q, da, db, bolts: bolts.map(v => ({ host: [v.a * P, v.b * P], child: [v.c * P, v.r * P] })), spanMm: bolts.span.map(v => v * P), offCentreMm: off * P, score: Math.abs(off) * 100 + along * (place === 'front' ? 10 : 20) - Math.min(12, bolts.span[0]) - Math.min(12, bolts.span[1]) });
+  }
+  return out.sort((x, y) => x.score - y.score);
+}
+/** 共同空孔裡最寬的矩形四角；同樣寬時取對稱於子件中線的。 */
+function widest(cells, axis) {
+  const set = new Set(cells.map(v => `${v.a},${v.b}`)), rowsOf = new Map(); let best = null, top = 0;
+  for (const v of cells) (rowsOf.get(v.b) || rowsOf.set(v.b, []).get(v.b)).push(v.a);
+  const rows = [...rowsOf].map(([b, as]) => [b, as.sort((x, y) => x - y)]);
+  for (const [b0, as] of rows) for (const [b1] of rows) if (b1 > b0) for (let i = 0; i < as.length; i++) for (let j = as.length - 1; j > i; j--) {
+    const w = as[j] - as[i], h = b1 - b0, value = Math.min(w, h) * 100 + Math.max(w, h) - 3 * Math.abs(b0 + h / 2 - axis);
+    if (Math.max(w, h) * P < RULE.minSpanMm || value <= top) continue;
+    if (set.has(`${as[i]},${b1}`) && set.has(`${as[j]},${b1}`)) { top = value; best = [[as[i], b0], [as[i], b1], [as[j], b0], [as[j], b1]]; best.span = [w, h]; }
+  }
+  if (!best) return null;
+  const pick = best.map(([a, b]) => cells.find(v => v.a === a && v.b === b)); pick.span = best.span; return pick;
+}
+
+/** 零件的前方：沒有宣告時不猜，由呼叫端指定。底板＝沒有安裝到別處的那個設計的標準板。 */
+export function basePlate(comps, modules) {
+  const root = modules.find(m => !m.mount) || modules[0], own = comps.filter(c => (!root || c.moduleId === root.id) && c.standardBlank?.kind === 'plate');
+  return own[0] || null;
+}
+
+const EDGE_TAB_MM = 83.15, EDGE_ACROSS = [0, 16, -16, 32, -32];   // 兩組 M3 榫槽需要的直邊；直立時沿承接板寬度方向可挪的位置
+const clone = v => structuredClone(v), fail = (reason, extra = {}) => ({ ok: false, reason, ...extra });
+/** 模組範本 → 可單獨求解的作品，用來算它自己的空孔圖。 */
+export function templateWork(t) {
+  const modules = t.kind === 'blocks-composite' ? t.modules : [{ id: 'M', name: t.name || 'M', outputs: [], mount: null }];
+  return normalizeSnapshot({ v: 1, comps: t.kind === 'blocks-composite' ? t.comps : t.comps.map(c => ({ ...c, moduleId: 'M' })), modules, params: { theta: 0, ...t.params }, counter: 900, assemblyMembers: modules.map(m => m.id), ...(t.fabrication ? { fabrication: t.fabrication } : {}) });
+}
+const spread = ([lo, hi]) => hi - lo >= 359 ? [0, 90] : [lo, (lo + hi) / 2, hi];
+/** 承接側與新裝側的馬達各自取樣、交叉檢查；回傳第一個問題，沒有則為空字串。 */
+export function motionIssue(work, mine) {
+  const own = motorRanges(work.comps.filter(c => mine.has(c.moduleId))), rest = motorRanges(work.comps.filter(c => !mine.has(c.moduleId)));
+  const grid = r => r.size ? [0, 1, 2].map(i => Object.fromEntries([...r].map(([m, v]) => { const s = spread(v); return [m, s[Math.min(i, s.length - 1)]]; }))) : [{}];
+  for (const a of grid(rest)) for (const b of grid(own)) {
+    const at = solidsAt(work, { ...a, ...b }); if (!at) return '有姿態解不出來';
+    const lost = (at.model.geometryDiagnostics || []).find(d => d.code === 'axle_invalid'); if (lost) return lost.reason;
+    const hit = checkMaterialInterference({ ...at.model, collisionParts: at.solids.slice(at.model.materialParts.length) }).findings[0];
+    if (hit) return `互撞：${hit.partIds.map(id => work.comps.find(c => c.id === String(id).split('/')[0])?.name || id).join('、')}`;
+  }
+  return '';
+}
+function takeOff(work, ids) {
+  const gone = new Set(ids), comps = work.comps.filter(c => !gone.has(c.moduleId)), keep = new Set(referencedParamKeys(comps)), drop = new Set(referencedParamKeys(work.comps.filter(c => gone.has(c.moduleId))));
+  return { ...work, comps, modules: work.modules.filter(m => !gone.has(m.id)), params: Object.fromEntries(Object.entries(work.params).filter(([k]) => keep.has(k) || !drop.has(k))), ...(work.assemblyMembers ? { assemblyMembers: work.assemblyMembers.filter(id => !gone.has(id)) } : {}) };
+}
+const drill = (plate, sites) => ({ ...plate, holes: plate.holes.map(h => sites.some(([u, v]) => Math.abs(h.u - u) < 1e-6 && Math.abs(h.v - v) < 1e-6) ? { ...h, manufactured: true } : h) });
+
+/** 共用設計的每一份都是同一片板：上下板同款時，兩片都會有這四孔。 */
+function twins(work, plate) {
+  const own = work.modules.find(m => m.id === plate.moduleId), src = own?.designInstance?.sourceId || own?.id, back = own?.designInstance ? Object.entries(own.designInstance.tokens).find(([, v]) => v === plate.id)?.[0] : plate.id;
+  return new Set(work.modules.flatMap(m => m.id === src ? [back] : m.designInstance?.sourceId === src ? [m.designInstance.tokens[back]] : []).concat(plate.id));
+}
+/** 依通則把一個模組裝到承接板上；replace 為要換下的設計。成功才回傳新作品，不改輸入。
+ *  回傳的 seat 說明用了哪四孔、加多高的隔柱；失敗時 reason 說明最接近成功的原因。 */
+export async function joinBySeat(source, { hostPart, template, aim = {}, replace = null, tries = 10, posture }) {
+  let work = clone(source); work.params = work.params || work.topo?.params || {}; delete work.topo;
+  if (replace) {
+    if (work.modules.some(m => m.mount?.to?.module === replace)) return fail('要換下的設計上還接有其他設計，請先拆下。');
+    if (!unmountModule(work.comps, work.modules, replace, work.params).ok) return fail('原本的設計無法拆下。');
+    work = takeOff(work, [replace]);
+  }
+  const host = work.comps.find(c => c.id === hostPart || c.name === hostPart); if (host?.standardBlank?.kind !== 'plate') return fail('承接的零件不是標準板。');
+  const alone = templateWork(template); if (!alone) return fail('模組資料無法讀取。'); await prepareMotorParts(alone);
+  const base = basePlate(alone.comps, alone.modules); if (!base) return fail('這個模組沒有可以面對面接合的標準板。');
+  const root0 = alone.modules.find(m => !m.mount), way = (posture || (alone.modules.length > 1 && (root0?.placementPlane || 'xy') === 'xy' ? 'flat' : '')) === 'flat' ? 'face' : posture === 'upright' ? 'edge' : 'any';
+  const hostMap = freeHoles(work, host, { reachMm: 8 }), childMap = freeHoles(alone, base); if (!hostMap || !childMap) return fail('有姿態解不出來，無法判斷空孔。');
+  const seats = way === 'edge' ? [] : findSeats(hostMap, childMap, aim);
+  const tokens = new Set(work.modules.map(m => m.id)), motors = new Set(motorRanges(work.comps).keys());
+  JSON.stringify(work.comps, (k, v) => { if (k === 'id' && typeof v === 'string') tokens.add(v); return v; }); Object.keys(work.params).forEach(k => tokens.add(k));
+  const ctx = { counter: Number(work.counter) || 0, existingTokens: tokens, usedMotorIds: [...motors] }, single = template.kind !== 'blocks-composite', made = single ? instantiateTemplate(template, ctx) : instantiateComposite(template, ctx);
+  const mods = single ? [made.module] : made.modules, plate = basePlate(made.comps, mods), root = plate.moduleId, mine = new Set(mods.map(m => m.id)), params = { ...work.params, ...made.params };
+  const lowest = childMap.below.length ? -Math.min(...childMap.below.map(s => s.z0)) : 0, mid = m => [(m.cols - 1) * P / 2, (m.rows - 1) * P / 2], hc = mid(hostMap), cc = mid(childMap); let why = seats.length || way === 'edge' ? '' : `找不到共同的空孔：需要四孔、至少一邊 ${RULE.minSpanMm} mm`;
+  const same = twins(work, host);
+  // 底面只有螺絲、螺帽凸出時先用剛好夠高的隔柱；凸出更多（馬達）就只能伸出板外，由互撞檢查決定。
+  const gaps = lowest > 0 && lowest <= RULE.gapsMm.at(-1) ? RULE.gapsMm.filter(g => g >= lowest) : [0];
+  for (const seat of seats.slice(0, tries)) for (const gap of gaps.slice(0, 1)) {
+    const hs = seat.bolts.map(b => b.host), cs = seat.bolts.map(b => b.child), l = { a: cs[0][0] - cc[0], b: cs[0][1] - cc[1] }, r = turn(l, seat.quarterTurns);
+    const next = { ...work, params, counter: made.counter, modules: [...work.modules, ...mods], comps: [...work.comps.map(c => same.has(c.id) ? drill(c, hs) : c), ...made.comps.map(c => c.id === plate.id ? drill(c, cs) : c)], ...(work.assemblyMembers ? { assemblyMembers: [...work.assemblyMembers, ...mine] } : {}) };
+    await prepareMotorParts(next);
+    const built = buildFaceCandidate(next, { childId: root, hostEndpoint: { moduleId: host.moduleId, partId: host.id }, childEndpoint: { partId: plate.id }, selection: { hostFace: 'top', childFace: 'bottom', alignU: 0, alignV: 0, offsetU: hs[0][0] - hc[0] - r.a, offsetV: hs[0][1] - hc[1] - r.b, gap, quarterTurns: seat.quarterTurns, axles: hs.map((h, i) => ({ a: [host.id, ...h], b: [plate.id, ...cs[i]], locked: true, gap })) } });
+    if (!built.ok) { why ||= built.reason; continue; }
+    const issue = motionIssue(built.work, mine); if (issue) { why ||= issue; continue; }
+    return { ok: true, way: 'face', work: clone(built.work), moduleId: root, moduleIds: [...mine], seat: { ...seat, gapMm: gap } };
+  }
+  if (way === 'face') return fail(why ? `平放：${why}` : '沒有合格的位置。');
+  // 第二條：座板直立，下緣立在承接板上。下緣夠長用兩組榫槽，不夠長用角碼。
+  const long = (childMap.cols - 1) * P + 13 >= EDGE_TAB_MM, ways = long ? ['tab-nut', 'bracket'] : ['bracket']; let edgeWhy = '';
+  for (const kind of ways) for (const across of EDGE_ACROSS) {
+    const next = { ...work, params, counter: made.counter, modules: [...work.modules, ...mods], comps: [...work.comps, ...made.comps], ...(work.assemblyMembers ? { assemblyMembers: [...work.assemblyMembers, ...mine] } : {}) };
+    await prepareMotorParts(next);
+    const faceRelations = [{ kind: 'mate', hostFaces: ['top'], childFaces: ['back'], offsetMm: 0 }, { kind: 'center', hostFaces: ['front', 'back'], childFaces: ['top', 'bottom'], offsetMm: across }, { kind: 'center', hostFaces: ['left', 'right'], childFaces: ['left', 'right'], offsetMm: 0 }];
+    const built = buildFaceCandidate(next, { childId: root, hostEndpoint: { moduleId: host.moduleId, partId: host.id }, childEndpoint: { partId: plate.id }, selection: { hostFace: 'top', childFace: 'back', alignU: 0, alignV: 0, offsetU: 0, offsetV: 0, gap: 0, quarterTurns: 0, faceRelations, ...(kind === 'bracket' ? { brackets: { enabled: true, childPart: plate.id, fitToEdge: true, offsets: {} } } : { fastener: { ...TAB_NUT_DEFAULTS, contactMode: 'actual', setCount: 2 } }) } });
+    if (!built.ok) { edgeWhy ||= built.reason; continue; }
+    const issue = motionIssue(built.work, mine); if (issue) { edgeWhy ||= issue; continue; }
+    return { ok: true, way: kind, work: clone(built.work), moduleId: root, moduleIds: [...mine], seat: { acrossMm: across } };
+  }
+  return fail([why && `平放：${why}`, edgeWhy && `直立：${edgeWhy}`].filter(Boolean).join('；') || '沒有合格的位置。');
+}
