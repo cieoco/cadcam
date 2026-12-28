@@ -19,15 +19,16 @@ const signed = (v, a, b) => Math.abs(v) < 0.05 ? '正中' : `偏${v > 0 ? a : b}
 
 const workNow = () => ({ comps: S.comps, modules: S.modules, params: S.topo.params, fabrication: S.fabrication, counter: S.counter, sizeLimit: S.topo.sizeLimit, assemblyMembers: S.topo.assemblyMembers });
 
-export async function openSpace(api) {
+/** add＝這次要新增電控；取消就不會留下。 */
+export async function openSpace(api, add = false) {
   if (!document.getElementById('spaceCss')) document.head.append(Object.assign(el('style', '', CSS), { id: 'spaceCss' }));
   const { dialog, body, foot, close } = shell('排空間'); dialog.classList.add('space');
   const wait = el('p', '', '正在量每個機構占多大…'); body.append(wait); foot.append(button('取消', close)); await new Promise(r => setTimeout(r, 30));
-  const work = workNow(), robot = clone(S.topo.robot); robot.space ||= {}; robot.space.place ||= {};
+  const work = workNow(), robot = clone(S.topo.robot); robot.space ||= {}; robot.space.place ||= {}; if (add) robot.slots.electronics ||= [];
   if ('electronics' in robot.slots && !robot.electronics) robot.electronics = clone(ELECTRONICS_DEFAULTS);
   for (const f of FUNCTIONS) for (const g of groupsOf(work.modules, robot, f.id)) { try { readSpace({ ...work }, { ...robot, slots: { [f.id]: g.ids } }); } catch (e) { console.error(e); } await new Promise(r => setTimeout(r)); if (!dialog.open) return; }   // 先逐個量好，畫面不會卡住
   let state = planRobot(work, robot);
-  if (!state.plan) { wait.textContent = state.chassis ? '目前的底盤沒有水平的標準板可以承接，請換一個底盤。' : '先選底盤，才能排空間。'; return; }
+  if (!state.plan) { wait.textContent = state.chassis ? '目前的底盤沒有水平的標準板可以承接，請換一個底盤。' : '先選車體，才能排空間。'; return; }
   wait.remove();
   const main = el('div', 'sp-main'), left = el('section'), right = el('section'), figure = (label, height) => { const fig = el('figure'), svg = document.createElementNS(NS, 'svg'); svg.style.height = height; svg.setAttribute('role', 'group'); svg.setAttribute('aria-label', label); fig.append(svg, el('figcaption', '', label)); left.append(fig); return svg; };
   const topSvg = figure('上視・頂板：右邊是車頭。實線＝靜止，虛線＝活動範圍。拖圓點移動。', 'min(34vh,380px)'), cabinSvg = figure('上視・艙內：控制板與電池。實線框是可用範圍。', 'min(24vh,220px)'), sideSvg = figure('側視：右邊是車頭。', 'min(22vh,170px)'), issues = el('ul', 'sp-issues'), form = el('div');

@@ -1,5 +1,5 @@
 /** 「你的機構，從這裡開始。」功能範例卡（參考電路板外殼生成器的開始畫面）。
- *  第一次開啟自動顯示；之後從「說明 → 功能範例」再開。用到才載入，不佔啟動大小。
+ *  從「說明 → 功能範例」開啟，不自動跳出（2026-12-28 使用者要求從空白開始）。用到才載入，不佔啟動大小。
  *  縮圖由 tools/capture-start-cards.mjs 用真實範例重錄（media/start/）。 */
 import { COMMANDS } from './ui-commands.js';
 
@@ -17,7 +17,7 @@ export const START_CARDS = [
   { n: 8, example: 'empty-challenge', blank: true, title: '從空白放第一根桿', text: '選桿件的孔數，再點畫布放下第一根桿。', image: 'media/start/blank-bar.webp' }
 ];
 
-/** 只在：沒看過、不是範例連結、沒有已存作品時自動顯示。 */
+/** 第一次開啟的判斷：沒看過、不是範例連結、沒有已存作品。app.js 用同樣條件開空白的機器人。 */
 export const shouldShowStartGallery = ({ seen, urlExample, hasWork }) => !seen && !urlExample && !hasWork;
 
 /** 點卡片：空白卡在畫布真的是空的時候直接開始畫桿；其他走範例流程或指令。 */
@@ -67,7 +67,7 @@ export function openStartGallery({ requestExample, hasWork, startBar, showAssemb
     item.append(button); list.append(item);
   }
   const go = Object.assign(el('button', 'sg-go', '開始設計'), { type: 'button' }); go.onclick = close;
-  const robot = Object.assign(el('button', 'sg-go sg-robot', '做我的機器人：先選功能，再挑機構'), { type: 'button', onclick: () => { close(); window.blocks.openRobot(); } });
+  const robot = Object.assign(el('button', 'sg-go sg-robot', '做我的機器人：從空白開始，一個一個加'), { type: 'button', onclick: () => { close(); window.blocks.openRobot(); } });
   const frame = el('button','sg-go','四軸輸送架');
   frame.type='button';
   frame.onclick=()=>{close();requestExample('roller-frame')};

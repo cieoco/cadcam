@@ -112,6 +112,14 @@ async function joinIntake(work, robot, item, cells, deckId, tick, base) {
 const catalogIntake = async () => { const t = (await import('./builtin-templates.js')).builtinTemplate(FITTED); await prepareMotorParts(t); return t; };
 const plain = w => ({ comps: w.comps, modules: w.modules, params: w.params, counter: w.counter, fabrication: w.fabrication, assemblyMembers: w.assemblyMembers, sizeLimit: w.sizeLimit });
 
+/** 拿掉電控：移除轉接托板、板子的固定孔與選擇。 */
+export function removeBoards(source, sourceRobot) {
+  let work = setDrill(plain(clone(source)), sourceRobot.space?.drilled || [], false), robot = clone(sourceRobot);
+  for (const g of groupsOf(work.modules, robot, 'electronics')) if (/^tray-/.test(work.modules.find(m => m.id === g.root).source || '')) { work = takeOff(work.modules.find(m => m.id === g.root).mount ? release(work, g.root) : work, g.ids); robot = assign(robot, null, g.ids); }
+  const { electronics, ...rest } = robot, slots = { ...rest.slots }; delete slots.electronics;
+  const space = rest.space && { ...rest.space, place: Object.fromEntries(Object.entries(rest.space.place || {}).filter(([k]) => !k.startsWith('board-'))) }; if (space) { delete space.drilled; delete space.boards; }
+  return { work, robot: { ...rest, slots, ...(space ? { space } : {}) } };
+}
 /** 整台組立。回傳 { work, robot, said:[…], failed:[根設計 id…], plan }；said 是給使用者看的說明。 */
 export async function assembleRobot(source, sourceRobot, { tick = () => {} } = {}) {
   let work = plain(clone(source)), robot = clone(sourceRobot), grown = null; robot.space ||= {};

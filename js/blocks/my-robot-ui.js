@@ -17,13 +17,15 @@ const CSS = `.my-robot{box-sizing:border-box;width:min(640px,calc(100vw - 16px))
 .my-robot footer{display:flex;gap:10px;justify-content:flex-end;padding:10px 18px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #e1e8ef}.my-robot .mr-status{flex:1;align-self:center;font-size:14px}.my-robot .mr-go{background:#2c6fbb;border-color:#2c6fbb;color:#fff;font-weight:700}
 .my-robot button:disabled{opacity:.55;cursor:default}@media(max-width:560px){.my-robot ul{grid-template-columns:minmax(0,1fr)}.my-robot .mr-pick:not(.mr-own){display:grid;grid-template-columns:120px minmax(0,1fr);grid-template-rows:auto 1fr;padding:0}.my-robot .mr-pick img{grid-row:1/3;height:100%;min-height:84px;margin:0}.my-robot .mr-pick>b{padding-top:8px}.my-robot .mr-pick>small{padding-bottom:8px}}
 .robot-head,.robot-fn{display:flex;align-items:stretch;gap:4px;flex:0 0 auto}.robot-head button,.robot-fn button{min-height:44px;font:inherit;font-size:14px;text-align:left;border:1px solid #c9d6e6;border-radius:10px;background:#fff;color:#24496e;cursor:pointer;padding:4px 10px;touch-action:manipulation}
-.robot-head button{flex:1;background:#24496e;color:#fff;font-weight:700}.robot-head .robot-space{flex:none;background:#1f7a5c;border-color:#1f7a5c}.robot-fn>button:first-child{flex:1;min-width:0}.robot-fn b,.robot-fn small{display:block;overflow-wrap:anywhere}.robot-fn small{font-size:12px;color:#52677b}.robot-fn.empty>button{border-style:dashed}.robot-fn.empty small{color:#2c6fbb;font-weight:700}.robot-fn .robot-swap,.robot-fn .robot-join{flex:none}.robot-fn .robot-join{background:#1f9d55;border-color:#1f9d55;color:#fff;font-weight:700}
+.robot-head button{flex:1;background:#24496e;color:#fff;font-weight:700}.robot-head .robot-space{flex:none;background:#1f7a5c;border-color:#1f7a5c}.robot-fn>button:first-child{flex:1;min-width:0}.robot-fn b,.robot-fn small{display:block;overflow-wrap:anywhere}.robot-fn small{font-size:12px;color:#52677b}.robot-fn.empty>button{border-style:dashed}.robot-add button{border-style:dashed!important;border-color:#2c6fbb!important;color:#2c6fbb!important;font-weight:700!important}.robot-fn.empty small{color:#2c6fbb;font-weight:700}.robot-fn .robot-swap,.robot-fn .robot-join{flex:none}.robot-fn .robot-join{background:#1f9d55;border-color:#1f9d55;color:#fff;font-weight:700}
 .bench-list:has(.robot-head) #mateTree{order:-1}
+body:has(.robot-head.blank) :is(#benchPanel,#assemblyDesignShelf,#assemblyMembership){display:none!important}
 @media(max-width:700px) and (orientation:portrait){body[data-mode=bench].mate-wizard #mateTree:has(.robot-head){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.robot-head,.robot-group,.robot-fn[data-fn='']{grid-column:1/-1}.robot-head{padding-right:92px}.robot-fn b,.robot-fn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.robot-fn .robot-swap,.robot-fn .robot-join{padding:4px 7px}}
 .robot-group{display:flex;flex-direction:column;gap:6px}.robot-group[hidden]{display:none}.robot-group select{min-height:44px;font-size:16px;border:1px solid #c9d6e6;border-radius:10px;background:#fff;width:100%}`;
 export const el = (tag, cls = '', text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
 export const button = (text, onclick, cls = '') => Object.assign(el('button', cls, text), { type: 'button', onclick });
 const styled = () => { if (!document.getElementById('myRobotCss')) document.head.append(Object.assign(el('style', '', CSS), { id: 'myRobotCss' })); };
+const nameOf = f => f.id === 'chassis' ? '車體' : f.label;
 const KEYS = [['lengthMm', '長'], ['widthMm', '寬'], ['heightMm', '高']];
 const open = new Set();   // 組立清單展開的功能；只影響畫面，不存檔
 const SKIP = Symbol('skip');
@@ -41,51 +43,59 @@ export function shell(title) {
 export function save(robot, more = {}) { window.blocks.pushUndo(); Object.assign(S.topo, more, { robot }); refresh(); }
 function refresh() { window.blocks.rebuild(); window.blocks.draw(); window.blocks.scheduleAutosave(); if (S.mode === 'bench') window.blocks.benchSelect(null); }
 
-/** fn 空白＝設定視窗；有值＝替該功能挑機構。 */
+/** fn 空白＝還沒有機器人就從空白開始（只有車體一格，不先問問題），已有的開設定；有值＝替該功能挑機構。 */
 export function openRobot(fn, api) {
   if (api.busy()) { api.notify('請先確認或取消接合預覽。'); return; }
   api.pause();
-  return S.topo.robot && functionById(fn) ? pick(functionById(fn), api) : setup(api);
+  if (!S.topo.robot) return start(api);
+  return functionById(fn) ? pick(functionById(fn), api) : setup(api);
 }
+/** 從空白開始：只放一格車體，其他功能之後一個一個加。已有作品時，認得出來的機構先分好。 */
+async function start(api) {
+  const base = guessRobot(S.modules), more = S.topo.projectName ? {} : { projectName: '我的機器人' };
+  save(setFunctions(base, '', ['chassis', ...Object.keys(base.slots)]), more); await window.blocks.setMode('bench');
+  if (!S.modules.length) api.notify('從空白開始：先選車體，再一個一個加功能。', 6000);
+}
+/** 加一個功能：列出還沒有的功能，點了就挑機構；中途取消不會留下空格。 */
+function addFunction(api) {
+  if (api.busy()) { api.notify('請先確認或取消接合預覽。'); return; }
+  api.pause(); const { body, foot, close } = shell('加一個功能'), list = el('ul');
+  for (const f of FUNCTIONS) if (f.id !== 'chassis' && !(f.id in S.topo.robot.slots)) {
+    const li = el('li'), b = button('', () => { close(); if (f.id === 'electronics') space(api, true); else pick(f, api); }, 'mr-fn'); b.dataset.add = f.id; b.style.width = '100%'; b.style.textAlign = 'left';
+    const text = el('span'); text.append(el('b', '', f.label), el('small', '', f.id === 'electronics' && !chassisIn() ? '先選車體，再放控制板與電池' : f.hint)); b.append(text); b.disabled = f.id === 'electronics' && !chassisIn(); li.append(b); list.append(li);
+  }
+  body.append(el('p', '', '這台機器人還要會做什麼？一次加一個，加了就裝上，車體會跟著變大。'), list); foot.append(button('取消', close));
+}
+const chassisIn = () => { const own = owners(S.modules, S.topo.robot); return S.modules.some(m => own.get(m.id) === 'chassis'); };
+/** 拿掉一個功能的格子；車體那一格一直留著。 */
+const dropSlot = (robot, fn) => { const slots = { ...robot.slots }; if (fn !== 'chassis' && !slots[fn]?.length) delete slots[fn]; return { ...robot, slots }; };
 
 function setup(api) {
-  const old = S.topo.robot, base = old || guessRobot(S.modules), { body, foot, close } = shell('我的機器人');
+  const old = S.topo.robot, { body, foot, close } = shell('機器人設定');
   const field = (text, value, max) => { const l = el('label', 'mr-field', text), i = Object.assign(el('input'), { value, maxLength: max }); l.append(i); body.append(l); return i; };
-  body.append(el('p', '', '先決定要做什麼、有多大、需要哪些功能。機構之後再一格一格挑，現在不用全部想好。'));
-  const name = field('名稱', S.topo.projectName || '', 40), task = field('任務（它要完成什麼）', base.task, 60);
+  const name = field('名稱', S.topo.projectName || '', 40), task = field('任務（它要完成什麼）', old.task, 60);
   body.append(el('h3', '', '最大外形（mm，留白＝不限制）'));
   const size = el('div', 'mr-size'), limits = KEYS.map(([k, text]) => { const l = el('label', '', text), i = Object.assign(el('input'), { type: 'number', min: 1, max: 10000, step: 'any', inputMode: 'decimal', value: S.topo.sizeLimit?.[k] ?? '' }); i.dataset.size = k; l.append(i); size.append(l); return i; });
-  body.append(size, el('h3', '', '需要哪些功能'));
-  const list = el('ul');
-  for (const f of FUNCTIONS) {
-    const li = el('li'), l = el('label', 'mr-fn'), i = Object.assign(el('input'), { type: 'checkbox', value: f.id, checked: old ? f.id in old.slots : f.id === 'chassis' || !!base.slots[f.id]?.length }), text = el('span');
-    text.append(el('b', '', f.label), el('small', '', f.hint)); l.append(i, text); li.append(l); list.append(li);
-  }
-  body.append(list);
-  if (old) body.append(el('p', '', '取消勾選不會刪除機構，會移到「其他零件」。'));
-  const go = button(old ? '完成' : '開始', async () => {
+  body.append(size);
+  const go = button('完成', () => {
     if (limits.some(i => !i.checkValidity())) { limits.find(i => !i.checkValidity()).reportValidity(); return; }
-    const fns = [...list.querySelectorAll('input:checked')].map(i => i.value);
-    if (!fns.length) { api.notify('至少選一個功能。'); list.querySelector('input').focus(); return; }
     const sizes = limits.filter(i => i.value).map(i => [i.dataset.size, Number(i.value)]);
-    close();
-    save(setFunctions(base, task.value.trim(), fns), { projectName: normalizeProjectName(name.value) || '我的機器人', sizeLimit: sizes.length ? Object.fromEntries(sizes) : undefined });
-    await window.blocks.setMode('bench');
+    close(); save({ ...old, task: task.value.trim() }, { projectName: normalizeProjectName(name.value) || '我的機器人', sizeLimit: sizes.length ? Object.fromEntries(sizes) : undefined });
   }, 'mr-go');
   foot.append(button('取消', close), go);
 }
 
 async function pick(f, api) {
-  const mine = shell(`選${f.label}`), { body, foot, close } = mine, { moduleSpecMeta } = await import('./module-spec-meta.js'), { BUILTIN_MODULES } = await import('./builtin-module-list.js');
+  const mine = shell(`選${nameOf(f)}`), { body, foot, close } = mine, { moduleSpecMeta } = await import('./module-spec-meta.js'), { BUILTIN_MODULES } = await import('./builtin-module-list.js');
   const groups = groupsOf(S.modules, S.topo.robot, f.id), list = el('ul');
   for (const g of groups) {
     const row = el('div', 'mr-now');
     row.append(el('b', '', g.name), button('編輯', async () => { close(); await window.blocks.setMode('design'); window.blocks.setDesignFocus(g.root); }),
-      button('移出這一格', () => { close(); save(assign(S.topo.robot, null, g.ids)); api.notify(`「${g.name}」移到其他零件，沒有刪除。`); }));
+      button('移出這一格', () => { close(); save(dropSlot(assign(S.topo.robot, null, g.ids), f.id)); api.notify(`「${g.name}」移到其他零件，沒有刪除。`); }));
     body.append(row);
   }
   const swap = groups.length === 1 ? groups[0] : null;
-  body.append(el('p', '', swap ? '點一個就換掉目前的機構，其他功能不變，可以復原。換好再按「組立」。' : groups.length ? '這一格有好幾組，點一個會再加一組。' : f.modules.length ? '挑一個會動的機構放進來；都選好後按「排空間」，算出車子要多大並一次組立。' : '目前沒有現成範例，可以自己做。'));
+  body.append(el('p', '', swap ? '點一個就換掉目前的機構並重新裝好，其他功能不變，可以復原。' : groups.length ? '這一格有好幾組，點一個會再加一組。' : f.modules.length ? '挑一個會動的機構，點了就裝上，車體會跟著調整大小。' : '目前沒有現成範例，可以自己做。'));
   for (const id of f.modules) {
     const entry = BUILTIN_MODULES.find(m => m.id === id), li = el('li'), b = button('', () => add(entry), 'mr-pick'), img = Object.assign(el('img'), { src: `media/modules/${id}.webp`, alt: '', loading: 'lazy', width: 480, height: 300 });
     b.dataset.module = id; b.append(img, el('b', '', entry.name), el('small', '', moduleSpecMeta(id)?.catalogHint || entry.description)); li.append(b); list.append(li);
@@ -102,20 +112,26 @@ async function pick(f, api) {
       if (await api.insert(entry.id) === false) return false;
       const ids = S.modules.filter(m => !had.has(m.id)).map(m => m.id);
       S.topo.assemblyMembers = members; S.topo.robot = assign(S.topo.robot, f.id, ids);
-      const text = await setIn(f.id, ids, swap?.ids);
-      S.undoStack.splice(before + 1);   // 加入與換掉合成一次復原
-      return `${f.label}${swap ? '換成' : '放入'}「${entry.name}」。${text}`;
-    });
+      let text = await setIn(f.id, ids, swap?.ids);
+      // 有車體就立刻裝上；中途按「先放旁邊」只略過接合，機構還是放進來。
+      const others = FUNCTIONS.some(k => k.id !== 'chassis' && groupsOf(S.modules, S.topo.robot, k.id).length);
+      if (chassisIn() && others) try {
+        const r = await (await import('./robot-assemble.js')).assembleRobot(workNow(), S.topo.robot, { tick });
+        if (r) { apply(r.work, r.robot); text = r.said.join(''); } else text = '這個車體沒有水平的標準板可以承接，機構先放在旁邊，請換一個車體。';
+      } catch (e) { if (e !== SKIP) throw e; text = '先放在旁邊，之後按「裝上」。'; }
+      S.undoStack.splice(before + 1);   // 加入、換掉與接合合成一次復原
+      return `${nameOf(f)}${swap ? '換成' : '放入'}「${entry.name}」。${text}`;
+    }, '先放旁邊');
     list.querySelectorAll('button').forEach(b => { b.disabled = false; });
   }
 }
-/** 執行期間鎖住視窗並顯示進度；組立（done）時可以中途停止，作品不變。 */
+/** 執行期間鎖住視窗並顯示進度；done 是中途停止按鈕的文字，空白＝不能停。 */
 export async function busy({ dialog: d, foot, close }, api, label, run, done = null) {
   working = S.holdDraw = true; let skip = false,   // 計算途中不重畫，也不跑即時干涉，避免每一步都多花幾秒
     n = 0;
   const hold = e => e.preventDefault(), old = [...foot.children], x = d.querySelector('.mr-x'), note = el('span', 'mr-status', label);
   note.setAttribute('role', 'status'); d.addEventListener('cancel', hold); x.disabled = true;
-  foot.replaceChildren(note, ...(done ? [button('停止', () => { skip = true; })] : []));
+  foot.replaceChildren(note, ...(done ? [button(done, () => { skip = true; })] : []));
   const tick = async () => { note.textContent = `正在找可以裝的位置並檢查互撞…（${++n}）`; await new Promise(r => setTimeout(r)); if (skip) throw SKIP; };
   let text = '';
   try { await new Promise(r => setTimeout(r)); text = await run(tick); }
@@ -129,7 +145,7 @@ function apply(work, robot) {
   S.comps = work.comps; S.modules = work.modules; S.counter = work.counter; S.topo.params = work.params; S.topo.assemblyMembers = work.assemblyMembers; S.topo.robot = robot;
   S.designFocus = resolveFocus(S.comps, S.modules, S.designFocus);
 }
-/** 新機構放進這一格：換掉舊的，先並排放在旁邊；位置與接合留給「排空間」。 */
+/** 新機構放進這一格：換掉舊的，先並排放在旁邊；接合由呼叫端處理。 */
 async function setIn(fn, ids, swap) {
   const [{ removeGroup }, { placeAside }] = await Promise.all([import('./my-robot-join.js'), import('./my-robot-place.js')]);
   let work = workNow(), robot = S.topo.robot;
@@ -141,7 +157,7 @@ async function setIn(fn, ids, swap) {
     if (old && root) { place[root] = { zone: old.zone }; } if (robot.space) robot = { ...robot, space: { ...robot.space, place } };
   }
   apply(placeAside(work, ids), robot);
-  return S.modules.some(m => owners(S.modules, robot).get(m.id) === 'chassis') ? '接著按「排空間」看位置，或按「裝上」直接組立。' : '再選底盤，就能排空間與組立。';
+  return chassisIn() ? '接著按「＋ 加功能」。' : '再選車體，就會一起裝上。';
 }
 /** 依空間配置組立整台；一次復原。robot 省略時用目前存著的配置。 */
 export function runAssembly(box, api, robot = S.topo.robot) {
@@ -149,19 +165,25 @@ export function runAssembly(box, api, robot = S.topo.robot) {
     const { assembleRobot } = await import('./robot-assemble.js'), r = await assembleRobot(workNow(), robot, { tick }); if (!r) { api.notify('目前的底盤沒有水平的標準板可以承接，請換一個底盤。'); return ''; }
     window.blocks.pushUndo(); apply(r.work, r.robot);
     return r.said.join('') || '每個機構都已經裝在選定的位置。';
-  }, true);
+  }, '停止');
 }
 function attach(g, api) { if (working || api.busy()) return; api.pause(); runAssembly(shell(`組立「${g.name}」`), api); }
 
-const space = api => { if (api.busy()) { api.notify('請先確認或取消接合預覽。'); return; } api.pause(); import('./space-ui.js').then(m => m.openSpace(api)); };
+const space = (api, add = false) => { if (api.busy()) { api.notify('請先確認或取消接合預覽。'); return; } api.pause(); import('./space-ui.js').then(m => m.openSpace(api, add)); };
+/** 拿掉電控：控制板、托板與底板上的固定孔一起移除；一次復原。 */
+async function dropBoards(api) {
+  if (api.busy()) return;
+  const { removeBoards } = await import('./robot-assemble.js'), r = removeBoards(workNow(), S.topo.robot);
+  window.blocks.pushUndo(); apply(r.work, r.robot); refresh(); api.notify('電控已拿掉，車體尺寸不變；要縮小請到「排空間」按「照最小尺寸」。');
+}
 /** 組立清單：板件收在所屬功能底下，沒選機構的功能顯示空格。清單每次重畫後呼叫。 */
 export function groupTree(tree, api) {
   if (!S.topo.robot || tree.querySelector('.robot-head')) return;
   styled(); tree.querySelector('.bench-empty')?.remove();
   const own = owners(S.modules, S.topo.robot), rows = new Map([...tree.querySelectorAll('.mate-tree-row')].map(r => [r.dataset.module, r])), selected = tree.querySelector('.mate-tree-row.selected')?.dataset.module;
   const active = new Set(assemblyWork(S.comps, S.modules, S.topo).modules.map(m => m.id)), fns = FUNCTIONS.filter(f => f.id in S.topo.robot.slots);
-  const filled = fns.filter(f => f.id === 'electronics' && S.topo.robot.electronics || S.modules.some(m => own.get(m.id) === f.id)).length, head = el('div', 'robot-head');
-  head.append(button(`${S.topo.projectName || '我的機器人'}（${filled}／${fns.length} 個功能）`, () => openRobot('', api))); head.firstChild.title = '改名稱、任務、最大外形與功能';
+  const head = el('div', `robot-head${S.comps.length ? '' : ' blank'}`);
+  head.append(button(S.topo.projectName || '我的機器人', () => openRobot('', api))); head.firstChild.title = '改名稱、任務與最大外形';
   if (S.modules.some(m => own.get(m.id) === 'chassis' )) head.append(button('排空間', () => space(api), 'robot-space'));
   const parts = [head];
   const hasChassis = S.modules.some(m => own.get(m.id) === 'chassis');
@@ -179,17 +201,21 @@ export function groupTree(tree, api) {
   for (const f of fns) {
     const groups = groupsOf(S.modules, S.topo.robot, f.id);
     const loose = f.id !== 'chassis' && groups.find(g => active.has(g.root) && !S.modules.find(m => m.id === g.root).mount);
-    if (groups.length) { section(f.id, f.label, groups, () => openRobot(f.id, api), loose && hasChassis && (() => attach(loose, api))); continue; }
-    if (f.id === 'electronics') { const e = S.topo.robot.electronics, line = el('div', `robot-fn${e ? '' : ' empty'}`), b = button('', () => space(api)); line.dataset.fn = f.id; b.append(el('b', '', f.label), el('small', '', !hasChassis ? '先選底盤，再排控制板與電池' : e ? `${{ two: '二板', three: '三板' }[e.kit] || ''}・在「排空間」更改` : '＋ 選控制板與電池')); b.disabled = !hasChassis; line.append(b); parts.push(line); continue; }
+    if (groups.length) { section(f.id, nameOf(f), groups, () => openRobot(f.id, api), loose && hasChassis && (() => attach(loose, api))); continue; }
+    if (f.id === 'electronics') {
+      const e = S.topo.robot.electronics, line = el('div', `robot-fn${e ? '' : ' empty'}`), b = button('', () => space(api)), x = button('拿掉', () => dropBoards(api), 'robot-swap'); line.dataset.fn = f.id; b.disabled = !hasChassis; x.setAttribute('aria-label', '拿掉電控');
+      b.append(el('b', '', f.label), el('small', '', !hasChassis ? '先選車體，再排控制板與電池' : e ? `${{ two: '二板', three: '三板' }[e.kit] || ''}・在「排空間」更改` : '＋ 選控制板與電池')); line.append(b, x); parts.push(line); continue;
+    }
     const line = el('div', 'robot-fn empty'), b = button('', () => openRobot(f.id, api)); line.dataset.fn = f.id;
-    b.append(el('b', '', f.label), el('small', '', '＋ 選機構')); line.append(b); parts.push(line);
+    b.append(el('b', '', nameOf(f)), el('small', '', f.id === 'chassis' ? '＋ 選車體' : '＋ 選機構')); line.append(b); parts.push(line);
   }
+  if (FUNCTIONS.some(f => f.id !== 'chassis' && !(f.id in S.topo.robot.slots))) { const line = el('div', 'robot-fn robot-add'); line.append(button('＋ 加功能', () => addFunction(api))); parts.push(line); }
   const rest = groupsOf(S.modules, S.topo.robot, null);
   if (rest.length) {
     const box = section('', '其他零件', rest);
     for (const g of rest) {
       const s = el('select'); s.setAttribute('aria-label', `把「${g.name}」放到功能`);
-      s.append(new Option(`「${g.name}」屬於…`, ''), ...fns.map(f => new Option(f.label, f.id)));
+      s.append(new Option(`「${g.name}」屬於…`, ''), ...FUNCTIONS.filter(f => f.id !== 'electronics').map(f => new Option(nameOf(f), f.id)));
       s.onchange = () => { if (s.value) save(assign(S.topo.robot, s.value, g.ids)); }; box.append(s);
     }
   }

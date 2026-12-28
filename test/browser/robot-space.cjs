@@ -10,10 +10,9 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   const hit=s=>mobile?page.locator(s).first().tap():page.locator(s).first().click(),shot=n=>shots?page.screenshot({path:`${shots}/space-${n}-${width}.png`}):0;
   await page.addInitScript(()=>localStorage.setItem('blocks.startGallerySeen','1'));
   await page.goto(base+'/blocks.html');await page.waitForTimeout(1500);await page.evaluate(()=>window.blocks.openRobot());
-  for(const f of ['arm','storage','electronics'])await hit(`.mr-fn:has([value=${f}])`);await hit('.my-robot .mr-go');await page.locator('.robot-fn.empty').first().waitFor();
-  const pick=async(fn,id)=>{await hit(`.robot-fn[data-fn=${fn}] button`);await hit(`.my-robot [data-module=${id}]`);await page.locator('dialog.my-robot').waitFor({state:'detached'});await page.waitForTimeout(400);};
+  const pick=async(fn,id)=>{if(fn==='chassis')await hit('.robot-fn[data-fn=chassis] button');else{await hit('.robot-add button');await hit(`[data-add=${fn}]`);}await hit(`.my-robot [data-module=${id}]`);await page.locator('dialog.my-robot').waitFor({state:'detached'});await page.waitForTimeout(400);};
   await pick('chassis','four-wheel-box-chassis');await pick('arm','swap-tool-arm');
-  await hit('.robot-space');await page.locator('.space .sp-item').first().waitFor();
+  await hit('.robot-add button');await hit('[data-add=electronics]');await page.locator('.space .sp-item').first().waitFor();
   const text=()=>page.locator('.sp-issues').innerText(),spec=()=>page.locator('[data-sp="chassis/cols"]').inputValue();
   assert.match(await text(),/底盤要跟著改/);assert.equal(await spec(),'237','電控放得下的最小車長');await shot('auto');
   assert.match(await page.locator('.space').innerText(),/待量：外形、固定孔、總高、重量/);
