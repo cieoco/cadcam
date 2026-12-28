@@ -3,7 +3,7 @@
 import { solidsAt, poses, motorRanges } from './seat-rule.js';
 import { hostPlates } from './my-robot-join.js';
 import { FUNCTIONS, functionById, groupsOf, sourceEntry } from './my-robot.js';
-import { cardOf, defaultZone, seatFrame, growBox } from './module-card.js';
+import { cardOf, defaultZone, seatFrame, growBox, STANDALONE } from './module-card.js';
 import { MODULE_CARDS } from './module-card-data.js';
 import { boardInfo, boardsFor, layoutBoard } from './electronics.js';
 import { boxChassis, placeItem, planSpace, wristBoxes, CHASSIS_RANGE, FITTED } from './space.js';
@@ -49,7 +49,7 @@ export function readSpace(work, robot) {
     const host = work.modules.find(m => m.id === g.root)?.mount?.to?.module, now = chassis?.ids.includes(host) ? seatedAt(work, g.root) : null, entry = g.ids.map(id => sourceEntry(work.modules.find(m => m.id === id))).find(Boolean), spot = { ...at(g.root, defaultZone(f.id, fns) || 'deck'), ...(now && !saved[g.root] ? { ...now, auto: true } : {}) }, moduleId = entry?.id || '';
     const card = liveCard(work, g.ids, { moduleId, zone: spot.zone }); if (!card) { skipped.push(g.name); continue; }
     need.motors += card.motors; need.servos += card.servos;
-    items.push({ key: g.root, ids: g.ids, fn: f.id, label: g.name, moduleId, card, ...spot, ...(isFitted(work, g, moduleId) ? { fitted: true } : {}) });
+    items.push({ key: g.root, ids: g.ids, fn: f.id, label: g.name, moduleId, card, ...spot, ...(isFitted(work, g, moduleId) ? { fitted: true } : {}), ...(STANDALONE[moduleId] ? { alone: STANDALONE[moduleId] } : {}) });
   }
   const arm = items.find(i => i.fn === 'arm');
   for (const i of items) if (i.zone === 'wrist') { const b = arm && wristBoxes(arm.card, i.card); if (b) Object.assign(i, { on: arm.key, card: { ...i.card, ...b, cg: null } }); else i.zone = 'front'; }

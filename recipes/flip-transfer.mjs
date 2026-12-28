@@ -29,7 +29,7 @@ export default {
       ],
       motors: [{ id: 'M1', motorType: 'mg995', on: '塔板', hole: [7, 10], face: 'back', orientation: 'horizontal', angleDeg: 0, servo: [-80, 80], drives: '臂', driveEnd: [2, 4] }]
     },
-    前側板: { parts: [{ id: '前板', kind: 'plate', cols: 13, rows: 10, ground: true, color: '#94a3b8', name: '翻轉塔前側板', manufacturedHoles: [[2, 3], [12, 3], [7, 10]] }] },
+    前側板: { parts: [{ id: '前板', kind: 'plate', cols: 13, rows: 10, ground: true, color: '#94a3b8', name: '翻轉塔前側板', manufacturedHoles: [[2, 3], [12, 3], [7, 9]] }] },
     托座底: { parts: [{ id: '托底', kind: 'plate', cols: 14, rows: 9, ground: true, color: '#f59e0b', name: '托座底板' }] },
     擋片: { parts: [{ id: '擋片', kind: 'plate', cols: 9, rows: 5, ground: true, color: '#22c55e', name: '托座擋片' }] }
   },

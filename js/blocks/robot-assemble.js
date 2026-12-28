@@ -133,7 +133,7 @@ async function once(work, robot, grown, tick) {
     else { said.push(r.reason); fixed = true; robot.space.lock = read.ch.spec; state = planRobot(work, robot, read); robot.space.lock = undefined; }
   }
   const plan = state.plan, chassis = groupsOf(work.modules, robot, 'chassis')[0], b = await mountBoards(work, robot, { ...read, chassis }, plan, said); work = b.work; robot = b.robot; await tick();
-  const chassisIds = () => groupsOf(work.modules, robot, 'chassis')[0].ids, deck = () => hostPlates(work, chassisIds(), 'chassis')[0].id, root = id => work.modules.find(m => m.id === id), mods = plan.items.filter(i => !i.board), keys = new Map();
+  const chassisIds = () => groupsOf(work.modules, robot, 'chassis')[0].ids, deck = () => hostPlates(work, chassisIds(), 'chassis')[0].id, root = id => work.modules.find(m => m.id === id), mods = plan.items.filter(i => !i.board && !i.alone), keys = new Map();
   const seatOk = i => { const m = root(i.key)?.mount; if (!m) return false; if (i.on) return familyOf(work.modules, mods.find(k => k.key === i.on).ids).includes(m.to.module) && !chassisIds().includes(m.to.module); if (m.to.module !== work.comps.find(c => c.id === deck()).moduleId) return false; const p = seatedAt(work, i.key); return Math.max(Math.abs(p.x - i.x), Math.abs(p.y - i.y)) <= NEAR; };
   const move = mods.filter(i => !i.fitted && !seatOk(i)); for (const i of move) if (root(i.key).mount) work = release(work, i.key);
   for (const i of [...mods].sort((p, q) => !!p.on - !!q.on || !!q.fitted - !!p.fitted)) {
@@ -143,6 +143,7 @@ async function once(work, robot, grown, tick) {
     else { const ids = familyOf(work.modules, i.ids); r = await among(work, chassisIds(), i.on ? familyOf(work.modules, [...mods.find(k => k.key === i.on).ids, ...ids]) : ids, w => joinGroup(w, robot, { root: i.key, ids }, i.fn, { tick, at: i.on ? null : { x: i.x, y: i.y }, posture: postureFor(i.moduleId, i.zone), hostFn: i.on ? 'arm' : 'chassis' })); if (r.ok) work = r.work; }
     if (r.ok) said.push(`${label}已裝在${i.on ? '手臂末端' : '底盤'}（${wayText(r)}）。`); else { failed.push(i.key); canGrow ||= !i.on && /空孔|互撞/.test(r.reason); said.push(`${label}先放在旁邊：${r.reason}`); }
   }
+  for (const i of plan.items) if (i.alone) { failed.push(i.key); said.push(`「${i.label}」${i.alone}。`); if (root(i.key).mount) work = release(work, i.key); }
   for (const id of failed) { const key = keys.get(id) || id; if (!root(key).mount) work = placeAside(work, familyOf(work.modules, [key])); }
   // 車頭標示：寫在頂板名稱，畫面、零件清單與輸出檔都看得到。
   const marked = work.comps.find(c => c.id === deck()), all = twins(work, marked); if (!marked.name?.includes('車頭')) work = { ...work, comps: work.comps.map(c => all.has(c.id) ? { ...c, name: `${c.name || '頂板'}${FRONT_MARK}` } : c) };
