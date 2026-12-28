@@ -2,7 +2,7 @@
 import { check, report } from './_harness.mjs';
 import { buildRecipe, saveWork } from '../tools/blocks-agent-api.mjs';
 import { BOARDS, boardById, onGrid } from '../js/blocks/board-specs.js';
-import { ELECTRONICS_DEFAULTS as D, boardInfo, boardsFor, checkOutputs, powerNotes, seatBoard, turned, trayRecipe, unmeasured, wiringNotes } from '../js/blocks/electronics.js';
+import { ELECTRONICS_DEFAULTS as D, boardInfo, boardsFor, checkOutputs, powerNotes, seatBoard, turned, trayRecipe, unmeasured, wiringNotes, addBoardsToPack } from '../js/blocks/electronics.js';
 import { normalizeSnapshot, toSnapshot } from '../js/blocks/schema.js';
 import { readStoredProject } from '../js/blocks/project-envelope.js';
 import { solidsAt } from '../js/blocks/seat-rule.js';
@@ -41,4 +41,6 @@ const e = { ...D, sizes: { 'host-nodemcu': { w: 60, h: 40, heightMm: 25, massG: 
 check('可自填量到的尺寸與其他控制板', !boardInfo('host-nodemcu', e).unknown && unmeasured(boardInfo('host-nodemcu', e)).join() === '固定孔' && boardInfo('custom-0', e).name === '學校的板子');
 const snap = toSnapshot([], { params: {}, robot: { task: '', slots: { electronics: [] }, electronics: { ...e, bad: () => 1, x: NaN }, space: { place: { M1: { x: 8, y: -4 } } } } }, 0, { modules: [] }), again = normalizeSnapshot(JSON.parse(JSON.stringify(snap)));
 check('電控與空間的選擇會存檔，壞資料不留', JSON.stringify(again.robot.electronics) === JSON.stringify(e) && again.robot.space.place.M1.y === -4, JSON.stringify(again.robot));
+const pack = addBoardsToPack('<body></body>', { electronics: { ...D }, space: { place: { 'board-host-direct': {}, 'board-blockly': {} }, boards: [{ id: 'blockly' }] } });
+check('製作包列出板子、固定方式與待量項目', /Blockly[^]*4 顆 M3/.test(pack) && /固定孔待量/.test(pack) && /I²C/.test(pack));
 report('electronics');

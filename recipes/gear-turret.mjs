@@ -1,7 +1,8 @@
+// 支撐腳立在安裝底板上，轉台座底板再同時榫接兩支腳。安裝底板（23×17）左右各比轉台座底板多兩排孔，可用 M3 鎖到底盤或桌面。
 const leg = (as, host, child) => ([
   { place: '底座支撐腳', as, plane: 'xz' },
-  { mate: as, to: '轉台座', hostPart: '轉台座底板', childPart: '底座架高支撐腳', relations: [
-    { kind: 'mate', host: 'bottom', child: 'front', offsetMm: 0 },
+  { mate: as, to: '安裝座', hostPart: '安裝底板', childPart: '底座架高支撐腳', relations: [
+    { kind: 'mate', host: 'top', child: 'back', offsetMm: 0 },
     { kind: 'flush', host, child, offsetMm: -10 },
     { kind: 'center', host: ['left', 'right'], child: ['left', 'right'], offsetMm: 0 }
   ], fastener: { kind: 'tab-nut', setCount: 2 } }
@@ -11,6 +12,9 @@ export default {
   thicknessMm: 3,
   sampleAngles: [-80, -60, -40, -20, 0, 20, 40, 60, 80],
   designs: {
+    安裝底板: {
+      parts: [{ id: '安裝板', kind: 'plate', cols: 23, rows: 17, ground: true, color: '#1f2937', name: '安裝底板' }]
+    },
     轉台座: {
       parts: [
         { id: '底座', kind: 'plate', cols: 19, rows: 17, ground: true, color: '#475569', name: '轉台座底板' },
@@ -29,8 +33,14 @@ export default {
     底座支撐腳: { parts: [{ id: '底腳', kind: 'plate', cols: 17, rows: 7, ground: true, color: '#334155', name: '底座架高支撐腳' }] }
   },
   assembly: [
-    { place: '轉台座', as: '轉台座', plane: 'xy' },
+    { place: '安裝底板', as: '安裝座', plane: 'xy' },
     ...leg('前腳', 'front', 'bottom'),
-    ...leg('後腳', 'back', 'top')
+    ...leg('後腳', 'back', 'top'),
+    { place: '轉台座', as: '轉台座', plane: 'xy' },
+    { mate: '轉台座', to: '前腳', hostPart: '底座架高支撐腳', childPart: '轉台座底板', relations: [
+      { kind: 'mate', host: 'front', child: 'bottom', offsetMm: 0 },
+      { kind: 'flush', host: 'bottom', child: 'front', offsetMm: 10 },
+      { kind: 'center', host: ['left', 'right'], child: ['left', 'right'], offsetMm: 0 }
+    ], fastener: { kind: 'tab-nut', setCount: 2, peers: [{ module: '後腳', part: '底座架高支撐腳', setCount: 2 }] } }
   ]
 };

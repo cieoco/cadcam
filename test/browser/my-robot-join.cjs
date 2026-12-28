@@ -28,7 +28,7 @@ const CARS=[
   const text=await page.locator('.sp-issues').innerText();assert.match(text,/車體至少要長 \d+ × 寬 \d+ × 高 [\d.]+ mm/);assert.ok(!/放不下|超出/.test(text),text);await shot('space');
   const undo=(await state()).undo;await press('組立');await gone();await page.locator('.robot-fn').first().waitFor();s=await state();
   assert.equal(s.undo,undo+1,'一次復原');assert.ok(car.picks.slice(1).every(([f])=>s.on[f]),'全部接上 '+JSON.stringify(s.on));assert.equal(await page.locator('.robot-join').count(),0);
-  await page.waitForTimeout(1200);await shot('robot');const summary=await page.locator('.machine-summary summary').innerText();assert.ok(!/還沒接上|超出/.test(summary),summary);assert.match(summary,/至少 \d+ g/);
+  await page.waitForTimeout(1200);await shot('robot');if(shots&&!mobile){await page.getByText('視角').click();console.log((await page.locator('.view-menu,[role=menu]').allInnerTexts()).join('|').slice(0,200));await page.keyboard.press('Escape');}const summary=await page.locator('.machine-summary summary').innerText();assert.ok(!/還沒接上|超出/.test(summary),summary);assert.match(summary,/至少 \d+ g/);
   // 復原、重做
   await page.evaluate(()=>window.blocks.undo());assert.ok(!(await state()).on[car.picks[1][0]],'復原後回到接合前');await page.evaluate(()=>window.blocks.redo());assert.deepEqual((await state()).on,s.on);
   if(car.name==='夾取車'){
@@ -41,6 +41,11 @@ const CARS=[
   // 重開、播放、分享、輸出
   await page.waitForTimeout(1200);await page.reload();await page.waitForTimeout(3000);await page.evaluate(()=>window.blocks.setMode('bench'));await page.locator('.robot-head').waitFor();const again=await state();assert.deepEqual(again.on,s.on);assert.deepEqual(again.robot,s.robot);
   await page.evaluate(()=>window.blocks.togglePlay());await page.waitForTimeout(1200);await page.evaluate(()=>window.blocks.pause());
+  const boards=again.robot.space.boards.length;assert.ok(boards>=2);
+  const [pack]=await Promise.all([page.waitForEvent('download'),page.evaluate(()=>{window.blocks.downloadBuildPack();})]),html=require('node:fs').readFileSync(await pack.path(),'utf8');assert.match(html,/robotBoards/);assert.match(html,/長邊右端為車頭/);
+  page.evaluate(()=>{window.blocks.exportLinksDxf();});const dxf=page.getByRole('button',{name:'確認下載'});await dxf.waitFor();assert.match(await page.locator('dialog[open]').innerText(),/目前組立：\d+ 份檔案/);const got=[];page.on('download',d=>got.push(d.suggestedFilename()));await dxf.click();await page.waitForTimeout(4000);assert.ok(got.length,'DXF 下載');console.log('  DXF',got.length,got[0]);await page.keyboard.press('Escape');
+  const url=await page.evaluate(async()=>{const st=await import('/js/blocks/storage.js'),{S}=await import('/js/blocks/state.js'),{toSnapshot}=await import('/js/blocks/schema.js');return st.buildShareUrl(toSnapshot(S.comps,S.topo,S.counter,{modules:S.modules,fabrication:S.fabrication}));}),other=await browser.newPage();await other.addInitScript(()=>localStorage.setItem('blocks.startGallerySeen','1'));await other.goto(url.replace(/^.*?\/blocks/,base+'/blocks'));await other.waitForTimeout(3500);
+  assert.equal(await other.evaluate(async()=>JSON.stringify((await import('/js/blocks/state.js')).S.topo.robot.slots)),JSON.stringify(s.robot.slots),'分享連結開得回來');await other.close();
   assert.deepEqual(errors,[]);console.log('PASS',width,car.name);await page.close();
  }
  await browser.close();

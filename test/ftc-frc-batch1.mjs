@@ -110,7 +110,7 @@ const CASES = [
     }
   },
   {
-    id: 'ball-indexer', task: 'store', servo: [-60, 60], pieces: 5, motors: 1,
+    id: 'ball-indexer', task: 'store', servo: [-60, 60], pieces: 6, motors: 1,
     async run({ work, at }) {
       const measure = (w, angle) => {
         const s = scene(w, { 1: angle }), hub = s.named('分球盤轂板');
@@ -205,7 +205,7 @@ const CASES = [
     }
   },
   {
-    id: 'gear-turret', task: 'aim', servo: [-80, 80], pieces: 6, motors: 1,
+    id: 'gear-turret', task: 'aim', servo: [-80, 80], pieces: 7, motors: 1,
     async run({ work, poses }) {
       const turnOf = name => {
         const c0 = poses[0].at.named(name), n = c0.length, center = at => { const v = at.named(name); return { x: v.reduce((q, p) => q + p.x, 0) / n, y: v.reduce((q, p) => q + p.y, 0) / n }; };

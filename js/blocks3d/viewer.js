@@ -402,6 +402,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
   const reservedHoleMat=new THREE.LineBasicMaterial({color:'#8dbcc4',transparent:true,opacity:.45,depthWrite:false});
   const pinMat = new THREE.MeshStandardMaterial({ color: 0x9aa4b2, metalness: 0.6, roughness: 0.35 });
   const bracketMat = new THREE.MeshStandardMaterial({ color: 0xd9dee5, metalness: 0.35, roughness: 0.4 });   // F1：金屬角碼
+  const boardMat = new THREE.MeshStandardMaterial({ color: 0x1f6f54, metalness: 0.1, roughness: 0.7 });   // 控制板與電池（只畫電路板）
   const slotMat = new THREE.MeshStandardMaterial({ color: 0x14171b, metalness: 0.3, roughness: 0.7 });
   const screwMat = new THREE.MeshStandardMaterial({ color: 0x3a3f47, metalness: 0.75, roughness: 0.38, side: THREE.DoubleSide });   // G2：M3 螺絲（深色鋼）
   const groundMat = new THREE.MeshStandardMaterial({ color: 0x34495e, metalness: 0.2, roughness: 0.8 });
@@ -650,7 +651,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
       if (!b || !b.center || !Array.isArray(b.axes) || b.axes.length !== 3 || !b.size) return;
       const ax = b.axes.map(a => new THREE.Vector3(a.x, a.y, a.z));
       const dims = [b.size.x, b.size.y, b.size.z];
-      const mesh = new THREE.Mesh(bracketLegGeometry(b, ax, dims), bracketMat);
+      const mesh = new THREE.Mesh(bracketLegGeometry(b, ax, dims), b.board ? boardMat : bracketMat);
       mesh.matrixAutoUpdate = false;
       if (b.hole) {
         // 共用實體指定薄軸；舊盒體退回最小尺寸，其餘兩軸當板面的 x、y，z＝x×y（擠出方向，已對中到 −厚/2…+厚/2）

@@ -134,6 +134,8 @@ const JOINABLE = ['anchor', 'bar', 'triangle', 'gear', 'rack', 'slider', 'syring
 if (!suite) check('列入的模組都能接合；包含兩組滑軌來源', entries.every(e => builtinTemplate(e.id).comps.every(c => JOINABLE.includes(c.type))) && ['scissor-lift', 'crank-slider-pusher'].every(id => MODULE_SOURCES[id].status === '通過' && BUILTIN_MODULES.some(m => m.source === id)));
 
 // ---------- 子組件的邊界 ----------
+// 以下以整車上的舊升降臂為對象（第二支點與子組件邊界）；上面的逐項稽核用目錄現行範本。
+if (!only && assembly) await import('./fixtures/legacy-geared-lift-arm.mjs');
 const full = normalizeSnapshot(clone(getExample('lifting-claw-car').snapshot));
 if (!only && assembly) {
   const arm = builtinTemplate('geared-lift-arm');

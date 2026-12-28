@@ -16,16 +16,16 @@ export default {
   designs: {
     高塔升降鏟斗: {
       parts: [
-        { id: '塔座', kind: 'plate', cols: 9, rows: 17, ground: true, name: '高塔舵機座板' },
+        { id: '塔座', kind: 'plate', cols: 9, rows: 18, ground: true, name: '高塔舵機座板' },
         { id: '下臂', kind: 'bar', holes: 14, angleDeg: 0, color: '#e67e22', name: '下平行驅動臂' },
         { id: '上臂', kind: 'bar', holes: 14, angleDeg: 0, color: '#3498db', name: '上平行從動臂' },
         { id: '鏟斗', kind: 'arms', arms: [{ holes: 7, angleDeg: 0 }, { holes: 8, angleDeg: 270 }], angleDeg: 90, color: '#2ecc71', name: 'L型水平鏟斗' }
       ],
       motors: [
-        { id: '舵機', motorType: 'mg995', on: '塔座', hole: [7, 12], face: 'back', angleDeg: 180, servo: [-40, 40], drives: '下臂', outputPlate: true }
+        { id: '舵機', motorType: 'mg995', on: '塔座', hole: [7, 13], face: 'back', angleDeg: 180, servo: [-40, 40], drives: '下臂', outputPlate: true }
       ],
       pins: [
-        ['塔座', [7, 16], '上臂', 1],
+        ['塔座', [7, 17], '上臂', 1],
         ['下臂', 14, '鏟斗', 'arm1:3'],
         ['上臂', 14, '鏟斗', 'arm1:7', { branch: 1 }]
       ]

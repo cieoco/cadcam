@@ -1,9 +1,9 @@
 /** 我的機器人的空間資料：把作品裡的各組機構、電控選擇與底盤換成 space.js 的方塊。純資料，無 DOM。
- *  存檔：robot.space = { place:{ 根設計 id 或 board-<板子>：{zone,x,y,turn,auto} }, lock:{cols,rows,wall}, layerMm, built, grow:{cols,rows,key}, drilled:[{part,holes}] }。grow＝組立接不上時加大過的下限。 */
+ *  存檔：robot.space = { place:{ 根設計 id 或 board-<板子>：{zone,x,y,turn,auto} }, lock:{cols,rows,wall}, layerMm, built, grow:{cols,rows,key}, drilled:[{part,holes}], boards:[{id,part,x,y,w,h}] }。grow＝組立接不上時加大過的下限。 */
 import { solidsAt, poses, motorRanges } from './seat-rule.js';
 import { hostPlates } from './my-robot-join.js';
 import { FUNCTIONS, functionById, groupsOf, sourceEntry } from './my-robot.js';
-import { cardOf, defaultZone, seatFrame, growBox, STANDALONE } from './module-card.js';
+import { cardOf, defaultZone, seatFrame, growBox, cannotMount } from './module-card.js';
 import { MODULE_CARDS } from './module-card-data.js';
 import { boardInfo, boardsFor, layoutBoard } from './electronics.js';
 import { boxChassis, placeItem, planSpace, wristBoxes, CHASSIS_RANGE, FITTED } from './space.js';
@@ -49,7 +49,7 @@ export function readSpace(work, robot) {
     const host = work.modules.find(m => m.id === g.root)?.mount?.to?.module, now = chassis?.ids.includes(host) ? seatedAt(work, g.root) : null, entry = g.ids.map(id => sourceEntry(work.modules.find(m => m.id === id))).find(Boolean), spot = { ...at(g.root, defaultZone(f.id, fns) || 'deck'), ...(now && !saved[g.root] ? { ...now, auto: true } : {}) }, moduleId = entry?.id || '';
     const card = liveCard(work, g.ids, { moduleId, zone: spot.zone }); if (!card) { skipped.push(g.name); continue; }
     need.motors += card.motors; need.servos += card.servos;
-    items.push({ key: g.root, ids: g.ids, fn: f.id, label: g.name, moduleId, card, ...spot, ...(isFitted(work, g, moduleId) ? { fitted: true } : {}), ...(STANDALONE[moduleId] ? { alone: STANDALONE[moduleId] } : {}) });
+    items.push({ key: g.root, ids: g.ids, fn: f.id, label: g.name, moduleId, card, ...spot, ...(isFitted(work, g, moduleId) ? { fitted: true } : {}), ...(cannotMount(moduleId, spot.zone) ? { alone: cannotMount(moduleId, spot.zone) } : {}) });
   }
   const arm = items.find(i => i.fn === 'arm');
   for (const i of items) if (i.zone === 'wrist') { const b = arm && wristBoxes(arm.card, i.card); if (b) Object.assign(i, { on: arm.key, card: { ...i.card, ...b, cg: null } }); else i.zone = 'front'; }

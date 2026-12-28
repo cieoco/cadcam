@@ -2,6 +2,7 @@
 // 升降臂工具端夾爪與同軸第二支點安裝／拔除驗收（SDD-MODULE-TO-MACHINE §5–§7）。
 import { readFileSync } from 'node:fs';
 import { check, report } from './_harness.mjs';
+import './fixtures/legacy-geared-lift-arm.mjs';   // 本檔以整車上的舊升降臂為對象
 
 class FE {
   constructor() { this.children = []; this.style = {}; this.dataset = {}; }

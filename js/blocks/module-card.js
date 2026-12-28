@@ -14,6 +14,9 @@ export const defaultZone = (fn, fns = []) => fn === 'gripper' ? (fns.includes('a
 const UPRIGHT = new Set(['scissor-lift', 'vex-iq-linq-scoop-lift', 'geared-lift-arm', 'vex-iq-armbot-sixbar-arm', 'rack-parallel-gripper', 'block-gear-gripper', 'fused-gear-gripper', 'vex-v5-dual-jaw-claw', 'compact-parallel-claw', 'compact-crab-claw', 'vex-iq-fling-catapult-arm', 'vex-iq-vrex-walking-leg', 'crank-slider-pusher', 'block-servo-sweeper', 'roller-frame']);
 /** 不適合裝在小底盤上的機構與原因；畫面直接說明，不去硬接。 */
 export const STANDALONE = Object.freeze({ 'roller-frame': '本身已是整機大小（304 × 190 × 156 mm），背板與底板已用榫槽互鎖，沒有空的下緣可以再立在底盤上，請當獨立機台使用' });
+const LOW_JAWS = '張合時夾指低於座板下緣，立在底盤上會碰到頂板。請加「手臂」功能，裝在手臂末端', WRIST_ONLY = new Set(['compact-parallel-claw', 'compact-crab-claw']);
+/** 這個機構在這一區為什麼不能裝；可以裝回空字串。 */
+export const cannotMount = (moduleId, zone) => STANDALONE[moduleId] || (zone !== 'wrist' && WRIST_ONLY.has(moduleId) ? LOW_JAWS : '');
 /** 裝在手臂末端時只有齒條夾爪要直立。 */
 export const postureFor = (moduleId, zone) => (zone === 'wrist' ? moduleId === 'rack-parallel-gripper' : UPRIGHT.has(moduleId)) ? 'upright' : 'flat';
 export const forwardOf = moduleId => SEAT_HINTS[moduleId]?.forward || { a: 1, b: 0 };

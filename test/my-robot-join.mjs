@@ -1,5 +1,6 @@
 // 我的機器人第 2 步：底盤、手臂、夾爪依通則裝成一台；換手臂或夾爪時，其他格不變。
 import { check, report } from './_harness.mjs';
+import './fixtures/legacy-geared-lift-arm.mjs';   // 本檔以整車上的舊升降臂為對象
 import { inspectModule } from '../tools/blocks-agent-api.mjs';
 import { normalizeSnapshot, toSnapshot } from '../js/blocks/schema.js';
 import { prepareMotorParts } from '../js/blocks/project-envelope.js';

@@ -21,6 +21,7 @@ const claw = await startRobot({ chassis: box, arm: 'swap-tool-arm', gripper: 'fu
 const c1 = await claw.build(); check('夾取車組立完成，在最大外形內', !c1.failed.length && c1.plan.ok, c1.said.join('') + c1.plan.issues.map(i => i.text).join(''));
 const holes = w => { const s = chassisSpace(w, claw.group('chassis').ids); return w.comps.find(c => c.id === s.floor).holes.filter(h => h.manufactured).length; };
 check('電控板的固定孔開在底板（Blockly 與電池各四顆，加手臂同款板的四顆）', holes(claw.work) >= 8 && claw.robot.space.drilled.length === 2, String(holes(claw.work)));
+check('3D 顯示用的板子位置跟著鎖的那片板', claw.robot.space.boards.length === 2 && claw.robot.space.boards.every(b => b.w > 60 && b.h > 60 && !b.under));
 check('頂板名稱標出車頭', claw.work.comps.filter(c => /長邊右端為車頭/.test(c.name)).length === 2);
 const keep = [...claw.group('chassis').ids, ...claw.group('arm').ids], fixed = bare(claw.work, keep); await claw.swap('gripper', 'compact-crab-claw');
 const c2 = await claw.build(); check('換夾爪：底盤與手臂的零件、位置與接合都不變', !c2.failed.length && bare(claw.work, keep) === fixed, c2.said.join(''));
@@ -35,6 +36,7 @@ claw.robot.electronics.battery = 'battery-2s-compact'; await claw.build(); check
 // 撿球車：進料座板跟著底盤算
 const ball = await startRobot({ chassis: box, intake: 'dual-roller-intake' }, { electronics: {} }), b1 = await ball.build(); check('撿球車：進料翻面鎖在車頭', !b1.failed.length && await ball.clash(ball.reopen()) === '', b1.said.join(''));
 // 反例
+const jaw = await startRobot({ chassis: box, gripper: 'compact-crab-claw' }), j = await jaw.build(); check('反例：不能直接立在底盤上的夾爪，說明要裝在手臂末端', j.failed.length === 1 && /手臂末端/.test(j.said.join('')));
 ball.robot.space.lock = { cols: 18, rows: 16, wall: 7 }; const small = planRobot(ball.work, ball.robot); check('反例：鎖定太小的底盤，只回報放不下', !small.plan.ok && /超出艙內/.test(small.plan.issues.map(i => i.text).join('')));
 ball.robot.space.lock = undefined; const side = ball.work.comps.find(c => /輪架側板/.test(c.name)); ball.work = { ...ball.work, comps: ball.work.comps.map(c => c.id === side.id ? { ...c, holes: c.holes.map((h, i) => i === 20 ? { ...h, manufactured: true } : h) } : c) }; ball.robot.electronics.battery = 'battery-3s';
 const edited = await ball.build(); check('反例：底盤已逐片改過，不自動改尺寸並說明', edited.said.some(t => /已逐片改過/.test(t)) && ball.work.comps.some(c => c.id === side.id), edited.said.join(''));

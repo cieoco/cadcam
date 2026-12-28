@@ -21,13 +21,14 @@ export const MODULE_SOURCES = {
   'compact-claw-car': { kind: 'open', status: '不適用', note: '整車；底盤與夾爪已各自登記，不重複列作夾爪。' },
   'lifting-claw-car': {
     kind: 'open', status: '不適用', note: '整車；右軸座與補強板要同時接上板和升降臂，拆開會留下外部引用，不列入。',
-    parts: { 'geared-lift-arm': { kind: 'single', status: '通過' }, 'fused-gear-gripper': { kind: 'single', status: '通過' } }
+    parts: { 'fused-gear-gripper': { kind: 'single', status: '通過' } }
   },
+  'geared-lift-arm': { kind: 'composite', module: 'geared-lift-arm', status: '通過' },
   'roller-frame': { kind: 'composite', module: 'roller-frame', status: '通過' },
   'block-servo-sweeper': { kind: 'single', module: 'block-servo-sweeper', status: '通過' },
   'vex-iq-linq-scoop-lift': { kind: 'single', module: 'vex-iq-linq-scoop-lift', status: '通過' },
   'vex-v5-dual-jaw-claw': { kind: 'single', module: 'vex-v5-dual-jaw-claw', status: '通過' },
-  'vex-iq-armbot-sixbar-arm': { kind: 'single', module: 'vex-iq-armbot-sixbar-arm', status: '通過' },
+  'vex-iq-armbot-sixbar-arm': { kind: 'composite', module: 'vex-iq-armbot-sixbar-arm', status: '通過' },
   'vex-iq-vrex-walking-leg': { kind: 'single', module: 'vex-iq-vrex-walking-leg', status: '通過' },
   'vex-iq-fling-catapult-arm': { kind: 'single', module: 'vex-iq-fling-catapult-arm', status: '通過' },
   'vex-iq-flex-chassis-lift': { kind: 'open', status: '不適用', note: '整車車架，自帶底板與立塔；加進另一台底盤沒有用途。' },

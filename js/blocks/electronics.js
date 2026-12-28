@@ -74,3 +74,10 @@ export function trayRecipe(id) {
   for (const top of [0, 1]) for (const right of [0, 1]) for (let k = 1; k < cols / 2; k++) { const c = right ? cols - 1 - k : k, r = top ? rows - 1 : 0; if (ok(c, r)) { feet.push([c + 1, r + 1]); break; } }
   return feet.length === 4 ? { name: `${info.name}轉接托板`, source: `tray-${id}`, thicknessMm: 3, designs: { 轉接托板: { parts: [{ id: '托板', kind: 'plate', cols, rows, ground: true, color: '#94a3b8', name: `${info.name}轉接托板`, extraHoles: own, manufacturedHoles: feet }] } }, assembly: [{ place: '轉接托板', as: '轉接托板', plane: 'xy' }], feet, cols, rows } : null;
 }
+/** 製作包：列出控制板與電池、固定方式、接法與待量項目。板子是外購件，不輸出加工圖。 */
+export function addBoardsToPack(html, robot) {
+  const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), e = robot.electronics || {}, fixed = new Map((robot.space?.boards || []).map(b => [b.id, b])), ids = Object.keys(robot.space?.place || {}).filter(k => k.startsWith('board-')).map(k => k.slice(6)), rows = ids.map(id => boardInfo(id, e)).filter(Boolean);
+  const how = b => fixed.has(b.id) ? trayRecipe(b.id) ? '鎖在轉接托板上' : `${b.holes.length} 顆 M3 鎖在底盤，墊高 8 mm` : '固定孔待量，先只留位置';
+  const table = `<table id="robotBoards"><thead><tr><th>板子</th><th>外形</th><th>固定</th><th>還沒量的</th></tr></thead><tbody>${rows.map(b => `<tr><td>${esc(b.name)}</td><td>${b.w} × ${b.h} mm${b.estimated ? '（估計）' : ''}</td><td>${how(b)}</td><td>${unmeasured(b).join('、') || '無'}</td></tr>`).join('')}</tbody></table>`;
+  return html.replace('</body>', () => `<h2>控制板與電池</h2>${table}<p>${wiringNotes(ids).map(esc).join('')}</p><p class="muted">換電池、USB 與鎖螺絲的方向要留空；ESP32 天線周圍留 15 mm。M3 螺絲長度依實際墊高與板厚選用。MG995 的舵機電源另外準備。</p></body>`);
+}

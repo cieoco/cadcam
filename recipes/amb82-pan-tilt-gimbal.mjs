@@ -1,8 +1,9 @@
 /**
  * 標準 8 mm 積木 3D 組立配方：AMB82 Mini 二軸全景雲台（左右 Pan＋上下 Tilt，全板材免 3D 列印）
  *
- * 結構配置與受力路徑（5 模組、7 片 3 mm 平面板、馬達直驅板件、全機 4 處 90° 交接皆為雙組 M3 榫槽共 8 組、真二自由度 DOF＝2）：
- * 1. `固定底座＋雙底腳`（XY 水平面＋2 片 XZ 支撐底腳，各 2 組共 4 組 M3 榫槽螺母 tab-nut 直交鎖固）：
+ * 結構配置與受力路徑（6 模組、8 片 3 mm 平面板、馬達直驅板件、全機 4 處 90° 交接外加安裝底板兩支腳，皆為雙組 M3 榫槽共 12 組、真二自由度 DOF＝2）：
+ * 0. `安裝底板`（XY 水平面，20×14）：整組的根件；左右各比固定底座多兩排孔，可用 M3 鎖到底盤頂板或桌面。
+ * 1. `固定底座＋雙底腳`（XY 水平面＋2 片 XZ 支撐底腳立在安裝底板上，腳的兩端各 2 組共 8 組 M3 榫槽螺母 tab-nut 直交鎖固）：
  *    將底座架高約 45 mm，讓底部 M1 水平旋轉馬達本體與排線完整容納於底座下方不觸桌。
  * 2. `水平旋轉座（M1 Pan，−60°～+60°）`：
  *    M1 MG995 裝於底座中央 [8,7] 背面，舵機舵盤孔直接開在 11×11 `水平旋轉載台` 正中心 [6,6]，免中介轉接桿。
@@ -13,7 +14,7 @@
  *    正對前方 AprilTag 標靶，隨 M1 左右掃描 ±60° 並隨 M2 上下俯仰 ±30°，鏡頭中心緊貼雙軸交點。
  *
  * 誠實界限（重要施工說明）：
- * - 全機四處 90° 板件交接皆已生成雙組 M3 榫槽（tab-nut，共 8 組 M3×12 螺絲／螺母、16 個定位榫）並直接輸出至 SVG/DXF；
+ * - 全機各處 90° 板件交接皆已生成雙組 M3 榫槽（tab-nut，共 12 組 M3×12 螺絲／螺母、24 個定位榫）並直接輸出至 SVG/DXF；
  * - 雷射切縫未自動補償，組裝前請先用試片核對實際板厚與間隙；
  * - AMB82 Mini 實板鎖孔距、走線餘裕、馬達扭力與重心平衡尚未實物驗證。
  */
@@ -22,6 +23,11 @@ export default {
   thicknessMm: 3,
   sampleAngles: [-30, 0, 30],
   designs: {
+    安裝底板: {
+      parts: [
+        { id: '安裝板', kind: 'plate', cols: 20, rows: 14, ground: true, color: '#1f2937', name: '安裝底板' }
+      ]
+    },
     水平旋轉座: {
       parts: [
         { id: '底座', kind: 'plate', cols: 16, rows: 14, ground: true, color: '#475569', name: '固定式桌面底座' },
@@ -52,15 +58,15 @@ export default {
     }
   },
   assembly: [
-    { place: '水平旋轉座', as: '底座水平軸', plane: 'xy' },
+    { place: '安裝底板', as: '安裝座', plane: 'xy' },
     { place: '底座支撐腳', as: '前支撐底腳', plane: 'xz' },
     {
       mate: '前支撐底腳',
-      to: '底座水平軸',
-      hostPart: '固定式桌面底座',
+      to: '安裝座',
+      hostPart: '安裝底板',
       childPart: '底座架高支撐腳',
       relations: [
-        { kind: 'mate', host: 'bottom', child: 'front', offsetMm: 0 },
+        { kind: 'mate', host: 'top', child: 'back', offsetMm: 0 },
         { kind: 'flush', host: 'front', child: 'bottom', offsetMm: -10 },
         { kind: 'center', host: ['left', 'right'], child: ['left', 'right'], offsetMm: 0 }
       ],
@@ -69,15 +75,28 @@ export default {
     { place: '底座支撐腳', as: '後支撐底腳', plane: 'xz' },
     {
       mate: '後支撐底腳',
-      to: '底座水平軸',
-      hostPart: '固定式桌面底座',
+      to: '安裝座',
+      hostPart: '安裝底板',
       childPart: '底座架高支撐腳',
       relations: [
-        { kind: 'mate', host: 'bottom', child: 'front', offsetMm: 0 },
+        { kind: 'mate', host: 'top', child: 'back', offsetMm: 0 },
         { kind: 'flush', host: 'back', child: 'top', offsetMm: -10 },
         { kind: 'center', host: ['left', 'right'], child: ['left', 'right'], offsetMm: 0 }
       ],
       fastener: { kind: 'tab-nut', setCount: 2 }
+    },
+    { place: '水平旋轉座', as: '底座水平軸', plane: 'xy' },
+    {
+      mate: '底座水平軸',
+      to: '前支撐底腳',
+      hostPart: '底座架高支撐腳',
+      childPart: '固定式桌面底座',
+      relations: [
+        { kind: 'mate', host: 'front', child: 'bottom', offsetMm: 0 },
+        { kind: 'flush', host: 'bottom', child: 'front', offsetMm: 10 },
+        { kind: 'center', host: ['left', 'right'], child: ['left', 'right'], offsetMm: 0 }
+      ],
+      fastener: { kind: 'tab-nut', setCount: 2, peers: [{ module: '後支撐底腳', part: '底座架高支撐腳', setCount: 2 }] }
     },
     { place: '俯仰立座', as: '俯仰雲台軸', plane: 'xz' },
     {

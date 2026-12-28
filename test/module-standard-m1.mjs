@@ -33,22 +33,22 @@ const sBefore = snapshotS();
 
 // ---------- 1. 目錄盤點 ----------
 const catalog = listStandardModules();
-check('listStandardModules 總數 52、已驗收 40（15 單 + 25 複合）、舊模組 12',
-  catalog.totalBuiltin === 52 &&
-  catalog.acceptedCount === 40 &&
-  catalog.singleCount === 15 &&
-  catalog.compositeCount === 25 &&
+check('listStandardModules 總數 53、已驗收 41（13 單 + 28 複合）、舊模組 12',
+  catalog.totalBuiltin === 53 &&
+  catalog.acceptedCount === 41 &&
+  catalog.singleCount === 13 &&
+  catalog.compositeCount === 28 &&
   catalog.legacyCount === 12);
 
-check('可加入清單無重複 ID，且包含兩個整機子組件、排除 8 個僅供開啟整機',
-  new Set(catalog.entries.map(e => e.id)).size === 40 &&
+check('可加入清單無重複 ID，且包含升降臂與整機子組件夾爪、排除 8 個僅供開啟整機',
+  new Set(catalog.entries.map(e => e.id)).size === 41 &&
   catalog.entries.some(e => e.id === 'geared-lift-arm') &&
   catalog.entries.some(e => e.id === 'fused-gear-gripper') &&
   catalog.openOnlySources.length === 8 &&
   catalog.openOnlySources.every(o => !catalog.entries.some(e => e.id === o.sourceId)));
 
 const VALID_USES = new Set(['移動', '升降', '夾取', '輸送與推送', '轉向與開閉','收納']);
-check('40 筆目錄項目皆具合法主要用途、運動說明與證據索引',
+check('41 筆目錄項目皆具合法主要用途、運動說明與證據索引',
   catalog.entries.every(e =>
     VALID_USES.has(e.primaryUse) &&
     typeof e.motionKind === 'string' && e.motionKind.length > 0 &&
@@ -63,7 +63,7 @@ for (const entry of catalog.entries) {
   const res = await inspectCatalogModule(entry.id, { includeGeometry: false, includeEnvelope: false, includeFabrication: false });
   fastAll.push({ id: entry.id, res });
 }
-check('40 筆可加入模組在快速模式皆可解析且不建構 3D',
+check('41 筆可加入模組在快速模式皆可解析且不建構 3D',
   fastAll.every(({ res }) =>
     res.ok === true &&
     res.schemaVersion === STANDARD_SCHEMA_VERSION &&

@@ -1,7 +1,8 @@
 /**
  * 標準 8 mm 積木配方：MG995 直驅三格分球盤（儲存分度）
  *
- * 結構（2 設計、3 件組立、DOF＝1）：
+ * 結構（3 設計、4 件組立、DOF＝1）：
+ * 0. `安裝底板`（XY 水平，21×17 孔）：整組的根件；左右各比頂板多兩排孔，露在頂板外可用 M3 鎖到底盤頂板或桌面。
  * 1. `分球盤`（XY 水平）：17×17 孔頂板（141×141 mm）下方裝 MG995，向上直驅 7×7 轂板，
  *    三臂件（每臂 7 孔，端孔距中心 56 mm，夾角 120°）以兩支插銷固定在轂板上。
  * 2. `底腳`（XZ，兩件共用設計）：各以 2 組 M3 榫槽螺母把頂板架高，容納舵機與出線。
@@ -13,11 +14,12 @@
 const mate = (host, child, offsetMm = 0) => ({ kind: 'mate', host, child, offsetMm });
 const flush = (host, child, offsetMm = 0) => ({ kind: 'flush', host, child, offsetMm });
 const center = (host, child, offsetMm = 0) => ({ kind: 'center', host, child, offsetMm });
+// 支撐腳立在安裝底板上，頂板再同時榫接兩支腳。
 const foot = (as, side) => [
   { place: '底腳', as, plane: 'xz' },
   {
-    mate: as, to: '分球座', hostPart: '分球座頂板', childPart: '架高支撐腳',
-    relations: [mate('bottom', 'front'), side, center(['left', 'right'], ['left', 'right'])],
+    mate: as, to: '安裝座', hostPart: '安裝底板', childPart: '架高支撐腳',
+    relations: [mate('top', 'back'), side, center(['left', 'right'], ['left', 'right'])],
     fastener: { kind: 'tab-nut', setCount: 2 }
   }
 ];
@@ -27,6 +29,9 @@ export default {
   thicknessMm: 3,
   sampleAngles: [-60, -45, -30, -15, 0, 15, 30, 45, 60],
   designs: {
+    安裝底板: {
+      parts: [{ id: '安裝板', kind: 'plate', cols: 21, rows: 17, ground: true, color: '#1f2937', name: '安裝底板' }]
+    },
     分球盤: {
       parts: [
         { id: '頂板', kind: 'plate', cols: 17, rows: 17, ground: true, color: '#475569', name: '分球座頂板' },
@@ -52,8 +57,14 @@ export default {
     }
   },
   assembly: [
-    { place: '分球盤', as: '分球座', plane: 'xy' },
+    { place: '安裝底板', as: '安裝座', plane: 'xy' },
     ...foot('前腳', flush('front', 'bottom', -10)),
-    ...foot('後腳', flush('back', 'top', -10))
+    ...foot('後腳', flush('back', 'top', -10)),
+    { place: '分球盤', as: '分球座', plane: 'xy' },
+    {
+      mate: '分球座', to: '前腳', hostPart: '架高支撐腳', childPart: '分球座頂板',
+      relations: [mate('front', 'bottom'), flush('bottom', 'front', 10), center(['left', 'right'], ['left', 'right'])],
+      fastener: { kind: 'tab-nut', setCount: 2, peers: [{ module: '後腳', part: '架高支撐腳', setCount: 2 }] }
+    }
   ]
 };

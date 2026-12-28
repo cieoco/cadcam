@@ -66,6 +66,7 @@ import * as View from './view.js';
 import { createFusionEditor, drawFusion } from './fusion-editor.js';
 import { createPartGeometrySource } from './part-geometry.js';
 import {buildMaterialScene} from '../blocks3d/material-scene.js';
+import {boardBoxes} from '../blocks3d/board-boxes.js';
 const partGeometrySource=createPartGeometrySource();
 const assemblyViewGeometrySource=createPartGeometrySource();
 import * as Render from './render.js';   // SVG 繪製基元（純呈現）
@@ -2423,6 +2424,7 @@ function push3DNow() {
   const posedAt=measuring?performance.now():0;
   if(inDesign())shown.syringes=assemblySyringeShapes(shown,viewComps(),S.modules,S.topo.params,lastFullPts,{flatten:true});
   hydraulic?.setMountPreview(shown.syringes || []);
+  if(S.mode==='bench'&&S.topo.robot?.space?.boards)shown.brackets=[...(shown.brackets || []),...boardBoxes(shown.materialParts,S.topo.robot.space.boards)];
   viewer3D.update(shown);
   if(measuring)frame3dCpu={poseMs:posedAt-started,submit3dMs:performance.now()-posedAt};
   bench.afterScene({ pts: planesApi.pts, ptsAll: allPlanes ? allPlanes.pts : planesApi.pts, model, shown });
@@ -3415,6 +3417,7 @@ const facePackDownload=createFaceExportCoordinator({readSource:facePackSource,re
   const {faceBuildPackHtml}=await import('./face-export.js');
   let html=faceBuildPackHtml(result);
   try{if(result.work.comps.some(c=>c.kind==='chain')){const {addChainToBuildPack}=await import('./chain-manufacturing.js');html=addChainToBuildPack(html,result.work.comps,result.work.params,{holeDiameterMm:result.work.exportSettings?.frameHoleDiameterMm});}}catch(e){transient(`鏈條購買清單未加入：${e.message}`);}
+  if(S.topo.robot?.space?.boards)html=(await import('./electronics.js')).addBoardsToPack(html,S.topo.robot);
   saveBuildPack(html,title,result.plan.parts.length,result.work);
 }});
 async function downloadBuildPack() {

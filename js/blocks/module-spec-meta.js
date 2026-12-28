@@ -153,17 +153,17 @@ export const MODULE_SPEC_META = Object.freeze({
     payload: null,
     forwardAxis: null,
     mountRoles: {
-      attachToHost: '以固定軸座板安裝於底盤上板或支撐架',
-      hostForOthers: '固定軸座板可定位單側支承；另一側需獨立第二支點才具雙側支撐',
-      toolEnd: '升降臂末端輸出孔可接夾爪等末端工具，隨臂擺動',
+      attachToHost: '直立座板立在底盤頂板或支撐架上',
+      hostForOthers: '座板為固定基準；臂為單側支承，另一側需獨立第二支點才具雙側支撐',
+      toolEnd: '臂末端的水平「末端座板」可裝夾爪等工具，隨臂擺動',
       transferNote: null
     },
     evidenceIndex: {
-      tests: ['test/geared-lift-fixed.mjs', 'test/support-validation.mjs'],
+      tests: ['test/my-robot-join.mjs', 'test/module-standard-m3.mjs'],
       physicalTested: false,
       unverified: ['承載能力', '齒側間隙', '單側懸臂變形', ...COMMON_CUT_UNVERIFIED]
     },
-    catalogHint: '單側支承齒輪減速升降臂，工具端可接夾爪，承載與齒隙未測。'
+    catalogHint: '單側支承齒輪減速升降臂，末端座板可裝夾爪，承載與齒隙未測。'
   },
   'fused-gear-gripper': {
     primaryUse: '夾取',
@@ -201,7 +201,7 @@ export const MODULE_SPEC_META = Object.freeze({
     mountRoles: {
       attachToHost: '以水平固定底座安裝於桌面或車體載台',
       hostForOthers: '底座與垂直立板可作固定安裝基準，舉臂為活動端',
-      toolEnd: '舉臂前端可依需要連接或改造末端托具',
+      toolEnd: '舉臂末端的水平「末端座板」可裝夾爪，隨臂擺動',
       transferNote: null
     },
     evidenceIndex: {
@@ -259,7 +259,7 @@ export const MODULE_SPEC_META = Object.freeze({
     payload: null,
     forwardAxis: null,
     mountRoles: {
-      attachToHost: '以底部固定底座鎖固於平台或車體',
+      attachToHost: '以安裝底板鎖固於平台或車體，兩片支撐腳架高固定底座',
       hostForOthers: '固定底座為固定基準；載台與相機背板隨舵機旋轉俯仰，僅供輕量感測器安裝',
       toolEnd: '末端相機安裝背板為二軸轉向輸出端',
       transferNote: null
@@ -359,7 +359,7 @@ export const MODULE_SPEC_META = Object.freeze({
     payload: null,
     forwardAxis: null,
     mountRoles: {
-      attachToHost: '以兩片支撐腳架高放置於平台',
+      attachToHost: '以安裝底板鎖在平台或底盤，兩片支撐腳架高頂板',
       hostForOthers: '頂板與支撐腳可作固定基準，三臂轉盤為旋轉件',
       toolEnd: '三臂轉盤臂間的分格',
       transferNote: null
@@ -399,7 +399,7 @@ export const MODULE_SPEC_META = Object.freeze({
     payload: null,
     forwardAxis: null,
     mountRoles: {
-      attachToHost: '以兩片支撐腳架高放置於平台',
+      attachToHost: '以安裝底板鎖在平台或底盤，兩片支撐腳架高轉台座',
       hostForOthers: '底板與支撐腳可作固定基準，上層轉台板為旋轉件',
       toolEnd: '上層轉台板的安裝孔',
       transferNote: null
@@ -520,8 +520,8 @@ export const MODULE_SPEC_META = Object.freeze({
     forwardAxis: null,
     mountRoles: {
       attachToHost: '以固定座板安裝於底盤或支撐立座',
-      hostForOthers: '固定座板可作安裝基準，肘部與前伸腕部架隨臂平行升降',
-      toolEnd: '前伸腕部架供安裝輕量夾爪或工具',
+      hostForOthers: '固定座板可作安裝基準，肘部與前伸腕部板隨臂平行升降',
+      toolEnd: '腕部板上緣的「末端座板」保持水平，可裝輕量夾爪或工具',
       transferNote: null
     },
     evidenceIndex: {

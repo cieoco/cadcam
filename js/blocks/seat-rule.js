@@ -13,6 +13,7 @@ import { TAB_NUT_DEFAULTS } from './tab-nut-geometry.js';
 export const RULE = Object.freeze({
   pitchMm: 8,
   clearMm: 3.6,        // 孔中心到其他零件：M3 螺帽對角半徑 3.2 加 0.4 餘量
+  webMm: 4.7,          // 孔中心到板邊、榫槽：M3 清孔半徑 1.7 加至少 3 mm 材料
   minBolts: 4,         // 兩排，每排兩顆，避免只靠一條線
   minSpanMm: 48,       // 至少一個方向的孔距
   gapsMm: Object.freeze([0, 5, 6, 8, 10]),   // 底面有凸出物時加的隔柱高度，由低到高試
@@ -72,7 +73,7 @@ export function freeHoles(work, plate, { reachMm = Infinity } = {}) {
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       if (!free[r][c]) continue;
       const p = { x: c * P, y: r * P };
-      if (!inside(p, rim) || Math.min(...rim.map((a, i) => seg(p, a, rim[(i + 1) % rim.length]))) < RULE.clearMm || marks.some(h => Math.hypot(h.x - p.x, h.y - p.y) < h.r + 1.6 + 1.5 && Math.hypot(h.x - p.x, h.y - p.y) > .01) || cuts.some(q => dist(p, q) < RULE.clearMm) || near.some(s => s.rings.some(g => dist(p, g) < RULE.clearMm))) free[r][c] = false;
+      if (!inside(p, rim) || Math.min(...rim.map((a, i) => seg(p, a, rim[(i + 1) % rim.length]))) < RULE.webMm || marks.some(h => Math.hypot(h.x - p.x, h.y - p.y) < h.r + 1.6 + 1.5 && Math.hypot(h.x - p.x, h.y - p.y) > .01) || cuts.some(q => dist(p, q) < RULE.webMm) || near.some(s => s.rings.some(g => dist(p, g) < RULE.clearMm))) free[r][c] = false;
     }
   }
   return seen ? { cols, rows, free, below, above, poses: seen } : null;
@@ -145,7 +146,7 @@ export async function motionIssue(work, mine, tick = () => {}) {
   for (const a of grid(rest)) for (const b of grid(own)) {
     await tick();
     const at = solidsAt(work, { ...a, ...b }); if (!at) return '有姿態解不出來';
-    const lost = (at.model.geometryDiagnostics || []).find(d => d.code === 'axle_invalid'); if (lost) return lost.reason;
+    const lost = (at.model.geometryDiagnostics || []).find(d => ['axle_invalid', 'tab_nut_invalid', 'face_fastener_invalid'].includes(d.code)); if (lost) return lost.reason;
     const near = nearby(at.solids, mine), n = at.model.materialParts.length;
     const hit = checkMaterialInterference({ ...at.model, pairFilter: focus, materialParts: at.model.materialParts.filter(p => near.has(p)), collisionParts: at.solids.slice(n).filter(p => near.has(p)) }).findings[0];
     if (hit) return `互撞：${hit.partIds.map(id => work.comps.find(c => c.id === String(id).split('/')[0])?.name || id).join('、')}`;
