@@ -147,7 +147,7 @@ export function createMemberEditor({ pause, pushUndo, rebuild, draw, reshapeTria
       el('memberMirrorLabel').style.display = '';
       el('memberMirror').checked = mirror;
     }
-    el('lenTitle').textContent = comp.barFusionRoot ? '合成一片' : comp.boxPanel ? '盒體板件' : isDisk(comp) ? '圓盤' : comp.type === 'bar' ? '連桿' : comp.shape === 'jaw' ? '夾爪板' : '桿件／板件';
+    el('lenTitle').textContent = comp.barFusionRoot ? '合成一片' : comp.boxPanel?.chassisDeck ? '固定底盤' : comp.boxPanel ? '盒體板件' : isDisk(comp) ? '圓盤' : comp.type === 'bar' ? '連桿' : comp.shape === 'jaw' ? '夾爪板' : '桿件／板件';
   }
   function selectDimension(id) {
     if (!memberDimensions(selected()).some(d => d.id === id)) return;

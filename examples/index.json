@@ -851,6 +851,25 @@
         ]
       },
       "task": "collect"
+    },
+    {
+      "id": "mecanum-chassis",
+      "task": "drive",
+      "title": "四輪麥克納姆底盤",
+      "file": "examples/mecanum-chassis.json",
+      "catalog": "blocks",
+      "capability": "組立試作",
+      "note": "底盤 2026 STEP 固定尺寸參考。前後橫板共 72 孔，只有橫板納入輸出與干涉檢查。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "以固定底盤規劃上裝。切到組立看四顆簡化麥輪及提把。",
+        "learn": "輪軸距 256 mm。橫板主孔距 16 mm，前後孔列錯開 0.8 mm，孔徑 4 或 3.4 mm。",
+        "try": [
+          "在組立旋轉視角，對照兩側提把及對角輪的滾子方向。",
+          "輪組、馬達與框架只供定位參考，未模擬行駛。"
+        ]
+      }
     }
   ],
   "native": [

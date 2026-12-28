@@ -711,6 +711,7 @@ export function normalizeSnapshot(obj) {
   const modulesResult = normalizeModules(obj.modules, cleanComps);
   if (!modulesResult.ok) return null;
   cleanComps = modulesResult.comps;
+  if(!fixedDecksValid(cleanComps,params))return null;
   // Each free-sheet slot belongs to exactly one perpendicular mount.
   const paired=new Set(),slotted=cleanComps.filter(c=>c.boxPanel?.settings.lap);
   for(const c of slotted){
@@ -775,4 +776,26 @@ export function highestIdNum(comps) {
     ['p1', 'p2', 'p3', 'm1', 'm2'].forEach(k => { if (c[k]) scan(c[k].id); });
   });
   return max;
+}
+
+/** STEP deck pair. The origin can move, but hole positions and spacing are fixed. */
+export function fixedDecksValid(comps,params){
+  const decks=comps.filter(c=>c.boxPanel?.chassisDeck);
+  for(const c of decks){
+    const d=c.boxPanel.chassisDeck,other=decks.filter(p=>p.moduleId===c.moduleId&&p!==c);
+    if(other.length!==1||other[0].boxPanel.chassisDeck!==-d)return false;
+    const near=(a,b)=>Math.abs(a-b)<1e-6;
+    if(!near(params[c.lenParam],86)||!near(c.p2.x-c.p1.x,86)||!near(c.p2.y,c.p1.y)||
+       !near(c.p1.x-other[0].p1.x,192*d)||!near(c.p1.y-other[0].p1.y,-.8*d))return false;
+    if(c.holes?.length!==36)return false;
+    const sites=new Set();
+    for(const {u,v,diameter} of c.holes){
+      const edge=Math.abs(v)===88.1;
+      if(!(edge?[19,67]:[19,35,51,67]).includes(u)||!edge&&(![-56.1,-40.1,-24.1,-8.1,7.9,23.9,39.9,55.9].includes(v)))return false;
+      if(diameter!==((v===-40.1||v===-24.1&&u===19)?3.4:4))return false;
+      sites.add(u+','+v);
+    }
+    if(sites.size!==36)return false;
+  }
+  return true;
 }

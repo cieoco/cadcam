@@ -35,6 +35,7 @@ export function memberDimensionValue(comp, params, id = 'g') {
 }
 
 export function planMemberDimension(comp, params, id, raw, {holeDiameterMm=DEFAULT_HOLE_MM,exact=false}={}) {
+  if(comp?.boxPanel?.chassisDeck)return {ok:false,message:'固定底盤不能改尺寸。'};
   if(comp?.boxPanel)return {ok:false,message:'盒體板件尺寸請從「卡榫盒子」統一修改。'};
   const dimension = memberDimensions(comp).find(d => d.id === id);
   if (dimension?.stockKey) {
@@ -87,6 +88,7 @@ export function mirroredJaw(comp, comps, params) {
 }
 
 export function dimensionLock(comp, comps, id) {
+  if(comp?.boxPanel?.chassisDeck)return '固定底盤不能改尺寸。';
   if(comp?.boxPanel)return '盒體板件尺寸請從「卡榫盒子」統一修改。';
   if(comp?.barFusionRoot&&id!=='g')return '請先解除合成再調整板寬或板厚。';
   const dimension = memberDimensions(comp).find(d => d.id === id);
