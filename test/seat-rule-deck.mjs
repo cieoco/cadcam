@@ -2,7 +2,7 @@
 // 底盤頂板驗平放與直立各一，另加反例。手臂末端在 seat-rule.mjs。
 import { check, report } from './_harness.mjs';
 import { buildRecipe, saveWork, inspectModule } from '../tools/blocks-agent-api.mjs';
-import armRecipe from '../recipes/swap-arm.mjs';
+import armRecipe from '../recipes/swap-tool-arm.mjs';
 import chassisRecipe from '../recipes/four-wheel-box-chassis.mjs';
 import { normalizeSnapshot } from '../js/blocks/schema.js';
 import { readStoredProject, prepareMotorParts } from '../js/blocks/project-envelope.js';

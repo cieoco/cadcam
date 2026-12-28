@@ -19,6 +19,10 @@
     {
       "reason": "Imported test helper, not a standalone acceptance script",
       "path": "test/_pipeline-rig.mjs"
+    },
+    {
+      "reason": "共用的夾爪換裝檢查，由 seat-rule.mjs 與 seat-rule-more.mjs 匯入",
+      "path": "test/_seat-grippers.mjs"
     }
   ],
   "timeoutMs": 90000,
@@ -303,6 +307,7 @@
     "test/seat-rule-more.mjs",
     "test/seat-rule-deck.mjs",
     "test/my-robot.mjs",
+    "test/my-robot-join.mjs",
     "test/machine-summary.mjs",
     "test/dual-roller-intake.mjs",
     "test/rack-parallel-gripper.mjs",

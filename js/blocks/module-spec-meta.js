@@ -179,6 +179,12 @@ export const MODULE_SPEC_META = Object.freeze({
     },
     catalogHint: '一體齒輪雙側同步小夾爪，夾持力與齒隙未測。'
   },
+  'swap-tool-arm': {
+    primaryUse: '升降', secondaryUses: ['夾爪載臂'], motionKind: '舵機經 2:1 齒輪減速帶動舉臂，末端水平座板隨臂轉動', gripKind: null, payload: null, forwardAxis: null,
+    mountRoles: { attachToHost: '水平固定底座以四顆 M3 鎖在車體頂板', hostForOthers: '末端座板承接夾爪', toolEnd: '末端座板，依 8 mm 孔格鎖四顆 M3', transferNote: null },
+    evidenceIndex: { tests: ['test/seat-rule.mjs', 'test/my-robot-join.mjs'], physicalTested: false, unverified: ['舵機能否舉起夾爪與物件', '末端角碼強度與手臂下垂'] },
+    catalogHint: '末端有座板，夾爪可直接裝上或更換；舉重能力未測。'
+  },
   'geared-reduction-lift': {
     primaryUse: '升降',
     secondaryUses: ['鏟斗舉升'],

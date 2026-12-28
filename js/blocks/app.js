@@ -1229,7 +1229,7 @@ function openStartGallery(auto = false) {
     .catch(e => { console.error(e); transient('功能範例載入失敗，請重試。'); });
 }
 // 我的機器人（js/blocks/my-robot-ui.js）：功能清單與選機構；用到才載入。
-const openRobot = (name, arg) => import('./my-robot-ui.js').then(m => m[name](arg, { insert: id => moduleEditor.insertBuiltin(id), unload: unloadDesigns, busy: () => bench.inCandidate(), notify: transient, pause }));
+const openRobot = (name, arg) => import('./my-robot-ui.js').then(m => m[name](arg, { insert: id => moduleEditor.insertBuiltin(id), busy: () => bench.inCandidate(), notify: transient, pause }));
 async function openBoxMaker(kind) {   // kind：成品種類；ballCar 為撿球車，與盒櫃共用寫入流程
   if(bench.inCandidate?.()){transient('請先確認或取消接合預覽。');return;}
   pause();const before=snapshotStr(),source=JSON.parse(before),selected=S.comps.find(c=>c.id===(S.selectedLinkId || S.selectedTriangleId));
@@ -1954,7 +1954,7 @@ const PART_DRAW = {
   triangle: { phase: 'layered',  draw: drawTrianglePart },
 };
 
-function draw() { if(renderMateCandidate())return;return drawNow(); }   // M4：接合精靈預覽中，重畫看的是候選的作品
+function draw() { if(S.holdDraw||renderMateCandidate())return;return drawNow(); }   // M4：接合精靈預覽中，重畫看的是候選的作品
 const fusionEditor=createFusionEditor({settings:Settings.exportSettings,pause,pushUndo,rebuild,draw,save:scheduleAutosave,selectGear,selectTriangle,positions:displayCoords,notify:transient});
 function drawNow() {
   hydraulic?.sync(lastFullPts);

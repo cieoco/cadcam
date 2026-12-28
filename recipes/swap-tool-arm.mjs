@@ -1,5 +1,5 @@
 /**
- * 末端座試作（docs/SDD-MY-ROBOT.md P0）：一支減速舉臂，末端是水平的「末端座板」，前緣露出兩排空孔。
+ * 可換夾爪舉臂（docs/SDD-MY-ROBOT.md 第 2 步）：一支減速舉臂，末端是水平的「末端座板」，前緣露出兩排空孔。
  * 夾爪不在配方裡，由 js/blocks/seat-rule.js 依通則裝上或互換。
  */
 const mate = (host, child, offsetMm = 0) => ({ kind: 'mate', host, child, offsetMm });
@@ -7,7 +7,7 @@ const center = (host, child, offsetMm = 0) => ({ kind: 'center', host, child, of
 const x = ['left', 'right'], y = ['front', 'back'], z = ['top', 'bottom'];
 
 export default {
-  name: '標準積木：可換夾爪舉臂（2:1 減速，末端共同座）',
+  name: '標準積木：可換夾爪舉臂',
   thicknessMm: 3,
   sampleAngles: [-60, -30, 0, 30, 60],
   designs: {
@@ -22,7 +22,7 @@ export default {
       motors: [{ id: 'M1', motorType: 'mg995', on: '座板', hole: [5, 12], face: 'back', orientation: 'vertical', angleDeg: 0, servo: [-60, 60], drives: '小輪' }],
       pins: [['大輪', [16, 0], '臂', [1, 2]], ['大輪', [32, 0], '臂', [3, 2]]]
     },
-    末端座板: { parts: [{ id: '座', kind: 'plate', cols: 9, rows: 9, ground: true, color: '#10b981', name: '末端座板', manufacturedHoles: [[8, 2], [8, 8], [9, 2], [9, 8]] }] }
+    末端座板: { parts: [{ id: '座', kind: 'plate', cols: 9, rows: 9, ground: true, color: '#10b981', name: '末端座板' }] }
   },
   assembly: [
     { place: '固定底座', as: '底座', plane: 'xy' },

@@ -2,7 +2,7 @@
 // 共用：手臂末端依序換上 GRIPPERS。由 seat-rule.mjs 與 seat-rule-more.mjs 各跑一部分，避免超過單支時間上限。
 import { check } from './_harness.mjs';
 import { buildRecipe, saveWork, inspectModule } from '../tools/blocks-agent-api.mjs';
-import armRecipe from '../recipes/swap-arm.mjs';
+import armRecipe from '../recipes/swap-tool-arm.mjs';
 import { normalizeSnapshot, toSnapshot } from '../js/blocks/schema.js';
 import { readStoredProject, prepareMotorParts } from '../js/blocks/project-envelope.js';
 import { builtinTemplate } from '../js/blocks/builtin-templates.js';
@@ -26,7 +26,7 @@ for (const id of GRIPPERS) {
   check(`${id}：${face ? `四顆 M3，孔距 ${got.seat.spanMm.join(' × ')} mm` : '直立角碼'}；輸入不變`, JSON.stringify(work) === input && (!face || bolts.length === 4 && bolts.every(a => a.locked) && Math.max(...got.seat.spanMm) >= RULE.minSpanMm));
   check(`${id}：手臂零件不變，沒有殘留前一個夾爪`, rest(got.work) === base && got.work.comps.length === arm.comps.length + t.comps.length);
   check(`${id}：馬達編號不重複，全部有行程`, motorRanges(got.work.comps).size === motorRanges(arm.comps).size + motorRanges(t.comps).size);
-  const again = reopen(got.work), issue = again ? motionIssue(again, new Set(got.moduleIds)) : '讀不回來';
+  const again = reopen(got.work), issue = again ? await motionIssue(again, new Set(got.moduleIds)) : '讀不回來';
   check(`${id}：存檔重開後，手臂 × 夾爪交叉姿態不互撞`, issue === '', issue);
   const out = prepareScopedExport({ ...again, topo: again, exportSettings: again.fabrication.export }, { scope: 'assembly', focus: arm.modules[0].id }, 'dxf');
   check(`${id}：DXF 可輸出`, out.files.length > 0 && out.files.every(f => f.text && !/NaN|Infinity/.test(f.text)));

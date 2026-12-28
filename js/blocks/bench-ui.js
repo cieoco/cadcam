@@ -314,7 +314,7 @@ export function createBench(deps) {
   // 檢查目前姿勢。force：忽略節流與「沒變」判斷。
   function runLive(force = false) { return runLiveNow(force); }
   function runLiveNow(force) {
-    if (!isBench()) return;
+    if (!isBench()||S.holdDraw) return;
     live.timer = null;
     if(isCand()){renderLiveStatus();return;}
     if(hasMaterialMount()){syncMaterialPose();if(playing()){live.ready=false;live.keys=[];applyHighlight();renderLiveStatus();return;}runMaterialCheck();}
@@ -337,7 +337,7 @@ export function createBench(deps) {
   }
   // 每幀／每次變動都可以呼叫：播放時節流成每 LIVE_MIN_MS 一次，最後一個姿勢用尾端計時器補查。
   function liveCheck(force = false) {
-    if (!isBench()) return;
+    if (!isBench()||S.holdDraw) return;
     if(isCand()){renderLiveStatus();return;}
     if(hasMaterialMount()) {
       syncMaterialPose();

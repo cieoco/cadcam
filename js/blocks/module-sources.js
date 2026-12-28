@@ -44,6 +44,7 @@ export const MODULE_SOURCES = {
   'scissor-lift': { kind: 'single', module: 'scissor-lift', status: '通過' },
   'geared-dual-gripper': { kind: 'composite', module: 'geared-dual-gripper', status: '通過' },
   'geared-reduction-lift': { kind: 'composite', module: 'geared-reduction-lift', status: '通過' },
+  'swap-tool-arm': { kind: 'composite', module: 'swap-tool-arm', status: '通過' },
   'four-wheel-box-chassis': { kind: 'composite', module: 'four-wheel-box-chassis', status: '通過' },
   'compact-parallel-claw': { kind: 'single', module: 'compact-parallel-claw', status: '通過' },
   'rack-parallel-gripper': { kind: 'single', module: 'rack-parallel-gripper', status: '通過' },

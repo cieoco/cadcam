@@ -120,48 +120,71 @@ export function templateWork(t) {
   return normalizeSnapshot({ v: 1, comps: t.kind === 'blocks-composite' ? t.comps : t.comps.map(c => ({ ...c, moduleId: 'M' })), modules, params: { theta: 0, ...t.params }, counter: 900, assemblyMembers: modules.map(m => m.id), ...(t.fabrication ? { fabrication: t.fabrication } : {}) });
 }
 const spread = ([lo, hi]) => hi - lo >= 359 ? [0, 90] : [lo, (lo + hi) / 2, hi];
+/** 新裝的零件，加上外框碰得到它們的其他零件；更遠的不可能互撞，不必逐面核對。 */
+function nearby(solids, mine) {
+  const boxes = new Map(solids.map(p => {
+    const m = p.pose.matrix, h = p.geometry.thicknessMm, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    const zs = p.geometry.solid ? [Math.min(0, ...p.geometry.solid.profile.map(q => q[1])), Math.max(h, ...p.geometry.solid.profile.map(q => q[1]))] : [0, h];
+    for (const q of p.geometry.outlines.flat()) for (const z of zs) for (let i = 0; i < 3; i++) { const v = m[i] * q.x + m[4 + i] * q.y + m[8 + i] * z + m[12 + i]; if (v < lo[i]) lo[i] = v; if (v > hi[i]) hi[i] = v; }
+    return [p, { lo, hi }];
+  }));
+  const own = solids.filter(p => mine.has(p.moduleId)); if (!own.length) return new Set(solids);
+  return new Set(solids.filter(p => { const b = boxes.get(p); return mine.has(p.moduleId) || !p.moduleId || own.some(o => { const a = boxes.get(o); return [0, 1, 2].every(i => a.lo[i] - 1 < b.hi[i] && b.lo[i] - 1 < a.hi[i]); }); }));
+}
 /** 承接側與新裝側的馬達各自取樣、交叉檢查；回傳第一個問題，沒有則為空字串。 */
-export function motionIssue(work, mine) {
+export async function motionIssue(work, mine, tick = () => {}) {
   const own = motorRanges(work.comps.filter(c => mine.has(c.moduleId))), rest = motorRanges(work.comps.filter(c => !mine.has(c.moduleId)));
   const grid = r => r.size ? [0, 1, 2].map(i => Object.fromEntries([...r].map(([m, v]) => { const s = spread(v); return [m, s[Math.min(i, s.length - 1)]]; }))) : [{}];
   for (const a of grid(rest)) for (const b of grid(own)) {
+    await tick();
     const at = solidsAt(work, { ...a, ...b }); if (!at) return '有姿態解不出來';
     const lost = (at.model.geometryDiagnostics || []).find(d => d.code === 'axle_invalid'); if (lost) return lost.reason;
-    const hit = checkMaterialInterference({ ...at.model, collisionParts: at.solids.slice(at.model.materialParts.length) }).findings[0];
+    const near = nearby(at.solids, mine), n = at.model.materialParts.length;
+    const hit = checkMaterialInterference({ ...at.model, materialParts: at.model.materialParts.filter(p => near.has(p)), collisionParts: at.solids.slice(n).filter(p => near.has(p)) }).findings[0];
     if (hit) return `互撞：${hit.partIds.map(id => work.comps.find(c => c.id === String(id).split('/')[0])?.name || id).join('、')}`;
   }
   return '';
 }
-function takeOff(work, ids) {
+export function takeOff(work, ids) {
   const gone = new Set(ids), comps = work.comps.filter(c => !gone.has(c.moduleId)), keep = new Set(referencedParamKeys(comps)), drop = new Set(referencedParamKeys(work.comps.filter(c => gone.has(c.moduleId))));
   return { ...work, comps, modules: work.modules.filter(m => !gone.has(m.id)), params: Object.fromEntries(Object.entries(work.params).filter(([k]) => keep.has(k) || !drop.has(k))), ...(work.assemblyMembers ? { assemblyMembers: work.assemblyMembers.filter(id => !gone.has(id)) } : {}) };
 }
 const drill = (plate, sites) => ({ ...plate, holes: plate.holes.map(h => sites.some(([u, v]) => Math.abs(h.u - u) < 1e-6 && Math.abs(h.v - v) < 1e-6) ? { ...h, manufactured: true } : h) });
 
 /** 共用設計的每一份都是同一片板：上下板同款時，兩片都會有這四孔。 */
-function twins(work, plate) {
+export function twins(work, plate) {
   const own = work.modules.find(m => m.id === plate.moduleId), src = own?.designInstance?.sourceId || own?.id, back = own?.designInstance ? Object.entries(own.designInstance.tokens).find(([, v]) => v === plate.id)?.[0] : plate.id;
   return new Set(work.modules.flatMap(m => m.id === src ? [back] : m.designInstance?.sourceId === src ? [m.designInstance.tokens[back]] : []).concat(plate.id));
 }
 /** 依通則把一個模組裝到承接板上；replace 為要換下的設計。成功才回傳新作品，不改輸入。
+ *  group：改為安裝作品裡已有的一組設計（id 不變），取代 template。tick：每算一步呼叫一次，讓畫面能更新。
  *  回傳的 seat 說明用了哪四孔、加多高的隔柱；失敗時 reason 說明最接近成功的原因。 */
-export async function joinBySeat(source, { hostPart, template, aim = {}, replace = null, tries = 10, posture }) {
+export async function joinBySeat(source, { hostPart, template, aim = {}, replace = null, tries = 10, posture, group = null, tick = () => {} }) {
   let work = clone(source); work.params = work.params || work.topo?.params || {}; delete work.topo;
   if (replace) {
     if (work.modules.some(m => m.mount?.to?.module === replace)) return fail('要換下的設計上還接有其他設計，請先拆下。');
     if (!unmountModule(work.comps, work.modules, replace, work.params).ok) return fail('原本的設計無法拆下。');
     work = takeOff(work, [replace]);
   }
+  let made = null, mods = null, alone;
+  if (group) {
+    const ids = new Set(group), all = work; work = takeOff(all, group);
+    mods = all.modules.filter(m => ids.has(m.id)); made = { comps: all.comps.filter(c => ids.has(c.moduleId)), counter: all.counter, params: Object.fromEntries(Object.entries(all.params).filter(([k]) => !(k in work.params))) };
+    alone = normalizeSnapshot({ v: 1, comps: made.comps, modules: mods, params: { ...all.params, theta: 0 }, counter: all.counter, assemblyMembers: group, fabrication: all.fabrication });
+  } else alone = templateWork(template);
   const host = work.comps.find(c => c.id === hostPart || c.name === hostPart); if (host?.standardBlank?.kind !== 'plate') return fail('承接的零件不是標準板。');
-  const alone = templateWork(template); if (!alone) return fail('模組資料無法讀取。'); await prepareMotorParts(alone);
+  if (!alone) return fail('模組資料無法讀取。'); await prepareMotorParts(alone);
   const base = basePlate(alone.comps, alone.modules); if (!base) return fail('這個模組沒有可以面對面接合的標準板。');
   const root0 = alone.modules.find(m => !m.mount), way = (posture || (alone.modules.length > 1 && (root0?.placementPlane || 'xy') === 'xy' ? 'flat' : '')) === 'flat' ? 'face' : posture === 'upright' ? 'edge' : 'any';
-  const hostMap = freeHoles(work, host, { reachMm: 8 }), childMap = freeHoles(alone, base); if (!hostMap || !childMap) return fail('有姿態解不出來，無法判斷空孔。');
+  await tick(); const hostMap = freeHoles(work, host, { reachMm: 8 }); await tick(); const childMap = freeHoles(alone, base); if (!hostMap || !childMap) return fail('有姿態解不出來，無法判斷空孔。');
   const seats = way === 'edge' ? [] : findSeats(hostMap, childMap, aim);
   const tokens = new Set(work.modules.map(m => m.id)), motors = new Set(motorRanges(work.comps).keys());
   JSON.stringify(work.comps, (k, v) => { if (k === 'id' && typeof v === 'string') tokens.add(v); return v; }); Object.keys(work.params).forEach(k => tokens.add(k));
-  const ctx = { counter: Number(work.counter) || 0, existingTokens: tokens, usedMotorIds: [...motors] }, single = template.kind !== 'blocks-composite', made = single ? instantiateTemplate(template, ctx) : instantiateComposite(template, ctx);
-  const mods = single ? [made.module] : made.modules, plate = basePlate(made.comps, mods), root = plate.moduleId, mine = new Set(mods.map(m => m.id)), params = { ...work.params, ...made.params };
+  if (!group) {
+    const ctx = { counter: Number(work.counter) || 0, existingTokens: tokens, usedMotorIds: [...motors] }, single = template.kind !== 'blocks-composite';
+    made = single ? instantiateTemplate(template, ctx) : instantiateComposite(template, ctx); mods = single ? [made.module] : made.modules;
+  }
+  const plate = basePlate(made.comps, mods), root = plate.moduleId, mine = new Set(mods.map(m => m.id)), params = { ...work.params, ...made.params };
   const lowest = childMap.below.length ? -Math.min(...childMap.below.map(s => s.z0)) : 0, mid = m => [(m.cols - 1) * P / 2, (m.rows - 1) * P / 2], hc = mid(hostMap), cc = mid(childMap); let why = seats.length || way === 'edge' ? '' : `找不到共同的空孔：需要四孔、至少一邊 ${RULE.minSpanMm} mm`;
   const same = twins(work, host);
   // 底面只有螺絲、螺帽凸出時先用剛好夠高的隔柱；凸出更多（馬達）就只能伸出板外，由互撞檢查決定。
@@ -172,7 +195,7 @@ export async function joinBySeat(source, { hostPart, template, aim = {}, replace
     await prepareMotorParts(next);
     const built = buildFaceCandidate(next, { childId: root, hostEndpoint: { moduleId: host.moduleId, partId: host.id }, childEndpoint: { partId: plate.id }, selection: { hostFace: 'top', childFace: 'bottom', alignU: 0, alignV: 0, offsetU: hs[0][0] - hc[0] - r.a, offsetV: hs[0][1] - hc[1] - r.b, gap, quarterTurns: seat.quarterTurns, axles: hs.map((h, i) => ({ a: [host.id, ...h], b: [plate.id, ...cs[i]], locked: true, gap })) } });
     if (!built.ok) { why ||= built.reason; continue; }
-    const issue = motionIssue(built.work, mine); if (issue) { why ||= issue; continue; }
+    const issue = await motionIssue(built.work, mine, tick); if (issue) { why ||= issue; continue; }
     return { ok: true, way: 'face', work: clone(built.work), moduleId: root, moduleIds: [...mine], seat: { ...seat, gapMm: gap } };
   }
   if (way === 'face') return fail(why ? `平放：${why}` : '沒有合格的位置。');
@@ -184,7 +207,7 @@ export async function joinBySeat(source, { hostPart, template, aim = {}, replace
     const faceRelations = [{ kind: 'mate', hostFaces: ['top'], childFaces: ['back'], offsetMm: 0 }, { kind: 'center', hostFaces: ['front', 'back'], childFaces: ['top', 'bottom'], offsetMm: across }, { kind: 'center', hostFaces: ['left', 'right'], childFaces: ['left', 'right'], offsetMm: 0 }];
     const built = buildFaceCandidate(next, { childId: root, hostEndpoint: { moduleId: host.moduleId, partId: host.id }, childEndpoint: { partId: plate.id }, selection: { hostFace: 'top', childFace: 'back', alignU: 0, alignV: 0, offsetU: 0, offsetV: 0, gap: 0, quarterTurns: 0, faceRelations, ...(kind === 'bracket' ? { brackets: { enabled: true, childPart: plate.id, fitToEdge: true, offsets: {} } } : { fastener: { ...TAB_NUT_DEFAULTS, contactMode: 'actual', setCount: 2 } }) } });
     if (!built.ok) { edgeWhy ||= built.reason; continue; }
-    const issue = motionIssue(built.work, mine); if (issue) { edgeWhy ||= issue; continue; }
+    const issue = await motionIssue(built.work, mine, tick); if (issue) { edgeWhy ||= issue; continue; }
     return { ok: true, way: kind, work: clone(built.work), moduleId: root, moduleIds: [...mine], seat: { acrossMm: across } };
   }
   return fail([why && `平放：${why}`, edgeWhy && `直立：${edgeWhy}`].filter(Boolean).join('；') || '沒有合格的位置。');
