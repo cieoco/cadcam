@@ -1,0 +1,639 @@
+{
+  "kind": "blocks-envelope",
+  "v": 1,
+  "requires": [
+    "box-panel-v1",
+    "sheet-v1",
+    "mecanum-v1",
+    "placement-plane-v1"
+  ],
+  "project": {
+    "kind": "blocks",
+    "v": 1,
+    "counter": 2,
+    "comps": [
+      {
+        "type": "bar",
+        "id": "DeckR",
+        "name": "前橫板",
+        "moduleId": "Mecanum",
+        "p1": {
+          "id": "DeckR.A",
+          "type": "fixed",
+          "x": 53,
+          "y": -0.4
+        },
+        "p2": {
+          "id": "DeckR.B",
+          "type": "fixed",
+          "x": 139,
+          "y": -0.4
+        },
+        "lenParam": "DeckR.G",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "snapLength": false,
+        "color": "#367993",
+        "stock": {
+          "widthMm": 208.2,
+          "thicknessMm": 2,
+          "material": "unspecified"
+        },
+        "boxPanel": {
+          "v": 1,
+          "role": "sheet",
+          "chassisDeck": 1,
+          "settings": {
+            "lengthMm": 86,
+            "widthMm": 208.2,
+            "thicknessMm": 2
+          }
+        },
+        "holes": [
+          {
+            "id": "DeckR_H0",
+            "u": 19,
+            "v": -88.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H1",
+            "u": 19,
+            "v": -56.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H2",
+            "u": 19,
+            "v": -40.1,
+            "diameter": 3.4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H3",
+            "u": 19,
+            "v": -24.1,
+            "diameter": 3.4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H4",
+            "u": 19,
+            "v": -8.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H5",
+            "u": 19,
+            "v": 7.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H6",
+            "u": 19,
+            "v": 23.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H7",
+            "u": 19,
+            "v": 39.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H8",
+            "u": 19,
+            "v": 55.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H9",
+            "u": 19,
+            "v": 88.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H10",
+            "u": 35,
+            "v": -56.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H11",
+            "u": 35,
+            "v": -40.1,
+            "diameter": 3.4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H12",
+            "u": 35,
+            "v": -24.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H13",
+            "u": 35,
+            "v": -8.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H14",
+            "u": 35,
+            "v": 7.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H15",
+            "u": 35,
+            "v": 23.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H16",
+            "u": 35,
+            "v": 39.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H17",
+            "u": 35,
+            "v": 55.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H18",
+            "u": 51,
+            "v": -56.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H19",
+            "u": 51,
+            "v": -40.1,
+            "diameter": 3.4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H20",
+            "u": 51,
+            "v": -24.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H21",
+            "u": 51,
+            "v": -8.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H22",
+            "u": 51,
+            "v": 7.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H23",
+            "u": 51,
+            "v": 23.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H24",
+            "u": 51,
+            "v": 39.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H25",
+            "u": 51,
+            "v": 55.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H26",
+            "u": 67,
+            "v": -88.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H27",
+            "u": 67,
+            "v": -56.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H28",
+            "u": 67,
+            "v": -40.1,
+            "diameter": 3.4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H29",
+            "u": 67,
+            "v": -24.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H30",
+            "u": 67,
+            "v": -8.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H31",
+            "u": 67,
+            "v": 7.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H32",
+            "u": 67,
+            "v": 23.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H33",
+            "u": 67,
+            "v": 39.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H34",
+            "u": 67,
+            "v": 55.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckR_H35",
+            "u": 67,
+            "v": 88.1,
+            "diameter": 4,
+            "type": "floating"
+          }
+        ]
+      },
+      {
+        "type": "bar",
+        "id": "DeckL",
+        "name": "後橫板",
+        "moduleId": "Mecanum",
+        "p1": {
+          "id": "DeckL.A",
+          "type": "fixed",
+          "x": -139,
+          "y": 0.4
+        },
+        "p2": {
+          "id": "DeckL.B",
+          "type": "fixed",
+          "x": -53,
+          "y": 0.4
+        },
+        "lenParam": "DeckL.G",
+        "fixedLen": true,
+        "frameSeparate": true,
+        "snapLength": false,
+        "color": "#367993",
+        "stock": {
+          "widthMm": 208.2,
+          "thicknessMm": 2,
+          "material": "unspecified"
+        },
+        "boxPanel": {
+          "v": 1,
+          "role": "sheet",
+          "chassisDeck": -1,
+          "settings": {
+            "lengthMm": 86,
+            "widthMm": 208.2,
+            "thicknessMm": 2
+          }
+        },
+        "holes": [
+          {
+            "id": "DeckL_H0",
+            "u": 19,
+            "v": -88.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H1",
+            "u": 19,
+            "v": -56.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H2",
+            "u": 19,
+            "v": -40.1,
+            "diameter": 3.4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H3",
+            "u": 19,
+            "v": -24.1,
+            "diameter": 3.4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H4",
+            "u": 19,
+            "v": -8.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H5",
+            "u": 19,
+            "v": 7.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H6",
+            "u": 19,
+            "v": 23.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H7",
+            "u": 19,
+            "v": 39.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H8",
+            "u": 19,
+            "v": 55.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H9",
+            "u": 19,
+            "v": 88.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H10",
+            "u": 35,
+            "v": -56.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H11",
+            "u": 35,
+            "v": -40.1,
+            "diameter": 3.4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H12",
+            "u": 35,
+            "v": -24.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H13",
+            "u": 35,
+            "v": -8.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H14",
+            "u": 35,
+            "v": 7.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H15",
+            "u": 35,
+            "v": 23.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H16",
+            "u": 35,
+            "v": 39.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H17",
+            "u": 35,
+            "v": 55.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H18",
+            "u": 51,
+            "v": -56.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H19",
+            "u": 51,
+            "v": -40.1,
+            "diameter": 3.4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H20",
+            "u": 51,
+            "v": -24.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H21",
+            "u": 51,
+            "v": -8.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H22",
+            "u": 51,
+            "v": 7.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H23",
+            "u": 51,
+            "v": 23.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H24",
+            "u": 51,
+            "v": 39.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H25",
+            "u": 51,
+            "v": 55.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H26",
+            "u": 67,
+            "v": -88.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H27",
+            "u": 67,
+            "v": -56.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H28",
+            "u": 67,
+            "v": -40.1,
+            "diameter": 3.4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H29",
+            "u": 67,
+            "v": -24.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H30",
+            "u": 67,
+            "v": -8.1,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H31",
+            "u": 67,
+            "v": 7.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H32",
+            "u": 67,
+            "v": 23.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H33",
+            "u": 67,
+            "v": 39.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H34",
+            "u": 67,
+            "v": 55.9,
+            "diameter": 4,
+            "type": "floating"
+          },
+          {
+            "id": "DeckL_H35",
+            "u": 67,
+            "v": 88.1,
+            "diameter": 4,
+            "type": "floating"
+          }
+        ]
+      }
+    ],
+    "params": {
+      "theta": 0,
+      "DeckR.G": 86,
+      "DeckL.G": 86
+    },
+    "modules": [
+      {
+        "id": "Mecanum",
+        "name": "固定底盤・16 mm 孔距",
+        "base": "DeckR.A",
+        "outputs": [
+          {
+            "id": "DeckR",
+            "name": "前橫板",
+            "at": "DeckR.A",
+            "body": {
+              "kind": "bar",
+              "id": "DeckR"
+            }
+          },
+          {
+            "id": "DeckL",
+            "name": "後橫板",
+            "at": "DeckL.A",
+            "body": {
+              "kind": "bar",
+              "id": "DeckL"
+            }
+          }
+        ],
+        "mount": null,
+        "placementPlane": "xy"
+      }
+    ],
+    "assemblyMembers": [
+      "Mecanum"
+    ],
+    "projectName": "四輪麥克納姆底盤"
+  }
+}

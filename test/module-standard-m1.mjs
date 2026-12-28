@@ -40,11 +40,12 @@ check('listStandardModules 總數 53、已驗收 41（13 單 + 28 複合）、�
   catalog.compositeCount === 28 &&
   catalog.legacyCount === 12);
 
-check('可加入清單無重複 ID，且包含升降臂與整機子組件夾爪、排除 8 個僅供開啟整機',
+check('可加入清單無重複 ID，且包含升降臂與整機子組件夾爪、排除 9 個僅供開啟整機（含固定麥輪底盤）',
   new Set(catalog.entries.map(e => e.id)).size === 41 &&
   catalog.entries.some(e => e.id === 'geared-lift-arm') &&
   catalog.entries.some(e => e.id === 'fused-gear-gripper') &&
-  catalog.openOnlySources.length === 8 &&
+  catalog.openOnlySources.length === 9 &&
+  catalog.openOnlySources.some(o => o.sourceId === 'mecanum-chassis') &&
   catalog.openOnlySources.every(o => !catalog.entries.some(e => e.id === o.sourceId)));
 
 const VALID_USES = new Set(['移動', '升降', '夾取', '輸送與推送', '轉向與開閉','收納']);

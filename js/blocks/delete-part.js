@@ -33,6 +33,7 @@ export function planDeleteParts(work,target){
   }
   if(part.type==='bar'&&fusionRoot(work.comps,part.id))return {ok:false,message:'請先解除合成，再刪除其中的連桿。'};
   if(part.type==='triangle'&&part.fusedWith)return {ok:false,message:'請先解除合成，再刪除板件'};
+  if(part.boxPanel?.chassisDeck)return {ok:false,message:'固定底盤不能單獨拆除橫板。'};
   if(part.boxPanel&&part.boxPanel.role!=='sheet')return {ok:false,message:'這是盒體的配對板件，請整組管理；尺寸從「卡榫盒子」修改。'};
   if(work.comps.some(c=>c.boxPanel?.cuts?.some(q=>(c.id===part.id)!==(q.src===part.id))))return {ok:false,message:'請先在組立拆下這片板的接合。'};
   if(part.boxPanel?.settings?.lap)return {ok:false,message:'請先在組立拆下十字插接。'};

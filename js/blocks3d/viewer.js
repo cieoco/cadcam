@@ -1,3 +1,4 @@
+import {addMecanumBase} from './mecanum-base.js';
 import {stackControls} from './shaft-stack.js';
 import {rollerPreview} from './roller-preview.js';
 import {createCollisionOverlay} from './collision-overlay.js';
@@ -770,6 +771,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
           const vertices=[];for(const h of display.reserved.filter(h=>inside(h,ring)))for(const z of [-.06,g.thicknessMm+.06])for(let i=0;i<16;i++)for(const t of [i,i+1])vertices.push(h.x+h.r*Math.cos(t*Math.PI/8),h.y+h.r*Math.sin(t*Math.PI/8),z);
           const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));const ink=new THREE.LineSegments(geo,reservedHoleMat);ink.raycast=()=>{};mesh.add(ink);
         }
+        if(part.chassisDeck===1)addMecanumBase(mesh);
         addDiskMark(mesh,part);
         addPart(mesh,part.pickKey);
         bindPose(mesh,(o,m,root)=>{const next=root.materialParts.find(p=>p.partId===part.partId);o.matrix.fromArray(next.pose.matrix);o.matrixWorldNeedsUpdate=true;});

@@ -50,6 +50,10 @@ export let panelCuts;
 export const registerPanelCuts=c=>{panelCuts=c;};
 const extras=(raw,out)=>['cuts','item','product','shape','openings'].every(k=>raw[k]===undefined)?out:panelCuts?.extras(raw,out)??null;
 export function normalizeBoxPanel(raw){
+ if(raw?.v===1&&raw.role==='sheet'&&raw.chassisDeck!==undefined){
+  if(![1,-1].includes(raw.chassisDeck)||raw.settings?.lengthMm!==86||raw.settings.widthMm!==208.2||raw.settings.thicknessMm!==2||raw.settings.lap||raw.cuts||raw.shape||raw.openings)return null;
+  return {v:1,role:'sheet',chassisDeck:raw.chassisDeck,settings:{lengthMm:86,widthMm:208.2,thicknessMm:2}};
+ }
  if(raw?.v===1&&raw.role==='sheet'&&raw.settings){
   const {lengthMm:l,widthMm:w,thicknessMm:t,lap:a}=raw.settings;
   if(![l,w,t].every(Number.isFinite)||l<8||l>10000||w<8||w>10000||t<2.5||t>3.5)return null;
@@ -85,6 +89,7 @@ export function boxPanelSize(panel){
 export function boxPanelGeometry(comp){
  const p=normalizeBoxPanel(comp?.boxPanel);if(!p)return null;
  const {length,width}=boxPanelSize(p);
+ if(p.chassisDeck)return {outlines:[[{x:0,y:-104.1},{x:86,y:-104.1},{x:86,y:104.1},{x:0,y:104.1}]],holes:(comp.holes||[]).map(h=>({id:h.id,x:h.u,y:h.v,r:h.diameter/2})),cutouts:[]};
  const a=p.settings.lap;
  if(p.shape||p.openings){const g=panelCuts.geometry(p),at=r=>r.map(({x,y})=>({x:x+length/2,y}));return {outlines:[at(g.outline)],holes:[],cutouts:g.openings.map(o=>({layer:'PANEL_SLOT',points:at(o)}))};}
  if(p.cuts)return {outlines:[panelCuts.outline(p).map(({x,y})=>({x:x+length/2,y}))],holes:[],cutouts:[]};
