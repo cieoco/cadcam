@@ -716,6 +716,8 @@ export function addPart({
       const target = ['p1', 'p2', 'p3'].map(k => createdComp[k]).find(p => p?.id === h.id) || (createdComp.holes || []).find(p => p?.id === h.id);
       if (target) target.manufactured = true;
     }
+    // 不在 8 mm 孔格上的加工孔（例：窄版電源板的轉接托板）：相對第一孔的 [u, v] 毫米座標。
+    if (blankKind === 'plate' && Array.isArray(extraHoles)) createdComp.holes.push(...extraHoles.map(([u, v], i) => ({ id: `${createdComp.id}_X${i}`, u, v, diameter: 3.2, type: 'floating', manufactured: true })));
     if (color && /^#[0-9a-fA-F]{6}$/.test(color)) createdComp.color = color;
     if (name) createdComp.name = name;
     if (angleDeg) rotateCompAround(createdComp, createdComp.p1, Number(angleDeg));

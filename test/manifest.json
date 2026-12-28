@@ -453,7 +453,8 @@
     "test/module-composer-stage2.mjs",
     "test/json-examples.mjs",
     "test/json-examples-2.mjs",
-    "test/module-card.mjs"
+    "test/module-card.mjs",
+    "test/electronics.mjs"
   ],
   "version": 1
 }

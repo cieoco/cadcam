@@ -1,5 +1,5 @@
 /** 我的機器人（docs/SDD-MY-ROBOT.md 第 1 步）：功能清單、每個功能的候選機構，以及設計屬於哪個功能。純資料，無 DOM。
- *  存檔欄位 robot = { task, slots: { 功能: [設計 id…] } }；整理與保存在 schema.js 的 keepRobot。 */
+ *  存檔欄位 robot = { task, slots: { 功能: [設計 id…] }, space?, electronics? }；整理與保存在 schema.js 的 keepRobot。 */
 import { BUILTIN_MODULES } from './builtin-module-list.js';
 
 // 候選依「拿來做什麼」分，不是依動作原理分；同一個機構只列在一個功能。
@@ -50,7 +50,7 @@ export function assign(robot, fn, ids) {
   return { ...robot, slots };
 }
 /** 更改要有哪些功能：留下的保留內容，取消的功能裡的設計變成「其他零件」，不刪除。 */
-export const setFunctions = (robot, task, fns) => ({ task, slots: Object.fromEntries(FUNCTIONS.filter(f => fns.includes(f.id)).map(f => [f.id, robot?.slots?.[f.id] || []])) });
+export const setFunctions = (robot, task, fns) => ({ ...robot, task, slots: Object.fromEntries(FUNCTIONS.filter(f => fns.includes(f.id)).map(f => [f.id, robot?.slots?.[f.id] || []])) });
 /** 已有作品第一次建立機器人：認得出來源的機構先放進對應功能，學生可再改。 */
 export function guessRobot(modules) {
   let robot = { task: '', slots: {} };

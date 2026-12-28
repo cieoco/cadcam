@@ -1,0 +1,74 @@
+/** 電控模組（docs/SDD-ROBOT-MODULE-SPACE.md 第 3 節）：套組與電源板、路數比對、電池提醒，以及板子鎖在 8 mm 孔格的位置。純資料，無 DOM。
+ *  存檔：robot.electronics = { kit, battery, extra:[板子 id], sizes:{ 板子 id:{w,h,heightMm,massG} }, ttVolts:'6-12'|'3-6', cutoff, custom:[{name,w,h,heightMm,massG}] }。
+ *  沒量過的值一律保持 null，不當成 0，也不據此判定放得下。 */
+import { BOARDS, KITS, boardById, onGrid } from './board-specs.js';
+
+const P = 8;
+export const ELECTRONICS_DEFAULTS = Object.freeze({ kit: 'two', battery: 'battery-2s-compact', extra: [], sizes: {}, ttVolts: '6-12', cutoff: false, custom: [] });
+export const kitById = id => KITS.find(k => k.id === id);
+export const BATTERIES = BOARDS.filter(b => b.kind === 'battery');
+// 二板主控還沒量，先用 R2 的外形排平面；高度、重量與孔位仍是待量。
+const GUESS = { 'host-direct': { w: 68.58, h: 53.34 } };
+/** 套用使用者量到的尺寸。estimated＝外形是估的；unknown＝連外形都沒有，不能排。 */
+export function boardInfo(id, e = {}) {
+  const custom = /^custom-(\d+)$/.exec(id), base = custom ? { id, kind: 'control', name: e.custom?.[custom[1]]?.name || '自填板子', w: null, h: null, holes: null, heightMm: null, massG: null, motors: 0, servos: 0, encoders: 0, ...pick(e.custom?.[custom[1]]) } : boardById(id); if (!base) return null;
+  const mine = pick(e.sizes?.[id]), known = { ...base, ...mine }, guess = GUESS[id], estimated = !!guess && !(known.w > 0 && known.h > 0);
+  return { ...known, ...(estimated ? guess : {}), estimated, unknown: !estimated && !(known.w > 0 && known.h > 0) };
+}
+const pick = o => Object.fromEntries(['w', 'h', 'heightMm', 'massG'].filter(k => o?.[k] > 0 && o[k] < 1000 || k === 'massG' && o?.[k] > 0).map(k => [k, Number(o[k])]));
+
+/** 這台機器人要用到哪些板子。控制板跟著功能走：底盤帶出驅動四輪的板，其他馬達與舵機用到 Blockly 板。
+ *  need：{ chassis: 底盤的馬達數, motors: 其他馬達數, servos } */
+export function boardsFor(e, need) {
+  const kit = kitById(e?.kit), out = []; if (!kit) return e?.battery ? [e.battery] : [];
+  for (const id of kit.boards) if (id.startsWith('host') || (id === 'drive' && need.chassis > 0) || (id === 'blockly' && (need.motors > 0 || need.servos > 0 || need.chassis > 4))) out.push(id);
+  out.push(...(e.extra || []).filter(id => boardById(id)?.kind === 'control'), ...(e.custom || []).map((_, i) => `custom-${i}`));
+  if (e.battery) out.push(e.battery); return out;
+}
+/** 路數比對。回傳 { ok, have, need, lines }；lines 說出差幾路、要加哪塊板。 */
+export function checkOutputs(e, need) {
+  const total = { motors: need.chassis + need.motors, servos: need.servos }, kit = kitById(e?.kit);
+  if (!kit) return { ok: false, have: { motors: 0, servos: 0 }, need: total, lines: ['還沒選控制板。'] };
+  const have = [...kit.boards, ...(e.extra || [])].map(boardById).filter(Boolean).reduce((s, b) => ({ motors: s.motors + b.motors, servos: s.servos + b.servos }), { motors: 0, servos: 0 }), lines = [];
+  const dm = total.motors - have.motors, ds = total.servos - have.servos;
+  if (dm > 0) lines.push(`馬達差 ${dm} 路，要再加${dm > 4 ? ` ${Math.ceil(dm / 4)} 塊` : '一塊'}「${boardById('drive').name}」（每塊 4 路）。`);
+  if (ds > 0) lines.push(`舵機差 ${ds} 路，要加 PCA9685 舵機擴充板；它的外形還沒量。`);
+  return { ok: !lines.length, have, need: total, lines };
+}
+/** 只提醒，不替使用者決定。 */
+export function powerNotes(e, need) {
+  const b = boardById(e?.battery), out = []; if (!b) return ['還沒選電源板。'];
+  const full = b.cells * 4.2, tt = need.chassis + need.motors > 0, max = e.ttVolts === '3-6' ? 6 : 12;
+  if (tt && full > max + 1e-6) out.push(max === 12 ? `${b.cells} 串滿電 ${full.toFixed(1)} V，略高於 TT 馬達的 12 V 上限。` : `TT 馬達若是 3～6 V 規格，${b.cells} 串滿電 ${full.toFixed(1)} V 會超過。`);
+  if (e.kit === 'three' && e.cutoff && b.cells === 2) out.push('三板主控開啟低電壓保護時，10 V 以下會停止輸出；2 串最高 8.4 V，車子不會動。請改用 3 串，或用沒有這項保護的版本。');
+  if (need.servos > 0) out.push('MG995 需要另外的舵機電源；位置先留著，尺寸待定。');
+  if (!b.regulated) out.push(`「${b.name}」沒有 5 V／3.3 V 輸出。`);
+  return out;
+}
+export const wiringNotes = ids => { const c = ids.map(boardById).filter(b => b?.kind === 'control'); return c.length > 1 ? [`I²C：${c.map(b => b.name).join(' → ')}（SDA、SCL、GND 相接）`] : []; };
+/** 還沒量、需要在畫面標「待量」的項目。 */
+export const unmeasured = info => [[info.unknown || info.estimated, '外形'], [!info.holes, '固定孔'], [!(info.heightMm > 0), '總高'], [!(info.massG > 0), '重量']].filter(([v]) => v).map(([, t]) => t);
+
+/** 轉 turn 個直角後的外形與孔位（左下角為原點）；外形、孔位與 USB 方向一起轉。 */
+export function turned(info, turn = 0) {
+  const q = ((turn % 4) + 4) % 4, { w, h } = info, spin = p => q === 0 ? { x: p.x, y: p.y } : q === 1 ? { x: h - p.y, y: p.x } : q === 2 ? { x: w - p.x, y: h - p.y } : { x: p.y, y: w - p.x };
+  return { w: q % 2 ? h : w, h: q % 2 ? w : h, holes: info.holes?.map(spin) || null, usb: ['左', '下', '右', '上'][q] };
+}
+/** 把板子鎖在一片標準板上：以固定孔定位，不以外形置中。
+ *  want 是板子中心希望的位置（承接板第一孔為原點）；回傳 { sites:[[u,v]…], x, y, w, h, usb }，x、y 是實際左下角。孔不合格或會落在板外回 null。 */
+export function seatBoard(info, { cols, rows }, want, turn = 0) {
+  if (!info.holes || !onGrid(info)) return null;
+  const t = turned(info, turn), [first] = t.holes, u = Math.round((want.x - t.w / 2 + first.x) / P) * P, v = Math.round((want.y - t.h / 2 + first.y) / P) * P, x = u - first.x, y = v - first.y;
+  const sites = t.holes.map(p => [p.x + x, p.y + y].map(k => Math.round(k / P) * P)), corner = ([a, b]) => (a === 0 || a === (cols - 1) * P) && (b === 0 || b === (rows - 1) * P);
+  return sites.every(s => s[0] >= 0 && s[1] >= 0 && s[0] <= (cols - 1) * P && s[1] <= (rows - 1) * P && !corner(s)) ? { sites, x, y, w: t.w, h: t.h, usb: t.usb } : null;
+}
+/** 孔距不合 8 mm 的板子用的轉接托板配方：板子鎖在托板上，托板用自己的 8 mm 孔鎖在底盤。 */
+export function trayRecipe(id) {
+  const info = boardById(id); if (!info?.holes || onGrid(info)) return null;
+  const cols = Math.ceil((info.w + 13) / P) + 1, rows = Math.ceil((info.h + 13) / P) + 1, ox = ((cols - 1) * P - info.w) / 2, oy = ((rows - 1) * P - info.h) / 2;
+  const own = info.holes.map(p => [p.x + ox, p.y + oy]), feet = [];
+  // 四個腳孔取最靠外、離板子固定孔至少 7 mm 的孔格；板角三孔是定位點，不用。
+  const ok = (c, r) => own.every(([x, y]) => Math.hypot(c * P - x, r * P - y) >= 7);
+  for (const top of [0, 1]) for (const right of [0, 1]) for (let k = 1; k < cols / 2; k++) { const c = right ? cols - 1 - k : k, r = top ? rows - 1 : 0; if (ok(c, r)) { feet.push([c + 1, r + 1]); break; } }
+  return feet.length === 4 ? { name: `${info.name}轉接托板`, source: `tray-${id}`, thicknessMm: 3, designs: { 轉接托板: { parts: [{ id: '托板', kind: 'plate', cols, rows, ground: true, color: '#94a3b8', name: `${info.name}轉接托板`, extraHoles: own, manufacturedHoles: feet }] } }, assembly: [{ place: '轉接托板', as: '轉接托板', plane: 'xy' }], feet, cols, rows } : null;
+}

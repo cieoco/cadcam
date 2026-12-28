@@ -40,11 +40,15 @@ const uniqueSafeIds = values => Array.from(new Set((values || []).filter(safeId)
 const keepLoads = normalizeLoads;
 // 最大外形（組立資訊列）：只留正數；都沒有就不輸出，舊檔不變。
 // 我的機器人：每個功能（slots 的鍵）有哪些設計；不存在的設計自動移除，一個設計只屬於一個功能。
+// 空間配置與電控選擇：只留數字、是非與短字串，不解讀內容（SDD-ROBOT-MODULE-SPACE）。
+const plainData = (v, d = 0) => typeof v === 'number' ? (Number.isFinite(v) ? v : undefined) : typeof v === 'boolean' ? v : typeof v === 'string' ? v.replace(/[\\<>'"`\u0000-\u001f]/g, ' ').slice(0, 40) : !v || typeof v !== 'object' || d > 4 ? undefined
+  : Array.isArray(v) ? v.slice(0, 24).map(x => plainData(x, d + 1)).filter(x => x !== undefined)
+  : Object.fromEntries(Object.entries(v).slice(0, 48).filter(([k]) => /^[#\w-]{1,40}$/.test(k) && k !== '__proto__').map(([k, x]) => [k, plainData(x, d + 1)]).filter(([, x]) => x !== undefined));
 const keepRobot = (v, comps, modules) => {
   if (!v?.slots) return null;
   const left = new Set(designIds(comps, modules || [])), slots = {};
   for (const [k, ids] of Object.entries(v.slots).slice(0, 12)) if (/^[a-z]{2,16}$/.test(k) && Array.isArray(ids)) slots[k] = ids.filter(id => left.delete(id));
-  return { task: String(v.task || '').replace(/[\\<>'"`\u0000-\u001f]/g, ' ').slice(0, 60), slots };
+  return { task: String(v.task || '').replace(/[\\<>'"`\u0000-\u001f]/g, ' ').slice(0, 60), slots, ...Object.fromEntries(['space', 'electronics'].filter(k => v[k] && typeof v[k] === 'object' && !Array.isArray(v[k])).map(k => [k, plainData(v[k])])) };
 };
 const keepSizeLimit = v => { const e = ['lengthMm', 'widthMm', 'heightMm'].filter(k => v?.[k] > 0 && v[k] <= 10000).map(k => [k, Number(v[k])]); return e.length ? Object.fromEntries(e) : null; };
 
