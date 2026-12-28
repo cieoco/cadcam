@@ -33,7 +33,8 @@ export function boxFile(work,format,options){
    const comp=work.comps.find(c=>c.boxPanel?.role===role);
    return {name:role+'.dxf',text:dxfForFrameGeometry({outlines,holes,cutouts},role),boxPanel:comp.boxPanel,sourceIds:[comp.id]};
   });
-  return buildNestedDxf(files,{...options,defaultThicknessMm:files[0].boxPanel.settings.thicknessMm}).text;
+  const square=files[0].boxPanel.settings.thicknessMm===6;
+  return buildNestedDxf(files,{...(square?{sheetW:390,sheetH:390}:{}),...options,defaultThicknessMm:files[0].boxPanel.settings.thicknessMm}).text;
  }
  const {geometry}=boxLayout(work),p=work.comps[0].boxPanel.settings;
  if(p.jointKind==='finger'||options){

@@ -162,7 +162,7 @@ for (const entry of catalog.entries) {
     ['dxf === 已檢查 & >= 1', ins.fabrication?.exportSupport?.dxf === '已檢查' && (ins.fabrication?.exportSupport?.dxfFileCount || 0) >= 1],
     ['physicalTested === false & unverified >= 1', ins.evidence?.physicalTested === false && (ins.evidence?.unverified?.length || 0) >= 1],
     [`checkModuleJoin (${joinRes.status})`, joinRes.status === VERDICT.PASS],
-    [`checkModuleDrive (${driveRes.status}: ${driveRes.reason})`, driveRes.status === (['finger-organizer','cross-divider-box','stackable-organizer','panel-drawer-cabinet','panel-modular-tool-rack','drawer-cabinet','modular-tool-rack','napkin-holder','two-ear-tote','slope-front-bin'].includes(entry.id)?VERDICT.NOT_APPLICABLE:VERDICT.PASS)],
+    [`checkModuleDrive (${driveRes.status}: ${driveRes.reason})`, driveRes.status === (['finger-organizer','cross-divider-box','stackable-organizer','stackable-workshop','panel-drawer-cabinet','panel-modular-tool-rack','drawer-cabinet','modular-tool-rack','napkin-holder','two-ear-tote','slope-front-bin'].includes(entry.id)?VERDICT.NOT_APPLICABLE:VERDICT.PASS)],
     [`checkModuleFabrication platesExport (${fabRes.details?.platesExport?.status})`, fabRes.details?.platesExport?.status === VERDICT.PASS],
     [`checkModuleFabrication physicalTest (${fabRes.details?.physicalTest?.status})`, fabRes.details?.physicalTest?.status === VERDICT.NEEDS_CHECK]
   ];

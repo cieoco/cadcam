@@ -25,6 +25,8 @@ const { normalizeSnapshot, toSnapshot } = await import('../js/blocks/schema.js')
 const { compileAssembly, solveAssembly } = await import('../js/blocks/assembly.js');
 const { loadDesignInstances } = await import('../js/blocks/design-instance-runtime.js');
 const { planActuatorPlateHoles } = await import('../js/blocks/actuator-plate-holes.js');
+const { readStoredProject, storedProject } = await import('../js/blocks/project-envelope.js');
+const { slotCount } = await import('../js/blocks/module-slots.js');
 const { FABRICATION_DEFAULTS } = await import('../js/blocks/fabrication-profile.js');
 await loadUnitStarts();
 const { synchronizeDesignInstances } = await loadDesignInstances();
@@ -71,7 +73,7 @@ const reopen = () => normalizeSnapshot(clone(toSnapshot(S.comps, S.topo, S.count
   const groups = document.getElementById('moduleLibrary').children;
   const names = g => g.children.filter(c => c.attrs.role === 'button').map(c => c.children[1].textContent);
   check('由上而下：積木模組、我的模組、舊模組、外掛；後兩組預設收合', groups.map(g => g.dataset.moduleGroup).join() === 'blocks,local,legacy,plugin' && groups.map(g => g.open).join() === 'true,true,false,false');
-  check('積木模組只列已驗收項目，其餘內建留在舊模組，各列一次', names(groups[3]).length === 10 && names(groups[3]).join() === BUILTIN_MODULES.filter(m => isAcceptedModule(m) && moduleSpecMeta(m.id)?.primaryUse === '收納').map(m => m.name).join() && names(groups[0]).join() === BUILTIN_MODULES.filter(m => isAcceptedModule(m) && moduleSpecMeta(m.id)?.primaryUse !== '收納').map(m => m.name).join() && names(groups[2]).join() === BUILTIN_MODULES.filter(m => !isAcceptedModule(m)).map(m => m.name).join());
+  check('積木模組只列已驗收項目，其餘內建留在舊模組，各列一次', names(groups[3]).length === 11 && names(groups[3]).join() === BUILTIN_MODULES.filter(m => isAcceptedModule(m) && moduleSpecMeta(m.id)?.primaryUse === '收納').map(m => m.name).join() && names(groups[0]).join() === BUILTIN_MODULES.filter(m => isAcceptedModule(m) && moduleSpecMeta(m.id)?.primaryUse !== '收納').map(m => m.name).join() && names(groups[2]).join() === BUILTIN_MODULES.filter(m => !isAcceptedModule(m)).map(m => m.name).join());
   check('空的我的模組有說明並保留匯入', groups[1].children.some(c => c.attrs.class === 'module-group-empty') && groups[1].children.at(-1).children[1].textContent === '匯入模組');
   groups[2].open = true; groups[2].listeners.toggle[0](); editor.sync();
   check('展開舊模組後重畫仍保持展開', document.getElementById('moduleLibrary').children[2].open === true);
@@ -188,5 +190,40 @@ const reopen = () => normalizeSnapshot(clone(toSnapshot(S.comps, S.topo, S.count
   const tray = S.comps.find(c => G.isRack(c) && c.boxPanel.role === 'tray'), swap = await G.planPlate(now(), tray.moduleId, 0);
   check('加入後托板可互換', swap.ok && G.plateState(swap.work, tray.moduleId).index === 0, swap.reason);
   check('重開後片數與關係不變', reopen().modules.length === S.modules.length && C.cabinetsInWork(reopen()).length === 2);
+}
+// 兩款疊盒各十二片，定位板是否與盒身共用設計名額依作品實際分組。
+for (const [id, slots, guides, thickness] of [
+  ['stackable-organizer', 4, 'sheet', 3.2],
+  ['stackable-workshop', 2, 'guide', 6],
+]) {
+  load(id);
+  check(`${id} 獨立開啟可解，有十二片與 ${slots} 件設計`,
+    S.modules.length === 12 && S.comps.length === 12 && slotCount(S.comps, S.modules) === slots && solve().isValid);
+  load();
+  check(`${id} 整組加入空作品`,
+    await editor.insertBuiltin(id) === true && S.modules.length === 12 && S.comps.length === 12 && solve().isValid);
+  load('four-wheel-chassis');
+  const plateCount = S.comps.length, memberCount = S.modules.length;
+  const hostSlots = slotCount(S.comps, S.modules);
+  const before = JSON.stringify([S.comps, S.modules]);
+  check(`${id} 跨作品加入保留宿主並維持設計分組`,
+    await editor.insertBuiltin(id) === true && S.modules.length === memberCount + 12 && S.undoStack.length === 1 &&
+    slotCount(S.comps, S.modules) === hostSlots + slots &&
+    JSON.stringify([S.comps.slice(0, plateCount), S.modules.slice(0, memberCount)]) === before && solve().isValid);
+  const snapshot = toSnapshot(S.comps, S.topo, S.counter, { modules: S.modules, fabrication: S.fabrication });
+  const envelope = clone(storedProject(snapshot));
+  const saved = normalizeSnapshot(readStoredProject(envelope));
+  const members = saved?.modules.slice(memberCount) || [], plates = saved?.comps.slice(plateCount) || [];
+  const boxPlates = plates.filter(c => c.boxPanel?.role !== guides && c.boxPanel?.rootPart);
+  const roots = new Set(boxPlates.map(c => c.boxPanel.rootPart));
+  check(`${id} 儲存重開保留兩組各五片盒板、兩片定位板、板厚與內部接合`,
+    members.length === 12 && plates.length === 12 && roots.size === 2 && plates.filter(c => c.boxPanel?.role === guides).length === 2 &&
+    boxPlates.every(c => c.stock?.thicknessMm === thickness) &&
+    [...roots].every(r => plates.some(c => c.id === r) && boxPlates.filter(c => c.boxPanel.rootPart === r).length === 5) &&
+    members.every(m => !m.mount || members.some(h => h.id === m.mount.to.module && h.outputs.some(o => o.id === m.mount.to.output))));
+  if (id === 'stackable-workshop') {
+    check('6 mm 疊盒存檔標記新版格式並保存前板掛槽', envelope.requires?.includes('box-stack-v1') &&
+      plates.filter(c => c.boxPanel?.role === 'front' && c.boxPanel.settings.hangFaces?.includes('front')).length === 1);
+  }
 }
 report('module-catalog');

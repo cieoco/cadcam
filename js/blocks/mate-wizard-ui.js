@@ -30,6 +30,7 @@ export function createMateWizard(h) {
   const body = () => document.body && document.body.classList;
   body()?.toggle('mate-wizard', !adv);
   let pv = null;   // 預覽：{ childId, mateId, host, name, refs, cand:{comps,modules}, hits, rev }
+  let inlinePanel = null;
   let cache = { key: '', targets: new Map(), styles: new Map() };
   let treeSig = '', panelSig = '', panelAt = '';
   const seenBoxes = new Set();         // 盒子的牆板預設收合一次；使用者展開後不再收回。
@@ -79,6 +80,7 @@ export function createMateWizard(h) {
   }
   function pickKey() { return false; } // 新接合須先選平行／垂直。
   function cancel({ silent = false } = {}) {
+    if(inlinePanel){inlinePanel.close();return true;}
     if (!pv) return false;
     pv = null;
     deps.setCandidate(null); h.clearGhost(); deps.draw(); h.liveCheck(true);
@@ -291,6 +293,20 @@ export function createMateWizard(h) {
 
   function sheetOptions(root,mod){
     if(!S.comps.some(c=>c.moduleId===mod.id&&c.boxPanel))return false;
+    if(S.comps.some(c=>c.moduleId===mod.id&&c.boxPanel&&!['sheet','lid','dividerLong','dividerShort'].includes(c.boxPanel.role))){
+      const panel=root.appendChild(el('div'));
+      const own=(close,fresh)=>{
+        inlinePanel?.close();
+        const owner={close,fresh,modId:mod.id,showing:false};inlinePanel=owner;
+        return {
+          clear(){if(owner.showing){owner.showing=false;deps.setCandidate(null);deps.draw();}},
+          show(work){if(inlinePanel!==owner)return;const {params=S.topo.params,assemblyMembers=S.topo.assemblyMembers}=work;
+            deps.pause?.();owner.showing=true;deps.setCandidate({...work,topo:{...S.topo,params,assemblyMembers}});deps.draw();},
+          release(){if(inlinePanel===owner){inlinePanel=null;this.clear();}}
+        };
+      };
+      import('./stack-wall-ui.js').then(m=>{if(panel.isConnected)m.stackWallOptions(panel,mod,S,h,btn,own);}).catch(e=>{if(panel.isConnected)panel.textContent=e.message;});
+    }
     const active=assemblyWork(S.comps,S.modules,S.topo),lap=active.comps.find(c=>c.moduleId===mod.id)?.boxPanel?.settings.lap;
     const panel=el('div');root.append(panel);
     import('./sheet-lap-ui.js').then(m=>{if(panel.isConnected)m.sheetOptions(panel,mod,S,active,h,btn);});
@@ -319,10 +335,13 @@ export function createMateWizard(h) {
     const mate = mateOfMount(S.comps, S.modules, mod.id, params());
     root.appendChild(mate ? head(`接在：${h.displayName(mate.module)}・${mate.name}`, h.displayName(mod.id)) : head(h.displayName(mod.id), h.statusOf(mod)));
     const row = el('div', 'bench-row');
+    const panel=S.comps.find(c=>c.moduleId===mod.id&&c.boxPanel)?.boxPanel;
+    const stackOrHang=panel&&(panel.role==='guide'||panel.role.startsWith('hanger')||panel.settings.hangBin||panel.role==='base'&&S.comps.some(c=>c.moduleId===mod.mount.to.module&&c.boxPanel?.role==='base'));
     const off = btn('拆下', 'danger', () => h.requestDetach(st.selected)); off.id = 'mateDetach';
     const edit = btn(st.createdPlate===mod.id?'編輯這張板（2D）':'回設計修改', '', () => h.adjust('edit')); edit.id = 'mateEdit';
-    row.appendChild(off); row.appendChild(edit); root.appendChild(row);
-    if (sheetOptions(root,mod))return;
+    if(!stackOrHang)row.appendChild(off);
+    row.appendChild(edit); root.appendChild(row);
+    if (sheetOptions(root,mod)||stackOrHang)return;
     if (mod.mount?.face) {
       if(S.comps.some(c=>c.moduleId===mod.id&&c.type==='bar'))h.supportControls?.(root.appendChild(el('div','bench-row')),btn,mod.id);
       if(mod.mount.face.selection.pin){root.appendChild(el('p','',mod.mount.face.selection.pin.locked?'插銷已鎖固':'可轉插銷 · 可調整相對方向'));root.appendChild(btn('修改孔位與插銷','primary',()=>h.openFaces(mod,true,false,'parallel')));return;}
@@ -348,6 +367,10 @@ export function createMateWizard(h) {
     const root = h.panelEl();
     if (!root || root.querySelector('[data-pulling]')) return;
     const mod = sel(), s = state();
+    if(inlinePanel){
+      if(inlinePanel.modId===mod?.id&&inlinePanel.fresh()){syncLive();return;}
+      inlinePanel.close();
+    }
     const sig = JSON.stringify([s, st.selected, mod?.mount, cache.key, pv && [pv.mateId, pv.rev, pv.hits], st.msg, adv]);
     if (!force && sig === panelSig && root.contains(h.liveBox)) return;
     panelSig = sig;
@@ -388,7 +411,7 @@ export function createMateWizard(h) {
     if (stale()) cancel({ silent: true });
     if (force) cache.key = '';
     renderTree(); renderPanel(force);
-    if (force && autoFit) fit();
+    if (force && autoFit && !inlinePanel) fit();
   }
   // 一行干涉狀態：✔ 沒有干涉／✖ 撞到 n 處＋撞到的是哪個機構的什麼（名字由 bench 換好，不露零件 id）。
   // 「還沒接到底座」只在預覽接到未安裝的宿主時說；其他時候講目前這台機器的狀況。
@@ -467,5 +490,5 @@ export function createMateWizard(h) {
     if (cs.length === 1) h.select(cs[0].id);
   }
 
-  return { holdView(){keepReturnView=true;}, resetTree() { collapsedBranches.clear(); seenBoxes.clear(); treeSig = ''; }, advanced: () => adv, render, markers, pickKey, cancel, previewOf: () => pv ? pv.childId : null, ensureToggle, onEnter, debug, fit, syncLive };
+  return { holdView(){keepReturnView=true;}, resetTree() { inlinePanel?.close(); collapsedBranches.clear(); seenBoxes.clear(); treeSig = ''; }, advanced: () => adv, render, markers, pickKey, cancel, previewOf: () => pv?.childId||inlinePanel?.modId||null, ensureToggle, onEnter, debug, fit, syncLive };
 }

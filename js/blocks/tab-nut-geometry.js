@@ -29,7 +29,7 @@ const clean=r=>r.filter((p,i)=>!i||Math.hypot(p.x-r[i-1].x,p.y-r[i-1].y)>eps).fi
 export function segmentDistance(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,k=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy)));return Math.hypot(p.x-a.x-k*dx,p.y-a.y-k*dy);}
 const edges=r=>r.map((p,i)=>[p,r[(i+1)%r.length]]);
 function crosses(a,b,c,d){const cross=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);return cross(a,b,c)*cross(a,b,d)<-eps&&cross(c,d,a)*cross(c,d,b)<-eps;}
-const boundaryDistance=(ring,boundary)=>Math.min(...edges(ring).flatMap(([a,b])=>boundary.map(([c,d])=>crosses(a,b,c,d)?0:Math.min(segmentDistance(a,c,d),segmentDistance(b,c,d),segmentDistance(c,a,b),segmentDistance(d,a,b)))));
+export const boundaryDistance=(ring,boundary)=>Math.min(...edges(ring).flatMap(([a,b])=>boundary.map(([c,d])=>crosses(a,b,c,d)?0:Math.min(segmentDistance(a,c,d),segmentDistance(b,c,d),segmentDistance(c,a,b),segmentDistance(d,a,b)))));
 export function ringDistance(a,b){if(a.some(p=>inside(p,b))||b.some(p=>inside(p,a))||edges(a).some(([p,q])=>edges(b).some(([r,s])=>crosses(p,q,r,s))))return 0;return Math.min(...a.flatMap(p=>edges(b).map(([q,r])=>segmentDistance(p,q,r))),...b.flatMap(p=>edges(a).map(([q,r])=>segmentDistance(p,q,r))));}
 function featureClear(ring,surface,web,{edge=false}={}){
   const outer=surface.outlines?.[0]||surface.outline;

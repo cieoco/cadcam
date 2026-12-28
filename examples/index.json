@@ -142,6 +142,23 @@
       }
     },
     {
+      "id": "stackable-workshop",
+      "task": "panels",
+      "title": "6 mm 工具掛式堆疊盒",
+      "file": "examples/stackable-workshop.json",
+      "catalog": "blocks",
+      "category": "panels",
+      "capability": "組立試作",
+      "note": "6 mm 木板、5 mm 銑刀，390 × 390 mm 兩張。下盒前板可掛工具，兩側定位板限制側移。固定五金、承載與抗傾覆待實測。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "兩層桌面收納",
+        "learn": "盒緣支承與側向定位",
+        "try": ["組立 → 上層收納盒・底板 → 提起上盒，再選下層底板拆裝定位板。", "選前板 1 → 掛件接合，點選長槽。掛式收納盒需五片，請在單盒試用。"]
+      }
+    },
+    {
       "id": "finger-organizer",
       "task": "panels",
       "title": "可調式整理盒",
