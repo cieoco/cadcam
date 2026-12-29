@@ -15,10 +15,10 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   await pick('chassis','four-wheel-box-chassis');await pick('arm','swap-tool-arm');
   await page.evaluate(async()=>{const m=await import('/js/blocks/my-robot-ui.js');m.space({busy:()=>false,notify(){},pause(){}},true);});await page.locator('.space .sp-item').first().waitFor();
   const text=()=>page.locator('.sp-issues').innerText(),spec=()=>page.locator('[data-sp="chassis/cols"]').inputValue();
-  assert.match(await text(),/底盤要跟著改/);assert.equal(await spec(),'237','電控放得下的最小車長');await shot('auto');
-  assert.match(await page.locator('.space').innerText(),/待量：外形、固定孔、總高、重量/);
+  assert.match(await text(),/底盤要跟著改/);assert.equal(await spec(),'261','電控放得下的最小車長（二板主控用轉接托板）');await shot('auto');
+  assert.match(await page.locator('.space').innerText(),/待量：重量[^]*待量：總高、重量/);
   // 換較大的電池：底盤變長
-  await page.locator('[data-sp="el/battery"]').selectOption('battery-3s');assert.ok(Number(await spec())>237);assert.match(await text(),/12\.6 V/);
+  await page.locator('[data-sp="el/battery"]').selectOption('battery-3s');assert.ok(Number(await spec())>261);assert.match(await text(),/12\.6 V/);
   await page.locator('[data-sp="el/battery"]').selectOption('battery-2s-compact');
   // 拖曳與數值同一結果
   const arm=await page.locator('.sp-item').first().getAttribute('data-item'),x=page.locator(`[data-sp="${arm}/x"]`),y=page.locator(`[data-sp="${arm}/y"]`);await x.fill('0');await x.blur();
@@ -28,8 +28,8 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   await page.locator('[data-sp="chassis/lock"]').check();await y.fill('60');await y.blur();assert.match(await text(),/座板超出頂板左側 [\d.]+ mm/);assert.ok(await page.locator('.sp-item.bad').count());await shot('red');
   await page.getByRole('button',{name:'全部自動排'}).click();await page.locator('[data-sp="chassis/lock"]').uncheck();assert.equal(await page.locator('.sp-item.bad').count(),0);
   // 鎖定太小的底盤：回報差值與做法
-  await page.locator('[data-sp="chassis/cols"]').fill('205');await page.locator('[data-sp="chassis/cols"]').blur();assert.match(await text(),/超出艙內前緣 30\.5 mm/);assert.match(await text(),/解除鎖定/);
-  await page.locator('[data-sp="chassis/lock"]').uncheck();assert.equal(await spec(),'237');
+  await page.locator('[data-sp="chassis/cols"]').fill('205');await page.locator('[data-sp="chassis/cols"]').blur();assert.match(await text(),/超出艙內前緣 54\.5 mm/);assert.match(await text(),/解除鎖定/);
+  await page.locator('[data-sp="chassis/lock"]').uncheck();assert.equal(await spec(),'261');
   const undo=await page.evaluate(async()=>(await import('/js/blocks/state.js')).S.undoStack.length);
   await page.getByRole('button',{name:'儲存配置'}).click();await page.locator('dialog.my-robot').waitFor({state:'detached'});
   const saved=await page.evaluate(async()=>{const {S}=await import('/js/blocks/state.js');return {n:S.undoStack.length,robot:S.topo.robot};});assert.equal(saved.n,undo+1,'一次復原');assert.equal(saved.robot.electronics.kit,'two');assert.ok(Object.keys(saved.robot.space.place).length>=4);

@@ -64,7 +64,11 @@ export function readSpace(work, robot) {
   if (e && 'electronics' in robot.slots) for (const id of boardsFor(e, need)) {
     let board = boardInfo(id, e); if (board.unknown && ch?.decks && id.startsWith('host')) board = { ...board, w: 60, h: 40, estimated: true, unknown: false };   // 立板上先留 60 × 40 的位置
     if (board.unknown) { unplaced.push(board); continue; }
-    const spot = at(`board-${id}`, ch?.decks ? deckZone(ch, e, id, board) : 'cabin'); items.push({ key: `board-${id}`, fn: 'electronics', label: board.name, board: ch?.decks && ['cabin', 'sideL', 'sideR'].includes(spot.zone) ? board : layoutBoard(board, !!ch?.decks), ...spot });
+    // 整疊要 59 mm 淨高；車頭進料要貼地，車艙不能加高，所以疊馬達盾板的板子改放頂板。
+    if (board.clearMm && robot.space?.layerMm > 0) board = { ...board, clearMm: robot.space.layerMm };
+    const tall = !ch?.decks && items.some(i => i.fitted) && (board.heightMm > 0 ? board.heightMm + board.standMm : board.clearMm) > 39;
+    let spot = at(`board-${id}`, ch?.decks ? deckZone(ch, e, id, board) : tall ? 'deck' : 'cabin'); if (tall && spot.auto && spot.zone === 'cabin') spot = { zone: 'deck' };
+    items.push({ key: `board-${id}`, fn: 'electronics', label: board.name, board: ch?.decks && ['cabin', 'sideL', 'sideR'].includes(spot.zone) ? board : layoutBoard(board, !!ch?.decks), ...spot });
   }
   return { items, chassis, built: robot.space?.built ?? items.some(i => chassis?.ids.includes(work.modules.find(m => m.id === i.key)?.mount?.to?.module)), ch, chassisCard: base, need, unplaced, skipped };
 }

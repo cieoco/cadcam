@@ -394,6 +394,7 @@
     "test/parallel-gripper.mjs",
     "test/ui-commands.mjs",
     "test/add-palette.mjs",
+    "test/board-face.mjs",
     "test/unit-starts.mjs",
     "test/unit-start-examples.mjs",
     "test/gear-member-mount.mjs",

@@ -2,6 +2,7 @@
  *  存檔：robot.electronics = { kit, battery, extra:[板子 id], sizes:{ 板子 id:{w,h,heightMm,massG} }, ttVolts:'6-12'|'3-6', cutoff, custom:[{name,w,h,heightMm,massG}] }。
  *  沒量過的值一律保持 null，不當成 0，也不據此判定放得下。 */
 import { BOARDS, KITS, boardById, onGrid } from './board-specs.js';
+import { drivesMotors, layersOf, stackParts, standOf, STACK_CLEAR_MM } from './board-stack.js';
 
 const P = 8;
 export const ELECTRONICS_DEFAULTS = Object.freeze({ kit: 'two', battery: 'battery-2s-compact', extra: [], sizes: {}, ttVolts: '6-12', cutoff: false, custom: [] });
@@ -9,13 +10,11 @@ export const ELECTRONICS_DEFAULTS = Object.freeze({ kit: 'two', battery: 'batter
 export const DECK_KIT = Object.freeze({ kit: 'three', battery: 'battery-3s' });
 export const kitById = id => KITS.find(k => k.id === id);
 export const BATTERIES = BOARDS.filter(b => b.kind === 'battery');
-// 二板主控還沒量，先用 R2 的外形排平面；高度、重量與孔位仍是待量。
-const GUESS = { 'host-direct': { w: 68.58, h: 53.34 } };
-/** 套用使用者量到的尺寸。estimated＝外形是估的；unknown＝連外形都沒有，不能排。 */
+/** 套用使用者量到的尺寸。unknown＝連外形都沒有，不能排；standMm＝墊多高；clearMm＝整疊在艙內要的淨高（沒有自填總高時用，0＝沒有要求）。 */
 export function boardInfo(id, e = {}) {
   const custom = /^custom-(\d+)$/.exec(id), base = custom ? { id, kind: 'control', name: e.custom?.[custom[1]]?.name || '自填板子', w: null, h: null, holes: null, heightMm: null, massG: null, motors: 0, servos: 0, encoders: 0, ...pick(e.custom?.[custom[1]]) } : boardById(id); if (!base) return null;
-  const mine = pick(e.sizes?.[id]), known = { ...base, ...mine }, guess = GUESS[id], estimated = !!guess && !(known.w > 0 && known.h > 0);
-  return { ...known, ...(estimated ? guess : {}), estimated, unknown: !estimated && !(known.w > 0 && known.h > 0) };
+  const mine = pick(e.sizes?.[id]), known = { ...base, ...mine };
+  return { ...known, standMm: standOf(id), clearMm: drivesMotors(id) ? STACK_CLEAR_MM : 0, estimated: false, unknown: !(known.w > 0 && known.h > 0) };
 }
 const pick = o => Object.fromEntries(['w', 'h', 'heightMm', 'massG'].filter(k => o?.[k] > 0 && o[k] < 1000 || k === 'massG' && o?.[k] > 0).map(k => [k, Number(o[k])]));
 
@@ -42,7 +41,7 @@ export function powerNotes(e, need, wheels = 0) {   // wheels：固定底盤自�
   const b = boardById(e?.battery), out = []; if (!b) return ['還沒選電源板。'];
   const full = b.cells * 4.2, tt = need.chassis + need.motors - wheels > 0, max = e.ttVolts === '3-6' ? 6 : 12;
   if (tt && full > max + 1e-6) out.push(max === 12 ? `${b.cells} 串滿電 ${full.toFixed(1)} V，略高於 TT 馬達的 12 V 上限。` : `TT 馬達若是 3～6 V 規格，${b.cells} 串滿電 ${full.toFixed(1)} V 會超過。`);
-  if (wheels) out.push(`車體的四顆 JGA25-371 請先看標示電壓；${b.cells} 串滿電是 ${full.toFixed(1)} V。`);
+  if (wheels) out.push(`車體的四顆 JGA25-371 請先看標示電壓；${b.cells} 串滿電是 ${full.toFixed(1)} V。馬達盾板 V1 每路只能連續 0.6 A（瞬間 1.2 A），也要核對馬達卡住時的電流。`);
   if (e.kit === 'three' && e.cutoff && b.cells === 2) out.push('三板主控開啟低電壓保護時，10 V 以下會停止輸出；2 串最高 8.4 V，車子不會動。請改用 3 串，或用沒有這項保護的版本。');
   if (need.servos > 0) out.push('MG995 需要另外的舵機電源；位置先留著，尺寸待定。');
   if (!b.regulated) out.push(`「${b.name}」沒有 5 V／3.3 V 輸出。`);
@@ -50,7 +49,7 @@ export function powerNotes(e, need, wheels = 0) {   // wheels：固定底盤自�
 }
 export const wiringNotes = ids => { const c = ids.map(boardById).filter(b => b?.kind === 'control'); return c.length > 1 ? [`I²C：${c.map(b => b.name).join(' → ')}（SDA、SCL、GND 相接）`] : []; };
 /** 還沒量、需要在畫面標「待量」的項目。 */
-export const unmeasured = info => [[info.unknown || info.estimated, '外形'], [!info.holes, '固定孔'], [!(info.heightMm > 0), '總高'], [!(info.massG > 0), '重量']].filter(([v]) => v).map(([, t]) => t);
+export const unmeasured = info => [[info.unknown || info.estimated, '外形'], [!info.holes, '固定孔'], [!(info.heightMm > 0) && !info.clearMm, '總高'], [!(info.massG > 0), '重量']].filter(([v]) => v).map(([, t]) => t);
 
 /** 轉 turn 個直角後的外形與孔位（左下角為原點）；外形、孔位與 USB 方向一起轉。 */
 export function turned(info, turn = 0) {
@@ -82,7 +81,8 @@ export function trayRecipe(id, always = false) {   // always：固定橫板是 1
 /** 製作包：列出控制板與電池、固定方式、接法與待量項目。板子是外購件，不輸出加工圖。 */
 export function addBoardsToPack(html, robot) {
   const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), e = robot.electronics || {}, fixed = new Map((robot.space?.boards || []).map(b => [b.id, b])), ids = Object.keys(robot.space?.place || {}).filter(k => k.startsWith('board-')).map(k => k.slice(6)), rows = ids.map(id => boardInfo(id, e)).filter(Boolean);
-  const how = b => fixed.get(b.id)?.note ? esc(fixed.get(b.id).note) : fixed.has(b.id) ? trayRecipe(b.id) ? '鎖在轉接托板上' : `${b.holes.length} 顆 M3 鎖在底盤，墊高 8 mm` : '固定孔待量，先只留位置';
+  const how = b => fixed.get(b.id)?.note ? esc(fixed.get(b.id).note) : fixed.has(b.id) ? trayRecipe(b.id) ? '鎖在轉接托板上' : `${b.holes.length} 顆 M3 鎖在底盤，墊高 ${b.standMm} mm` : '固定孔待量，先只留位置';
   const table = `<table id="robotBoards"><thead><tr><th>板子</th><th>外形</th><th>固定</th><th>還沒量的</th></tr></thead><tbody>${rows.map(b => `<tr><td>${esc(b.name)}</td><td>${b.w} × ${b.h} mm${b.estimated ? '（估計）' : ''}</td><td>${how(b)}</td><td>${unmeasured(b).join('、') || '無'}</td></tr>`).join('')}</tbody></table>`;
-  return html.replace('</body>', () => `<h2>控制板與電池</h2>${table}<p>${wiringNotes(ids).map(esc).join('')}</p><p class="muted">換電池、USB 與鎖螺絲的方向要留空；ESP32 天線周圍留 15 mm。M3 螺絲長度依實際墊高與板厚選用。MG995 的舵機電源另外準備。</p></body>`);
+  const tall = rows.filter(b => layersOf(b.id).length), buy = stackParts(ids), stack = tall.length ? `<p id="robotStacks">每塊控制板由下往上疊：${tall.map(b => `${esc(b.name.replace(/（.*）/, ''))}＝${layersOf(b.id, '這塊板').map(esc).join(' → ')}`).join('；')}。另外要買：${buy.map(p => `${esc(p.name)} ${p.count} 塊`).join('、')}。${tall.some(b => b.clearMm) ? `疊馬達盾板的整疊，艙內淨高要 ${STACK_CLEAR_MM} mm；馬達線接在最上面盾板的 M1～M4，馬達電源接盾板的電源端子。馬達盾板每路只能連續 0.6 A（瞬間 1.2 A）。` : ''}</p>` : '';
+  return html.replace('</body>', () => `<h2>控制板與電池</h2>${table}${stack}<p>${wiringNotes(ids).map(esc).join('')}</p><p class="muted">換電池、USB 與鎖螺絲的方向要留空；ESP32 天線周圍留 15 mm。M3 螺絲長度依實際墊高與板厚選用。MG995 的舵機電源另外準備。</p></body>`);
 }

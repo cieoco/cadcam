@@ -43,10 +43,13 @@ check('反例：最大外形放不下時不硬做，說差多少與三種做法'
 const lock = planSpace([mod('swap-tool-arm', 'deck'), ...kit], { lock: { cols: 25, rows: 18, wall: 7 } }); check('鎖定底盤尺寸：不改底盤，只回報放不下', lock.spec.cols === 25 && !lock.ok && /解除鎖定/.test(lock.fixes.join()));
 const high = planSpace(kit, { layerMm: 60 }); check('層高由使用者填，淨高取到下一階', high.ch.cabin.height === 63 && high.ch.deckZ === 79);
 const measured = planSpace(boards(e({ sizes: { blockly: { heightMm: 45 } } }), need)); check('量到板子高度後，艙內自動加高', measured.ok && measured.ch.cabin.height >= 53);
-const ball = [mod('dual-roller-intake', 'front', { fitted: true }), ...boards(e(), { chassis: 4, motors: 1, servos: 0 })], b1 = planSpace(ball);
+const tallUp = list => list.map(b => b.board.clearMm ? { ...b, zone: 'deck' } : b);   // 進料要貼地，車艙不能加高：整疊 59 mm 的板子放頂板（readSpace 的預設）
+const ball = [mod('dual-roller-intake', 'front', { fitted: true }), ...tallUp(boards(e(), { chassis: 4, motors: 1, servos: 0 }))], b1 = planSpace(ball);
 check('雙滾輪進料放車頭：座板寬度依底盤推算，放得下', b1.ok && b1.at.get('dual-roller-intake').cells === intakeCells(b1.spec.rows), text(b1));
 const b2 = planSpace(ball, { layerMm: 60 }); check('反例：進料要貼地，艙內不能加高', !b2.ok && /貼近地面/.test(text(b2)), text(b2));
-const thr = planSpace([mod('dual-roller-intake', 'front', { fitted: true }), mod('flywheel-hood', 'deck'), ...boards(e({ kit: 'three', battery: 'battery-3s-compact' }), { chassis: 4, motors: 2, servos: 1 })]);
+const thr = planSpace([mod('dual-roller-intake', 'front', { fitted: true }), mod('flywheel-hood', 'deck'), ...tallUp(boards(e({ kit: 'three', battery: 'battery-3s-compact' }), { chassis: 4, motors: 2, servos: 1 }))]);
+const low = planSpace([ball[0], ...boards(e(), { chassis: 4, motors: 1, servos: 0 })]); check('反例：進料車硬把整疊放艙內，說出差 20 mm', !low.ok && low.ch.cabin.height === 39 && /整疊要 59 mm，艙內淨高 39 mm，差 20 mm/.test(text(low)) && /頂板後段/.test(low.fixes.join()), text(low));
+check('疊馬達盾板的車艙自動加高到 63 mm（孔格一次 8 mm），鎖定原高度時說差 20 mm', p1.ch.cabin.height === 63 && /差 20 mm/.test(text(lock)) && planSpace(boards(e({ kit: '' }), need)).ch.cabin.height === 39);
 check('投球車：進料與發射同時放得下', thr.ok && thr.issues.length === 0, `${JSON.stringify(thr.spec)} ${text(thr)}`);
 const moved = autoPlace(ch, [{ ...arm, x: 8, y: -16 }, mod('barrier-gate', 'rear')]); check('使用者放的位置不會被自動改掉', moved[0].x === 8 && moved[0].y === -16);
 const w = balance(b1.ch, b1.items, M['four-wheel-box-chassis']); check('整車重量：沒秤過的板子列出來，不當成 0', w.massG > 500 && w.missing.length === 3 && w.cg[0] > 0 && w.cg[2] > 0, JSON.stringify(w));

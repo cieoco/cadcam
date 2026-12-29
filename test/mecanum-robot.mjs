@@ -34,8 +34,8 @@ check('左立板從外面看是鏡射：孔的左右順序相反', (a => Math.si
 const uno = [[13.97, 2.54], [15.24, 50.8], [66.04, 7.62], [66.04, 35.56]].map(([u, v]) => [29.67 - v, u - 63]), step = [[27.13, -49.03], [-21.13, -47.76], [22.05, 3.04], [-5.89, 3.04]];
 check('中間板原有的 4 孔就是 D1 R32 的固定孔', uno.every((p, n) => Math.hypot(p[0] - step[n][0], p[1] - step[n][1]) < 0.02));
 const D = UNO_SEATS.drive, corner = [48.13 - 72, 0 - 76.44]; check('DRIVE 的中心與排針換算一致', Math.hypot(D.x - (corner[0] + 36), D.y - (corner[1] + 48)) < 0.1);
-const armAt = plan.plan.items.find(q => q.fn === 'arm'); check('手臂跨過中間那疊電路板，自動墊高', armAt.lift === 30 && plan.plan.items.find(q => q.key === 'board-drive').uno);
-const r = await car.build(); check('手臂與夾爪都裝上，只用原有的孔', /加 30 mm 隔柱/.test(r.said.join('')) && !r.failed.length && onOwnHoles(car) && seats(car) === 0, r.said.join(''));
+const armAt = plan.plan.items.find(q => q.fn === 'arm'); check('手臂跨過中間那疊電路板，自動墊高', armAt.lift === 35 && plan.plan.items.find(q => q.key === 'board-drive').uno);
+const r = await car.build(); check('手臂與夾爪都裝上，只用原有的孔', /加 35 mm 隔柱/.test(r.said.join('')) && !r.failed.length && onOwnHoles(car) && seats(car) === 0, r.said.join(''));
 check('存檔重開後全行程不互撞', await car.clash(car.reopen()) === '');
 const again = await car.build(); check('再按一次組立，什麼都不重做', !again.failed.length && !again.said.some(t => /已裝在/.test(t)), again.said.join(''));
 

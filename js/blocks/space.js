@@ -29,12 +29,14 @@ export function onDeck(ch, s) {
   return ch.decks.some(d => { const u = hit([-24, -8, 8, 24].map(v => d.x + v), 0), v = hit([-56, -40, -24, -8, 8, 24, 40, 56].map(q => d.y + q), 1); return u.length > 1 && v.length > 1 && Math.max(u.at(-1) - u[0], v.at(-1) - v[0]) >= 48; });
 }
 const onWall = i => i.board && (i.zone === 'sideL' || i.zone === 'sideR');
+/** 板子在艙內要的淨高：量過總高就用總高加墊高，沒量過用整疊的要求；都沒有就是 0。 */
+const needOf = b => b.heightMm > 0 ? b.heightMm + (b.standMm || GAP) : b.clearMm || 0;
 /** 一個項目放到底盤上之後的方塊。item：{ key, label, zone, x, y, turn?, card? 或 board?, fitted?, on? } */
 export function placeItem(item, ch, all = []) {
   const { x = 0, y = 0 } = item, move = (b, z) => ({ lo: [b.lo[0] + x, b.lo[1] + y, b.lo[2] + z], hi: [b.hi[0] + x, b.hi[1] + y, b.hi[2] + z] });
   if (item.fitted) { const c = intakeCells(ch.spec?.rows ?? 0, item.ballMm); if (!c) return { rest: [], active: [], seat: null }; const b = intakeBoxes(ch, c); return { rest: b, active: b, seat: null, cells: c }; }
   if (onWall(item)) {   // 立板外側：板子立著，寬沿車長
-    const s = item.zone === 'sideL' ? 1 : -1, t = turned(item.board, item.turn), z = (item.z ?? 63) + ch.cabin.z0, y0 = 107.5, y1 = y0 + 8 + (item.board.heightMm || 20), b = { lo: [x - t.w / 2, s > 0 ? y0 : -y1, z - t.h / 2], hi: [x + t.w / 2, s > 0 ? y1 : -y0, z + t.h / 2] };
+    const s = item.zone === 'sideL' ? 1 : -1, t = turned(item.board, item.turn), z = (item.z ?? 63) + ch.cabin.z0, y0 = 107.5, y1 = y0 + (item.board.standMm || GAP) + (item.board.heightMm || 20), b = { lo: [x - t.w / 2, s > 0 ? y0 : -y1, z - t.h / 2], hi: [x + t.w / 2, s > 0 ? y1 : -y0, z + t.h / 2] };
     return { rest: [b], active: [b], seat: null, unknownHeight: false };
   }
   if (item.board) {
@@ -74,7 +76,8 @@ export function checkSpace(ch, items, limit) {
       const { width, height } = ch.cabin, half = (ch.cabin.length || ch.A) / 2, long = Math.max(p.seat.hi[0] - half, -half - p.seat.lo[0]), wide = Math.max(p.seat.hi[1] - width / 2, -width / 2 - p.seat.lo[1]);
       if (long > 0.05) say('error', 'cabin', [i.key], `${n}超出艙內${p.seat.hi[0] > half ? '前' : '後'}緣 ${up(long)} mm。`);
       if (wide > 0.05) say('error', 'cabin', [i.key], `${n}在左右方向碰到側板的馬達，差 ${up(wide)} mm。`);
-      if (i.board.heightMm + GAP > height + 0.05) say('error', 'height', [i.key], `${n}高 ${r1(i.board.heightMm)} mm，加 ${GAP} mm 墊高，艙內淨高 ${height} mm，差 ${up(i.board.heightMm + GAP - height)} mm。`);
+      const stand = i.board.standMm || GAP, need = needOf(i.board);
+      if (need > height + 0.05 && !(ch.decks && !(i.board.heightMm > 0))) say('error', 'height', [i.key], i.board.heightMm > 0 ? `${n}高 ${r1(i.board.heightMm)} mm，加 ${stand} mm 墊高，艙內淨高 ${height} mm，差 ${up(need - height)} mm。` : `${n}連 D1 R32 與馬達盾板整疊要 ${r1(need)} mm，艙內淨高 ${height} mm，差 ${up(need - height)} mm。`);
       continue;
     }
     const side = ch.B / 2 - (ch.wallMm || 0), front = i.zone === 'front' && !i.board ? Math.max(0, ch.A / 2 - p.seat.lo[0] < KEEP ? KEEP - (ch.A / 2 - p.seat.lo[0]) : 0) : Math.max(0, p.seat.hi[0] - ch.A / 2), back = -ch.A / 2 - p.seat.lo[0], wide = Math.max(p.seat.hi[1] - side, -side - p.seat.lo[1]);
@@ -190,7 +193,7 @@ export function autoPlace(ch, items) {
 export function planSpace(items, { limit = null, lock = null, layerMm = 0, fixed = null, atLeast = null } = {}) {
   const tryOne = ch => { const placed = autoPlace(ch, items); return { ch, items: placed, ...checkSpace(ch, placed, limit) }; };
   if (fixed || lock) { const r = tryOne(fixed || boxChassis(lock)); return { ...r, spec: r.ch.spec || null, fixes: r.ok ? [] : fixesFor(r, items, !!lock) }; }
-  const tall = Math.max(39, layerMm || 0, ...items.filter(i => i.board && i.zone === 'cabin' && i.board.heightMm > 0).map(i => i.board.heightMm + GAP)), wall = Math.min(CHASSIS_RANGE.wall[1], Math.max(7, 7 + Math.ceil((tall - 39) / P - 1e-9)));
+  const tall = Math.max(39, layerMm || 0, ...items.filter(i => i.board && i.zone === 'cabin' && !(items.some(k => k.fitted) && !(i.board.heightMm > 0))).map(i => needOf(i.board))), wall = Math.min(CHASSIS_RANGE.wall[1], Math.max(7, 7 + Math.ceil((tall - 39) / P - 1e-9)));
   const span = ([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i), all = span(CHASSIS_RANGE.cols).flatMap(cols => span(CHASSIS_RANGE.rows).map(rows => [cols, rows])).filter(([c, r]) => c >= (atLeast?.cols || 0) && r >= (atLeast?.rows || 0)).sort((p, q) => p[0] + p[1] - q[0] - q[1] || p[0] * p[1] - q[0] * q[1]);
   const sized = r => r.issues.filter(i => i.level === 'error' && i.kind !== 'limit' && i.kind !== 'alone').length, calm = r => r.issues.every(i => i.kind === 'limit' || i.kind === 'alone');
   // 「最小」取長加寬最小，才不會排出又細又長的車。車艙先一字排開；做不到才試兩塊並排。

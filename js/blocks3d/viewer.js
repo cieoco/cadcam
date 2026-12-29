@@ -9,6 +9,7 @@ import {diskOrientationMark} from '../blocks/disk-orientation.js';
 import {wheelAppearance} from '../blocks/wheel-appearance.js';
 import {retainedSceneKey,createSceneLifetime} from './scene-reuse.js';
 import {createStageOverlay} from './stage-overlay.js';
+import {createBoardFaces} from './board-face.js';
 import {createSurfacePickFocus} from './surface-pick-focus.js';
 /**
  * blocks3d / viewer
@@ -405,6 +406,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
   const pinMat = new THREE.MeshStandardMaterial({ color: 0x9aa4b2, metalness: 0.6, roughness: 0.35 });
   const bracketMat = new THREE.MeshStandardMaterial({ color: 0xd9dee5, metalness: 0.35, roughness: 0.4 });   // F1：金屬角碼
   const boardMat = new THREE.MeshStandardMaterial({ color: 0x1f6f54, metalness: 0.1, roughness: 0.7 });   // 控制板與電池（只畫電路板）
+  const boardFaces = createBoardFaces(THREE);   // 有板檔的板子畫實際板面
   const slotMat = new THREE.MeshStandardMaterial({ color: 0x14171b, metalness: 0.3, roughness: 0.7 });
   const screwMat = new THREE.MeshStandardMaterial({ color: 0x3a3f47, metalness: 0.75, roughness: 0.38, side: THREE.DoubleSide });   // G2：M3 螺絲（深色鋼）
   const groundMat = new THREE.MeshStandardMaterial({ color: 0x34495e, metalness: 0.2, roughness: 0.8 });
@@ -657,6 +659,8 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
       if (!b || !b.center || !Array.isArray(b.axes) || b.axes.length !== 3 || !b.size) return;
       const ax = b.axes.map(a => new THREE.Vector3(a.x, a.y, a.z));
       const dims = [b.size.x, b.size.y, b.size.z];
+      const face = b.board && !b.ghost && boardFaces.build(b, b.edge && edgeMaterial(b.edge));
+      if (face) { keyPrefix = b.moduleId ? b.moduleId + '/' : ''; try { addPart(face, `bracket:${i}`); } finally { keyPrefix = ''; } return; }
       const mesh = new THREE.Mesh(bracketLegGeometry(b, ax, dims), b.ghost ? xrayMaterial('#c6a6ff') : b.board ? boardMat : bracketMat);
       if (b.edge) { const ink = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 28), edgeMaterial(b.edge)); ink.raycast = () => {}; mesh.add(ink); }
       mesh.matrixAutoUpdate = false;
@@ -1829,7 +1833,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
     renderer.domElement.removeEventListener('pointercancel',onPointerCancel);
     ghostMatCache.forEach(m => m.dispose());
     matCache.forEach(m => m.dispose());
-    pinMat.dispose();
+    pinMat.dispose();boardFaces.dispose();
     groundMat.dispose();
     motorBoxMat.dispose();
     motorCanMat.dispose();

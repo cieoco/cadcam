@@ -68,6 +68,6 @@ function findWallSeat(t, { mirror = false, want = null }) {
 /** 車體中間那塊板原有的 4 孔就是 UNO／D1 R32 的固定孔；控制板用它們定位，不用新鑽。DRIVE 疊在 D1 R32 上面，位置由兩片板檔的排針換算。
  *  銅柱至少 15 mm，DRIVE 才會高過旁邊的橫管與多孔梁。x、y 是板子中心，w、h 已轉好。 */
 export const UNO_SEATS = Object.freeze({ drive: { x: 12.1, y: -28.4, w: 72, h: 96, turn: 1 }, 'host-direct': { x: 3, y: -28.7, w: 53.34, h: 68.58, turn: 1 } });
-export const UNO_STACK_MM = 52, STACK_LIFT_MM = 30;   // 銅柱 15＋D1 R32＋中介板＋馬達盾板的估計總高，待實物量；座板跨過它的機構改用 30 mm 銅柱
+export const UNO_STACK_MM = 59, STACK_LIFT_MM = 35;   // 整疊含接線要的高度（使用者照實車給的）；座板跨過它的機構改用 35 mm 銅柱
 /** 這種底盤的四顆輪馬達沒有做成零件；算電控路數時要補上。 */
 export const wheelMotors = comps => 4 * comps.filter(c => c.boxPanel?.chassisDeck === 1).length;

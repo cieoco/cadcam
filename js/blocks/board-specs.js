@@ -11,8 +11,9 @@ export const BOARDS = Object.freeze([
   board({ id: 'arm', name: '手臂板 ARM', kind: 'control', w: 96, h: 72, holes: at([4, 60.5], [84, 60.5], [4, 12.5], [84, 12.5]) }),
   board({ id: 'sorter', name: '分球板', kind: 'control', w: 96, h: 87.5, holes: at([4, 83.75], [84, 83.75], [4, 3.75], [84, 3.75]) }),
   // 主控 R2 疊在 D1 R32 上，用 UNO 的三個固定孔；(15.24, 50.80) 只對位，不裝螺絲，所以不列。板檔在 i2cESP32 的 hardware/wemos_r32_master_shield，2026-12-28 逐孔核對。
-  board({ id: 'r2', name: '主控 R2（D1 R32＋擴張板）', kind: 'control', w: 68.58, h: 53.34, holes: at([13.97, 2.54], [66.04, 35.56], [66.04, 7.62]) }),
-  board({ id: 'host-direct', name: '二板主控（D1 R32＋馬達盾板）', kind: 'control', w: null, h: null, holes: null, motors: 4 }),
+  board({ id: 'r2', name: '主控 R2 擴張板', kind: 'control', w: 68.58, h: 53.34, holes: at([13.97, 2.54], [66.04, 35.56], [66.04, 7.62]), align: at([15.24, 50.8]) }),
+  // 二板主控就是一塊 D1 R32 直接疊馬達盾板，外形與固定孔同 UNO（車體中間那片板原有的 4 孔就是照它開的）。
+  board({ id: 'host-direct', name: '二板主控（D1 R32＋馬達盾板）', kind: 'control', w: 68.58, h: 53.34, holes: at([13.97, 2.54], [66.04, 35.56], [66.04, 7.62]), align: at([15.24, 50.8]), motors: 4 }),
   board({ id: 'host-nodemcu', name: '三板主控 NodeMCU-32S', kind: 'control', w: null, h: null, holes: null }),
   // 18650 電源板。完整版上緣是一排 5 孔、間距 16 mm（more 是四角以外的三個），可對齊 16 mm 孔距的車體；外形與孔位 2026-12-28 用送廠的 Gerber 核對。
   board({ id: 'battery-2s', name: '2 串完整版 A22', kind: 'battery', cells: 2, w: 84, h: 90, holes: at([10, 85], [74, 85], [10, 5], [74, 5]), more: at([26, 85], [42, 85], [58, 85]), regulated: true }),
