@@ -148,8 +148,13 @@ export function createStage(app) {
   async function setBlockly(count) {
     const r = S.topo.robot, now = blocklyCount(r.electronics, need());
     if (count > now) {
-      const { planRobot } = await import('./robot-space.js'), next = planRobot(workNow(), structuredClone({ ...r, space: r.space || {}, electronics: { ...r.electronics, blockly: count } })).plan;
-      if (next?.issues.some(i => i.level === 'error' && i.keys?.some(k => /^board-blockly/.test(k)))) { said = { key: 'blockly', text: `這台車放不下 ${count} 塊 Blockly 板，維持 ${now} 塊。可以移開或拿掉一個機構，或改用會自動加長的「外包側板底盤」。` }; redo(); return; }
+      const { planRobot, placeOf, canCarry } = await import('./robot-space.js'), tryOne = place => { const robot = structuredClone({ ...r, space: { ...r.space, place: place || r.space?.place || {} }, electronics: { ...r.electronics, blockly: count } }), p = planRobot(workNow(), robot); return { robot, p: p.plan, full: !p.plan || p.lost.length > 0 || p.plan.issues.some(i => i.level === 'error' && i.keys?.some(k => /^board-blockly/.test(k) || p.plan.carried.some(c => c.hostKey === k))) }; };
+      const got = tryOne();
+      if (got.full && count === now + 1) {   // 車體沒有位置：看哪個機構帶得走
+        const before = planRobot(workNow(), structuredClone({ ...r, space: r.space || {} })).plan;
+        for (const h of before?.items.filter(canCarry) || []) { const t = tryOne({ ...placeOf(before, r.space?.place), [`board-${count > 1 ? `blockly-${count}` : 'blockly'}`]: { zone: 'on', host: h.fn, auto: true } }); if (t.full) continue; api.pause(); await runAssembly(box(), api, t.robot); said = { key: 'blockly', text: `車體沒有位置了，第 ${count} 塊改裝在「${nameOf(functionById(h.fn))}」上，會跟著它一起移動。` }; redo(); return; }
+      }
+      if (got.full) { said = { key: 'blockly', bad: true, text: `這台車放不下 ${count} 塊 Blockly 板，維持 ${now} 塊。可以移開或拿掉一個機構，或改用會自動加長的「外包側板底盤」。` }; redo(); return; }
     }
     putBoards({ blockly: count });
   }
@@ -196,23 +201,25 @@ export function createStage(app) {
     if (wired()?.kit) {   // Blockly 板幾塊
       const q = need(), now = blocklyCount(e, q), max = blocklyMax(e), used = q.motors > 0 || q.servos > 0 || q.chassis > 4, line = el('div', 'sg-count'), t = el('span'); t.append(el('b', '', `Blockly 板 ${now} 塊`), el('small', '', `${max > 1 ? `最多 ${max} 塊` : '二板只能接 1 塊'}；每塊 4 路馬達、2 路舵機${used ? '' : '。現在還沒有機構用到，先留好位置'}`));
       const set = (v, text, off) => { const b = button(text, () => setBlockly(v)); b.disabled = off; b.dataset.blockly = text === '＋' ? 'more' : 'less'; b.setAttribute('aria-label', text === '＋' ? '多裝一塊 Blockly 板' : '少裝一塊 Blockly 板'); return b; };
-      line.append(t, set(now - 1, '－', now <= (used ? 1 : 0)), set(now + 1, '＋', now >= max)); body.append(line); if (said?.key === 'blockly') { const s = say('bad', said.text); s.dataset.said = ''; s.setAttribute('role', 'status'); body.append(s); }
+      line.append(t, set(now - 1, '－', now <= (used ? 1 : 0)), set(now + 1, '＋', now >= max)); body.append(line); if (said?.key === 'blockly') { body.append(...saidLine('blockly')); }
     }
     choices('② 電池模組', power, wired()?.battery, mec ? DECK_KIT.battery : null, battery => putBoards({ battery }), b => boardArt([b.id]), b => `${b.cells} 串，${f1(b.cells * 3)}～${f1(b.cells * 4.2)} V；${b.w} × ${b.h} mm；${b.regulated ? '有' : '沒有'} 5 V／3.3 V 輸出`).querySelectorAll('button').forEach((b, i) => { b.dataset.battery = power[i].id; });
     if (!wired()) return ['選控制板和電池模組', mec ? '這台建議三板：主控與電源各鎖一側立板，底盤控制板放中間，新增的機構由 Blockly 板控制。' : '各選一個，點一下就裝上；車體會自動加長到放得下。'];
     const n = need(), ids = boardsFor(e, n), check = checkOutputs(e, n), r = el('div', 'sg-using'), t = el('span'); t.append(el('b', '', kitName()), el('small', '', e.kit && e.battery ? '已裝上' : e.kit ? '還沒選電池模組' : '還沒選控制板')); r.append(t, button('全部拿掉', () => dropBoards(api))); body.append(r);
-    const wires = el('div'), all = motors(), boards = ids.map(id => boardInfo(id, e)), free = boards.map(b => ({ b, motors: b.motors || 0, servos: b.servos || 0 })), rows = new Map(); wires.append(el('div', 'sg-head', `接線建議　馬達 ${check.need.motors}／${check.have.motors} 路・舵機 ${check.need.servos}／${check.have.servos} 路`));
+    const wires = el('div'), all = motors(), boards = ids.map(id => boardInfo(id, e)), seats = S.topo.robot.space?.place || {}, free = boards.map(b => ({ b, motors: b.motors || 0, servos: b.servos || 0, host: seats[`board-${b.id}`]?.zone === 'on' ? seats[`board-${b.id}`].host : '' })), rows = new Map(), homeOf = m => m.fn === 'gripper' && !free.some(q => q.host === 'gripper') ? 'arm' : m.fn; wires.append(el('div', 'sg-head', `接線建議　馬達 ${check.need.motors}／${check.have.motors} 路・舵機 ${check.need.servos}／${check.have.servos} 路`));
     if (wheelMotors(S.comps)) { const at = free.find(q => q.b.id === 'drive') || free.find(q => q.motors > 3); if (at) at.motors -= 4; const w = el('div', 'sg-wire'); w.style.setProperty('--c', colorOf('chassis')); w.append(el('i', '', '四輪'), el('span', '', '車體 JGA25-371 馬達'), el('b', '', at ? at.b.name.replace(/（.*）/, '') : '沒有空的輸出')); wires.append(w); }
-    for (const m of all) { const k = m.servo ? 'servos' : 'motors', at = free.find(q => q[k] > 0); if (at) at[k]--; const key = `${m.fn}/${m.servo}/${at?.b.id}`; if (!rows.has(key)) rows.set(key, { m, at, ids: [] }); rows.get(key).ids.push(m.id); }
+    for (const m of all) { const k = m.servo ? 'servos' : 'motors', at = free.find(q => q[k] > 0 && q.host && q.host === homeOf(m)) || free.find(q => q[k] > 0 && !q.host) || free.find(q => q[k] > 0); if (at) at[k]--;   // 先接自己機構上的那塊
+      const key = `${m.fn}/${m.servo}/${at?.b.id}`; if (!rows.has(key)) rows.set(key, { m, at, ids: [] }); rows.get(key).ids.push(m.id); }
     for (const { m, at, ids: q } of rows.values()) { const w = el('div', 'sg-wire'), i = el('i', '', q.map(x => `M${x}`).join(' ')); w.style.setProperty('--c', colorOf(m.fn)); if (q.length > 2) i.textContent = `M${q[0]}–M${q.at(-1)}`; w.append(i, el('span', '', `${m.fn ? nameOf(functionById(m.fn)) : '其他'} ${m.servo ? 'MG995' : 'TT 馬達'}`), el('b', '', at ? at.b.name.replace(/（.*）/, '') : '沒有空的輸出')); wires.append(w); }
-    body.append(wires); for (const x of wiringNotes(ids)) body.append(say('', x));
-    const p = readPlan(), placed = p?.plan?.items?.filter(i => i.board) || [], zones = mec ? ['sideL', 'sideR', 'cabin', 'deck'] : ['cabin', 'rear', 'deck'], zoneName = z => mec && z === 'cabin' ? '車體中間' : mec && z === 'deck' ? '橫板' : ZONES.find(q => q.id === z)?.label;
+    body.append(wires); for (const x of wiringNotes(ids)) body.append(say('', x)); if (free.some(q => q.host)) body.append(say('', '裝在機構上的 Blockly 板，馬達線留在機構裡；只要從車體拉 I²C 和電源線過去。拆下機構時，拔這兩組線就好。'));
+    const p = readPlan(), placed = p?.plan?.items?.filter(i => i.board) || [], zones = mec ? ['sideL', 'sideR', 'cabin', 'deck'] : ['cabin', 'rear', 'deck'], carried = p?.plan?.carried || [], hosts = (p?.plan?.items || []).filter(p?.canCarry || (() => false)), onto = hosts.map(h => [`on:${h.fn}`, `「${nameOf(functionById(h.fn))}」上`]), zoneName = z => mec && z === 'cabin' ? '車體中間' : mec && z === 'deck' ? '橫板' : ZONES.find(q => q.id === z)?.label;
     if (note) body.append(say('bad', note)); if (hint) body.append(say('ok', hint));
     if (placed.length) {
       body.append(el('div', 'sg-head', '放在哪裡（先給預設，可微調，單位 mm）'));
+      for (const i of carried) body.append(carryBox(i, [...zones.map(z => [z, zoneName(z)]), ...onto]));
       for (const i of placed) {
         const wall = /^side/.test(i.zone), box1 = el('div', 'sg-spot'), three = el('div', 'sg-three'), two = el('div', 'sg-two'), name = i.label.replace(/（.*）/, ''); box1.append(el('b', '', name)); const layers = layersOf(i.key.slice(6), name); if (layers.length) box1.append(el('small', 'sg-stack', `由下往上：${layers.map(t => t.replace(/（.*）/, '')).join(' → ')}`));
-        three.append(choose('位置', `zone/${i.key}`, zones.map(z => [z, zoneName(z)]), i.zone, zone => move(i.key, { zone })), number('前後（＋前）', `x/${i.key}`, f1(i.x), x => move(i.key, { x: x ?? 0 })), wall ? number('高低', `z/${i.key}`, f1(i.z + 11), z => move(i.key, { z: (z ?? 74) - 11 })) : number('左右（＋左）', `y/${i.key}`, f1(i.y), y => move(i.key, { y: y ?? 0 })));
+        three.append(choose('位置', `zone/${i.key}`, [...zones.map(z => [z, zoneName(z)]), ...(/^board-blockly/.test(i.key) ? onto : [])], i.zone, zone => rezone(i.key, zone)), number('前後（＋前）', `x/${i.key}`, f1(i.x), x => move(i.key, { x: x ?? 0 })), wall ? number('高低', `z/${i.key}`, f1(i.z + 11), z => move(i.key, { z: (z ?? 74) - 11 })) : number('左右（＋左）', `y/${i.key}`, f1(i.y), y => move(i.key, { y: y ?? 0 })));
         const spin = button('轉 90°', () => move(i.key, { turn: ((i.turn || 0) + 1) % 4 })), home = button('回預設', () => move(i.key, { reset: true })); spin.setAttribute('aria-label', `${name}轉 90°`); home.setAttribute('aria-label', `${name}回預設位置`); two.append(spin, home); box1.append(three); const line = alignBox(i); if (line) box1.append(line); if (i.uno) box1.append(el('small', 'sg-stack', '現在用車體原有的 4 孔，不用鑽；移動後要新鑽孔。')); box1.append(two); const pic = boardFace(i.key.slice(6), name); if (pic) box1.append(pic); body.append(box1);
       }
       if (mec) body.append(say('', '高低從立板最下緣量起。能用立板原有的孔就用，不行才找能新鑽的位置；用哪些孔寫在製作包。'));
@@ -228,7 +235,7 @@ export function createStage(app) {
   const workSig = () => JSON.stringify([S.modules.map(m => [m.id, m.mount]), S.topo.robot, S.topo.sizeLimit, S.comps.length, S.fabrication]);
   function readPlan() {   // 量每個機構要一兩秒，展開某一列才量，量完記住
     const key = workSig(); if (planKey === key) return plan; planKey = key; plan = null;
-    setTimeout(async () => { const { planRobot, placeOf } = await import('./robot-space.js'); if (planKey !== key) return; try { const r = structuredClone(S.topo.robot); r.space ||= {}; plan = { ...planRobot(workNow(), r), planRobot, placeOf }; } catch (e) { console.error(e); plan = { plan: null }; } redo(); }, 30); return null;
+    setTimeout(async () => { const { planRobot, placeOf, canCarry } = await import('./robot-space.js'); if (planKey !== key) return; try { const r = structuredClone(S.topo.robot); r.space ||= {}; plan = { ...planRobot(workNow(), r), planRobot, placeOf, canCarry }; } catch (e) { console.error(e); plan = { plan: null }; } redo(); }, 30); return null;
   }
   /** 3D 直接點邊線或實體來對齊；電控與組立兩步都能用。 */
   const pick = createPickAlign(api, {
@@ -246,6 +253,29 @@ export function createStage(app) {
     const a = button(`貼${face}`, () => set(least)), b = button('標準', () => set(usual)), n = number('銅柱 mm', `stand/${i.key}`, now, v => set(v ?? usual), { min: least, max: MAX_STAND, step: 0.5 }); a.dataset.align = 'up/lo'; b.dataset.align = 'up/std'; n.className = 'sg-stand';
     return [el('span', '', /^side/.test(i.zone) ? '離板' : '上下'), a, b, n];
   }
+  const saidLine = key => { if (said?.key !== key) return []; const n = say(said.bad ? 'bad' : 'ok', said.text); n.dataset.said = ''; n.setAttribute('role', 'status'); return [n]; };
+  /** 裝在機構上的 Blockly 板：選哪片板、格孔位置與方向；位置以那片板最靠左下的固定孔算。 */
+  function carryBox(i, zones) {
+    const name = i.label.replace(/（.*）/, ''), id = i.key.slice(6), box1 = el('div', 'sg-spot'), three = el('div', 'sg-three'), two = el('div', 'sg-two'), faces = [...new Map(i.spots.map(q => [`${q.part}|${q.under}`, `${q.name}・${q.face}`]))], same = i.spots.filter(q => q.part === i.part && q.under === i.under);
+    // 照輸入的那個方向找最近能放的孔位；另一個方向盡量不動
+    const step = (k, v) => { const want = Math.round((v ?? 0) / 8), other = k === 'a' ? 'b' : 'a', far = q => Math.abs(q[k] - want) * 100 + Math.abs(q[other] - i[other]), q = same.filter(s => s.turn === i.turn).sort((m, n) => far(m) - far(n))[0]; if (!q || q.a === i.a && q.b === i.b) { said = { key: i.key, bad: true, text: '那個方向沒有別的孔位放得下。' }; redo(); return; } reseat(i, { a: q.a, b: q.b }, q[k] !== want || q[other] !== i[other] ? '那一格放不下，已移到最近能鎖的孔位。' : ''); };
+    box1.dataset.carried = id; box1.append(el('b', '', name), el('small', 'sg-stack', `鎖在「${i.hostName}」自己的板上，移動、拆下或換位置時會一起走。`));
+    three.append(choose('位置', `zone/${i.key}`, zones, `on:${i.host}`, zone => rezone(i.key, zone)), number('板上橫向', `a/${i.key}`, f1(i.a * 8), v => step('a', v), { step: 8 }), number('板上縱向', `b/${i.key}`, f1(i.b * 8), v => step('b', v), { step: 8 })); box1.append(three);
+    if (faces.length > 1) box1.append(choose('鎖在哪一面', `face/${i.key}`, faces, `${i.part}|${i.under}`, v => { const [part, under] = v.split('|'); reseat(i, { part, under: under === 'true', a: undefined, b: undefined }); })); else box1.append(el('small', 'sg-stack', `鎖在：${faces[0][1]}（4 顆 M3，銅柱 ${i.stand} mm）`));
+    const spin = button('轉 90°', () => { const turns = [1, 2, 3].map(k => (i.turn + k) % 4), t = turns.find(k => same.some(q => q.turn === k)); if (t === undefined) { said = { key: i.key, bad: true, text: '轉了會碰到機構的零件，維持原來的方向。' }; redo(); return; } reseat(i, { turn: t }); }), home = button('回預設', () => reseat(i, null)); spin.setAttribute('aria-label', `${name}轉 90°`); home.setAttribute('aria-label', `${name}回預設位置`); two.append(spin, home); box1.append(two, ...saidLine(i.key));
+    const pic = boardFace(id, name); if (pic) box1.append(pic); return box1;
+  }
+  /** 換到車體的某一區，或裝到某個機構上（on:功能）。 */
+  function rezone(key, zone) { if (zone.startsWith('on:')) return carryTo(key, { zone: 'on', host: zone.slice(3), auto: true }); const now = plan.plan.items.find(i => i.key === key); if (now) return move(key, { zone }); carryTo(key, { zone }); }
+  const reseat = (i, patch, told = '') => carryTo(i.key, patch ? { zone: 'on', host: i.host, part: i.part, under: i.under, turn: i.turn, a: i.a, b: i.b, ...(i.custom ? { stand: i.stand } : {}), ...patch } : { zone: 'on', host: i.host, auto: true }, told);
+  function carryTo(key, spot, told = '') {
+    said = null; note = hint = ''; const robot = structuredClone(S.topo.robot); robot.space = { ...robot.space, place: { ...plan.placeOf(plan.plan, robot.space?.place), [key]: JSON.parse(JSON.stringify(spot)) } };
+    const next = plan.planRobot(workNow(), robot), got = next.plan?.carried.find(c => c.key === key), hostKeys = got ? [got.hostKey] : [key], bad = next.plan?.issues.find(i => i.level === 'error' && i.keys.some(k => hostKeys.includes(k)));
+    if (spot.zone === 'on' && !got) { said = { key, bad: true, text: `「${nameOf(functionById(spot.host))}」上沒有放得下 Blockly 板的板面：要一片不會動、四個孔都空著，而且動作時不會碰到的板。維持原來的位置。` }; redo(); return; }
+    if (bad) { said = { key, bad: true, text: `這裡放不下：${bad.text}` }; redo(); return; }
+    if (told) said = { key, text: told };
+    api.pause(); runAssembly(box(), api, robot);
+  }
   /** 對齊按鈕：每個方向三顆（貼一邊、置中、貼另一邊），加一個「和別人對齊」。 */
   function alignBox(i) {
     const p = plan?.plan, wrap = el('div', 'sg-align'); if (!p || !canAlign(i)) return null;
@@ -253,7 +283,7 @@ export function createStage(app) {
     for (const axis of axesOf(i)) { wrap.append(el('span', '', AXES[axis].name)); for (const how of ['lo', 'mid', 'hi']) { const b = button(how === 'mid' ? '置中' : AXES[axis][how], () => run(axis, how)); b.dataset.align = `${axis}/${how}`; b.setAttribute('aria-label', `${i.label.replace(/（.*）/, '')}${how === 'mid' ? `${AXES[axis].name}置中` : AXES[axis][how]}`); wrap.append(b); } }
     if (i.board) wrap.append(...heightRow(i));
     const list = partners(p, i.key), s = list.length && choose('和別的對齊中心', `align/${i.key}`, [['', '選一個…'], ...list.map(q => [`${q.axis}|${q.key}`, `${AXES[q.axis].name}對齊「${q.label}」`])], '', v => { if (!v) return; const at = v.indexOf('|'), axis = v.slice(0, at), key = v.slice(at + 1); run(axis, key, list.find(q => q.axis === axis && q.key === key).label); }); if (s) { s.className = 'sg-align-with'; wrap.append(s); }
-    if (said?.key === i.key) { const n = say(said.bad ? 'bad' : 'ok', said.text); n.dataset.said = ''; n.setAttribute('role', 'status'); wrap.append(n); }   // 結果寫在這張卡片裡，不用捲回最上面看
+    wrap.append(...saidLine(i.key));   // 結果寫在這張卡片裡，不用捲回最上面看
     return wrap;
   }
   function move(key, patch, told = '') {

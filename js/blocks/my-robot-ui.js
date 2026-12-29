@@ -84,7 +84,11 @@ export async function dropGroup(f, g, api) {
   if (!r) { api.notify('這組機構還跟其他設計接在一起，請先用「手動接合」拆開。'); return; }
   const place = { ...S.topo.robot.space?.place }; g.ids.forEach(id => delete place[id]);
   let robot = assign(S.topo.robot, null, g.ids); if (robot.space) robot = { ...robot, space: { ...robot.space, place } };
-  window.blocks.pushUndo(); apply(r.work, robot); refresh(); api.notify(`「${g.name}」已拿掉，可以復原。`);
+  let work = r.work, more = '';
+  if (Object.values(place).some(p => p?.zone === 'on' && p.host === f.id) && !groupsOf(work.modules, robot, f.id).length) {   // 它身上有 Blockly 板：板子回到車體
+    api.notify('正在把上面的 Blockly 板放回車體…'); const a = await (await import('./robot-assemble.js')).assembleRobot(work, robot); if (a) { work = a.work; robot = a.robot; more = '上面的 Blockly 板放回車體。'; }
+  }
+  window.blocks.pushUndo(); apply(work, robot); refresh(); api.notify(`「${g.name}」已拿掉，可以復原。${more}`);
 }
 /** 執行期間鎖住視窗並顯示進度；done 是中途停止按鈕的文字，空白＝不能停。 */
 export async function busy({ dialog: d, foot, close }, api, label, run, done = null) {

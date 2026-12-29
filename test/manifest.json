@@ -397,6 +397,7 @@
     "test/board-face.mjs",
     "test/prop-check.mjs",
     "test/align.mjs",
+    "test/board-carry.mjs",
     "test/unit-starts.mjs",
     "test/unit-start-examples.mjs",
     "test/gear-member-mount.mjs",

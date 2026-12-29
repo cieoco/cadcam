@@ -8,6 +8,7 @@ import { cardOf, defaultZone, seatFrame, growBox, cannotMount } from './module-c
 import { MODULE_CARDS } from './module-card-data.js';
 import { boardInfo, boardsFor, layoutBoard, turned } from './electronics.js';
 import { boardById } from './board-specs.js';
+import { ON, carry, carryPlace } from './board-carry.js';
 import { boxChassis, placeItem, planSpace, wristBoxes, CHASSIS_RANGE, FITTED } from './space.js';
 
 const cache = new Map();   // 同一組零件只算一次；零件、尺寸或孔改了就重算
@@ -60,19 +61,27 @@ export function readSpace(work, robot) {
   }
   const arm = items.find(i => i.fn === 'arm');
   for (const i of items) if (i.zone === 'wrist') { const b = arm && wristBoxes(arm.card, i.card); if (b) Object.assign(i, { on: arm.key, card: { ...i.card, ...b, cg: null } }); else i.zone = 'front'; }
-  const e = robot.electronics, unplaced = [];
+  const e = robot.electronics, unplaced = [], carried = [], lost = [];
   if (e && 'electronics' in robot.slots) for (const id of boardsFor(e, need)) {
     let board = boardInfo(id, e); if (board.unknown && ch?.decks && id.startsWith('host')) board = { ...board, w: 60, h: 40, estimated: true, unknown: false };   // 立板上先留 60 × 40 的位置
     if (board.unknown) { unplaced.push(board); continue; }
+    const onto = saved[`board-${id}`];
+    if (onto?.zone === ON) {   // 裝在機構上：占的空間算進那個機構，不再另外排
+      const host = items.find(i => i.fn === onto.host && canCarry(i)), done = host && carried.filter(c => c.hostKey === host.key).map(c => c.box), got = host && carry(work, host, board, onto, done), spot = got?.spot;
+      if (spot) { host.card = { ...host.card, extra: [...host.card.extra || [], spot.box] }; carried.push({ key: `board-${id}`, fn: 'electronics', label: board.name, board: { ...board, standMm: got.stand }, zone: ON, host: onto.host, hostKey: host.key, hostName: host.label, ...spot, custom: onto.stand > 0, auto: !Number.isFinite(onto.a) || !!onto.auto, spots: got.spots, taken: done }); continue; }
+      lost.push({ key: `board-${id}`, label: board.name, host: onto.host, hostName: host?.label || '' });
+    }
     // 整疊要 59 mm 淨高；車頭進料要貼地，車艙不能加高，所以疊馬達盾板的板子改放頂板。
     if (board.clearMm && robot.space?.layerMm > 0) board = { ...board, clearMm: robot.space.layerMm };
     const tall = !ch?.decks && items.some(i => i.fitted) && (board.heightMm > 0 ? board.heightMm + board.standMm : board.clearMm) > 39;
-    let spot = at(`board-${id}`, ch?.decks ? deckZone(ch, e, id, board) : tall ? 'deck' : 'cabin'); if (tall && spot.auto && spot.zone === 'cabin') spot = { zone: 'deck' };
+    let spot = at(onto?.zone === ON ? '' : `board-${id}`, ch?.decks ? deckZone(ch, e, id, board) : tall ? 'deck' : 'cabin'); if (tall && spot.auto && spot.zone === 'cabin') spot = { zone: 'deck' };
     if (spot.stand) board = { ...board, standMm: spot.stand, clearMm: board.clearMm && board.clearMm + Math.max(0, spot.stand - board.standMm) };   // 自訂銅柱：墊高多少，艙內就多要多少
     items.push({ key: `board-${id}`, fn: 'electronics', label: board.name, board: ch?.decks && ['cabin', 'sideL', 'sideR'].includes(spot.zone) ? board : layoutBoard(board, !!ch?.decks), ...spot });
   }
-  return { items, chassis, built: robot.space?.built ?? items.some(i => chassis?.ids.includes(work.modules.find(m => m.id === i.key)?.mount?.to?.module)), ch, chassisCard: base, need, unplaced, skipped };
+  return { items, chassis, built: robot.space?.built ?? items.some(i => chassis?.ids.includes(work.modules.find(m => m.id === i.key)?.mount?.to?.module)), ch, chassisCard: base, need, unplaced, skipped, carried, lost };
 }
+/** 可以帶著 Blockly 板的機構：直接裝在底盤上的；手臂末端的夾爪改裝在手臂上。 */
+export const canCarry = i => !i.board && !i.on && !i.fitted && !i.alone && !!i.card;
 /** 直立機構裝在固定橫板上時，自動配的小底座（robot-assemble.js 產生）。 */
 export const SEAT_SOURCE = 'deck-seat';
 /** 固定麥輪底盤的預設（使用者 2026-12-28 指定）：主控 R2 在左立板、電源在右立板、底盤控制板在中間，其餘（Blockly 等）在橫板。二板的主控兼管四輪，放中間。 */
@@ -96,10 +105,11 @@ export function planRobot(work, robot, read = readSpace(work, robot)) {
     if (least && !lock && (!good(plan) || ch.cabin.height < base.layerMm) && (ch.cabin.height < base.layerMm || good(least) || !plan.ok || least.ok && least.issues.length < plan.issues.length)) plan = least;
   }
   const same = ch.spec && plan.spec && ['cols', 'rows', 'wall'].every(k => ch.spec[k] === plan.spec[k]);
+  if (plan) plan.carried = read.carried || [];
   return { ...read, plan, least, resize: ch.resizable && !same ? { from: ch.spec, to: plan.spec } : null };
 }
 /** 把算好的位置寫回存檔格式：自動排的標 auto，下次有需要才會移動。 */
 export function placeOf(plan, saved = {}) {
-  return Object.fromEntries(plan.items.map(i => { const old = saved[i.key], own = old && !old.auto && Number.isFinite(old.x); return [i.key, { zone: i.zone, ...(i.fitted || i.on ? {} : { x: i.x, y: i.y, ...(Number.isFinite(i.z) ? { z: i.z } : {}), ...(Number.isFinite(i.turn) ? { turn: i.turn } : {}), ...(i.stand ? { stand: i.stand } : {}), ...(own ? {} : { auto: true }) }) }]; }));
+  return Object.fromEntries([...(plan.carried || []).map(i => [i.key, carryPlace(i)]), ...plan.items.map(i => { const old = saved[i.key], own = old && !old.auto && Number.isFinite(old.x); return [i.key, { zone: i.zone, ...(i.fitted || i.on ? {} : { x: i.x, y: i.y, ...(Number.isFinite(i.z) ? { z: i.z } : {}), ...(Number.isFinite(i.turn) ? { turn: i.turn } : {}), ...(i.stand ? { stand: i.stand } : {}), ...(own ? {} : { auto: true }) }) }]; })]);
 }
 export { boxChassis, placeItem, MODULE_CARDS, functionById };

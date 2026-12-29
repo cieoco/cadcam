@@ -47,7 +47,8 @@ export function placeItem(item, ch, all = []) {
   }
   if (item.on) { const host = all.find(i => i.key === item.on), at = host && { ...item, x: host.x, y: host.y }; return at ? { ...placeItem({ ...at, on: null }, ch), seat: null } : { rest: [], active: [], seat: null }; }
   const { card } = item, flat = card.posture === 'flat', [w, d] = flat && card.forward.b ? [card.seatMm[1], card.seatMm[0]] : card.seatMm, half = !flat && ch.decks ? [w / 2 + 8, 38.5] : [w / 2, flat ? d / 2 : 1.5];   // 固定橫板上直立的機構會配 77 mm 寬的小底座
-  const base = ch.deckZ + (item.lift ? item.lift - (card.gapMm || 0) : 0); return { rest: [move(card.rest, base)], active: [move(card.active, base)], seat: { lo: [x - half[0], y - half[1]], hi: [x + half[0], y + half[1]] } };
+  const base = ch.deckZ + (item.lift ? item.lift - (card.gapMm || 0) : 0); const more = (card.extra || []).map(b => move(b, base));   // extra：裝在這個機構上的 Blockly 板
+  return { rest: [move(card.rest, base), ...more], active: [move(card.active, base), ...more], seat: { lo: [x - half[0], y - half[1]], hi: [x + half[0], y + half[1]] } };
 }
 /** 兩組方塊的重疊；回傳差最少的水平方向與毫米數，沒有重疊回 null。 */
 function clash(a, b) {

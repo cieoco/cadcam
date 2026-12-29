@@ -14,6 +14,7 @@ import { groupsOf, assign, functionById } from './my-robot.js';
 import { postureFor, forwardOf, seatFrame } from './module-card.js';
 import { seatBoard, trayRecipe, turned } from './electronics.js';
 import { boardById } from './board-specs.js';
+import { ON, carry, carryHeading, carryHits, carryPlace } from './board-carry.js';
 import { CHASSIS_RANGE, FITTED, wristBoxes } from './space.js';
 import { boxSpec, chassisSpace, growKey, planRobot, placeOf, readSpace, seatedAt, SEAT_SOURCE } from './robot-space.js';
 
@@ -104,6 +105,19 @@ async function mountBoards(work, robot, read, plan, said) {
   if (rows.length) said.push(`${rows.length} 塊板子直接鎖在底盤上，各四顆 M3。`);
   return { work: next, robot: { ...slots, space: { ...slots.space, drilled: rows.length ? rows : undefined, boards: shown.length ? shown.map(b => { const i = plan.items.find(q => q.key === `board-${b.id}`); return i?.stand && !(i.uno && b.id === 'drive') ? { ...b, stand: i.stand } : b; }) : undefined } } };
 }
+/** 裝在機構上的 Blockly 板：機構都裝好之後，在它自己的板上鑽四個孔。夾爪這時已經在手臂上，會一起避開。放不下的回傳鍵值。 */
+function mountCarried(work, robot, plan, said) {
+  const rows = [], shown = [], lost = [], place = { ...robot.space.place }, taken = new Map(); let next = work;
+  for (const c of plan.carried || []) {
+    const now = readSpace(next, { ...robot, electronics: undefined }).items.find(i => i.key === c.hostKey), done = taken.get(c.hostKey) || [], got = now && carry(next, now, { ...boardById(c.key.slice(6)), standMm: c.board.standMm }, { ...c, stand: c.stand }, done), list = got ? [got.spot, ...got.spots.filter(s => done.every(b => [0, 1, 2].some(k => b.lo[k] >= s.box.hi[k] || s.box.lo[k] >= b.hi[k])))].filter(Boolean) : [], spot = list.slice(0, 40).find(s => !carryHits(next, now.ids, s).length);
+    if (!spot) { lost.push(c); continue; }
+    taken.set(c.hostKey, [...done, spot.box]); rows.push({ part: spot.part, holes: spot.sites }); next = setDrill(next, [rows.at(-1)], true); place[c.key] = carryPlace({ ...c, ...spot });
+    shown.push({ id: c.key.slice(6), part: spot.part, x: spot.x, y: spot.y, w: spot.w, h: spot.h, ...carryHeading(spot), ...(spot.under ? { under: true } : {}), stand: spot.stand, note: `鎖在「${c.hostName}」的${spot.name}（${spot.face}），4 顆 M3，銅柱 ${spot.stand} mm；跟著這個機構一起拆裝` });
+    said.push(`「${c.label}」鎖在${functionById(c.host)?.label || '機構'}的${spot.name}上，會跟著一起移動。`);
+  }
+  if (!rows.length) return { work, robot, lost };
+  return { work: next, lost, robot: { ...robot, space: { ...robot.space, place, drilled: [...robot.space.drilled || [], ...rows], boards: [...robot.space.boards || [], ...shown] } } };
+}
 /** 車頭的雙滾輪進料：座板寬度依底盤推算，翻面鎖在頂板前緣，滾輪垂在車頭前方。 */
 async function joinIntake(work, robot, item, cells, deckId, tick, base) {
   const comps = work.comps.filter(c => c.moduleId === item.key), seat = comps.find(c => c.standardBlank?.kind === 'plate'), gear = comps.find(c => c.type === 'gear'), fits = gear?.teeth === 2 * cells && Math.round(work.params[seat?.gParam] / P) + 1 === cells + 3;
@@ -134,10 +148,15 @@ export function removeBoards(source, sourceRobot) {
 }
 /** 整台組立。回傳 { work, robot, said:[…], failed:[根設計 id…], plan }；said 是給使用者看的說明。 */
 export async function assembleRobot(source, sourceRobot, { tick = () => {} } = {}) {
-  let work = plain(clone(source)), robot = clone(sourceRobot), grown = null; robot.space ||= {};
+  let work = plain(clone(source)), robot = clone(sourceRobot), grown = null; robot.space ||= {}; const back = [];
   const from = groupsOf(work.modules, robot, 'chassis')[0], first = from && boxSpec(work, from.ids); let last = '';
   for (let round = 0; ; round++) {
     const r = await once(plain(clone(source)), clone(robot), grown, tick); if (!r) return null;
+    if (r.lost.length) {   // 機構上放不下：改回車體，重排一次
+      for (const c of r.lost) { back.push(`「${c.label}」在${functionById(c.host)?.label || '機構'}上沒有放得下的板面，改放車體。`); delete robot.space.place[c.key]; }
+      round--; continue;
+    }
+    if (back.length) r.said.unshift(...back.splice(0));
     // 只差孔位或互撞時，把底盤加大一階再試；鎖定尺寸或超出最大外形就停。
     const why = r.said.filter(t => /先放在旁邊/.test(t)).join('').replace(/\d+/g, ''), stuck = why === last; last = why;   // 加大後原因一樣，再大也沒用
     if (!r.canGrow || r.fixed || stuck || round >= 4) { const now = boxSpec(r.work, groupsOf(r.work.modules, r.robot, 'chassis')[0].ids); if (first && now && Object.keys(now).some(k => now[k] !== first[k])) r.said.unshift(`底盤改成 ${plateMm(now.cols)} × ${plateMm(now.rows)} mm，艙內淨高 ${now.wall * 8 - 17} mm。`); return r; }
@@ -191,6 +210,7 @@ async function once(work, robot, grown, tick) {
   // 車頭標示：寫在頂板名稱，畫面、零件清單與輸出檔都看得到。
   const marked = work.comps.find(c => c.id === deck()), all = twins(work, marked); if (!marked.boxPanel && !marked.name?.includes('車頭')) work = { ...work, comps: work.comps.map(c => all.has(c.id) ? { ...c, name: `${c.name || '頂板'}${FRONT_MARK}` } : c) };
   const place = placeOf(plan, robot.space.place); for (const [a, z] of keys) { place[z] = place[a]; if (a !== z) delete place[a]; }
-  robot = { ...robot, space: JSON.parse(JSON.stringify({ ...robot.space, place, built: !failed.length })) };
-  return { work, robot, said, failed, plan, fixed, canGrow, key: growKey(read.items) };
+  robot = { ...robot, space: JSON.parse(JSON.stringify({ ...robot.space, place, built: !failed.length })) }; await tick();
+  const c = mountCarried(work, robot, plan, said); work = c.work; robot = c.robot;
+  return { work, robot, said, failed, plan, lost: [...read.lost, ...c.lost], fixed, canGrow, key: growKey(read.items) };
 }

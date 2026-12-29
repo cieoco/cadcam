@@ -58,8 +58,9 @@ export function gridOf(plate, params) {
   if (plate.boxPanel?.chassisDeck) return DECK_GRID;
   const cols = Math.round(params[plate.gParam] / P) + 1, rows = Math.round(params[plate.r1Param] / P) + 1; return { cols, rows, ox: 0, oy: 0, cx: (cols - 1) * P / 2, cy: (rows - 1) * P / 2 };
 }
-/** 一片標準板的空孔圖：每個格孔在全行程是否空著，以及兩面凸出物的高度與輪廓（板的局部座標，第一孔為原點）。 */
-export function freeHoles(work, plate, { reachMm = Infinity } = {}) {
+/** 一片標準板的空孔圖：每個格孔在全行程是否空著，以及兩面凸出物的高度與輪廓（板的局部座標，第一孔為原點）。
+ *  upMm、downMm：正面、背面要空出多長，兩面不同時才分開給。 */
+export function freeHoles(work, plate, { reachMm = Infinity, upMm = reachMm, downMm = reachMm } = {}) {
   const params = work.params || work.topo?.params || {}, { cols, rows, ox, oy } = gridOf(plate, params), near8 = (h, o, k) => Math.abs((h[k] - o) / P - Math.round((h[k] - o) / P)) < 1e-3;
   const at0 = new Set((plate.holes || []).filter(h => near8(h, ox, 'u') && near8(h, oy, 'v')).map(h => `${Math.round((h.u - ox) / P)},${Math.round((h.v - oy) / P)}`));   // 板角三孔是定位點，不能指定加工
   const free = Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => at0.has(`${c},${r}`))), below = [], above = []; let seen = 0;
@@ -75,7 +76,7 @@ export function freeHoles(work, plate, { reachMm = Infinity } = {}) {
       return { z0: Math.min(...pts.map(q => q.z)), z1: Math.max(...pts.map(q => q.z)), rings: flat ? p.geometry.outlines.map((r, i) => r.map((_, k) => { const n = p.geometry.outlines.slice(0, i).reduce((s, x) => s + x.length, 0) + k; return { x: pts[2 * n].x, y: pts[2 * n].y }; })) : [hull(pts)] };
     });
     for (const s of others) { if (s.z0 < -EPS) below.push(s); if (s.z1 > t + EPS) above.push(s); }
-    const near = others.filter(s => s.z0 < t + reachMm && s.z1 > -reachMm), marks = own.geometry.holes, cuts = (own.geometry.cutouts || []).map(c => (c.points || c).map(q => ({ x: q.x, y: q.y }))), rim = own.geometry.outlines[0];
+    const near = others.filter(s => s.z0 < t + upMm && s.z1 > -downMm), marks = own.geometry.holes, cuts = (own.geometry.cutouts || []).map(c => (c.points || c).map(q => ({ x: q.x, y: q.y }))), rim = own.geometry.outlines[0];
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       if (!free[r][c]) continue;
       const p = { x: ox + c * P, y: oy + r * P };

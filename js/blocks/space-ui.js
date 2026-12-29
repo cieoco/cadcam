@@ -105,12 +105,13 @@ export async function openSpace(api, add = false) {
       else if (!i.fitted) { const [l, w, h] = sizeOf(i.card.active); row.append(el('p', 'sp-note', `動作時占 ${f1(l)} × ${f1(w)} × ${f1(h)} mm，約 ${i.card.massG} g`)); }
       mods.append(row);
     }
-    mods.append(button('全部自動排', () => { robot.space.place = Object.fromEntries(plan.items.map(i => [i.key, { zone: i.zone }])); redo(); })); out.push(mods);
+    for (const i of plan.carried || []) { const row = el('div', 'sp-item'); row.dataset.item = i.key; row.append(el('b', '', i.label), el('p', 'sp-note', `裝在「${i.hostName}」的${i.name}（${i.face}），跟著它一起移動。要改位置請到「機構 → 電控」。`)); mods.append(row); }
+    mods.append(button('全部自動排', () => { robot.space.place = Object.fromEntries([...(plan.carried || []).map(i => [i.key, { zone: 'on', host: i.host, auto: true }]), ...plan.items.map(i => [i.key, { zone: i.zone }])]); redo(); })); out.push(mods);
 
     const c = box('底盤'), spec = plan.spec, lock = robot.space.lock; if (state.ch.resizable) {
       const line = el('div', 'sp-row'), field = (k, label, value, toMm, unit) => number(label, `chassis/${k}`, value, v => { const [lo, hi] = CHASSIS_RANGE[k]; robot.space.lock = { ...spec, [k]: Math.max(lo, Math.min(hi, Math.round((v - toMm) / unit))) }; redo(); });
       line.append(field('cols', '頂板長', plan.ch.A, 5, 8), field('rows', '頂板寬', plan.ch.B, 5, 8), field('wall', '艙內淨高', plan.ch.cabin.height, -17, 8)); c.append(line, check('鎖定底盤尺寸', 'chassis/lock', !!lock, on => { robot.space.lock = on ? { ...spec } : undefined; redo(); }));
-      c.append(number('板子需要的艙內高度（量到再填，留白＝自動：疊馬達盾板的用 59）', 'chassis/layer', robot.space.layerMm || '', v => { robot.space.layerMm = v || undefined; redo(); }, { min: 1, max: 111, blank: true }), button('照最小尺寸', () => { robot.space.lock = undefined; robot.space.built = false; robot.space.place = Object.fromEntries(plan.items.map(i => [i.key, { zone: i.zone }])); redo(); }));
+      c.append(number('板子需要的艙內高度（量到再填，留白＝自動：疊馬達盾板的用 59）', 'chassis/layer', robot.space.layerMm || '', v => { robot.space.layerMm = v || undefined; redo(); }, { min: 1, max: 111, blank: true }), button('照最小尺寸', () => { robot.space.lock = undefined; robot.space.built = false; robot.space.place = Object.fromEntries([...(plan.carried || []).map(i => [i.key, { zone: 'on', host: i.host, auto: true }]), ...plan.items.map(i => [i.key, { zone: i.zone }])]); redo(); }));
     } else c.append(el('p', 'sp-note', plan.ch.decks ? '前、後兩片橫板各 86 × 208 mm，用原有的 16 mm 孔距。這個底盤的尺寸固定。' : `頂板 ${f1(plan.ch.A)} × ${f1(plan.ch.B)} mm。這個底盤的尺寸固定；「外包側板底盤」才會跟著空間改。`)); out.push(c);
 
     if ('electronics' in robot.slots) {
