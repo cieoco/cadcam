@@ -75,9 +75,9 @@ async function mountBoards(work, robot, read, plan, said) {
       if (i.noWall) { said.push(`「${i.label}」在立板上找不到能鑽孔的位置，先不放。`); continue; }
       const spot = ([a, b]) => side ? `前後 ${f(a)}、高 ${f(b + 11)}` : `前後 ${f(a)}、左右 ${f(b)}`, list = q => q.map(spot).join('；'), from = side ? '前後離車體中心、高離立板最下緣' : '前後離車體中心、左右離中線';
       const keep = side ? i.wall.keep : [], drill = side ? i.wall.holes : i.uno ? [] : (t.holes || []).map(p => [i.x - t.w / 2 + p.x, i.y - t.h / 2 + p.y]), spare = side && i.wall.spare;
-      const how = !i.board.holes && !i.uno ? '固定孔待量，先留位置' : i.uno ? '用 D1 R32 的固定孔鎖在中間板原有的 4 孔，不用新鑽；銅柱至少 15 mm，才會高過旁邊的橫管與多孔梁，整疊高度待量' : [keep.length ? `用原有的 ${keep.length} 個孔（Ø5，M3 加墊圈；mm，${from}）：${list(keep)}` : '', drill.length ? `${spare ? '另一側懸空，建議加鑽' : '要新鑽'} ${drill.length} 個 Ø3.2 孔（mm，${from}）：${list(drill)}` : ''].filter(Boolean).join('。');
+      const how = !i.board.holes && !i.uno ? '固定孔待量，先留位置' : i.uno ? '用 D1 R32 的固定孔鎖在中間板原有的 4 孔，不用新鑽；' + (i.board.id === 'drive' ? '銅柱至少 15 mm，才會高過旁邊的橫管與多孔梁，整疊高度待量' : `銅柱 ${i.stand || 15} mm`) : [keep.length ? `用原有的 ${keep.length} 個孔（Ø5，M3 加墊圈；mm，${from}）：${list(keep)}` : '', drill.length ? `${spare ? '另一側懸空，建議加鑽' : '要新鑽'} ${drill.length} 個 Ø3.2 孔（mm，${from}）：${list(drill)}` : '', `銅柱 ${i.board.standMm || 8} mm`].filter(Boolean).join('。');
       said.push(`「${i.label}」放在${where}${!i.board.holes && !i.uno ? '，固定孔待量' : i.uno ? '，用原有的 4 孔' : keep.length ? `，用原有的 ${keep.length} 孔` : `，要新鑽 ${drill.length} 孔`}。`);
-      shown.push({ id: i.board.id, part: ch.deck, x: i.x - 53 - t.w / 2, w: t.w, h: t.h, ...heading(i.turn, side > 0 ? ([a, b]) => [-a, b] : undefined), note: `${where}，${how}`, ...(i.board.holes || i.uno ? {} : { guess: true }), ...(side ? { side, y: 0, z: i.z - 26 } : { y: i.y + 0.4 - t.h / 2, z: i.uno ? i.board.id === 'drive' ? -6 : -19 : (i.board.standMm || 8) - 34 }) }); continue;
+      shown.push({ id: i.board.id, part: ch.deck, x: i.x - 53 - t.w / 2, w: t.w, h: t.h, ...heading(i.turn, side > 0 ? ([a, b]) => [-a, b] : undefined), note: `${where}，${how}`, ...(i.board.holes || i.uno ? {} : { guess: true }), ...(side ? { side, y: 0, z: i.z - 26 } : { y: i.y + 0.4 - t.h / 2, z: i.uno ? i.board.id === 'drive' ? -6 : (i.stand || 15) - 34 : (i.board.standMm || 8) - 34 }) }); continue;
     }
     const near = ch.decks && [...ch.decks].sort((p, q) => Math.abs(p.x - i.x) - Math.abs(q.x - i.x))[0], plateId = near ? near.id : i.zone === 'cabin' ? ch.floor : ch.deck, plate = next.comps.find(c => c.id === plateId), name = `「${i.label}」`; if (!plate) { said.push(`${name}沒有可以鎖的底板。`); continue; }
     if (i.zone !== 'cabin' && plan.issues.some(q => (q.kind === 'overlap' || q.kind === 'seat') && q.keys.includes(i.key))) { said.push(`${name}在板面上沒有空位，先不鎖；請在「排空間」移開機構。`); continue; }
@@ -102,7 +102,7 @@ async function mountBoards(work, robot, read, plan, said) {
   // 換掉電源板後，不再需要的托板拿掉。
   for (const g of groupsOf(next.modules, slots, 'electronics')) if (/^tray-/.test(next.modules.find(m => m.id === g.root).source || '') && !keepTrays.has(g.root)) { next = takeOff(next.modules.find(m => m.id === g.root).mount ? release(next, g.root) : next, g.ids); slots = assign(slots, null, g.ids); }
   if (rows.length) said.push(`${rows.length} 塊板子直接鎖在底盤上，各四顆 M3。`);
-  return { work: next, robot: { ...slots, space: { ...slots.space, drilled: rows.length ? rows : undefined, boards: shown.length ? shown : undefined } } };
+  return { work: next, robot: { ...slots, space: { ...slots.space, drilled: rows.length ? rows : undefined, boards: shown.length ? shown.map(b => { const i = plan.items.find(q => q.key === `board-${b.id}`); return i?.stand && !(i.uno && b.id === 'drive') ? { ...b, stand: i.stand } : b; }) : undefined } } };
 }
 /** 車頭的雙滾輪進料：座板寬度依底盤推算，翻面鎖在頂板前緣，滾輪垂在車頭前方。 */
 async function joinIntake(work, robot, item, cells, deckId, tick, base) {

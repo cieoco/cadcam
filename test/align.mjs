@@ -37,4 +37,18 @@ check('反例：對過去會撞到別的板，說出原因', /對不齊：.*重�
 // 真的套用：組立後位置就是算出來的位置
 const go = alignTo(p, bat, 'y', 'hi'); box.robot.space.place = Object.fromEntries(p.items.map(i => [i.key, { zone: i.zone, x: i.x, y: i.y, ...(Number.isFinite(i.turn) ? { turn: i.turn } : {}), ...(i.key === bat ? go.patch : { auto: true }) }])); const done = await box.build(), now = at(done.plan, bat); check('套用後電池真的在新位置，仍鎖在底板', now.y === go.patch.y && box.robot.space.boards.some(b => b.id === 'battery-2s-compact') && !done.failed.length, JSON.stringify([go, now.x, now.y]));
 check('手臂末端的夾爪與貼車頭的進料不能搬', !canAlign({ on: 'M1', x: 0 }) && !canAlign({ fitted: true, x: 0 }) && !!targetOf(p, host, 'x', 'lo'));
+// 上下：銅柱高度
+import { BOARDS } from '../js/blocks/board-specs.js';
+import { lowGap, minStand, standOf } from '../js/blocks/board-stack.js';
+import { boardBoxes } from '../js/blocks3d/board-boxes.js';
+import { addBoardsToPack } from '../js/blocks/electronics.js';
+check('貼底板：最下面的電路板仍離板 5 mm 以上，而且比標準低', BOARDS.every(b => lowGap(b.id, minStand(b.id)) >= 5 && minStand(b.id) < standOf(b.id)));
+const lift = async (rig, key, stand, more) => { const q = planRobot(rig.work, rig.robot).plan, i = at(q, key); rig.robot.space.place[key] = more || (i.uno ? { zone: i.zone, stand } : { zone: i.zone, x: i.x, y: i.y, ...(Number.isFinite(i.z) ? { z: i.z } : {}), turn: i.turn, stand }); const r = await rig.build(); return { r, b: rig.robot.space.boards.find(b => `board-${b.id}` === key), i: at(planRobot(rig.work, rig.robot).plan, key) }; };
+const flat = { pose: { matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] }, geometry: { thicknessMm: 3 } }, height = b => boardBoxes([{ ...flat, partId: b.part }], [b])[0].center[b.side ? 'y' : 'z'];
+const was = car.robot.space.boards.find(b => b.id === 'drive'), mid = alignTo(m, drive, 'y', 'mid').patch, down = await lift(car, drive, 18, { zone: 'cabin', ...mid, turn: 1, stand: 18 });
+check('DRIVE 置中後貼底板：3D 真的降低，存檔記得，D1 R32 不穿過底板', height(was) - height(down.b) === 10 && down.i.stand === 18 && height(down.b) - 0.8 - 12.6 >= -26 + 5, JSON.stringify([height(was), height(down.b)]));
+check('製作包寫實際的銅柱高度', /銅柱 18 mm/.test(addBoardsToPack('</body>', car.robot)));
+const wallUp = await lift(car, r2, 30); check('立板上的板子也能調，往外移', Math.abs(height(wallUp.b)) === 107.5 + 30 + 0.8 - (Math.sign(height(wallUp.b)) > 0 ? -0.4 : 0.4), `${height(wallUp.b)}`);
+const two = await startRobot({ chassis: 'mecanum-chassis' }, { electronics: { kit: 'two' } }); await two.build(); const h1 = two.robot.space.boards.find(b => b.id === 'host-direct'), low2 = await lift(two, host, 5); check('二板主控貼底板時仍用原有的 4 孔', low2.i.uno && height(h1) - height(low2.b) === 10 && /原有的 4 孔.*銅柱 5 mm/.test(low2.b.note), low2.b.note);
+const b2 = await lift(box, blockly, 30); check('箱形底盤加長銅柱：車艙要的淨高跟著增加', b2.i.stand === 30 && b2.r.plan.ch.cabin.height >= 69, `${b2.r.plan.ch.cabin.height}`);
 report('align');

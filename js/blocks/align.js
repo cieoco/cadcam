@@ -56,7 +56,7 @@ export function rectsOf(plan) {
   const { ch, items } = plan, z0 = ch.cabin.z0, put = (key, label, range, flat, more = {}) => ({ key, label, range, flat, ...more }), out = [];
   for (const i of items.filter(canAlign)) {
     const e = extent(i, ch, items); if (!e) continue; const range = Object.fromEntries(axesOf(i).map(a => [a, e[a].map(v => r1(v + i[a]))])), up = i.board ? i.board.standMm || 8 : 3;
-    out.push(put(i.key, short(i), range, wall(i) ? ['y', (i.zone === 'sideL' ? 1 : -1) * (107.5 + up)] : ['z', i.zone === 'cabin' ? i.uno && i.key === 'board-drive' ? z0 + 28 : z0 + up : ch.deckZ + up + (i.board?.tray ? 3 : 0)], { item: true, zone: i.zone }));
+    out.push(put(i.key, short(i), range, wall(i) ? ['y', (i.zone === 'sideL' ? 1 : -1) * (107.5 + up)] : ['z', i.zone === 'cabin' ? z0 + (!i.uno ? up : i.key === 'board-drive' ? 28 : i.stand || 15) : ch.deckZ + up + (i.board?.tray ? 3 : 0)], { item: true, zone: i.zone }));
   }
   if (ch.decks) {
     ch.decks.forEach(d => out.push(put(`plate-${d.id}`, d.x > 0 ? '前橫板' : '後橫板', { x: [d.x - 43, d.x + 43], y: [d.y - 104.1, d.y + 104.1] }, ['z', ch.deckZ])));

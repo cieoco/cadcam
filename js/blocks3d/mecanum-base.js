@@ -45,8 +45,10 @@ export function addMecanumBase(deck,xray=false){
    const h=new T.Path();h.absarc(x,z,2.5,0,Math.PI*2,true);wall.holes.push(h);
   }
  }
- box(0,0,-1.5,116,132,3,steel);
- box(3,-28.71,5.82,53.34,68.58,1.65,0x127568);
+ const floor=box(0,0,-1.5,116,132,3,xray?0x3f7fd0:steel);
+ // 透明顯示時把中間這片底板畫清楚，才看得出控制板離它多高；原圖附的那塊 D1 R32 不畫，改看實際選用的板子。
+ if(xray){floor.material.opacity=.38;const ink=new T.LineSegments(new T.EdgesGeometry(floor.geometry),new T.LineBasicMaterial({color:0x5b9be6}));ink.raycast=()=>{};floor.add(ink);}
+ if(!xray)box(3,-28.71,5.82,53.34,68.58,1.65,0x127568);
  for(const s of [-1,1]){
   put(root,new T.ExtrudeGeometry(wall,{depth:3,bevelEnabled:false,curveSegments:8}),0x35677b,0,106*s+1.5,0).rotation.x=Math.PI/2;
   box(48*s,0,10,20,135,20,steel);

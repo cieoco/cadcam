@@ -13,6 +13,14 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   assert.match(await card('底盤板 DRIVE').innerText(),/原有的 4 孔/);
   await tap(card('底盤板 DRIVE').locator('[data-align="y/mid"]'));await idle();assert.equal(await said('底盤板 DRIVE'),'已左右置中。');assert.equal((await place('board-drive')).y,0);await card('底盤板 DRIVE').scrollIntoViewIfNeeded();await shot('card');
   await p.evaluate(()=>window.blocks.undo());await p.waitForTimeout(900);assert.equal((await place('board-drive')).y,-28.4,'一次復原');
+  // 上下：用原有 4 孔時降不下去並說原因；置中後可以貼底板，數字欄位同步，標準可回去
+  const drive=card('底盤板 DRIVE'),stand=()=>p.evaluate(async()=>{const {S}=await import('/js/blocks/state.js');const b=S.topo.robot.space.boards.find(q=>q.id==='drive');return [b.stand,b.z];});
+  await tap(drive.locator('[data-align="up/lo"]'));await p.waitForTimeout(500);assert.match(await said('底盤板 DRIVE'),/橫管.*置中/);
+  await tap(drive.locator('[data-align="y/mid"]'));await idle();await tap(drive.locator('[data-align="up/lo"]'));await idle();assert.match(await said('底盤板 DRIVE'),/銅柱 18 mm.*離底板 5\.4 mm/);assert.deepEqual(await stand(),[18,-16]);assert.equal((await place('board-drive')).y,0,'只改高度，位置不動');
+  assert.equal(await drive.locator('[data-key="stand/board-drive"]').inputValue(),'18');if(!mobile){await hit('summary:has-text("視角")');await hit('.vp-content button[data-view=front]');await p.waitForTimeout(900);await hit('summary:has-text("視角")');}await drive.locator('[data-align="up/lo"]').scrollIntoViewIfNeeded();await shot('low');
+  await drive.locator('[data-key="stand/board-drive"]').fill('25');await drive.locator('[data-key="stand/board-drive"]').blur();await idle();assert.deepEqual(await stand(),[25,-9]);await tap(drive.locator('[data-align="up/std"]'));await idle();assert.deepEqual(await stand(),[20,-14]);
+  await tap(card('主控 R2').locator('[data-align="up/lo"]'));await idle();assert.match(await said('主控 R2'),/離立板 5\.4 mm/);
+  await tap(drive.getByRole('button',{name:/回預設/}));await idle();assert.equal((await stand())[1],-6);
   await tap(card('主控 R2').locator('[data-align="x/hi"]'));await idle();assert.match(await said('主控 R2'),/離邊 3 mm/);
   const sel=card('主控 R2').locator('.sg-align-with select'),v=(await sel.locator('option').evaluateAll(l=>l.map(o=>[o.value,o.textContent]))).find(o=>/前後對齊「底盤板 DRIVE」/.test(o[1]))[0];await sel.selectOption(v);await idle();assert.match(await said('主控 R2'),/和「底盤板 DRIVE」前後對齊/);assert.equal((await place('board-r2')).x,12.1);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);

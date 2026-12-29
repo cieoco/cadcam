@@ -47,7 +47,7 @@ export function seatedAt(work, id) {
 }
 /** 讀出整台的空間項目。 */
 export function readSpace(work, robot) {
-  const fns = Object.keys(robot.slots), saved = robot.space?.place || {}, items = [], at = (key, zone) => { const p = saved[key] || {}; return { zone: p.zone || zone, ...(Number.isFinite(p.x) && Number.isFinite(p.y) ? { x: p.x, y: p.y } : {}), ...(Number.isFinite(p.z) ? { z: p.z } : {}), ...(Number.isFinite(p.turn) ? { turn: p.turn } : {}), ...(p.auto ? { auto: true } : {}) }; };
+  const fns = Object.keys(robot.slots), saved = robot.space?.place || {}, items = [], at = (key, zone) => { const p = saved[key] || {}; return { zone: p.zone || zone, ...(Number.isFinite(p.x) && Number.isFinite(p.y) ? { x: p.x, y: p.y } : {}), ...(Number.isFinite(p.z) ? { z: p.z } : {}), ...(Number.isFinite(p.turn) ? { turn: p.turn } : {}), ...(p.stand > 0 ? { stand: p.stand } : {}), ...(p.auto ? { auto: true } : {}) }; };
   const chassis = groupsOf(work.modules, robot, 'chassis')[0] || null, need = { chassis: 0, motors: 0, servos: 0 }, skipped = [];
   const ch = chassis && chassisSpace(work, chassis.ids), base = chassis && liveCard(work, chassis.ids, { zone: 'chassis' });
   if (base) { need.chassis = base.motors; need.servos += base.servos; }
@@ -68,6 +68,7 @@ export function readSpace(work, robot) {
     if (board.clearMm && robot.space?.layerMm > 0) board = { ...board, clearMm: robot.space.layerMm };
     const tall = !ch?.decks && items.some(i => i.fitted) && (board.heightMm > 0 ? board.heightMm + board.standMm : board.clearMm) > 39;
     let spot = at(`board-${id}`, ch?.decks ? deckZone(ch, e, id, board) : tall ? 'deck' : 'cabin'); if (tall && spot.auto && spot.zone === 'cabin') spot = { zone: 'deck' };
+    if (spot.stand) board = { ...board, standMm: spot.stand, clearMm: board.clearMm && board.clearMm + Math.max(0, spot.stand - board.standMm) };   // 自訂銅柱：墊高多少，艙內就多要多少
     items.push({ key: `board-${id}`, fn: 'electronics', label: board.name, board: ch?.decks && ['cabin', 'sideL', 'sideR'].includes(spot.zone) ? board : layoutBoard(board, !!ch?.decks), ...spot });
   }
   return { items, chassis, built: robot.space?.built ?? items.some(i => chassis?.ids.includes(work.modules.find(m => m.id === i.key)?.mount?.to?.module)), ch, chassisCard: base, need, unplaced, skipped };
@@ -99,6 +100,6 @@ export function planRobot(work, robot, read = readSpace(work, robot)) {
 }
 /** 把算好的位置寫回存檔格式：自動排的標 auto，下次有需要才會移動。 */
 export function placeOf(plan, saved = {}) {
-  return Object.fromEntries(plan.items.map(i => { const old = saved[i.key], own = old && !old.auto && Number.isFinite(old.x); return [i.key, { zone: i.zone, ...(i.fitted || i.on ? {} : { x: i.x, y: i.y, ...(Number.isFinite(i.z) ? { z: i.z } : {}), ...(Number.isFinite(i.turn) ? { turn: i.turn } : {}), ...(own ? {} : { auto: true }) }) }]; }));
+  return Object.fromEntries(plan.items.map(i => { const old = saved[i.key], own = old && !old.auto && Number.isFinite(old.x); return [i.key, { zone: i.zone, ...(i.fitted || i.on ? {} : { x: i.x, y: i.y, ...(Number.isFinite(i.z) ? { z: i.z } : {}), ...(Number.isFinite(i.turn) ? { turn: i.turn } : {}), ...(i.stand ? { stand: i.stand } : {}), ...(own ? {} : { auto: true }) }) }]; }));
 }
 export { boxChassis, placeItem, MODULE_CARDS, functionById };

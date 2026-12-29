@@ -11,6 +11,10 @@ export const drivesMotors = id => stackOf(id).some(s => s.kind === 'shield');
 export const STACK_CLEAR_MM = 59;
 /** 自己的板子離安裝面多高：下面有 D1 R32 時用 20 mm 銅柱，其餘 8 mm。 */
 export const standOf = id => stackOf(id).some(s => s.z < 0) ? 20 : 8;
+/** 銅柱可以多短、多長。最下面那塊電路板的焊腳約 3 mm（估計），所以離板至少留 5 mm，不能完全貼平。 */
+export const minStand = id => standOf(id) === 20 ? 18 : 5, MAX_STAND = 40;
+/** 銅柱 mm 高時，最下面那塊電路板離安裝面多少。 */
+export const lowGap = (id, mm) => Math.round((mm - (standOf(id) === 20 ? STEP : 0)) * 10) / 10;
 /** 由下往上的名稱，給卡片與製作包用。 */
 export const layersOf = (id, name) => { const s = stackOf(id), own = s.some(q => !q.z) ? [] : [name]; return s.length ? [...s.filter(q => q.z <= 0).map(() => D1_NAME), ...own, ...s.filter(q => q.z > 0).map(() => SHIELD_NAME)] : []; };
 /** 這些板子總共要另外買幾塊 D1 R32 與馬達盾板。 */
