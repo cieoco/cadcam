@@ -1,11 +1,12 @@
 /** 控制板實際是一疊：最下面一定是 Wemos D1 R32，中間是我們自己的板子，要推馬達時最上面再疊 Adafruit Motor Shield V1（使用者 2026-12-29 確認）。
  *  純資料，無 DOM、無 three。平面位置由板檔的排針與盾板的 Eagle 檔換算（UNO 板左下角為原點、USB 朝左）；板與板的間隙和零件高度是估計，只供 3D 示意。 */
 export const D1_NAME = 'Wemos D1 R32', SHIELD_NAME = 'Adafruit Motor Shield V1（或相容板）';
+import { boardType } from './board-specs.js';
 const PCB = 1.6, GAP = 11, STEP = PCB + GAP;   // 直流插座約 11 mm 高，上面那塊板不會比它低
 const both = (x, y) => [{ kind: 'd1', x, y, z: -STEP }, { kind: 'shield', x, y, z: STEP }];
 /** 每塊板子上下各疊什麼：x、y 是 UNO 板原點在板子上的位置，z 是與板子本身的高度差。 */
 const STACKS = { r2: [{ kind: 'd1', x: 0, y: 0, z: -STEP }], drive: both(13.44, 18.46), arm: both(13.44, 18.46), blockly: both(13.44, 25.71), sorter: both(13.44, 25.71), 'host-direct': [{ kind: 'd1', x: 0, y: 0, z: 0 }, { kind: 'shield', x: 0, y: 0, z: STEP }] };
-export const stackOf = id => STACKS[id] || [];
+export const stackOf = id => STACKS[boardType(id)] || [];
 export const drivesMotors = id => stackOf(id).some(s => s.kind === 'shield');
 /** 含馬達盾板的整疊在艙內要的淨高（艙底到頂板底面，含接線）。使用者 2026-12-29 照實車給的：比原來的 41 mm 再加 18 mm，一共 59 mm。 */
 export const STACK_CLEAR_MM = 59;

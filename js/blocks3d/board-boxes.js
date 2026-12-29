@@ -1,6 +1,6 @@
 /** 我的機器人的控制板與電池（robot.space.boards）→ 3D 薄板：固定在所鎖的那片板上，跟著它的姿態。總高沒量過，只畫電路板本身。 */
 export const PCB_MM = 1.6, STANDOFF_MM = 8;
-const stand = b => b.stand || (/^(drive|blockly|arm|sorter|r2)$/.test(b.id) ? 20 : STANDOFF_MM);   // 下面還有 D1 R32（board-stack.js 的 standOf）
+const stand = b => b.stand || (/^(drive|blockly|arm|sorter|r2)/.test(b.id) ? 20 : STANDOFF_MM);   // 下面還有 D1 R32（board-stack.js 的 standOf）
 export function boardBoxes(parts, boards) {
   return (boards || []).flatMap(b => {
     const part = parts.find(p => p.partId === b.part), m = part?.pose.matrix; if (!m) return [];

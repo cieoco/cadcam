@@ -27,7 +27,9 @@ export const KITS = Object.freeze([
   Object.freeze({ id: 'two', name: '二板', boards: Object.freeze(['host-direct', 'blockly']) }),
   Object.freeze({ id: 'three', name: '三板', boards: Object.freeze(['r2', 'drive', 'blockly']) })
 ]);
-export const boardById = id => BOARDS.find(b => b.id === id);
+/** 三板可以接好幾塊 Blockly 板：第一塊是 blockly，之後是 blockly-2…blockly-6；外形與孔位都相同。 */
+export const boardType = id => String(id).replace(/^blockly-[2-6]$/, 'blockly');
+export const boardById = id => { const type = boardType(id), b = BOARDS.find(q => q.id === type); return b && type !== id ? { ...b, id, name: `Blockly 第 ${id.slice(8)} 塊` } : b; };
 /** 固定孔彼此的距離都是 8 mm 的倍數，才能直接鎖在標準板上。孔位未知回 null。
  *  定位一律以孔為準：板子左右邊距不同（DRIVE 是 4 與 12），用外形置中會偏 4 mm。 */
 export const onGrid = b => b.holes && b.holes.every(p => ['x', 'y'].every(k => { const n = (p[k] - b.holes[0][k]) / 8; return Math.abs(n - Math.round(n)) < 1e-6; }));

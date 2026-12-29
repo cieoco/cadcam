@@ -7,9 +7,9 @@ import { moduleSpecMeta } from './module-spec-meta.js';
 import { normalizeProjectName } from './project-name.js';
 import { overLimit } from './machine-summary.js';
 import { ZONES, wheelMotors } from './module-card.js';
-import { KITS } from './board-specs.js';
+import { boardType, KITS } from './board-specs.js';
 import { layersOf, lowGap, MAX_STAND, minStand, ownBoard, standOf, SOLIDS, stackParts, UNO_OUTLINE } from './board-stack.js';
-import { BATTERIES, DECK_KIT, ELECTRONICS_DEFAULTS, boardInfo, boardsFor, checkOutputs, powerNotes, unmeasured, wiringNotes } from './electronics.js';
+import { BATTERIES, DECK_KIT, ELECTRONICS_DEFAULTS, batteryFor, blocklyCount, blocklyMax, boardInfo, boardsFor, checkOutputs, powerNotes, unmeasured, wiringNotes } from './electronics.js';
 import { el, button, nameOf, save, space, addSlot, dropSlot, drawOwn, addMechanism, dropGroup, dropBoards, runAssembly, isWorking, chassisIn } from './my-robot-ui.js';
 import { icon } from './icons.js';
 import { faceImage, facing } from '../blocks3d/board-face.js';
@@ -44,7 +44,7 @@ body.robot-stage[data-mode=bench]:not(.stage-manual) #view3d{left:348px!importan
 #stagePanel .sg-piece{display:flex;width:100%;align-items:center;gap:12px;border:0;border-bottom:1px solid var(--l1);border-radius:0;text-align:left;padding:4px 10px}.sg-piece span{flex:1;min-width:0;overflow-wrap:anywhere}.sg-piece small{font:14px var(--num);color:var(--t2);white-space:nowrap}#stagePanel .sg-piece[aria-pressed=true]{background:var(--sel);font-weight:700}
 body.robot-stage[data-mode=bench][data-stage="3"]:not(.stage-manual) #simBar:not([hidden]){display:flex;align-items:stretch;position:absolute;left:364px;right:16px;bottom:16px;z-index:4;border:1px solid var(--l2);background:var(--s1);min-height:56px}
 #simBar button{border:0;border-right:1px solid var(--l1);border-radius:0;white-space:nowrap;font-size:14px;border-bottom:3px solid transparent}#simBar [aria-pressed=true]{border-bottom-color:var(--ac)}#simBar .sim-go{display:flex;align-items:center;justify-content:center;gap:8px;min-width:104px;background:var(--ac);color:var(--on);font-weight:700;font-size:15px}.sim-tracks{display:flex;overflow-x:auto}.sim-bar{flex:1 1 60px;align-self:center;height:4px;margin:0 16px;background:var(--l1)}.sim-bar i{display:block;height:100%;width:0;background:var(--ac)}.sim-out{align-self:center;padding-right:16px;font:14px var(--num);white-space:pre}
-.sg-align{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:6px 8px;align-items:center;margin:8px 0}.sg-align>span{font-size:14px;color:var(--t2)}#stagePanel .sg-align button{padding:4px 2px}.sg-align .sg-stand{font-size:13px;gap:2px}.sg-align-with,.sg-align>.sg-note{grid-column:1/-1}#stageDraw{display:none}body.robot-stage:not([data-mode=bench]) #stageDraw{display:flex;align-items:center;gap:16px;padding:8px 16px;background:var(--s1);border-bottom:1px solid var(--l1)}#stageDraw p{flex:1;margin:0;font-size:15px;line-height:1.5}#stageDraw .sg-go{flex:none;min-height:44px;padding:0 20px}
+.sg-count{display:grid;grid-template-columns:1fr 48px 48px;gap:8px;align-items:center;margin:10px 0}.sg-count b,.sg-count small{display:block}.sg-count small{font-size:13px;line-height:1.5;color:var(--t2)}#stagePanel .sg-count button{min-height:48px;padding:0;font-size:20px}.sg-align{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:6px 8px;align-items:center;margin:8px 0}.sg-align>span{font-size:14px;color:var(--t2)}#stagePanel .sg-align button{padding:4px 2px}.sg-align .sg-stand{font-size:13px;gap:2px}.sg-align-with,.sg-align>.sg-note{grid-column:1/-1}#stageDraw{display:none}body.robot-stage:not([data-mode=bench]) #stageDraw{display:flex;align-items:center;gap:16px;padding:8px 16px;background:var(--s1);border-bottom:1px solid var(--l1)}#stageDraw p{flex:1;margin:0;font-size:15px;line-height:1.5}#stageDraw .sg-go{flex:none;min-height:44px;padding:0 20px}
 .board-tag{position:absolute;z-index:3;transform:translate(-50%,-50%);pointer-events:none;background:var(--s1);border:1px solid #c6a6ff;padding:3px 8px;font-size:13px;line-height:1.35;white-space:nowrap}.board-tag.guess{border-style:dashed}.board-lines{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible}.board-lines path{stroke:#c6a6ff;stroke-width:1.2}.board-tag small{display:block;color:var(--t2)}
 @media(min-width:900px){body.robot-stage[data-mode=bench]:not(.stage-manual) .view-presets{width:auto;max-height:none;overflow:visible;background:var(--s1);border-color:var(--l2)}body.robot-stage[data-mode=bench]:not(.stage-manual) .view-presets summary{color:var(--t1)}}
 @media(max-width:1180px){#stageNav em{display:none!important}body.robot-stage .app-version{display:none}}
@@ -142,7 +142,18 @@ export function createStage(app) {
     body.append(grid, button('＋ 自己畫一個', () => drawOwn(f, api), 'sg-dash'));
     return [`替「${nameOf(f)}」選一個機構`, !f.modules.length ? '還沒有現成的，可以自己畫。' : mine.length === 1 ? '點別的就直接換掉，其他功能不變。' : mine.length ? '這一格有好幾組，再點會多加一組。' : chassisIn() || f.id === 'chassis' ? '點一下就裝到車上。' : '先放著，選了車體就會裝上。'];
   }
-  function putBoards(patch) { const r = S.topo.robot; api.pause(); runAssembly(box(), api, structuredClone({ ...r, slots: { ...r.slots, electronics: r.slots.electronics || [] }, electronics: { ...ELECTRONICS_DEFAULTS, kit: null, battery: null, ...r.electronics, ...patch } })); }
+  /** 選套組：整組板子一起裝上；還沒選電池就連配好的電池一起，已經選過的不換。 */
+  const pickKit = kit => putBoards({ kit, ...(wired()?.battery ? {} : { battery: batteryFor(kit, wheelMotors(S.comps) > 0) }) });
+  /** 改 Blockly 板的塊數。先排排看，放不下就說明，車子不動。 */
+  async function setBlockly(count) {
+    const r = S.topo.robot, now = blocklyCount(r.electronics, need());
+    if (count > now) {
+      const { planRobot } = await import('./robot-space.js'), next = planRobot(workNow(), structuredClone({ ...r, space: r.space || {}, electronics: { ...r.electronics, blockly: count } })).plan;
+      if (next?.issues.some(i => i.level === 'error' && i.keys?.some(k => /^board-blockly/.test(k)))) { said = { key: 'blockly', text: `這台車放不下 ${count} 塊 Blockly 板，維持 ${now} 塊。可以移開或拿掉一個機構，或改用會自動加長的「外包側板底盤」。` }; redo(); return; }
+    }
+    putBoards({ blockly: count });
+  }
+  function putBoards(patch) { const r = S.topo.robot; said = null; api.pause(); runAssembly(box(), api, structuredClone({ ...r, slots: { ...r.slots, electronics: r.slots.electronics || [] }, electronics: { ...ELECTRONICS_DEFAULTS, kit: null, battery: null, ...r.electronics, ...patch } })); }
   /** 板子的外形圖：有板檔的用實際板面；其餘照實際比例畫外框與固定孔，沒量過的畫虛線。 */
   function boardArt(ids) {
     const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), add = (t, a) => { const n = document.createElementNS(NS, t); for (const [k, v] of Object.entries(a)) n.setAttribute(k, v); svg.append(n); }; let x = 4;
@@ -153,13 +164,13 @@ export function createStage(app) {
   }
   /** 一塊板的實際板面與接頭編號；打開時 3D 也轉到這塊板的正面。 */
   function boardFace(id, name) {
-    const src = faceImage(id); if (!src) return null;
+    const src = faceImage(id), type = boardType(id); if (!src) return null;
     const d = el('details', 'sg-face'), sum = el('summary', '', '看板面與接頭'); d.dataset.board = id; d.append(sum); d.open = face === id;
     const fill = () => import('./board-ports.js').then(({ PORTS, PORT_NOTES }) => {
       if (d.querySelector('ol')) return; const b = boardInfo(id), NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), add = (t, a, text) => { const n = document.createElementNS(NS, t); for (const [k, v] of Object.entries(a)) n.setAttribute(k, v); if (text) n.textContent = text; svg.append(n); }, ol = el('ol');
-      svg.setAttribute('viewBox', `0 0 ${b.w} ${b.h}`); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', `${name}的板面，${PORTS[id].length} 個接頭有編號`); add('image', { href: src, width: b.w, height: b.h });
-      PORTS[id].forEach(([title, use, x, y], i) => { add('circle', { cx: x, cy: b.h - y, r: 3.6, fill: '#ffce85', stroke: '#22303d', 'stroke-width': .5 }); add('text', { x, y: b.h - y + 1.7, 'text-anchor': 'middle', 'font-size': 4.8, 'font-weight': 700, fill: '#22303d' }, i + 1); const li = el('li'), t = el('span', '', title); t.append(el('small', '', use)); li.append(el('i', '', i + 1), t); ol.append(li); });
-      d.append(svg, ol); if (PORT_NOTES[id]) d.append(el('p', '', PORT_NOTES[id]));
+      svg.setAttribute('viewBox', `0 0 ${b.w} ${b.h}`); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', `${name}的板面，${PORTS[type].length} 個接頭有編號`); add('image', { href: src, width: b.w, height: b.h });
+      PORTS[type].forEach(([title, use, x, y], i) => { add('circle', { cx: x, cy: b.h - y, r: 3.6, fill: '#ffce85', stroke: '#22303d', 'stroke-width': .5 }); add('text', { x, y: b.h - y + 1.7, 'text-anchor': 'middle', 'font-size': 4.8, 'font-weight': 700, fill: '#22303d' }, i + 1); const li = el('li'), t = el('span', '', title); t.append(el('small', '', use)); li.append(el('i', '', i + 1), t); ol.append(li); });
+      d.append(svg, ol); if (PORT_NOTES[type]) d.append(el('p', '', PORT_NOTES[type]));
     });
     d.ontoggle = () => { if (d.open) { const move = face !== id; face = id; overlay(); if (move) api.redraw3D(); body.querySelectorAll('.sg-face[open]').forEach(o => { if (o !== d) o.open = false; }); fill().then(() => { if (move) d.scrollIntoView({ block: 'start' }); }); if (move) look(id); } else if (face === id) { face = ''; overlay(); api.redraw3D(); const own = owners(S.modules, S.topo.robot); api.viewer()?.fitTo(k => own.get(/Mod\d+/.exec(k || '')?.[0]) === 'chassis'); } };
     if (d.open) fill(); return d;
@@ -181,7 +192,12 @@ export function createStage(app) {
     if (!chassisIn()) { body.append(say('warn', '控制板與電池裝在車體上，請先選車體。')); return ['先選車體，再放電控', '選好車體，這裡就能挑控制板和電池模組。']; }
     const put = [...(mec ? [...KITS].reverse() : KITS)], power = [...BATTERIES].sort((a, b) => (b.id === (mec ? DECK_KIT.battery : ELECTRONICS_DEFAULTS.battery)) - (a.id === (mec ? DECK_KIT.battery : ELECTRONICS_DEFAULTS.battery)));
     const plain = id => boardInfo(id)?.name.replace(/（.*）/, '');
-    choices('① 控制板', put, wired()?.kit, mec ? DECK_KIT.kit : null, kit => putBoards({ kit }), k => boardArt(k.boards), k => k.boards.map(plain).join('、')).querySelectorAll('button').forEach((b, i) => { b.dataset.kit = put[i].id; });
+    choices('① 控制板', put, wired()?.kit, mec ? DECK_KIT.kit : null, kit => pickKit(kit), k => boardArt(k.boards), k => `${k.boards.map(plain).join('、')}${wired()?.battery ? '' : `；電池一起裝上「${BATTERIES.find(b => b.id === batteryFor(k.id, mec)).name}」`}`).querySelectorAll('button').forEach((b, i) => { b.dataset.kit = put[i].id; });
+    if (wired()?.kit) {   // Blockly 板幾塊
+      const q = need(), now = blocklyCount(e, q), max = blocklyMax(e), used = q.motors > 0 || q.servos > 0 || q.chassis > 4, line = el('div', 'sg-count'), t = el('span'); t.append(el('b', '', `Blockly 板 ${now} 塊`), el('small', '', `${max > 1 ? `最多 ${max} 塊` : '二板只能接 1 塊'}；每塊 4 路馬達、2 路舵機${used ? '' : '。現在還沒有機構用到，先留好位置'}`));
+      const set = (v, text, off) => { const b = button(text, () => setBlockly(v)); b.disabled = off; b.dataset.blockly = text === '＋' ? 'more' : 'less'; b.setAttribute('aria-label', text === '＋' ? '多裝一塊 Blockly 板' : '少裝一塊 Blockly 板'); return b; };
+      line.append(t, set(now - 1, '－', now <= (used ? 1 : 0)), set(now + 1, '＋', now >= max)); body.append(line); if (said?.key === 'blockly') { const s = say('bad', said.text); s.dataset.said = ''; s.setAttribute('role', 'status'); body.append(s); }
+    }
     choices('② 電池模組', power, wired()?.battery, mec ? DECK_KIT.battery : null, battery => putBoards({ battery }), b => boardArt([b.id]), b => `${b.cells} 串，${f1(b.cells * 3)}～${f1(b.cells * 4.2)} V；${b.w} × ${b.h} mm；${b.regulated ? '有' : '沒有'} 5 V／3.3 V 輸出`).querySelectorAll('button').forEach((b, i) => { b.dataset.battery = power[i].id; });
     if (!wired()) return ['選控制板和電池模組', mec ? '這台建議三板：主控與電源各鎖一側立板，底盤控制板放中間，新增的機構由 Blockly 板控制。' : '各選一個，點一下就裝上；車體會自動加長到放得下。'];
     const n = need(), ids = boardsFor(e, n), check = checkOutputs(e, n), r = el('div', 'sg-using'), t = el('span'); t.append(el('b', '', kitName()), el('small', '', e.kit && e.battery ? '已裝上' : e.kit ? '還沒選電池模組' : '還沒選控制板')); r.append(t, button('全部拿掉', () => dropBoards(api))); body.append(r);
@@ -202,7 +218,8 @@ export function createStage(app) {
       if (mec) body.append(say('', '高低從立板最下緣量起。能用立板原有的孔就用，不行才找能新鑽的位置；用哪些孔寫在製作包。'));
     }
     for (const x of [...check.lines, ...powerNotes(e, n, wheelMotors(S.comps))]) body.append(say('warn', x));
-    const miss = boards.filter(b => unmeasured(b).length).map(b => `${b.name.replace(/（.*）/, '')}：${unmeasured(b).join('、')}`); if (miss.length) body.append(say('', `還要量：${miss.join('；')}。`));
+    if (check.more > 0) { const b = button(`再加 ${check.more} 塊 Blockly 板`, () => setBlockly(blocklyCount(e, n) + check.more), 'sg-dash'); b.dataset.blockly = 'enough'; body.append(b); }
+    const miss = boards.filter(b => !/^blockly-/.test(b.id) && unmeasured(b).length).map(b => `${b.name.replace(/（.*）/, '')}：${unmeasured(b).join('、')}`); if (miss.length) body.append(say('', `還要量：${miss.join('；')}。`));
     body.append(button('填板子尺寸、改位置…', () => space(api), 'sg-dash')); return ['看電控放哪裡、線怎麼接', '車殼變透明，看得到每塊板。在 3D 點一塊板的邊或中間，再點要對齊的邊線或另一塊板。'];
   }
 
@@ -307,7 +324,7 @@ export function createStage(app) {
     if (sim.state()[0]) return ['停止模擬', () => sim.stop(), 3];
     const t = todo() || (stage === 2 && fn === 'electronics' && !filled(functionById(fn)) ? functionById(fn) : undefined);
     if (t && (stage !== 2 || t.id !== fn)) return [`選${nameOf(t)}`, () => go(2, t.id), 2];
-    if (t) { if (t.id === 'electronics') { const e = wired(), best = wheelMotors(S.comps) ? DECK_KIT : ELECTRONICS_DEFAULTS; return !e?.kit ? [`裝上「${KITS.find(k => k.id === best.kit).name}」`, () => putBoards({ kit: best.kit }), 2] : [`裝上「${BATTERIES.find(b => b.id === best.battery).name}」`, () => putBoards({ battery: best.battery }), 2]; } const e = BUILTIN_MODULES.find(m => m.id === t.modules[0]); return e ? [`裝上「${e.name}」`, () => addMechanism(t, e, api, box()), 2] : ['自己畫一個', () => drawOwn(t, api), 2]; }
+    if (t) { if (t.id === 'electronics') { const e = wired(), best = wheelMotors(S.comps) ? DECK_KIT : ELECTRONICS_DEFAULTS; return !e?.kit ? [`裝上「${KITS.find(k => k.id === best.kit).name}」`, () => pickKit(best.kit), 2] : [`裝上「${BATTERIES.find(b => b.id === best.battery).name}」`, () => putBoards({ battery: best.battery }), 2]; } const e = BUILTIN_MODULES.find(m => m.id === t.modules[0]); return e ? [`裝上「${e.name}」`, () => addMechanism(t, e, api, box()), 2] : ['自己畫一個', () => drawOwn(t, api), 2]; }
     if (slots().length === 1) return stage === 1 ? ['加一個功能', () => { row = '+'; redo(); body.querySelector('.sg-add')?.scrollIntoView({ block: 'start' }); }, 1] : ['回「規劃」加功能', () => { row = '+'; go(1); }, 1];
     if (stage === 3 && over().length) return ['改最大尺寸', () => go(1), 1];
     const w = loose()[0]; if (w && note) return [`換一個${nameOf(w.f)}`, () => go(2, w.f.id), 2];

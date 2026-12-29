@@ -5,7 +5,7 @@ import { shell, el, button, save, runAssembly } from './my-robot-ui.js';
 import { ZONES, sizeOf, wheelMotors } from './module-card.js';
 import { groupsOf, FUNCTIONS } from './my-robot.js';
 import { KITS, boardById } from './board-specs.js';
-import { BATTERIES, DECK_KIT, ELECTRONICS_DEFAULTS, boardInfo, boardsFor, checkOutputs, powerNotes, unmeasured, wiringNotes } from './electronics.js';
+import { BATTERIES, DECK_KIT, ELECTRONICS_DEFAULTS, blocklyCount, blocklyMax, boardInfo, boardsFor, checkOutputs, powerNotes, unmeasured, wiringNotes } from './electronics.js';
 import { boxChassis, checkSpace, balance, placeItem, CHASSIS_RANGE, STEP_MM } from './space.js';
 import { planRobot, readSpace, placeOf } from './robot-space.js';
 import { AXES, alignTo, axesOf, canAlign, snapPoint, tellAlign } from './align.js';
@@ -116,7 +116,7 @@ export async function openSpace(api, add = false) {
     if ('electronics' in robot.slots) {
       const e = robot.electronics, b = box('電控'), set = p => { Object.assign(e, p); redo(); }, ids = boardsFor(e, state.need), line = el('div', 'sp-row'); line.style.gridTemplateColumns = 'repeat(2,minmax(0,1fr))';
       line.append(choose('控制器', 'el/kit', KITS.map(k => [k.id, `${k.name}（${k.boards.length} 塊）`]), e.kit, kit => set({ kit })), choose('電源板', 'el/battery', BATTERIES.map(k => [k.id, k.name]), e.battery, battery => set({ battery })), choose('TT 馬達電壓', 'el/tt', [['6-12', '6～12 V'], ['3-6', '3～6 V']], e.ttVolts, ttVolts => set({ ttVolts }))); b.append(line);
-      const drives = (e.extra || []).filter(k => k === 'drive').length; line.append(number('加裝 DRIVE 板（塊）', 'el/extra', drives, n => set({ extra: Array(n).fill('drive').slice(0, 1) }), { min: 0, max: 1, step: 1 }));
+      const drives = (e.extra || []).filter(k => k === 'drive').length; line.append(number('Blockly 板（塊）', 'el/blockly', blocklyCount(e, state.need), n => set({ blockly: Math.round(n) }), { min: 0, max: blocklyMax(e), step: 1 })); if (e.kit !== 'three') line.append(number('加裝 DRIVE 板（塊）', 'el/extra', drives, n => set({ extra: Array(n).fill('drive').slice(0, 1) }), { min: 0, max: 1, step: 1 }));
       if (e.kit === 'three') b.append(check('主控有開低電壓保護', 'el/cutoff', e.cutoff, cutoff => set({ cutoff })));
       const out2 = checkOutputs(e, state.need); b.append(el('p', 'sp-note', `需要馬達 ${out2.need.motors} 路、舵機 ${out2.need.servos} 路；有 ${out2.have.motors} 路、${out2.have.servos} 路。${wiringNotes(ids).join('')}`));
       for (const u of state.unplaced) b.append(el('p', 'sp-note', `「${u.name}」外形待量，還沒排進空間。`));

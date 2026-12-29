@@ -1,7 +1,7 @@
 /** 電控模組（docs/SDD-ROBOT-MODULE-SPACE.md 第 3 節）：套組與電源板、路數比對、電池提醒，以及板子鎖在 8 mm 孔格的位置。純資料，無 DOM。
- *  存檔：robot.electronics = { kit, battery, extra:[板子 id], sizes:{ 板子 id:{w,h,heightMm,massG} }, ttVolts:'6-12'|'3-6', cutoff, custom:[{name,w,h,heightMm,massG}] }。
+ *  存檔：robot.electronics = { kit, battery, blockly:Blockly 板幾塊（沒寫＝1）, extra:[板子 id], sizes:{ 板子 id:{w,h,heightMm,massG} }, ttVolts:'6-12'|'3-6', cutoff, custom:[{name,w,h,heightMm,massG}] }。
  *  沒量過的值一律保持 null，不當成 0，也不據此判定放得下。 */
-import { BOARDS, KITS, boardById, onGrid } from './board-specs.js';
+import { BOARDS, KITS, boardById, boardType, onGrid } from './board-specs.js';
 import { drivesMotors, layersOf, stackParts, standOf, STACK_CLEAR_MM } from './board-stack.js';
 
 const P = 8;
@@ -13,25 +13,39 @@ export const BATTERIES = BOARDS.filter(b => b.kind === 'battery');
 /** 套用使用者量到的尺寸。unknown＝連外形都沒有，不能排；standMm＝墊多高；clearMm＝整疊在艙內要的淨高（沒有自填總高時用，0＝沒有要求）。 */
 export function boardInfo(id, e = {}) {
   const custom = /^custom-(\d+)$/.exec(id), base = custom ? { id, kind: 'control', name: e.custom?.[custom[1]]?.name || '自填板子', w: null, h: null, holes: null, heightMm: null, massG: null, motors: 0, servos: 0, encoders: 0, ...pick(e.custom?.[custom[1]]) } : boardById(id); if (!base) return null;
-  const mine = pick(e.sizes?.[id]), known = { ...base, ...mine };
+  const mine = pick(e.sizes?.[id] || e.sizes?.[boardType(id)]), known = { ...base, ...mine };
   return { ...known, standMm: standOf(id), clearMm: drivesMotors(id) ? STACK_CLEAR_MM : 0, estimated: false, unknown: !(known.w > 0 && known.h > 0) };
 }
 const pick = o => Object.fromEntries(['w', 'h', 'heightMm', 'massG'].filter(k => o?.[k] > 0 && o[k] < 1000 || k === 'massG' && o?.[k] > 0).map(k => [k, Number(o[k])]));
 
-/** 這台機器人要用到哪些板子。控制板跟著功能走：底盤帶出驅動四輪的板，其他馬達與舵機用到 Blockly 板。
+/** 這台機器人要用到哪些板子：選了套組就整組裝上（使用者 2026-12-29 指定），先留好 Blockly 板的位置。
  *  need：{ chassis: 底盤的馬達數, motors: 其他馬達數, servos } */
+/** Blockly 板最多幾塊：主控韌體給三板（編碼器 PS4 版）留 0x36～0x3B 六個 I²C 位址，二板只用 0x36（robot/docs/mecanum-kits.md）。 */
+export const blocklyMax = e => e?.kit === 'three' ? 6 : 1;
+/** 選了幾塊。可以是 0，但有機構要用時至少一塊。 */
+export const blocklyCount = (e, need) => Math.min(blocklyMax(e), Math.max(need.motors > 0 || need.servos > 0 || need.chassis > 4 ? 1 : 0, Number.isInteger(e?.blockly) ? e.blockly : 1));
+const blocklyIds = (e, need) => Array.from({ length: blocklyCount(e, need) }, (_, i) => i ? `blockly-${i + 1}` : 'blockly');
+export const blocklyAddress = id => `0x${(0x35 + Number(id.slice(8) || 1)).toString(16).toUpperCase()}`;
+const extraOf = (e, kit) => (e.extra || []).filter(id => boardById(id)?.kind === 'control' && !kit.boards.includes(id));   // 三板已經有底盤板，不重複算
+/** 選控制板時還沒有電池，就一起裝上配這組的電池。 */
+export const batteryFor = (kit, wheels) => kit === DECK_KIT.kit || wheels ? DECK_KIT.battery : ELECTRONICS_DEFAULTS.battery;
 export function boardsFor(e, need) {
   const kit = kitById(e?.kit), out = []; if (!kit) return e?.battery ? [e.battery] : [];
-  for (const id of kit.boards) if (id === kit.boards[0] || (id === 'drive' && need.chassis > 0) || (id === 'blockly' && (need.motors > 0 || need.servos > 0 || need.chassis > 4))) out.push(id);
-  out.push(...(e.extra || []).filter(id => boardById(id)?.kind === 'control'), ...(e.custom || []).map((_, i) => `custom-${i}`));
+  for (const id of kit.boards) if (id !== 'blockly') out.push(id);
+  out.push(...blocklyIds(e, need), ...extraOf(e, kit), ...(e.custom || []).map((_, i) => `custom-${i}`));
   if (e.battery) out.push(e.battery); return out;
 }
 /** 路數比對。回傳 { ok, have, need, lines }；lines 說出差幾路、要加哪塊板。 */
 export function checkOutputs(e, need) {
   const total = { motors: need.chassis + need.motors, servos: need.servos }, kit = kitById(e?.kit);
   if (!kit) return { ok: false, have: { motors: 0, servos: 0 }, need: total, lines: ['還沒選控制板。'] };
-  const have = [...kit.boards, ...(e.extra || [])].map(boardById).filter(Boolean).reduce((s, b) => ({ motors: s.motors + b.motors, servos: s.servos + b.servos }), { motors: 0, servos: 0 }), lines = [];
+  const have = [...kit.boards.filter(id => id !== 'blockly'), ...blocklyIds(e, need), ...extraOf(e, kit)].map(boardById).reduce((s, b) => ({ motors: s.motors + b.motors, servos: s.servos + b.servos }), { motors: 0, servos: 0 }), lines = [];
   const dm = total.motors - have.motors, ds = total.servos - have.servos;
+  const more = Math.max(Math.ceil(dm / 4), Math.ceil(ds / 2)), left = blocklyMax(e) - blocklyCount(e, need);
+  if (e.kit === 'three' && more > 0) {   // 三板：車體以外的馬達與舵機都由 Blockly 板接，不夠就再加一塊
+    const lack = [dm > 0 ? `馬達差 ${dm} 路` : '', ds > 0 ? `舵機差 ${ds} 路` : ''].filter(Boolean).join('、');
+    return { ok: false, have, need: total, more: Math.min(more, left), lines: [more <= left ? `${lack}，要再加 ${more} 塊 Blockly 板（每塊 4 路馬達、2 路舵機）。` : `${lack}，Blockly 板最多 ${blocklyMax(e)} 塊，還是不夠。`] };
+  }
   if (dm > 0) lines.push(`馬達差 ${dm} 路，要再加${dm > 4 ? ` ${Math.ceil(dm / 4)} 塊` : '一塊'}「${boardById('drive').name}」（每塊 4 路）。`);
   if (ds > 0) lines.push(`舵機差 ${ds} 路，要加 PCA9685 舵機擴充板；它的外形還沒量。`);
   return { ok: !lines.length, have, need: total, lines };
@@ -47,7 +61,7 @@ export function powerNotes(e, need, wheels = 0) {   // wheels：固定底盤自�
   if (!b.regulated) out.push(`「${b.name}」沒有 5 V／3.3 V 輸出。`);
   return out;
 }
-export const wiringNotes = ids => { const c = ids.map(boardById).filter(b => b?.kind === 'control'); return c.length > 1 ? [`I²C：${c.map(b => b.name).join(' → ')}（SDA、SCL、GND 相接）`] : []; };
+export const wiringNotes = ids => { const c = ids.map(boardById).filter(b => b?.kind === 'control'), many = c.filter(b => boardType(b.id) === 'blockly'); return c.length > 1 ? [`I²C：${c.map(b => b.name).join(' → ')}（SDA、SCL、GND 相接）`, ...(many.length > 1 ? [`每塊 Blockly 板要在自己的設定頁設不同位址：${many.map((b, i) => `第 ${i + 1} 塊 ${blocklyAddress(b.id)}`).join('、')}。主控要用三板「編碼器 PS4 版」韌體。`] : [])] : []; };
 /** 還沒量、需要在畫面標「待量」的項目。 */
 export const unmeasured = info => [[info.unknown || info.estimated, '外形'], [!info.holes, '固定孔'], [!(info.heightMm > 0) && !info.clearMm, '總高'], [!(info.massG > 0), '重量']].filter(([v]) => v).map(([, t]) => t);
 

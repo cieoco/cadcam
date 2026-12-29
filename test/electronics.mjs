@@ -2,7 +2,7 @@
 import { check, report } from './_harness.mjs';
 import { buildRecipe, saveWork } from '../tools/blocks-agent-api.mjs';
 import { BOARDS, boardById, onGrid } from '../js/blocks/board-specs.js';
-import { ELECTRONICS_DEFAULTS as D, boardInfo, boardsFor, checkOutputs, powerNotes, seatBoard, turned, trayRecipe, unmeasured, wiringNotes, addBoardsToPack } from '../js/blocks/electronics.js';
+import { ELECTRONICS_DEFAULTS as D, batteryFor, blocklyAddress, blocklyCount, boardInfo, boardsFor, checkOutputs, powerNotes, seatBoard, turned, trayRecipe, unmeasured, wiringNotes, addBoardsToPack } from '../js/blocks/electronics.js';
 import { normalizeSnapshot, toSnapshot } from '../js/blocks/schema.js';
 import { readStoredProject } from '../js/blocks/project-envelope.js';
 import { solidsAt } from '../js/blocks/seat-rule.js';
@@ -29,7 +29,15 @@ check('三台驗收車的路數，二板與三板都夠', [claw, ball, throwing]
 const short = checkOutputs(D, { chassis: 4, motors: 5, servos: 3 });
 check('反例：路數不足時說出差幾路、要加哪塊板', !short.ok && /馬達差 1 路.*DRIVE/.test(short.lines[0]) && /舵機差 1 路.*PCA9685/.test(short.lines[1]));
 check('加一塊底盤板就補足馬達', checkOutputs({ ...D, extra: ['drive'] }, { chassis: 4, motors: 5, servos: 2 }).ok);
-check('控制板跟著功能走：只有底盤時不用 Blockly 板', boardsFor(D, { chassis: 4, motors: 0, servos: 0 }).join() === 'host-direct,battery-2s-compact' && boardsFor({ ...D, kit: 'three' }, claw).join() === 'r2,drive,blockly,battery-2s-compact');
+const only = { chassis: 4, motors: 0, servos: 0 }, three = { ...D, kit: 'three', battery: 'battery-3s' };
+check('選了套組就整組裝上：只有底盤也有 Blockly 板', boardsFor(D, only).join() === 'host-direct,blockly,battery-2s-compact' && boardsFor(three, only).join() === 'r2,drive,blockly,battery-3s');
+check('三板可以裝好幾塊 Blockly 板，最多 6 塊；二板只有 1 塊', boardsFor({ ...three, blockly: 3 }, only).join() === 'r2,drive,blockly,blockly-2,blockly-3,battery-3s' && blocklyCount({ ...three, blockly: 9 }, only) === 6 && blocklyCount({ ...D, blockly: 3 }, only) === 1);
+check('可以不裝 Blockly 板；有機構要用時至少一塊', !boardsFor({ ...three, blockly: 0 }, only).includes('blockly') && boardsFor({ ...three, blockly: 0 }, claw).includes('blockly'));
+const lots = { chassis: 4, motors: 6, servos: 5 }, few = checkOutputs(three, lots); check('三板路數不足：說要再加幾塊 Blockly 板，加了就夠', !few.ok && few.more === 2 && /馬達差 2 路、舵機差 3 路.*2 塊 Blockly/.test(few.lines[0]) && checkOutputs({ ...three, blockly: 3 }, lots).ok, few.lines[0]);
+const over = checkOutputs({ ...three, blockly: 6 }, { chassis: 4, motors: 30, servos: 0 }); check('反例：超過 6 塊就說不夠，不建議再加', !over.ok && over.more === 0 && /最多 6 塊/.test(over.lines[0]), over.lines[0]);
+check('第 2 塊的外形、孔位和量到的尺寸跟第 1 塊相同，名稱分得出來', (b => b.w === 96 && b.holes.length === 4 && b.heightMm === 45 && /第 2 塊/.test(b.name))(boardInfo('blockly-2', { sizes: { blockly: { heightMm: 45 } } })));
+check('多塊 Blockly 板：列出每塊的 I²C 位址', /第 1 塊 0x36、第 2 塊 0x37、第 3 塊 0x38/.test(wiringNotes(boardsFor({ ...three, blockly: 3 }, only)).join('')) && blocklyAddress('blockly-6') === '0x3B' && !/0x36/.test(wiringNotes(boardsFor(three, only)).join('')));
+check('選套組時配好電池：三板配 3 串完整版', batteryFor('three', false) === 'battery-3s' && batteryFor('two', false) === 'battery-2s-compact');
 const has = (e, n, re) => powerNotes({ ...D, ...e }, n).some(t => re.test(t));
 check('電池提醒：2 串配 6～12 V 不提醒，3 串略高', !has({}, ball, /TT/) && has({ battery: 'battery-3s' }, ball, /12\.6 V.*12 V/));
 check('電池提醒：3～6 V 馬達兩種電池都超過', ['battery-2s', 'battery-3s'].every(battery => has({ battery, ttVolts: '3-6' }, ball, /會超過/)));

@@ -1,6 +1,6 @@
 /** 電路板的實際板面：板框與正反面圖由送廠的 Gerber 產生（tools/render-board-faces.mjs），固定孔取自 board-specs。
  *  控制板連同下面的 D1 R32 與上面的馬達盾板一起畫（board-stack.js；平面位置照板檔，高度是示意）；其餘接頭與電池沒有量過高度，不畫立體。沒有板檔的板子回 null，仍畫虛線框。 */
-import { boardById } from '../blocks/board-specs.js';
+import { boardById, boardType } from '../blocks/board-specs.js';
 import { HEADERS, SOLIDS, stackOf, UNO_OUTLINE } from '../blocks/board-stack.js';
 
 const round = (w, h, r) => [[w - r, h - r, 0], [r, h - r, 1], [r, r, 2], [w - r, r, 3]].flatMap(([x, y, q]) => [0, 1, 2, 3, 4, 5, 6].map(k => { const a = (q + k / 6) * Math.PI / 2; return [x + r * Math.cos(a), y + r * Math.sin(a)]; }));
@@ -11,8 +11,8 @@ const OUTLINES = {
   drive: round(96, 72, 1), blockly: round(96, 87.5, 3),
   'battery-2s': box(84, 90), 'battery-3s': box(84, 99), 'battery-2s-compact': box(84, 66), 'battery-3s-compact': box(84, 82), 'battery-2s-slim': box(99, 49)
 };
-export const hasFace = id => id in OUTLINES;
-export const faceImage = (id, back = false) => hasFace(id) ? `media/boards/${id}${back ? '-back' : ''}.webp` : '';
+export const hasFace = id => boardType(id) in OUTLINES;
+export const faceImage = (id, back = false) => hasFace(id) ? `media/boards/${boardType(id)}${back ? '-back' : ''}.webp` : '';
 
 /** 板子的右（u）、上（v）與正面（n）在世界座標的方向；b 來自 board-boxes，b.at 是存檔那一筆。舊存檔沒有記朝向，由長寬推出。 */
 export function facing({ at, axes: [x, y] }) {
@@ -50,7 +50,7 @@ export function createBoardFaces(THREE, thicknessMm = 1.6) {
       for (const s of layers) if (!(b.bare && s.z > 0)) { const { g, ink } = unit(s.kind, !s.z ? 0 : s.z < 0 ? -s.z - thicknessMm : thicknessMm - s.z), at = [s.x - w / 2, s.y - h / 2, s.z], m = new THREE.Mesh(g, tinted); m.position.set(...at); group.add(m); if (edge) { const l = new THREE.LineSegments(ink, edge); l.raycast = () => {}; l.position.set(...at); group.add(l); } }
       const place = () => { const [u, v, n] = [f.u, f.v, f.n].map(k => new THREE.Vector3(k.x, k.y, k.z)); group.matrixAutoUpdate = false; group.matrix.makeBasis(u, v, n).setPosition(b.center.x, b.center.y, b.center.z); group.matrixWorldNeedsUpdate = true; return group; };
       if (!face) return place();
-      const shape = new THREE.Shape(OUTLINES[b.board].map(([x, y]) => new THREE.Vector2(x - w / 2, y - h / 2)));
+      const shape = new THREE.Shape(OUTLINES[boardType(b.board)].map(([x, y]) => new THREE.Vector2(x - w / 2, y - h / 2)));
       for (const p of [...spec.holes, ...spec.more || [], ...spec.align || []]) shape.holes.push(new THREE.Path().absarc(p.x - w / 2, p.y - h / 2, p.d / 2, 0, Math.PI * 2, true));
       const body = new THREE.ExtrudeGeometry(shape, { depth: thicknessMm, bevelEnabled: false, curveSegments: 12 }); body.translate(0, 0, -thicknessMm / 2); group.add(new THREE.Mesh(body, core));
       for (const back of [false, true]) {
