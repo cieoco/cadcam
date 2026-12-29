@@ -29,6 +29,8 @@ export function onDeck(ch, s) {
   return ch.decks.some(d => { const u = hit([-24, -8, 8, 24].map(v => d.x + v), 0), v = hit([-56, -40, -24, -8, 8, 24, 40, 56].map(q => d.y + q), 1); return u.length > 1 && v.length > 1 && Math.max(u.at(-1) - u[0], v.at(-1) - v[0]) >= 48; });
 }
 const onWall = i => i.board && (i.zone === 'sideL' || i.zone === 'sideR');
+/** 麥輪底盤中間那片板原有的 4 孔（車體中心座標，底盤 2026 STEP）。 */
+export const UNO_HOLES = Object.freeze([[27.13, -49.03], [-21.13, -47.76], [22.05, 3.04], [-5.89, 3.04]]);
 /** 板子在艙內要的淨高：量過總高就用總高加墊高，沒量過用整疊的要求；都沒有就是 0。 */
 const needOf = b => b.heightMm > 0 ? b.heightMm + (b.standMm || GAP) : b.clearMm || 0;
 /** 一個項目放到底盤上之後的方塊。item：{ key, label, zone, x, y, turn?, card? 或 board?, fitted?, on? } */
@@ -76,6 +78,8 @@ export function checkSpace(ch, items, limit) {
       const { width, height } = ch.cabin, half = (ch.cabin.length || ch.A) / 2, long = Math.max(p.seat.hi[0] - half, -half - p.seat.lo[0]), wide = Math.max(p.seat.hi[1] - width / 2, -width / 2 - p.seat.lo[1]);
       if (long > 0.05) say('error', 'cabin', [i.key], `${n}超出艙內${p.seat.hi[0] > half ? '前' : '後'}緣 ${up(long)} mm。`);
       if (wide > 0.05) say('error', 'cabin', [i.key], `${n}在左右方向碰到側板的馬達，差 ${up(wide)} mm。`);
+      // 車體中間那片板已經有 4 個孔：新鑽的孔中心要離它們 6 mm 以上（完全重合可以共用）。
+      if (ch.decks && i.board.holes) { const t = turned(i.board, i.turn), near = Math.min(...t.holes.flatMap(h => UNO_HOLES.map(q => Math.hypot(i.x - t.w / 2 + h.x - q[0], i.y - t.h / 2 + h.y - q[1]))).filter(d => d > 0.1)); if (near < 6) say('error', 'seat', [i.key], `${n}的新孔離車體原有的孔只有 ${r1(near)} mm，要再移開一點。`); }
       const stand = i.board.standMm || GAP, need = needOf(i.board);
       if (need > height + 0.05 && !(ch.decks && !(i.board.heightMm > 0))) say('error', 'height', [i.key], i.board.heightMm > 0 ? `${n}高 ${r1(i.board.heightMm)} mm，加 ${stand} mm 墊高，艙內淨高 ${height} mm，差 ${up(need - height)} mm。` : `${n}連 D1 R32 與馬達盾板整疊要 ${r1(need)} mm，艙內淨高 ${height} mm，差 ${up(need - height)} mm。`);
       continue;

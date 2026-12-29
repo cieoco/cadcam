@@ -8,10 +8,11 @@ import { KITS, boardById } from './board-specs.js';
 import { BATTERIES, DECK_KIT, ELECTRONICS_DEFAULTS, boardInfo, boardsFor, checkOutputs, powerNotes, unmeasured, wiringNotes } from './electronics.js';
 import { boxChassis, checkSpace, balance, placeItem, CHASSIS_RANGE, STEP_MM } from './space.js';
 import { planRobot, readSpace, placeOf } from './robot-space.js';
+import { AXES, alignTo, axesOf, canAlign, snapPoint, tellAlign } from './align.js';
 
 const CSS = `.my-robot.space{width:min(1080px,calc(100vw - 16px))}.space .sp-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);gap:16px}.space svg{display:block;width:100%;background:var(--s1);border:1px solid var(--l1);border-radius:var(--r);touch-action:none}.space figure{margin:0 0 10px}.space figcaption{font-size:13px;color:var(--t2);margin:4px 0}
 .space .sp-issues{margin:0 0 10px;padding:0;display:block}.space .sp-issues li{list-style:none;font-size:14px;line-height:1.5;padding:6px 10px;border-radius:var(--r);margin-bottom:6px;background:var(--bdb);color:var(--bd)}.space .sp-issues li.warn{background:var(--wnb);color:var(--wn)}.space .sp-issues li.ok{background:var(--okb);color:var(--ok)}.space .sp-issues li.tip{background:var(--s2);color:var(--a2)}
-.space fieldset{border:1px solid var(--l1);border-radius:var(--r);margin:0 0 10px;padding:6px 10px 10px;min-width:0}.space legend{font-size:14px;font-weight:700;padding:0 4px}.space .sp-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.space label{display:block;font-size:13px;color:var(--t2);min-width:0}.space select,.my-robot.space input:not([type=checkbox]){box-sizing:border-box;width:100%;min-height:44px;font-size:16px;border:1px solid var(--l2);border-radius:var(--r);padding:4px 6px;background:var(--s1);color:var(--t1)}
+.space .sp-align{margin-top:6px}.space fieldset{border:1px solid var(--l1);border-radius:var(--r);margin:0 0 10px;padding:6px 10px 10px;min-width:0}.space legend{font-size:14px;font-weight:700;padding:0 4px}.space .sp-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.space label{display:block;font-size:13px;color:var(--t2);min-width:0}.space select,.my-robot.space input:not([type=checkbox]){box-sizing:border-box;width:100%;min-height:44px;font-size:16px;border:1px solid var(--l2);border-radius:var(--r);padding:4px 6px;background:var(--s1);color:var(--t1)}
 .space .sp-item{padding:8px 0;border-top:1px solid var(--l1)}.space .sp-item:first-of-type{border-top:0}.space .sp-item.bad>b{color:var(--bd)}.space .sp-item>b{display:block;font-size:14px;margin-bottom:4px}.space .sp-check{display:flex;align-items:center;gap:8px;min-height:44px}.space .sp-check input{width:22px;height:22px;flex:none}.space details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:14px}.space .sp-note{font-size:13px;line-height:1.5;margin:6px 0 0;color:var(--t2)}
 @media(max-width:760px){.space .sp-main{grid-template-columns:minmax(0,1fr)}.space footer{flex-wrap:wrap}.space footer .mr-status{flex:1 0 100%}}`;
 const NS = 'http://www.w3.org/2000/svg', COLORS = ['#2c6fbb', '#b45f06', '#5b3f9e', '#1f7a5c', '#a23b72', '#4d6470', '#8a6d1a'], f1 = v => Number(v.toFixed(1)), clone = v => structuredClone(v);
@@ -60,10 +61,19 @@ export async function openSpace(api, add = false) {
     }
     for (const v of [top, side]) v.text(ch.box.hi[0] - 4 * v.u, v === top ? -h + 16 * v.u : 12 * v.u, '車頭 →', { 'text-anchor': 'end', 'font-weight': 700 });
     const cg = balance(ch, items, state.chassisCard).cg; if (cg) for (const [v, y] of [[top, -cg[1]], [side, -cg[2]]]) { const n = document.createElementNS(NS, 'circle'); for (const [k, q] of Object.entries({ cx: cg[0], cy: y, r: 4 * v.u, fill: '#d6453d', stroke: '#fff', 'stroke-width': v.u, 'pointer-events': 'none' })) n.setAttribute(k, q); v.rect({ lo: [0, 0, 0], hi: [0, 0, 0] }, {}).replaceWith(n); }
-    for (const i of items) if (!i.fitted && !i.on && !i.alone) dimensionHandle(cabin.includes(i) ? cabinSvg : topSvg, { key: i.key, label: i.label.replace(/（.*）/, ''), point: { x: i.x, y: -i.y }, direction: { x: 1, y: 0 }, value: 0, step: STEP_MM, color: bad.has(i.key) ? '#c62f2f' : color(i.key), plane: { value: { x: i.x, y: i.y }, fromScreen: q => ({ x: q.x, y: -q.y }), project: q => ({ x: q.x, y: -q.y }), constrain: q => ({ x: i.x + Math.round((q.x - i.x) / STEP_MM) * STEP_MM, y: i.y + Math.round((q.y - i.y) / STEP_MM) * STEP_MM }), preview: q => hint(i, q), commit: q => place(i.key, q) }, cancel: list });
+    for (const i of items) if (!i.fitted && !i.on && !i.alone) dimensionHandle(cabin.includes(i) ? cabinSvg : topSvg, { key: i.key, label: i.label.replace(/（.*）/, ''), point: { x: i.x, y: -i.y }, direction: { x: 1, y: 0 }, value: 0, step: STEP_MM, color: bad.has(i.key) ? '#c62f2f' : color(i.key), plane: { value: { x: i.x, y: i.y }, fromScreen: q => ({ x: q.x, y: -q.y }), project: q => ({ x: q.x, y: -q.y }), constrain: q => { const s = snapPoint(state.plan, i.key, { x: q.x, y: q.y }), on = a => s.lines.some(l => l.axis === a), step = a => i[a] + Math.round((q[a] - i[a]) / STEP_MM) * STEP_MM; return { x: on('x') ? s.x : step('x'), y: on('y') ? s.y : step('y') }; }, preview: q => { hint(i, q); guides(cabin.includes(i) ? cabinSvg : topSvg, i, q); }, commit: q => place(i.key, q) }, cancel: list });
   }
   // 拖曳途中只重算檢查，不改底盤，也不重畫把手。
   const hint = (i, q) => list(checkSpace(state.plan.ch, state.plan.items.map(k => k.key === i.key ? { ...k, ...q } : k), work.sizeLimit));
+  /** 拖到邊緣、正中或別人的中心時，畫一條線並寫出對到什麼。 */
+  function guides(svg, i, q) {
+    svg.querySelectorAll('.sp-guide').forEach(n => n.remove()); const [x0, y0, w, h] = svg.getAttribute('viewBox').split(' ').map(Number), u = Math.max(w / (svg.clientWidth || 500), h / (svg.clientHeight || 300));
+    for (const l of snapPoint(state.plan, i.key, { x: q.x, y: q.y }, 0.05).lines) {
+      const add = (t, a, text) => { const n = document.createElementNS(NS, t); n.setAttribute('class', 'sp-guide'); for (const [k, v] of Object.entries({ 'pointer-events': 'none', ...a })) n.setAttribute(k, v); if (text) n.textContent = text; svg.append(n); }, up = l.axis === 'x';
+      add('line', { x1: up ? l.at : x0, x2: up ? l.at : x0 + w, y1: up ? y0 : -l.at, y2: up ? y0 + h : -l.at, stroke: '#d6453d', 'stroke-width': 1.4 * u, 'stroke-dasharray': `${6 * u} ${4 * u}` });
+      add('text', { x: up ? l.at + 5 * u : x0 + 6 * u, y: up ? y0 + h - 6 * u : -l.at - 5 * u, 'font-size': 12 * u, 'font-weight': 700, fill: '#d6453d' }, l.text);
+    }
+  }
   function list(live) {
     const r = live?.issues ? live : state.plan, out = [], add = (cls, text) => { const li = el('li', cls, text); out.push(li); };
     for (const i of r.issues) add(i.level === 'warn' ? 'warn' : '', i.text + (i.level === 'warn' && i.kind === 'motion' ? '組立時會再精算。' : ''));
@@ -80,7 +90,7 @@ export async function openSpace(api, add = false) {
   const number = (label, key, value, commit, more = {}) => { const l = el('label', '', label), i = Object.assign(el('input'), { type: 'number', step: 'any', inputMode: 'decimal', value: value ?? '', ...more }); i.dataset.sp = key; i.onchange = () => { const v = Number(i.value); if (i.value.trim() === '' ? !more.blank : !Number.isFinite(v) || !i.checkValidity()) { i.value = value ?? ''; return; } commit(i.value.trim() === '' ? null : v); }; l.append(i); return l; };
   const choose = (label, key, options, value, commit) => { const l = el('label', '', label), s = el('select'); s.dataset.sp = key; s.append(...options.map(([v, t]) => new Option(t, v, false, v === value))); s.onchange = () => commit(s.value); l.append(s); return l; };
   const box = title => { const f = el('fieldset'); f.append(el('legend', '', title)); return f; }, check = (label, key, on, commit) => { const l = el('label', 'sp-check'), i = Object.assign(el('input'), { type: 'checkbox', checked: on }); i.dataset.sp = key; i.onchange = () => commit(i.checked); l.append(i, document.createTextNode(label)); return l; };
-  let openSizes = false;
+  let openSizes = false, said = null;
   function fields() {
     const { plan } = state, bad = new Set(plan.issues.filter(i => i.level === 'error').flatMap(i => i.keys)), out = [], mods = box('模組位置（mm，離底盤中心，一格 8 mm）');
     for (const i of plan.items) {
@@ -89,6 +99,8 @@ export async function openSpace(api, add = false) {
       line.append(choose('區域', `${i.key}/zone`, zones.map(z => [z, ZONES.find(q => q.id === z).label]), i.zone, zone => { robot.space.place[i.key] = { zone }; redo(); }));
       if (i.alone) row.append(el('p', 'sp-note', '不裝在底盤上。')); else if (i.fitted) row.append(el('p', 'sp-note', '貼著車頭，座板寬度跟著底盤算。')); else if (i.on) row.append(el('p', 'sp-note', '裝在手臂末端，跟著手臂移動。')); else if (/^side/.test(i.zone)) row.append(el('p', 'sp-note', '鎖在立板外側，位置照能鑽孔的地方決定；鑽孔尺寸寫在製作包。'));
       else line.append(number('前後（＋車頭）', `${i.key}/x`, f1(i.x), x => place(i.key, { x })), number('左右（＋左）', `${i.key}/y`, f1(i.y), y => place(i.key, { y })));
+      if (canAlign(i)) for (const axis of axesOf(i)) { const r = el('div', 'sp-row sp-align'); for (const how of ['lo', 'mid', 'hi']) { const b = button(how === 'mid' ? `${AXES[axis].name}置中` : AXES[axis][how], () => { const a = alignTo(plan, i.key, axis, how); said = { key: i.key, text: tellAlign(a, axis, how), bad: !!a.why }; if (a.patch && a.moved) place(i.key, a.patch); else paint(); }); b.dataset.sp = `${i.key}/${axis}/${how}`; r.append(b); } row.append(r); }
+      if (said?.key === i.key) row.append(el('p', 'sp-note', said.text));
       if (i.board && !/^side/.test(i.zone)) { const t = button('轉 90°', () => place(i.key, { turn: ((i.turn || 0) + 1) % 4 })); row.append(t, el('p', 'sp-note', `待量：${unmeasured(i.board).join('、') || '無'}`)); }
       else if (!i.fitted) { const [l, w, h] = sizeOf(i.card.active); row.append(el('p', 'sp-note', `動作時占 ${f1(l)} × ${f1(w)} × ${f1(h)} mm，約 ${i.card.massG} g`)); }
       mods.append(row);
