@@ -1600,8 +1600,9 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
   // fill＝目標佔比；insetBottom＝畫面下方被播放列等蓋住的 px（機構放在剩下的區域中央）。回傳是否真的調整了。
   function fitTo(filter, { fill = 0.66, insetBottom = 0 } = {}) {
     if (interacting) return false;
-    const box = partsBox(filter);
+    const box = partsBox(filter), more = !filter && stageOverlay.bounds();
     if (!box) return false;
+    if (more && !more.isEmpty()) box.union(more);
     resize();
     const c = box.getCenter(new THREE.Vector3());
     const dir = camera.position.clone().sub(controls.target);

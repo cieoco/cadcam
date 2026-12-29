@@ -1,5 +1,5 @@
 /** 我的機器人（docs/SDD-MY-ROBOT.md 第 1 步）：功能清單、每個功能的候選機構，以及設計屬於哪個功能。純資料，無 DOM。
- *  存檔欄位 robot = { task, slots: { 功能: [設計 id…] }, space?, electronics? }；整理與保存在 schema.js 的 keepRobot。 */
+ *  存檔欄位 robot = { task, slots: { 功能: [設計 id…] }, space?, electronics?, props?: { ballMm, rimMm, openMm } }；整理與保存在 schema.js 的 keepRobot。 */
 import { BUILTIN_MODULES } from './builtin-module-list.js';
 
 // 候選依「拿來做什麼」分，不是依動作原理分；同一個機構只列在一個功能。

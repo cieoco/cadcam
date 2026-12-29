@@ -48,7 +48,7 @@ const keepRobot = (v, comps, modules) => {
   if (!v?.slots) return null;
   const left = new Set(designIds(comps, modules || [])), slots = {};
   for (const [k, ids] of Object.entries(v.slots).slice(0, 12)) if (/^[a-z]{2,16}$/.test(k) && Array.isArray(ids)) slots[k] = ids.filter(id => left.delete(id));
-  return { task: String(v.task || '').replace(/[\\<>'"`\u0000-\u001f]/g, ' ').slice(0, 60), slots, ...Object.fromEntries(['space', 'electronics'].filter(k => v[k] && typeof v[k] === 'object' && !Array.isArray(v[k])).map(k => [k, plainData(v[k])])) };
+  return { task: String(v.task || '').replace(/[\\<>'"`\u0000-\u001f]/g, ' ').slice(0, 60), slots, ...Object.fromEntries(['space', 'electronics', 'props'].filter(k => v[k] && typeof v[k] === 'object' && !Array.isArray(v[k])).map(k => [k, plainData(v[k])])) };
 };
 const keepSizeLimit = v => { const e = ['lengthMm', 'widthMm', 'heightMm'].filter(k => v?.[k] > 0 && v[k] <= 10000).map(k => [k, Number(v[k])]); return e.length ? Object.fromEntries(e) : null; };
 

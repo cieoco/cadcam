@@ -13,6 +13,8 @@ import { BATTERIES, DECK_KIT, ELECTRONICS_DEFAULTS, boardInfo, boardsFor, checkO
 import { el, button, nameOf, save, space, addSlot, dropSlot, drawOwn, addMechanism, dropGroup, dropBoards, runAssembly, isWorking, chassisIn } from './my-robot-ui.js';
 import { icon } from './icons.js';
 import { faceImage, facing } from '../blocks3d/board-face.js';
+import { createProps } from './stage-props.js';
+import { GRIP_MAX } from './prop-check.js';
 import { createSimulation } from './stage-sim.js';
 
 const CSS = `
@@ -61,7 +63,7 @@ export function createStage(app) {
   // 裝不上的原因留在面板上，不只閃一下。
   const api = { ...app, notify: (text, ms) => { app.notify(text, ms); note = /先放在旁邊：/.test(text) ? text : ''; sig = ''; } };
   let stage = 0, fn = 'chassis', row = '', list = 'cut', piece = '', manual = false, sig = '', plan = null, planKey = '', note = '', hint = '', lastSize = null, unproject = null, face = '', seen = false, fresh = true, panel, body, foot, nav, strip;
-  const sim = createSimulation(api, () => { sig = ''; sync(); }), light0 = {};
+  const sim = createSimulation(api, () => { sig = ''; sync(); }), light0 = {}, props = createProps(api, () => { const first = !framed; sig = ''; sync(); if (first && props.ready()) { framed = true; setTimeout(() => api.viewer()?.fitTo(null, { fill: .62, insetBottom: 70 }), 60); } }); let framed = false;
 
   function build() {
     if (nav) return;
@@ -111,6 +113,7 @@ export function createStage(app) {
     if (rest.length) { d.open = row === '+'; d.ontoggle = () => { row = d.open ? '+' : ''; }; d.append(sum); for (const f of rest) { const r = line(f.id, false, nameOf(f), f.hint, () => { row = ''; addSlot(f.id); go(2, f.id); }); r.querySelector('button').dataset.add = f.id; d.append(r); } box1.append(d); }
     const size = el('div', 'sg-three'); for (const [q, t] of LIMITS) size.append(number(t, `limit/${q}`, S.topo.sizeLimit?.[q], v => { const next = { ...S.topo.sizeLimit }; if (v) next[q] = v; else delete next[q]; save(S.topo.robot, { sizeLimit: Object.keys(next).length ? next : undefined }); }, { min: 1, max: 10000 }));
     body.append(name, task, box1, el('div', 'sg-head', '最大尺寸 mm（比賽有規定才填，留白＝不限制）'), size);
+    props.fields(body, number, v => { framed = false; save({ ...S.topo.robot, props: v }); }); props.result(body, say);
     // 還空白的時候才問：不做整車的人從這裡離開四步
     if (!S.comps.length && !S.modules.length) { const t = el('div', 'sg-two'); t.append(button('只畫機構', () => window.blocks.drawMechanism()), button('只做道具', () => window.blocks.openProps())); body.append(el('div', 'sg-head sg-alt', '不做整車？'), t); }
     return ['決定要做什麼機器人', '車體大小不用填，裝上機構後自動算。'];
@@ -131,7 +134,7 @@ export function createStage(app) {
     const grid = el('div', 'sg-two');
     for (const id of f.modules) {
       const entry = BUILTIN_MODULES.find(m => m.id === id), b = button('', () => addMechanism(f, entry, api, box()), 'sg-card'), t = el('span'), img = Object.assign(el('img'), { src: `media/modules/${id}.webp`, alt: '', loading: 'lazy', width: 480, height: 300 });
-      b.dataset.module = id; b.style.setProperty('--c', colorOf(f.id)); b.setAttribute('aria-pressed', String(mine.some(g => g.name === entry.name))); t.append(el('b', '', entry.name), el('small', '', moduleSpecMeta(id)?.catalogHint || entry.description)); b.append(img, t); grid.append(b);
+      b.dataset.module = id; b.style.setProperty('--c', colorOf(f.id)); b.setAttribute('aria-pressed', String(mine.some(g => g.name === entry.name))); t.append(el('b', '', entry.name), el('small', '', moduleSpecMeta(id)?.catalogHint || entry.description)); const ballMm = S.topo.robot.props?.ballMm; if (ballMm > 0 && GRIP_MAX[id]) t.append(el('small', GRIP_MAX[id] >= ballMm ? 'ok' : 'bad', `可夾到 ${GRIP_MAX[id]} mm${GRIP_MAX[id] >= ballMm ? '' : `，夾不住 ${ballMm} mm 的球`}`)); b.append(img, t); grid.append(b);
     }
     if (note) body.append(say('bad', note));
     body.append(grid, button('＋ 自己畫一個', () => drawOwn(f, api), 'sg-dash'));
@@ -221,6 +224,7 @@ export function createStage(app) {
     for (const t of over()) body.append(say('bad', `${t}。把機構往車尾移、換小一點的，或改最大尺寸。`));
     const r0 = sim.result(); if (r0) body.append(r0.hits.length ? say('bad', `模擬時撞到：${r0.hits.slice(0, 3).map(h => h.text).join('；')}`) : say('ok', `模擬 ${r0.samples} 個姿勢，沒有互撞。`));
     if (note) body.append(say('bad', note));
+    props.result(body, say, true);
     const listBox = el('div', 'sg-list'), waiting = loose();
     for (const f of slots()) {
       const g = groups(f.id), un = waiting.find(q => q.f === f), seat = plan?.plan?.items?.find(i => i.key === g[0]?.root), where = seat && (plan.plan.ch.decks && seat.zone !== 'wrist' ? seat.x < 0 ? '後橫板' : '前橫板' : ZONES.find(z => z.id === seat.zone)?.label);
@@ -302,6 +306,7 @@ export function createStage(app) {
   /** 依功能上色、加邊線；電控那一步車殼透明，製作那一步只亮選到的那片。 */
   function dress(scene) {
     if (!S.topo.robot || manual || !stage || !scene?.materialParts) return;
+    props.dress(scene, stage === 1 || stage === 3, { paint: light() ? { ball: '#e07a1f', basket: '#c9a46a', line: '#7a5c2e', text: '#4d5f70' } : { ball: '#ff9a3c', basket: '#c9a46a', line: '#ffce85', text: '#ffce85' } });
     const own = owners(S.modules, S.topo.robot), byId = new Map(S.comps.map(c => [c.id, c])), x = xray();
     scene.materialParts = scene.materialParts.map(p => {
       const c = byId.get(p.partId) || byId.get(String(p.partId).split('/')[0]), mod = c?.moduleId || p.moduleId || /Mod\d+/.exec(p.pickKey || '')?.[0]; if (!c && !/frame/.test(p.pickKey || '') || c?.wheelWidthMm !== undefined) return p;
