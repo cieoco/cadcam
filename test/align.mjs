@@ -4,6 +4,7 @@ import { startRobot } from './_robot-rig.mjs';
 import { planRobot } from '../js/blocks/robot-space.js';
 import { checkSpace, UNO_HOLES } from '../js/blocks/space.js';
 import { turned, DECK_KIT } from '../js/blocks/electronics.js';
+import { alignLine, goalsOf, linesOf, rectsOf, tellLine } from '../js/blocks/align.js';
 import { alignTo, axesOf, canAlign, partners, snapPoint, targetOf, tellAlign } from '../js/blocks/align.js';
 
 const at = (p, k) => p.items.find(i => i.key === k), say = (p, k, a, h) => tellAlign(alignTo(p, k, a, h), a, h);
@@ -27,6 +28,12 @@ const pick = partners(m, r2), side = alignTo(m, r2, 'x', drive); check('和別�
 
 const near = snapPoint(p, p.items[0].key, { x: 5, y: -6 }), free = snapPoint(p, p.items[0].key, { x: 24, y: 0 }); check('拖曳：靠近正中或邊緣就吸過去並給輔助線，離得遠不吸', near.x === 0 && near.y === -8 && near.lines.length === 2 && !free.lines.some(l => l.axis === 'x'), JSON.stringify([near, free]));
 check('孔格對不到的中心不當成對齊', !snapPoint(p, p.items[0].key, { x: 7, y: 0 }).lines.some(l => /Blockly/.test(l.text)));
+// 在 3D 點邊線：邊對邊、中心對中心
+const line = (plan, key, axis, side) => linesOf(rectsOf(plan).find(r => r.key === key)).find(l => l.axis === axis && l.side === side), after = (plan, key, patch) => rectsOf({ ...plan, items: plan.items.map(q => q.key === key ? { ...q, uno: false, ...patch } : q) }).find(r => r.key === key);
+const ee = alignLine(m, r2, 'lo', line(m, a17, 'x', 'lo')); check('邊對邊：主控 R2 的後緣對電池的後緣，差多少就說多少', !ee.why && Math.abs(after(m, r2, ee.patch).range.x[0] - line(m, a17, 'x', 'lo').value) <= ee.off + 0.06, tellLine(ee, line(m, a17, 'x', 'lo')));
+const cc = alignLine(m, drive, null, line(m, 'room-cabin', 'y', 'mid')), near2 = alignLine(m, drive, null, line(m, 'room-cabin', 'y', 'hi')); check('點中間：對中線用中心，對邊線用移動較少的那一邊', cc.side === 'mid' && cc.patch.y === 0 && near2.side === 'hi' && after(m, drive, near2.patch).range.y[1] <= 66.05, JSON.stringify([cc, near2]));
+check('只列其他項目與自己那片板，不能移的方向說不能移', goalsOf(m, r2).map(r => r.key).includes('wall-L') && !goalsOf(m, r2).some(r => /wall-R|plate|room/.test(r.key)) && goalsOf(p, blockly).some(r => r.key === 'room-cabin') && !!alignLine(m, r2, null, line(m, drive, 'y', 'lo')).why);
+check('反例：對過去會撞到別的板，說出原因', /對不齊：.*重疊/.test(tellLine(alignLine(p, host, 'mid', line(p, blockly, 'x', 'mid')), line(p, blockly, 'x', 'mid'))));
 // 真的套用：組立後位置就是算出來的位置
 const go = alignTo(p, bat, 'y', 'hi'); box.robot.space.place = Object.fromEntries(p.items.map(i => [i.key, { zone: i.zone, x: i.x, y: i.y, ...(Number.isFinite(i.turn) ? { turn: i.turn } : {}), ...(i.key === bat ? go.patch : { auto: true }) }])); const done = await box.build(), now = at(done.plan, bat); check('套用後電池真的在新位置，仍鎖在底板', now.y === go.patch.y && box.robot.space.boards.some(b => b.id === 'battery-2s-compact') && !done.failed.length, JSON.stringify([go, now.x, now.y]));
 check('手臂末端的夾爪與貼車頭的進料不能搬', !canAlign({ on: 'M1', x: 0 }) && !canAlign({ fitted: true, x: 0 }) && !!targetOf(p, host, 'x', 'lo'));

@@ -15,6 +15,7 @@ import { icon } from './icons.js';
 import { faceImage, facing } from '../blocks3d/board-face.js';
 import { createProps } from './stage-props.js';
 import { GRIP_MAX } from './prop-check.js';
+import { createPickAlign } from './pick-align.js';
 import { AXES, alignTo, axesOf, canAlign, partners, tellAlign } from './align.js';
 import { createSimulation } from './stage-sim.js';
 
@@ -202,7 +203,7 @@ export function createStage(app) {
     }
     for (const x of [...check.lines, ...powerNotes(e, n, wheelMotors(S.comps))]) body.append(say('warn', x));
     const miss = boards.filter(b => unmeasured(b).length).map(b => `${b.name.replace(/（.*）/, '')}：${unmeasured(b).join('、')}`); if (miss.length) body.append(say('', `還要量：${miss.join('；')}。`));
-    body.append(button('填板子尺寸、改位置…', () => space(api), 'sg-dash')); return ['看電控放哪裡、線怎麼接', '車殼變透明，看得到每塊板。往下點「看板面與接頭」會轉到正面。'];
+    body.append(button('填板子尺寸、改位置…', () => space(api), 'sg-dash')); return ['看電控放哪裡、線怎麼接', '車殼變透明，看得到每塊板。在 3D 點一塊板的邊或中間，再點要對齊的邊線或另一塊板。'];
   }
 
   // ---- 3 組立 ----
@@ -212,6 +213,11 @@ export function createStage(app) {
     const key = workSig(); if (planKey === key) return plan; planKey = key; plan = null;
     setTimeout(async () => { const { planRobot, placeOf } = await import('./robot-space.js'); if (planKey !== key) return; try { const r = structuredClone(S.topo.robot); r.space ||= {}; plan = { ...planRobot(workNow(), r), planRobot, placeOf }; } catch (e) { console.error(e); plan = { plan: null }; } redo(); }, 30); return null;
   }
+  /** 3D 直接點邊線或實體來對齊；電控與組立兩步都能用。 */
+  const pick = createPickAlign(api, {
+    on: () => S.mode === 'bench' && !!S.topo.robot && !manual && !face && !sim.state()[0] && (xray() || stage === 3), busy: () => isWorking(), deck: () => plan?.ch?.deck, ready: () => planKey === workSig() ? plan?.plan || null : null, plan: () => { const p = readPlan(); return p ? p.plan || false : null; },
+    move: (key, patch, text) => move(key, patch, text), ink: () => light() ? { pick: '#b3261e', target: '#0b6b7a', guide: '#0b6b7a' } : { pick: '#ffce85', target: '#4fd1e0', guide: '#7fdce8' }
+  });
   /** 對齊按鈕：每個方向三顆（貼一邊、置中、貼另一邊），加一個「和別人對齊」。 */
   function alignBox(i) {
     const p = plan?.plan, wrap = el('div', 'sg-align'); if (!p || !canAlign(i)) return null;
@@ -257,7 +263,7 @@ export function createStage(app) {
     }
     const other = groupsOf(S.modules, S.topo.robot, null); if (other.length) listBox.append(line('', true, '其他零件', other.map(g => g.name).join('、'), () => { manual = true; redo(); }));
     body.append(listBox, button('手動接合…', () => { sim.stop(); manual = true; redo(); }, 'sg-dash'));
-    return ['看放不放得下、會不會撞', '點一個來移動；下面按「模擬」看它動。'];
+    return ['看放不放得下、會不會撞', '在 3D 點機構的邊或中間，再點要對齊的地方；按「模擬」看它動。'];
   }
 
   // ---- 4 製作 ----
@@ -362,7 +368,7 @@ export function createStage(app) {
     document.body.classList.toggle('stage-manual', manual && S.mode === 'bench'); document.body.dataset.stage = stage; if (isWorking()) return;
     const key = JSON.stringify([stage, fn, row, list, piece, manual, note, S.mode, S.designFocus, light(), S.topo.robot, S.topo.projectName, S.topo.sizeLimit, S.modules.map(m => [m.id, m.name, m.source, m.mount?.to]), S.comps.length, lastSize, planKey === workSig() && !!plan, sim.state()]);
     sim.sync(stage === 3 && !manual && S.mode === 'bench' ? tracks() : []);
-    if (key !== sig) { sig = key; render(); } overlay();
+    if (key !== sig) { sig = key; render(); } overlay(); pick.sync();
   }
   /** 模擬列的軌道：輪子一組，其他馬達各一條。 */
   function tracks() { const all = motors(), wheels = all.filter(m => m.fn === 'chassis' && !m.servo); return [...(wheels.length ? [{ ids: wheels.map(m => m.id), label: '輪子', spin: true, color: colorOf('chassis') }] : []), ...all.filter(m => !wheels.includes(m)).map(m => ({ ids: [m.id], label: `M${m.id} ${m.fn ? nameOf(functionById(m.fn)) : ''}`, color: colorOf(m.fn) }))]; }

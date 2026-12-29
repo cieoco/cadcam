@@ -1324,7 +1324,8 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
   function stop() { if (raf) cancelAnimationFrame(raf); raf = null; }
 
   // 點選判定：從滑鼠位置射線找出最近、且帶 pickKey 的部件（關節銷柱無 key，會穿透到後方板件）。
-  function pickAt(clientX, clientY) {
+  function pickAt(clientX, clientY, all = null) {   // all：收集這條射線由近到遠碰到的每個部件
+
     const rect = renderer.domElement.getBoundingClientRect();
     pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
@@ -1333,9 +1334,9 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
     for (const hit of hits) {
       let o = hit.object;
       while (o && o !== dynamic && o.userData.pickKey === undefined) o = o.parent;
-      if (o && o.userData.pickKey !== undefined) return {key:o.userData.pickKey,partId:o.userData.partId};
+      if (o && o.userData.pickKey !== undefined) { if (!all) return {key:o.userData.pickKey,partId:o.userData.partId}; if (!all.includes(o.userData.pickKey)) all.push(o.userData.pickKey); }
     }
-    return null;
+    return all;
   }
 
   let surfaceOverlay = null;
@@ -1424,7 +1425,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
 
   // 點選與相機手勢分開：拖出後回原處、第二指與取消都不能觸發零件操作。
   const pointers=new Set();
-  let tap=null,onPick=null;
+  let tap=null,onPick=null,onTap=null;
   function onPointerDown(e) {
     pointers.add(e.pointerId);
     if(pointers.size!==1){tap=null;return;}
@@ -1437,6 +1438,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
   function onPointerUp(e) {
     const hitTap=tap?.id===e.pointerId&&pointers.size===1&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=5;
     pointers.delete(e.pointerId);tap=null;
+    if(hitTap&&e.button===0&&onTap?.(e.clientX,e.clientY,e.pointerType))return;   // 工作台先看是不是點到要對齊的邊線或實體
     if(!hitTap||e.button!==0||!pickEnabled)return;
     const hit=pickAt(e.clientX,e.clientY);
     if(!hit)return;
@@ -1860,6 +1862,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
     stackControls, update, resize, dispose, start, stop, showAll, fitTo, getCameraPose, setCameraPose, setViewPreset, setExplode, getExtents, set onRebuilt(fn) { onRebuilt = fn; }, get viewUp() { return viewUp; }, viewFill, releaseFit() { fitHeld = false; }, setMarkers, setPreviewGhost, setHighlight, setCollisionLocations, project, projectPoints, subscribeProjection, tiltView, pickSurface, highlightSurface, setSurfacePickFocus:key=>surfacePickFocus.set(key),
     updatePlacementPreview, clearPlacementPreview, pickPlacementSurface, pickPlacementSurfaces, placementPreviewBounds,
     set onPick(fn) { onPick=fn; },
+    set onTap(fn) { onTap=fn; }, partsAt: (x, y) => pickAt(x, y, []),
     setPickEnabled(on) { pickEnabled = !!on; tap=null; },
     get canvas() { return renderer.domElement; },
     get interacting() { return interacting; },

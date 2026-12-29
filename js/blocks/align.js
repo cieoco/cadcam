@@ -32,10 +32,10 @@ export function targetOf(plan, key, axis, how) {
 export const partners = (plan, key) => { const i = plan.items.find(q => q.key === key); return plan.items.filter(q => q.key !== key && canAlign(q)).flatMap(q => axesOf(i).filter(a => axesOf(q).includes(a)).map(axis => ({ key: q.key, axis, label: q.label.replace(/（.*）/, '') }))); };
 const EDGE = how => how === 'lo' || how === 'hi';
 /** 由目標往外找最近的合法位置：貼邊只往內找，遇到別的東西就貼著它；置中與對齊只找附近 12 mm。
- *  回傳 { how 實際用的做法, patch:{x,y｜z}, off 離目標幾 mm, by 擋在中間的東西, moved }；找不到回 { why }。 */
+ *  how 也可以是 { at: 中心座標 }（在 3D 點邊線時用）。回傳 { how 實際用的做法, patch:{x,y｜z}, off 離目標幾 mm, by 擋在中間的東西, moved }；找不到回 { why }。 */
 export function alignTo(plan, key, axis, how) {
   const own = plan.items.find(q => q.key === key), size = own && extent(own, plan.ch, plan.items)?.[axis], space = own && room(own, plan.ch)[axis]; if (size && EDGE(how) && size[1] - size[0] > space[1] - space[0]) how = 'mid';
-  const want = targetOf(plan, key, axis, how), me = plan.items.find(q => q.key === key); if (want === null || !canAlign(me)) return { why: '這個項目的位置是算出來的，不能移。' };
+  const spot = typeof how === 'object', want = spot ? how.at : targetOf(plan, key, axis, how), me = plan.items.find(q => q.key === key); if (want === null || !canAlign(me)) return { why: '這個項目的位置是算出來的，不能移。' };
   const { ch, items } = plan, other = axesOf(me).find(a => a !== axis), exact = wall(me) || ch.decks && me.zone === 'cabin', step = exact ? 1 : P, e = extent(me, ch, items)[other], [lo, hi] = room(me, ch)[other];
   const clamp = Math.max(Math.min(lo - e[0], hi - e[1]), Math.min(Math.max(lo - e[0], hi - e[1]), me[other]));   // 離開原有的 4 孔後，另一個方向也要在開口內，並可小幅調整來避開原有的孔
   const keeps = me.uno ? [clamp, ...Array.from({ length: 24 }, (_, n) => clamp + (n % 2 ? -1 : 1) * (Math.floor(n / 2) + 1))] : [me[other]];
@@ -48,6 +48,43 @@ export function alignTo(plan, key, axis, how) {
     return { how, patch: Object.fromEntries(axesOf(me).map(a => [a, r1(got[a])])), off, by: off > P ? by : '', moved: !!me.uno || Math.abs(got[axis] - me[axis]) > 0.05 || Math.abs(got[other] - me[other]) > 0.05 };
   }
   return { why: why || '附近沒有能固定的位置。' };
+}
+// ---- 在 3D 點邊線或實體（pick-align.js） ----
+const short = i => i.label.replace(/（.*）/, '');
+/** 可以點的矩形：每個能移的項目，以及車體的板與開口。range：各方向 [低, 高]（和項目座標相同）；flat＝第三個方向與它離地（或離中線）的位置。 */
+export function rectsOf(plan) {
+  const { ch, items } = plan, z0 = ch.cabin.z0, put = (key, label, range, flat, more = {}) => ({ key, label, range, flat, ...more }), out = [];
+  for (const i of items.filter(canAlign)) {
+    const e = extent(i, ch, items); if (!e) continue; const range = Object.fromEntries(axesOf(i).map(a => [a, e[a].map(v => r1(v + i[a]))])), up = i.board ? i.board.standMm || 8 : 3;
+    out.push(put(i.key, short(i), range, wall(i) ? ['y', (i.zone === 'sideL' ? 1 : -1) * (107.5 + up)] : ['z', i.zone === 'cabin' ? i.uno && i.key === 'board-drive' ? z0 + 28 : z0 + up : ch.deckZ + up + (i.board?.tray ? 3 : 0)], { item: true, zone: i.zone }));
+  }
+  if (ch.decks) {
+    ch.decks.forEach(d => out.push(put(`plate-${d.id}`, d.x > 0 ? '前橫板' : '後橫板', { x: [d.x - 43, d.x + 43], y: [d.y - 104.1, d.y + 104.1] }, ['z', ch.deckZ])));
+    for (const s of [1, -1]) out.push(put(s > 0 ? 'wall-L' : 'wall-R', s > 0 ? '左立板' : '右立板', { x: [-80, 80], z: [21, 100] }, ['y', s * 107.5]));
+  } else out.push(put('plate-top', '頂板', { x: [-ch.A / 2, ch.A / 2], y: [-(ch.B / 2 - (ch.wallMm || 0)), ch.B / 2 - (ch.wallMm || 0)] }, ['z', ch.deckZ]));
+  if (items.some(i => i.board && i.zone === 'cabin')) { const a = (ch.cabin.length || ch.A) / 2, b = ch.cabin.width / 2; out.push(put('room-cabin', ch.decks ? '中間開口' : '車艙', { x: [-a, a], y: [-b, b] }, ['z', z0])); }
+  return out;
+}
+/** 移 key 時可以對齊的矩形：其他項目，加上它自己所在的那片板或開口；別處的板不列，線才不會太多。 */
+export function goalsOf(plan, key) {
+  const all = rectsOf(plan), me = all.find(r => r.key === key), i = plan.items.find(q => q.key === key); if (!me) return [];
+  const x = (me.range.x[0] + me.range.x[1]) / 2, mid = r => Math.abs((r.range.x[0] + r.range.x[1]) / 2 - x), home = wall(i) ? i.zone === 'sideL' ? 'wall-L' : 'wall-R' : i.zone === 'cabin' ? 'room-cabin' : all.filter(r => /^plate-/.test(r.key)).sort((p, q) => mid(p) - mid(q))[0]?.key;
+  return all.filter(r => r !== me && (r.item || r.key === home));
+}
+const SIDE = { x: { lo: '後緣', mid: '前後中心', hi: '前緣' }, y: { lo: '右緣', mid: '左右中心', hi: '左緣' }, z: { lo: '下緣', mid: '高低中心', hi: '上緣' } };
+export const sideName = (axis, side) => SIDE[axis][side];
+/** 矩形上可對齊的線：兩邊與中線。 */
+export const linesOf = rect => Object.keys(rect.range).flatMap(axis => ['lo', 'mid', 'hi'].map(side => { const [a, b] = rect.range[axis]; return { rect, axis, side, value: side === 'lo' ? a : side === 'hi' ? b : (a + b) / 2, text: `「${rect.label}」${SIDE[axis][side]}` }; }));
+/** 把 key 的一條線（side）移到 line 上。side 為 null（點的是中間）：對中線就用中心，對邊線就用移動較少的那一邊。 */
+export function alignLine(plan, key, side, line) {
+  const own = rectsOf(plan).find(r => r.key === key), me = plan.items.find(q => q.key === key); if (!own?.range[line.axis]) return { why: '這個方向不能移。', side: side || 'mid' };
+  const mine = linesOf(own).filter(l => l.axis === line.axis), run = l => ({ side: l.side, ...alignTo(plan, key, line.axis, { at: r1(me[line.axis] + line.value - l.value) }) });
+  if (side || line.side === 'mid') return run(mine.find(l => l.side === (side || 'mid')));
+  const both = mine.filter(l => l.side !== 'mid').sort((a, b) => Math.abs(a.value - line.value) - Math.abs(b.value - line.value)).map(run); return both.find(r => !r.why) || both[0];
+}
+export function tellLine(r, line) {
+  const what = `${SIDE[line.axis][r.side]}和${line.text}`; if (r.why) return `${what}對不齊：${r.why}`;
+  return r.off < 0.6 ? `${what}${r.moved ? '已對齊' : '本來就對齊'}。` : `${what}差 ${r.off} mm，這是最近能固定的位置。`;
 }
 /** 做完要說的一句話。 */
 export function tellAlign(r, axis, how, partner = '') {
