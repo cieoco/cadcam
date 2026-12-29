@@ -43,7 +43,7 @@ export function createSimulation(api, changed) {
   /** 每個功能的實體最低到哪裡（世界座標）。 */
   function lowest(model) {
     const own = owners(S.modules, S.topo.robot), out = {};
-    for (const p of [...model.materialParts, ...(model.collisionParts || [])]) { const fn = own.get(/Mod\d+/.exec(p.moduleId || '')?.[0]), m = p.pose?.matrix; if (!fn || !m) continue; for (const loop of p.geometry.outlines || []) for (const q of loop) for (const h of [0, p.geometry.thicknessMm]) { const z = m[2] * q.x + m[6] * q.y + m[10] * h + m[14]; if (!(out[fn] <= z)) out[fn] = z; } }
+    for (const p of [...model.materialParts, ...(model.collisionParts || [])]) { const fn = own.get(p.moduleId) || own.get(/Mod\d+/.exec(p.moduleId || '')?.[0]), m = p.pose?.matrix; if (!fn || !m) continue; for (const loop of p.geometry.outlines || []) for (const q of loop) for (const h of [0, p.geometry.thicknessMm]) { const z = m[2] * q.x + m[6] * q.y + m[10] * h + m[14]; if (!(out[fn] <= z)) out[fn] = z; } }
     return out;
   }
   function inspect(r, t, angle) {
