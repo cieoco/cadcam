@@ -45,7 +45,7 @@ export async function openRobot(fn, api) {
 }
 /** 從空白開始：只放一格車體，其他功能之後一個一個加。已有作品時，認得出來的機構先分好。 */
 async function start(api) {
-  const base = guessRobot(S.modules), more = S.topo.projectName ? {} : { projectName: '我的機器人' };
+  const base = guessRobot(S.modules, S.comps), more = S.topo.projectName ? {} : { projectName: '我的機器人' };
   save(setFunctions(base, '', ['chassis', ...Object.keys(base.slots)]), more); await window.blocks.setMode('bench');
 }
 export const chassisIn = () => { const own = owners(S.modules, S.topo.robot); return S.modules.some(m => own.get(m.id) === 'chassis'); };

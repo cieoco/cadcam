@@ -52,11 +52,13 @@ export function assign(robot, fn, ids) {
 /** 更改要有哪些功能：留下的保留內容，取消的功能裡的設計變成「其他零件」，不刪除。 */
 export const setFunctions = (robot, task, fns) => ({ ...robot, task, slots: Object.fromEntries(FUNCTIONS.filter(f => fns.includes(f.id)).map(f => [f.id, robot?.slots?.[f.id] || []])) });
 /** 已有作品第一次建立機器人：認得出來源的機構先放進對應功能，學生可再改。 */
-export function guessRobot(modules) {
+export function guessRobot(modules, comps = []) {
   let robot = { task: '', slots: {} };
   for (const g of groupsOf(modules, robot, null)) for (const id of g.ids) {
     const m = modules.find(x => x.id === id), entry = sourceEntry(m) || BUILTIN_MODULES.find(b => b.name === m.name), fn = KNOWN[m.source]?.fn || FUNCTIONS.find(f => f.modules.includes(entry?.id))?.id;
     if (fn) robot = assign(robot, fn, [id]);
   }
+  // 名稱認不出來的車體（例如直接打開的底盤範例）：有固定底盤的橫板，或有兩個以上的輪子。
+  if (!robot.slots.chassis?.length) for (const g of groupsOf(modules, robot, null)) { const own = comps.filter(c => g.ids.includes(c.moduleId)); if (own.some(c => c.boxPanel?.chassisDeck) || own.filter(c => c.wheelWidthMm !== undefined).length > 1) { robot = assign(robot, 'chassis', g.ids); break; } }
   return robot;
 }

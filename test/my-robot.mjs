@@ -42,6 +42,7 @@ check('存檔保留功能歸屬', JSON.stringify(saved.robot) === JSON.stringify
 check('分享連結保留功能歸屬', JSON.stringify(normalizeSnapshot(decodeShareString(encodeSnapshot({ kind: 'blocks', v: 1, counter: 0, comps: [], params: {}, robot: { task: '撿球', slots: { chassis: [], gripper: [] } } }))).robot) === '{"task":"撿球","slots":{"chassis":[],"gripper":[]}}');
 check('空機器人也讀得回來', normalizeSnapshot({ kind: 'blocks', v: 1, counter: 0, comps: [], params: {}, robot: { slots: { chassis: [] } } })?.robot?.slots.chassis.length === 0);
 const guess = guessRobot(w.modules);
+check('名稱認不出來的車體：有固定底盤橫板或兩個以上輪子就放車體，其他不猜', guessRobot([{ id: 'A', name: '我的底盤' }, { id: 'B', name: '板子' }], [{ moduleId: 'A', boxPanel: { chassisDeck: 1 } }, { moduleId: 'B' }]).slots.chassis?.join() === 'A' && guessRobot([{ id: 'A', name: '車' }], [{ moduleId: 'A', wheelWidthMm: 26 }, { moduleId: 'A', wheelWidthMm: 26 }]).slots.chassis?.join() === 'A' && !guessRobot([{ id: 'B', name: '板子' }], [{ moduleId: 'B' }]).slots.chassis);
 check('已有作品建立機器人時，認得出來源的先分好', guess.slots.chassis?.length > 0, JSON.stringify([guess, w.modules.map(m => [m.name, m.source, m.mount?.to?.module])]));
 
 // 自己做：從未命名設計變成正式設計時，歸屬跟著換 id

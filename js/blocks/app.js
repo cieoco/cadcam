@@ -2681,9 +2681,10 @@ function clearAll() {
   rebuild(); draw();
 }
 
-function confirmClearAll() {
+async function confirmClearAll() {
   if (!window.confirm('確定要清空目前全部零件嗎？')) return;
   clearAll();
+  await (await import('./entry-strip.js')).blankAgain();
 }
 
 // ---- 播放 ----
@@ -3594,7 +3595,7 @@ async function init() {
     const rawLocal=Store.loadLocal();
     await Store.prepareMotorParts(rawLocal);
     const local = Store.normalizeSnapshot(rawLocal);
-    if (local && (local.comps.length || local.robot)) { applySnapshot(local, { recordUndo: false, source: 'local-autosave' }); loaded = true; }
+    if (local && (local.comps.length || local.robot)) { applySnapshot(local, { recordUndo: false, source: 'local-autosave' }); loaded = true; if (!local.robot) import('./entry-strip.js').then(m => m.showEntry()); }
   }
   if (!loaded) { rebuild(); draw(); }
   setMobilePanel('build', {expandTools:false});
@@ -3602,8 +3603,7 @@ async function init() {
   if(!location.hash&&new URLSearchParams(location.search).has('example')){
     import('./example-entry.js').then(m=>m.offerExampleFromUrl({loadExample,insertModule:id=>moduleEditor.insertBuiltin(id),notify:transient})).catch(()=>transient('範例載入失敗，請重試。'));
   }
-  // 沒有作品就開空白的四步；有機器人回到四步，只有零件的留在設計頁（SDD-WORKBENCH-UI 3.1）。
-  // 課程連結用 ?start=design 直接開設計頁。
+  // 開啟規則見 SDD-WORKBENCH-UI 3.1；課程連結用 ?start=design。
   let page = new URLSearchParams(location.search).get('start'); try { page ||= localStorage.getItem('blocks.start'); } catch (_) { /* 讀不到儲存空間：照一般開啟 */ }
   if (page === 'design' && blankRobot()) drawMechanism();
   else if (!loaded) { if (page !== 'design' && !benchmarkSession && !gripperPilotSession && !new URLSearchParams(location.search).has('example')) openRobot('openRobot', ''); }
