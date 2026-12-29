@@ -296,7 +296,7 @@ function labelSpot(label,rings,inner) {
 
 /* ---------- 轉置 ---------- */
 const rotPt=(p,rot)=>rot?{x:-p.y,y:p.x}:{x:p.x,y:p.y};
-const placePt=(p,pl)=>{const q=rotPt(p,pl.rot);return {x:q.x+pl.dx,y:q.y+pl.dy};};
+export const placePt=(p,pl)=>{const q=rotPt(p,pl.rot);return {x:q.x+pl.dx,y:q.y+pl.dy};};
 function placeEntity(e,pl) {
   const turn=pl.rot?90:0;
   if(e.type==='LWPOLYLINE')return {...e,points:e.points.map(p=>({...p,...placePt(p,pl)}))};

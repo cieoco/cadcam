@@ -305,7 +305,7 @@ function dxfPolyline(points, layer) {
 function dxfCircle(x, y, radius, layer,trace) {
   return [
     dxfPair(0, 'CIRCLE'),
-    dxfPair(8, layer),
+    dxfPair(8, layer||'HOLE'),
     dxfPair(10, round(x)),
     dxfPair(20, round(y)),
     dxfPair(30, 0),

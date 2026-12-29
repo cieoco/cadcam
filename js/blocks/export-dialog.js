@@ -5,6 +5,9 @@ import {FABRICATION_DEFAULTS} from './fabrication-profile.js';
 import {buildNestedDxf,nestedExportSummary,nestBaseName,NEST_DEFAULTS,NEST_METHODS} from './dxf-nest.js';
 
 export function openScopedExport({readSource,readOptions,format,notify}) {
+  // 「CNC 加工」：同一份零件，直接排板並產生 G-code。
+  const cncJob=()=>import('./cnc-ui.js').then(m=>m.openCnc({readSource,readOptions,notify}));
+  if(format==='cnc')return cncJob();
   const source=structuredClone(readSource()),options={...readOptions()};
   const revision=()=>JSON.stringify([readSource(),readOptions()]);
   const original=revision();
@@ -76,6 +79,7 @@ export function openScopedExport({readSource,readOptions,format,notify}) {
         nestedExportSummary(nested).forEach(paragraph);
         if(select.value==='assembly')paragraph('依目前組立成員及已安裝範圍匯出，不含未加入或備用設計。');
         prepared.warnings.filter(w=>method.value==='cnc'||!(prepared.cncWarnings||[]).includes(w)).forEach(paragraph);
+        if(method.value==='cnc'){const go=document.createElement('button');go.textContent='改用「CNC 加工」直接產生 G-code…';go.style.cssText='min-height:44px;font:inherit;border:1px solid var(--l2);padding:8px 12px;background:var(--s2);color:var(--t1)';go.onclick=()=>{close();cncJob();};result.append(go);}
         confirm.disabled=false;return;
       }
       downloads=files;

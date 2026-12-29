@@ -3406,7 +3406,7 @@ async function exportScopedFiles(format) {
   } catch(e){transient(`尚未匯出：${e.message}`);}finally{scopedExportLoading=false;}
 }
 function exportLinksSvg(){return exportScopedFiles('svg');}
-function exportLinksDxf(){return exportScopedFiles('dxf');}
+function exportLinksDxf(f){return exportScopedFiles(f||'dxf');}
 // 製作包用：與匯出相同的零件與機架幾何，只收集 CNC 檢查用的孔與開口（不下載檔案）。
 function collectCncPartsAndFrameWarnings(settings) {
   const nodes = frameConnectorNodes(), mounts = machineMounts(motorFrameExportMounts(), representationWork().comps, representationWork().modules), M = machineNow();
