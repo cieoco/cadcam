@@ -11,7 +11,7 @@ import { cardOf, defaultZone } from '../js/blocks/module-card.js';
 export async function catalogueCard(fn, id) {
   await inspectModule({ moduleId: 'scissor-lift', id: 'scissor-lift' });   // 載入內建範本
   const t = builtinTemplate(id); await prepareMotorParts(t); const w = templateWork(t); await prepareMotorParts(w);
-  const { tips, ...card } = cardOf(w, undefined, { moduleId: id, zone: defaultZone(fn, ['arm']) || 'chassis' }); return card;
+  const { tips, ...card } = cardOf(w, undefined, { moduleId: id, zone: defaultZone(fn, ['arm'], id) || 'chassis' }); return card;
 }
 export const catalogue = FUNCTIONS.flatMap(f => f.modules.map(id => [f.id, id]));
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

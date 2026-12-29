@@ -40,8 +40,17 @@ export function createSimulation(api, changed) {
     };
     mine.raf = requestAnimationFrame(step);
   }
+  /** 每個功能的實體最低到哪裡（世界座標）。 */
+  function lowest(model) {
+    const own = owners(S.modules, S.topo.robot), out = {};
+    for (const p of [...model.materialParts, ...(model.collisionParts || [])]) { const fn = own.get(/Mod\d+/.exec(p.moduleId || '')?.[0]), m = p.pose?.matrix; if (!fn || !m) continue; for (const loop of p.geometry.outlines || []) for (const q of loop) for (const h of [0, p.geometry.thicknessMm]) { const z = m[2] * q.x + m[6] * q.y + m[10] * h + m[14]; if (!(out[fn] <= z)) out[fn] = z; } }
+    return out;
+  }
   function inspect(r, t, angle) {
-    let res; try { res = check(api.model()); } catch (e) { console.error(e); return; } r.samples++;
+    const model = api.model(); let res; try { res = check(model); } catch (e) { console.error(e); return; } r.samples++;
+    // 手臂會不會插進地面：地面＝車體（輪子）的最低點
+    const at = Object.entries(lowest(model)).filter(([fn]) => fn !== 'chassis' && fn !== 'electronics'), floor = lowest(model).chassis, deep = Number.isFinite(floor) ? floor - Math.min(...at.map(([, z]) => z)) : 0;
+    if (deep > 0.5 && !r.floor?.has(t.ids[0])) { (r.floor ||= new Set()).add(t.ids[0]); r.hits.push({ motor: `floor-${t.ids[0]}`, angle, text: `${t.label} 轉到 ${angle.toFixed(0)}° 會碰到地面（到「機構 → 改零件」把這個方向的角度縮小）` }); }
     if (!res.findings?.length) return; const own = owners(S.modules, S.topo.robot), byId = new Map(S.comps.map(c => [c.id, c])), names = new Set();
     for (const f of res.findings) for (const id of [f.a, f.b, f.partA, f.partB, ...(f.partIds || [])].filter(Boolean).map(String)) { const c = byId.get(id) || byId.get(id.split('/')[0]), fn = own.get(c?.moduleId || /Mod\d+/.exec(id)?.[0]); if (fn) names.add(nameOf(functionById(fn))); }
     if (!r.hits.some(h => h.motor === t.ids[0])) r.hits.push({ motor: t.ids[0], angle, text: `${t.label} 轉到 ${angle.toFixed(0)}°${names.size ? `（${[...names].join('、')}）` : ''}` });

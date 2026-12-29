@@ -48,7 +48,7 @@ export function placeItem(item, ch, all = []) {
   if (item.on) { const host = all.find(i => i.key === item.on), at = host && { ...item, x: host.x, y: host.y }; return at ? { ...placeItem({ ...at, on: null }, ch), seat: null } : { rest: [], active: [], seat: null }; }
   const { card } = item, flat = card.posture === 'flat', [w, d] = flat && card.forward.b ? [card.seatMm[1], card.seatMm[0]] : card.seatMm, half = !flat && ch.decks ? [w / 2 + 8, 38.5] : [w / 2, flat ? d / 2 : 1.5];   // 固定橫板上直立的機構會配 77 mm 寬的小底座
   const base = ch.deckZ + (item.lift ? item.lift - (card.gapMm || 0) : 0); const more = (card.extra || []).map(b => move(b, base));   // extra：裝在這個機構上的 Blockly 板
-  return { rest: [move(card.rest, base), ...more], active: [move(card.active, base), ...more], seat: { lo: [x - half[0], y - half[1]], hi: [x + half[0], y + half[1]] } };
+  return { rest: [move(card.rest, base), ...more], active: [...(card.sweep || [card.active]).map(b => move(b, base)), ...more], seat: { lo: [x - half[0], y - half[1]], hi: [x + half[0], y + half[1]] } };
 }
 /** 兩組方塊的重疊；回傳差最少的水平方向與毫米數，沒有重疊回 null。 */
 function clash(a, b) {
@@ -229,10 +229,10 @@ function fixesFor(r, items, locked) {
   return out;
 }
 /** 作品裡的一組夾爪換算到手臂座標：沿手臂全行程掃過的方塊。夾爪座板前緣對齊末端座板可鎖的最前位置。 */
-export function wristBoxes(arm, grip) {
+export function wristBoxes(arm, grip, hang = false) {   // hang：夾爪翻面裝在座板下面，高低和左右都反過來
   const tip = arm.tips?.[0]; if (!tip) return null;
   const reachOut = tip.cols * P / 2 - 48 - EDGE + grip.seatMm[grip.posture === 'flat' && grip.forward.b ? 1 : 0] / 2, off = Math.max(0, reachOut);
-  const sweep = (at, b) => { const [o, u, v] = [at.slice(0, 3), at.slice(3, 6), at.slice(6, 9)], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], pts = []; for (const x of [b.lo[0], b.hi[0]]) for (const y of [b.lo[1], b.hi[1]]) for (const z of [b.lo[2] + 3, b.hi[2] + 3]) pts.push([0, 1, 2].map(i => o[i] + u[i] * (x + off) + v[i] * y + n[i] * z)); return union(pts.map(p => ({ lo: p, hi: p }))); };
+  const sweep = (at, b) => { const [o, u, v] = [at.slice(0, 3), at.slice(3, 6), at.slice(6, 9)], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], pts = []; for (const x of [b.lo[0], b.hi[0]]) for (const y of [b.lo[1], b.hi[1]].map(v => hang ? -v : v)) for (const z of [b.lo[2], b.hi[2]].map(v => hang ? -v : v + 3)) pts.push([0, 1, 2].map(i => o[i] + u[i] * (x + off) + v[i] * y + n[i] * z)); return union(pts.map(p => ({ lo: p, hi: p }))); };
   return { rest: sweep(tip.at[0], grip.rest), active: union(tip.at.map(a => sweep(a, grip.active))) };
 }
 export { P as STEP_MM };

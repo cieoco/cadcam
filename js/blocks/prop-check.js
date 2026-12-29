@@ -83,7 +83,9 @@ export function reachOf(work, robot, ballMm) {
   if (!claw) return { why: 'gripper', car }; const up = carriers(work, claw.root, chassis.ids); if (!up) return { why: 'loose', car };
   const grip = gripOf(work, claw.ids); if (!grip) return { why: 'unknown', car };
   const at = grip.at(ballMm), out = { car, grip: { min: grip.min, max: grip.max }, at, plateId: grip.plateId, rows: [] }; if (!at) return out;
-  const moving = new Set([...up, ...claw.ids]), mine = motorRanges(work.comps.filter(c => up.includes(c.moduleId))), names = [...mine.keys()].filter(m => mine.get(m)[1] > mine.get(m)[0]), N = names.length > 1 ? 7 : 17;
+  const moving = new Set([...up, ...claw.ids]);
+  for (const c of work.comps) if (moving.has(c.moduleId)) for (const h of [c.p1, c.p2, c.p3, ...(c.holes || []), ...(c.standardBlank?.mountHoles || [])]) if (h?.id) moving.add(`motor:${h.id}`);   // 舵機本體也會先碰到地
+  const mine = motorRanges(work.comps.filter(c => up.includes(c.moduleId))), names = [...mine.keys()].filter(m => mine.get(m)[1] > mine.get(m)[0]), N = names.length > 1 ? 7 : 17;
   const shots = names.slice(0, 2).reduce((l, m) => l.flatMap(a => Array.from({ length: N }, (_, i) => ({ ...a, [m]: mine.get(m)[0] + (mine.get(m)[1] - mine.get(m)[0]) * i / (N - 1) }))), [rest]), rows = [];
   for (const angles of shots) {
     const s = solidsAt(work, angles); if (!s) { rows.push(null); continue; }
@@ -114,4 +116,4 @@ export function judge(props, reach, { gripper = '', intake = [], names = {} } = 
   return out;
 }
 /** 最低能夾球的姿態：3D 用它畫地上的球放在哪裡。 */
-export const lowestOf = reach => reach?.rows?.filter(q => q.low >= -0.5).sort((a, b) => a.z - b.z)[0] || null;
+export const lowestOf = (reach, r = 0) => reach?.rows?.filter(q => q.low >= -0.5).sort((a, b) => Math.abs(a.z - r) - Math.abs(b.z - r))[0] || null;   // r：球半徑，球放在地上時球心的高度

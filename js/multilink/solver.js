@@ -473,11 +473,11 @@ function solveBodyJointTopology(topology, params) {
             const g = getParamVal(c.gParam, 0);
             const r1 = getParamVal(c.r1Param, 0);
             const r2 = getParamVal(c.r2Param, 0);
-            const triId = c.id || c.p3.id;
+            const triId = c.id || c.p3.id, body = `${c.p1.id}|${c.p2.id}`;
             triangles.set(triId, { p1: c.p1.id, p2: c.p2.id, p3: c.p3.id, sign: c.sign || 1 });
-            constraints.push({ a: c.p1.id, b: c.p2.id, len: g, type: 'tri', role: 'g', triId });
-            constraints.push({ a: c.p1.id, b: c.p3.id, len: r1, type: 'tri', role: 'r1', triId });
-            constraints.push({ a: c.p2.id, b: c.p3.id, len: r2, type: 'tri', role: 'r2', triId });
+            constraints.push({ a: c.p1.id, b: c.p2.id, len: g, type: 'tri', role: 'g', triId, body });
+            constraints.push({ a: c.p1.id, b: c.p3.id, len: r1, type: 'tri', role: 'r1', triId, body });
+            constraints.push({ a: c.p2.id, b: c.p3.id, len: r2, type: 'tri', role: 'r2', triId, body });
         } else if (c.type === 'slider' && c.p1?.id && c.p2?.id) {
             const len = getParamVal(c.lenParam, 0);
             if (len > 0) {
@@ -575,11 +575,14 @@ function solveBodyJointTopology(topology, params) {
                 }
 
                 let chosen = null;
+                const turn = (a, b, p) => (b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);
+                const sameSide = was => was * turn(p1, p2, options[0]) >= 0 ? options[0] : options[1];
+                const asDesigned = () => {   // 原設計那一側
+                    const [a, b, p] = [c1.otherId, c2.otherId, pid].map(getInitialPoint), was = a && b && p ? turn(a, b, p) : 0;
+                    return options[1] && Math.abs(was) > 1e-6 ? sameSide(was) : null;
+                };
                 const fusedSide=barFusionSide(components,pid,c1.otherId,c2.otherId);
-                if (Math.abs(fusedSide)>1e-6 && options[1]) {
-                    const side=(p2.x-p1.x)*(options[0].y-p1.y)-(p2.y-p1.y)*(options[0].x-p1.x);
-                    chosen=fusedSide*side>=0?options[0]:options[1];
-                }
+                if (Math.abs(fusedSide)>1e-6 && options[1]) chosen=sameSide(fusedSide);
                 const triKey = c1.triId && c1.triId === c2.triId ? c1.triId : null;
                 if (!chosen && triKey && triangles.has(triKey)) {
                     const tri = triangles.get(triKey);
@@ -587,6 +590,9 @@ function solveBodyJointTopology(topology, params) {
                         chosen = tri.sign === -1 && options[1] ? options[1] : options[0];
                     }
                 }
+
+                // 同一片板不會鏡射；跳大角度時最近前幀會選錯。
+                if (!chosen && prevPoints && c1.body && c1.body === c2.body) chosen = asDesigned();
 
                 // 平行升降臂經過共線點後，最近前幀或固定側向都可能選成交叉解。
                 // 僅對明確標記的升降臂，以原設計的平行四邊形和實際桿長確認分支。
@@ -610,20 +616,17 @@ function solveBodyJointTopology(topology, params) {
                 if (!chosen) {
                     const prev = prevPoints ? prevPoints[pid] : null;
                     if (prev) {
+                        // 離共線點遠就不換側
+                        const a = prevPoints[c1.otherId], b = prevPoints[c2.otherId], was = a && b ? turn(a, b, prev) / (c1.len * c2.len) : 0;
                         const d0 = Math.hypot(options[0].x - prev.x, options[0].y - prev.y);
                         const d1 = options[1] ? Math.hypot(options[1].x - prev.x, options[1].y - prev.y) : Infinity;
-                        chosen = d0 <= d1 ? options[0] : options[1];
+                        chosen = options[1] && Math.abs(was) > 0.2 ? sameSide(was) : d0 <= d1 ? options[0] : options[1];
                     } else {
                         const seed = getInitialPoint(pid);
                         if (seed) {
-                            // 重建／拆裝後沒有前幀：保持原組裝分支，不能以世界座標
-                            // 距離選解，否則升降到非零角度會突然翻成交叉四連桿。
-                            const a = getInitialPoint(c1.otherId), b = getInitialPoint(c2.otherId);
-                            const side = (a, b, p) => (b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);
-                            const initialSide = a && b ? side(a, b, seed) : 0;
-                            if (Math.abs(initialSide) > 1e-6 && options[1]) {
-                                chosen = initialSide * side(p1, p2, options[0]) >= 0 ? options[0] : options[1];
-                            } else {
+                            // 重建／拆裝後沒有前幀：保持原組裝分支，不能以距離選解。
+                            chosen = asDesigned();
+                            if (!chosen) {
                                 const d0 = Math.hypot(options[0].x - seed.x, options[0].y - seed.y);
                                 const d1 = options[1] ? Math.hypot(options[1].x - seed.x, options[1].y - seed.y) : Infinity;
                                 chosen = d0 <= d1 ? options[0] : options[1];

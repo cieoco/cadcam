@@ -33,15 +33,15 @@ const sBefore = snapshotS();
 
 // ---------- 1. 目錄盤點 ----------
 const catalog = listStandardModules();
-check('listStandardModules 總數 54、已驗收 42（13 單 + 29 複合）、舊模組 12',
-  catalog.totalBuiltin === 54 &&
-  catalog.acceptedCount === 42 &&
+check('listStandardModules 總數 55、已驗收 43（13 單 + 30 複合）、舊模組 12',
+  catalog.totalBuiltin === 55 &&
+  catalog.acceptedCount === 43 &&
   catalog.singleCount === 13 &&
-  catalog.compositeCount === 29 &&
+  catalog.compositeCount === 30 &&
   catalog.legacyCount === 12);
 
 check('可加入清單無重複 ID，且包含升降臂與整機子組件夾爪、排除 8 個僅供開啟整機；固定麥輪底盤可加入',
-  new Set(catalog.entries.map(e => e.id)).size === 42 &&
+  new Set(catalog.entries.map(e => e.id)).size === 43 &&
   catalog.entries.some(e => e.id === 'geared-lift-arm') &&
   catalog.entries.some(e => e.id === 'fused-gear-gripper') &&
   catalog.openOnlySources.length === 8 &&

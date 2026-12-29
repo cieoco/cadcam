@@ -3,6 +3,7 @@
 import { joinBySeat, solidsAt, motorRanges, takeOff, twins, SEAT_HINTS } from './seat-rule.js';
 import { unmountModule } from './module-operations.js';
 import { groupsOf, sourceEntry, functionById } from './my-robot.js';
+import { hangsFrom } from './module-card.js';
 import { deckCentre, decksOf } from '../blocks3d/mecanum-solids.js';
 
 // 依序找第一個有選用的功能；那一格還空著就先等，不隨便裝到別處。
@@ -37,13 +38,14 @@ export async function joinGroup(work, robot, group, fn, { tick, at = null, postu
   const label = functionById(host.fn).label; if (!host.groups.length) return { ok: false, wait: host.fn, reason: `先選${label}，選好會自動裝上。` };
   const entry = group.ids.map(id => sourceEntry(work.modules.find(m => m.id === id))).find(Boolean), hint = SEAT_HINTS[entry?.id] || {}; let why = '';
   for (const target of host.groups) {
+    const under = host.fn === 'arm' && hangsFrom(target.ids.map(id => sourceEntry(work.modules.find(m => m.id === id))).find(Boolean)?.id, entry?.id);
     const plates = hostPlates({ ...work, comps: work.comps.filter(c => !group.ids.includes(c.moduleId)), modules: work.modules.filter(m => !group.ids.includes(m.id)) }, target.ids, host.fn);
     if (!plates.length) why ||= host.fn === 'arm' ? '這支手臂末端沒有座板；換成「可換夾爪舉臂」就能直接裝。' : `${label}沒有可以承接的標準板。`;
     // 兩片橫板：先試離選定位置近的那一片；位置換算成離那片孔群中心的距離。
     const local = plate => { if (!at || !plate.boxPanel) return at; const c = deckCentre(plate); return { x: at.x - c.x, y: at.y - c.y }; };
     if (at && plates[0]?.boxPanel) plates.sort((a, b) => Math.abs(local(a).x) - Math.abs(local(b).x));
-    for (const plate of plates) {
-      const r = await joinBySeat(work, { hostPart: plate.id, group: group.ids, posture: posture || hint.posture, tick, lift, aim: { forward: forward || hint.forward || { a: 1, b: 0 }, to: { a: 1, b: 0 }, at: host.fn === 'chassis' ? local(plate) : null, place: host.fn === 'chassis' && fn !== 'intake' && fn !== 'gripper' ? 'center' : 'front' } });
+    for (const plate of plates) for (const way of under ? ['hang', posture] : [posture]) {   // under：先試翻面裝在下面
+      const r = await joinBySeat(work, { hostPart: plate.id, group: group.ids, posture: way || hint.posture, tick, lift, aim: { forward: forward || hint.forward || { a: 1, b: 0 }, to: { a: 1, b: 0 }, at: host.fn === 'chassis' ? local(plate) : null, place: host.fn === 'chassis' && fn !== 'intake' && fn !== 'gripper' ? 'center' : 'front' } });
       if (r.ok) return { ...r, host: host.fn };
       why ||= r.reason;
     }
@@ -55,7 +57,7 @@ export async function joinGroup(work, robot, group, fn, { tick, at = null, postu
   }
   return { ok: false, reason: why };
 }
-export const wayText = r => r.way === 'face' ? `四顆 M3${r.seat.gapMm ? `，加 ${r.seat.gapMm} mm 隔柱` : ''}` : r.way === 'tab-nut' ? '直立，兩組榫槽' : '直立，用角碼';
+export const wayText = r => r.way === 'face' ? `${r.seat.hang ? '翻面裝在座板下面，' : ''}四顆 M3${r.seat.gapMm ? `，加 ${r.seat.gapMm} mm 隔柱` : ''}` : r.way === 'tab-nut' ? '直立，兩組榫槽' : '直立，用角碼';
 
 /** 直接裝在 ids 這一組上的別組設計。 */
 export const riders = (modules, ids) => modules.filter(m => m.mount && !ids.includes(m.id) && ids.includes(m.mount.to?.module)).map(m => m.id);

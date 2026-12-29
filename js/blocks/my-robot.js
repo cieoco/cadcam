@@ -7,7 +7,7 @@ export const FUNCTIONS = [
   { id: 'chassis', label: '底盤', hint: '帶著整台機器人移動', modules: ['four-wheel-box-chassis', 'mecanum-chassis', 'four-wheel-chassis', 'vex-iq-vrex-walking-leg'] },
   { id: 'intake', label: '進料', hint: '把地上的東西收進來', modules: ['dual-roller-intake', 'linkage-roller-intake'] },
   { id: 'lift', label: '升降', hint: '把東西直直抬高', modules: ['scissor-lift', 'apriltag-rack-lift', 'vex-iq-linq-scoop-lift'] },
-  { id: 'arm', label: '手臂', hint: '帶著夾爪轉到高處或前方', modules: ['swap-tool-arm', 'geared-lift-arm', 'geared-reduction-lift', 'vex-iq-armbot-sixbar-arm'] },
+  { id: 'arm', label: '手臂', hint: '帶著夾爪轉到高處或前方', modules: ['parallel-arm', 'swap-tool-arm', 'geared-lift-arm', 'geared-reduction-lift', 'vex-iq-armbot-sixbar-arm'] },
   { id: 'gripper', label: '夾爪', hint: '夾住與放開', modules: ['rack-parallel-gripper', 'compact-parallel-claw', 'block-gear-gripper', 'fused-gear-gripper', 'compact-crab-claw', 'vex-v5-dual-jaw-claw', 'geared-dual-gripper'] },
   { id: 'shooter', label: '發射', hint: '把球投出去', modules: ['flywheel-hood', 'vex-iq-fling-catapult-arm'] },
   { id: 'storage', label: '儲存與傳送', hint: '暫存、輸送、一次放一顆', modules: ['roller-frame', 'ball-indexer', 'escapement-gate', 'flip-transfer', 'crank-slider-pusher', 'block-servo-sweeper', 'barrier-gate'] },

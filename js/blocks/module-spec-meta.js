@@ -211,6 +211,12 @@ export const MODULE_SPEC_META = Object.freeze({
     evidenceIndex: { tests: ['test/seat-rule.mjs', 'test/my-robot-join.mjs'], physicalTested: false, unverified: ['舵機能否舉起夾爪與物件', '末端角碼強度與手臂下垂'] },
     catalogHint: '末端有座板，夾爪可直接裝上或更換；舉重能力未測。'
   },
+  'parallel-arm': {
+    primaryUse: '升降', secondaryUses: ['夾爪載臂'], motionKind: '2:1 齒輪帶動平行連桿，末端全程水平升降', gripKind: null, payload: null, forwardAxis: null,
+    mountRoles: { attachToHost: '底座以四顆 M3 鎖在車頭', hostForOthers: '末端座板承接夾爪', toolEnd: '末端座板保持水平，鎖四顆 M3', transferNote: null },
+    evidenceIndex: { tests: ['test/parallel-arm.mjs'], physicalTested: false, unverified: ['舉重能力', '連桿晃動與角碼強度'] },
+    catalogHint: '夾爪全程水平，可夾地上的東西；舉重能力未測。'
+  },
   'geared-reduction-lift': {
     primaryUse: '升降',
     secondaryUses: ['鏟斗舉升'],

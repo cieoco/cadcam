@@ -34,6 +34,15 @@ export const SEAT_HINTS = Object.freeze({
 const seg = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy); };
 const inside = (p, r) => { let y = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) y = !y; } return y; };
 const dist = (p, r) => inside(p, r) ? 0 : Math.min(...r.map((a, i) => seg(p, a, r[(i + 1) % r.length])));
+/** 一塊直柱體落在矩形 [x0,y0,x1,y1] 裡的那一段最低到哪裡；完全在外面回 Infinity。pts：每個角點依序是底面、頂面兩點；sizes：各輪廓的點數。 */
+function lowInside(pts, sizes, [x0, y0, x1, y1]) {
+  let low = Infinity, start = 0; const cut = (a, b) => {
+    let t0 = 0, t1 = 1; for (const [k, lo, hi] of [['x', x0, x1], ['y', y0, y1]]) { const d = b[k] - a[k]; if (Math.abs(d) < 1e-9) { if (a[k] < lo || a[k] > hi) return; continue; } const p = (lo - a[k]) / d, q = (hi - a[k]) / d; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); }
+    if (t0 <= t1) low = Math.min(low, a.z + (b.z - a.z) * t0, a.z + (b.z - a.z) * t1);
+  };
+  for (const n of sizes) { for (let i = 0; i < n; i++) { const a = 2 * (start + i), b = 2 * (start + (i + 1) % n); cut(pts[a], pts[b]); cut(pts[a + 1], pts[b + 1]); cut(pts[a], pts[a + 1]); } start += n; }
+  return low;
+}
 const hull = pts => { const s = [...pts].sort((a, b) => a.x - b.x || a.y - b.y), half = q => { const h = []; for (const p of q) { while (h.length > 1 && (h.at(-1).x - h.at(-2).x) * (p.y - h.at(-2).y) - (h.at(-1).y - h.at(-2).y) * (p.x - h.at(-2).x) <= 0) h.pop(); h.push(p); } h.pop(); return h; }; return [...half(s), ...half(s.reverse())]; };
 
 /** 每顆馬達的行程；連續轉的取整圈。只帶輪子的馬達轉到哪裡外形都一樣，記成 [0, 0]，不必取樣。 */
@@ -73,7 +82,7 @@ export function freeHoles(work, plate, { reachMm = Infinity, upMm = reachMm, dow
     const others = at.solids.filter(p => p.partId !== plate.id && !p.tight).map(p => {
       const m = p.pose.matrix, h = p.geometry.thicknessMm, pts = p.geometry.outlines.flat().flatMap(q => [0, h].map(z => loc([0, 1, 2].map(i => m[i] * q.x + m[4 + i] * q.y + m[8 + i] * z + m[12 + i]))));
       const flat = Math.abs(Math.abs(m[8] * M[8] + m[9] * M[9] + m[10] * M[10]) - 1) < 1e-6;
-      return { z0: Math.min(...pts.map(q => q.z)), z1: Math.max(...pts.map(q => q.z)), rings: flat ? p.geometry.outlines.map((r, i) => r.map((_, k) => { const n = p.geometry.outlines.slice(0, i).reduce((s, x) => s + x.length, 0) + k; return { x: pts[2 * n].x, y: pts[2 * n].y }; })) : [hull(pts)] };
+      return { lowIn: rect => lowInside(pts, p.geometry.outlines.map(r => r.length), rect), z0: Math.min(...pts.map(q => q.z)), z1: Math.max(...pts.map(q => q.z)), rings: flat ? p.geometry.outlines.map((r, i) => r.map((_, k) => { const n = p.geometry.outlines.slice(0, i).reduce((s, x) => s + x.length, 0) + k; return { x: pts[2 * n].x, y: pts[2 * n].y }; })) : [hull(pts)] };
     });
     for (const s of others) { if (s.z0 < -EPS) below.push(s); if (s.z1 > t + EPS) above.push(s); }
     const near = others.filter(s => s.z0 < t + upMm && s.z1 > -downMm), marks = own.geometry.holes, cuts = (own.geometry.cutouts || []).map(c => (c.points || c).map(q => ({ x: q.x, y: q.y }))), rim = own.geometry.outlines[0];
@@ -178,6 +187,7 @@ export function twins(work, plate) {
 }
 /** 依通則把一個模組裝到承接板上；replace 為要換下的設計。成功才回傳新作品，不改輸入。
  *  group：改為安裝作品裡已有的一組設計（id 不變），取代 template。tick：每算一步呼叫一次，讓畫面能更新。
+ *  posture 'hang'：翻面鎖在承接板下面，子件的背面（舵機那面）朝上、貼著承接板底面。
  *  回傳的 seat 說明用了哪四孔、加多高的隔柱；失敗時 reason 說明最接近成功的原因。 */
 export async function joinBySeat(source, { hostPart, template, aim = {}, replace = null, tries = 10, posture, group = null, lift = 0, tick = () => {} }) {   // lift：指定的隔柱高度（要跨過別的東西時）
   let work = clone(source); work.params = work.params || work.topo?.params || {}; delete work.topo;
@@ -195,10 +205,11 @@ export async function joinBySeat(source, { hostPart, template, aim = {}, replace
   const host = work.comps.find(c => c.id === hostPart || c.name === hostPart); if (host?.standardBlank?.kind !== 'plate' && !host?.boxPanel?.chassisDeck) return fail('承接的零件不是標準板。');
   if (!alone) return fail('模組資料無法讀取。'); await prepareMotorParts(alone);
   const base = basePlate(alone.comps, alone.modules); if (!base) return fail('這個模組沒有可以面對面接合的標準板。');
-  const root0 = alone.modules.find(m => !m.mount), way = (posture || (alone.modules.length > 1 && (root0?.placementPlane || 'xy') === 'xy' ? 'flat' : '')) === 'flat' ? 'face' : posture === 'upright' ? 'edge' : 'any';
+  const hang = posture === 'hang', root0 = alone.modules.find(m => !m.mount), way = hang ? 'face' : (posture || (alone.modules.length > 1 && (root0?.placementPlane || 'xy') === 'xy' ? 'flat' : '')) === 'flat' ? 'face' : posture === 'upright' ? 'edge' : 'any';
   await tick(); const hostMap = freeHoles(work, host, { reachMm: 8 }); await tick(); // 小底座先鎖好，機構再用 5 mm 以上隔柱架在上面：螺絲可以藏在中間，只看貼近底座 4 mm 內的東西。
   const childMap = freeHoles(alone, base, root0?.source === 'deck-seat' ? { reachMm: 4 } : {}); if (!hostMap || !childMap) return fail('有姿態解不出來，無法判斷空孔。');
-  const seats = way === 'edge' ? [] : findSeats(hostMap, childMap, aim);
+  // 翻面：子件左右鏡射後照一般規則找位置，再換回原本的孔
+  const seats = way === 'edge' ? [] : !hang ? findSeats(hostMap, childMap, aim) : findSeats(hostMap, { ...childMap, free: [...childMap.free].reverse() }, { ...aim, forward: { a: aim.forward?.a ?? 1, b: -(aim.forward?.b ?? 0) } }).map(s => ({ ...s, bolts: s.bolts.map(b => ({ ...b, child: [b.child[0], (childMap.rows - 1) * P - b.child[1]] })) }));
   const tokens = new Set(work.modules.map(m => m.id)), motors = new Set(motorRanges(work.comps).keys());
   JSON.stringify(work.comps, (k, v) => { if (k === 'id' && typeof v === 'string') tokens.add(v); return v; }); Object.keys(work.params).forEach(k => tokens.add(k));
   if (!group) {
@@ -206,27 +217,30 @@ export async function joinBySeat(source, { hostPart, template, aim = {}, replace
     made = single ? instantiateTemplate(template, ctx) : instantiateComposite(template, ctx); mods = single ? [made.module] : made.modules;
   }
   const plate = basePlate(made.comps, mods), root = plate.moduleId, mine = new Set(mods.map(m => m.id)), params = { ...work.params, ...made.params };
-  // 只看座板正下方：手臂末端的夾爪會擺到座板外側的低處，那不用墊高。
+  // 只看座板正下方那一段：手臂會伸出座板、往外側的低處擺，那不用墊高。
+  const foot = [-6.5, -6.5, (childMap.cols - 1) * P + 6.5, (childMap.rows - 1) * P + 6.5];
   const under = childMap.below.filter(s => { const q = s.rings.flat(); return Math.max(...q.map(v => v.x)) > -6.5 && Math.min(...q.map(v => v.x)) < (childMap.cols - 1) * P + 6.5 && Math.max(...q.map(v => v.y)) > -6.5 && Math.min(...q.map(v => v.y)) < (childMap.rows - 1) * P + 6.5; });
-  const lowest = under.length ? -Math.min(...under.map(s => s.z0)) : 0, mid = m => [(m.cols - 1) * P / 2, (m.rows - 1) * P / 2], hc = [gridOf(host, work.params).cx, gridOf(host, work.params).cy], cc = mid(childMap); let why = seats.length || way === 'edge' ? '' : `找不到共同的空孔：需要四孔、至少一邊 ${RULE.minSpanMm} mm`;
+  const lowest = Math.max(0, ...under.map(s => -s.lowIn(foot)).filter(Number.isFinite)), mid = m => [(m.cols - 1) * P / 2, (m.rows - 1) * P / 2], hc = [gridOf(host, work.params).cx, gridOf(host, work.params).cy], cc = mid(childMap); let why = seats.length || way === 'edge' ? '' : `找不到共同的空孔：需要四孔、至少一邊 ${RULE.minSpanMm} mm`;
   if (why && aim.at) { const far = findSeats(hostMap, childMap, { ...aim, at: null }).sort((a, b) => Math.hypot(a.x - aim.at.x, a.y - aim.at.y) - Math.hypot(b.x - aim.at.x, b.y - aim.at.y))[0]; if (far) why = `選定位置附近沒有四個共同空孔；最近的在前後 ${far.x}、左右 ${far.y} mm，請在「排空間」改位置`; }
   const same = twins(work, host);
   // 底面只有螺絲、螺帽凸出時先用剛好夠高的隔柱；凸出更多（馬達）就只能伸出板外，由互撞檢查決定。
   const gaps = lift ? [lift] : lowest > 0 && lowest <= RULE.gapsMm.at(-1) ? RULE.gapsMm.filter(g => g >= lowest) : [0];
   for (const seat of seats.slice(0, tries)) for (const gap of gaps.slice(0, 1)) {
-    const hs = seat.bolts.map(b => b.host), cs = seat.bolts.map(b => b.child), l = { a: cs[0][0] - cc[0], b: cs[0][1] - cc[1] }, r = turn(l, seat.quarterTurns);
+    const hs = seat.bolts.map(b => b.host), cs = seat.bolts.map(b => b.child), l = { a: cs[0][0] - cc[0], b: (hang ? -1 : 1) * (cs[0][1] - cc[1]) }, r = turn(l, seat.quarterTurns), shift = hs[0][1] - hc[1] - r.b;
     const next = { ...work, params, counter: made.counter, modules: [...work.modules, ...mods], comps: [...work.comps.map(c => same.has(c.id) && !c.boxPanel ? drill(c, hs) : c), ...made.comps.map(c => c.id === plate.id ? drill(c, cs) : c)], ...(work.assemblyMembers ? { assemblyMembers: [...work.assemblyMembers, ...mine] } : {}) };
     await prepareMotorParts(next);
-    const built = buildFaceCandidate(next, { childId: root, hostEndpoint: { moduleId: host.moduleId, partId: host.id }, childEndpoint: { partId: plate.id }, selection: { hostFace: 'top', childFace: 'bottom', alignU: 0, alignV: 0, offsetU: hs[0][0] - hc[0] - r.a, offsetV: hs[0][1] - hc[1] - r.b, gap, quarterTurns: seat.quarterTurns, axles: hs.map((h, i) => ({ a: [host.id, ...h], b: [plate.id, ...cs[i]], locked: true, gap })) } });
+    const built = buildFaceCandidate(next, { childId: root, hostEndpoint: { moduleId: host.moduleId, partId: host.id }, childEndpoint: { partId: plate.id }, selection: { hostFace: hang ? 'bottom' : 'top', childFace: 'bottom', alignU: 0, alignV: 0, offsetU: hs[0][0] - hc[0] - r.a, offsetV: hang ? -shift : shift, gap, quarterTurns: hang ? (4 - seat.quarterTurns) % 4 : seat.quarterTurns, axles: hs.map((h, i) => ({ a: [host.id, ...h], b: [plate.id, ...cs[i]], locked: true, gap })) } });
     if (!built.ok) { why ||= built.reason; continue; }
     const issue = await motionIssue(built.work, mine, tick); if (issue) { why ||= issue; continue; }
-    return { ok: true, way: 'face', work: clone(built.work), moduleId: root, moduleIds: [...mine], seat: { ...seat, gapMm: gap } };
+    return { ok: true, way: 'face', work: clone(built.work), moduleId: root, moduleIds: [...mine], seat: { ...seat, gapMm: gap, ...(hang ? { hang: true } : {}) } };
   }
   if (way === 'face') return fail(why ? `平放：${why}` : '沒有合格的位置。');
   // 第二條：座板直立，下緣立在承接板上。下緣夠長用兩組榫槽，不夠長用角碼。
   const long = (childMap.cols - 1) * P + 13 >= EDGE_TAB_MM, ways = long ? ['tab-nut', 'bracket'] : ['bracket']; let edgeWhy = '';
   const spots = aim.at ? [[0, 0], [0, P], [0, -P], [P, 0], [-P, 0]].map(([p, q]) => [aim.at.x + p, aim.at.y + q]) : EDGE_ACROSS.map(q => [0, q]);
-  for (const kind of ways) for (const [along, across] of spots) {
+  // 手臂末端：正中間裝不上時，角碼再往前移，讓直立的夾爪避開後面的腕架和連桿。
+  const tried = [...ways.flatMap(kind => spots.map(p => [kind, ...p])), ...(aim.at || !ways.includes('bracket') ? [] : [24, 40].flatMap(p => EDGE_ACROSS.map(q => ['bracket', p, q])))];
+  for (const [kind, along, across] of tried) {
     const next = { ...work, params, counter: made.counter, modules: [...work.modules, ...mods], comps: [...work.comps, ...made.comps], ...(work.assemblyMembers ? { assemblyMembers: [...work.assemblyMembers, ...mine] } : {}) };
     await prepareMotorParts(next);
     const faceRelations = [{ kind: 'mate', hostFaces: ['top'], childFaces: ['back'], offsetMm: 0 }, { kind: 'center', hostFaces: ['front', 'back'], childFaces: ['top', 'bottom'], offsetMm: across }, { kind: 'center', hostFaces: ['right', 'left'], childFaces: ['right', 'left'], offsetMm: along }];

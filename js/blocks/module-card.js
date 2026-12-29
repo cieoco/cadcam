@@ -10,8 +10,11 @@ export const ZONES = Object.freeze([
   { id: 'front', label: '車頭' }, { id: 'deck', label: '頂板' }, { id: 'cabin', label: '艙內' }, { id: 'rear', label: '車尾' }, { id: 'wrist', label: '手臂末端' }, { id: 'sideL', label: '左立板' }, { id: 'sideR', label: '右立板' }
 ].map(Object.freeze));
 const ZONE_OF = { intake: 'front', arm: 'deck', lift: 'deck', shooter: 'deck', aim: 'deck', storage: 'deck' };
+/** 末端會降到地面附近的手臂：貼著車頭裝；平放的夾爪翻面鎖在末端座板下面，舵機朝上才不會先碰到地。 */
+const LOW_ARM = new Set(['parallel-arm']);
+export const hangsFrom = (armId, clawId) => LOW_ARM.has(armId) && postureFor(clawId, 'wrist') === 'flat';
 /** 功能的預設區域；fns＝這台機器人有哪些功能。底盤不放在區域裡，回 null。 */
-export const defaultZone = (fn, fns = []) => fn === 'gripper' ? (fns.includes('arm') ? 'wrist' : 'front') : ZONE_OF[fn] || null;
+export const defaultZone = (fn, fns = [], moduleId = '') => LOW_ARM.has(moduleId) ? 'front' : fn === 'gripper' ? (fns.includes('arm') ? 'wrist' : 'front') : ZONE_OF[fn] || null;
 /** 底盤板面上要直立（下緣立在板上）的機構；其餘平放。座板背後有馬達，平放會撞到承接板。 */
 const UPRIGHT = new Set(['scissor-lift', 'vex-iq-linq-scoop-lift', 'geared-lift-arm', 'vex-iq-armbot-sixbar-arm', 'rack-parallel-gripper', 'block-gear-gripper', 'fused-gear-gripper', 'vex-v5-dual-jaw-claw', 'compact-parallel-claw', 'compact-crab-claw', 'vex-iq-fling-catapult-arm', 'vex-iq-vrex-walking-leg', 'crank-slider-pusher', 'block-servo-sweeper', 'roller-frame']);
 /** 不適合裝在小底盤上的機構與原因；畫面直接說明，不去硬接。 */
@@ -43,6 +46,14 @@ export function growBox(box, solids, f) {
   }
   return box;
 }
+/** 落在平面 x＝edge 前面（ahead）或後面的那一段的範圍；用來把伸出座板外、往下擺的手臂和座板上方分開算。 */
+function growSide(box, solids, f, edge, ahead) {
+  for (const p of solids) {
+    const m = p.pose.matrix, h = p.geometry.thicknessMm, at = (q, z) => { const d = [0, 1, 2].map(i => m[i] * q.x + m[4 + i] * q.y + m[8 + i] * z + m[12 + i] - f.o[i]); return [dot(d, f.x), dot(d, f.y), dot(d, f.z)]; }, put = w => w.forEach((v, i) => { if (v < box.lo[i]) box.lo[i] = v; if (v > box.hi[i]) box.hi[i] = v; }), inside = w => ahead ? w[0] >= edge : w[0] <= edge;
+    const line = (a, b) => { if (inside(a)) put(a); if (inside(b)) put(b); if (inside(a) !== inside(b)) { const t = (edge - a[0]) / (b[0] - a[0]); put(a.map((v, i) => i ? v + (b[i] - v) * t : edge)); } };
+    for (const loop of p.geometry.outlines) loop.forEach((q, i) => { const n = loop[(i + 1) % loop.length]; line(at(q, 0), at(n, 0)); line(at(q, h), at(n, h)); line(at(q, 0), at(q, h)); });
+  }
+}
 const round = b => ({ lo: b.lo.map(v => Math.round(v * 10) / 10), hi: b.hi.map(v => Math.round(v * 10) / 10) });
 export const sizeOf = b => b.hi.map((v, i) => Math.round((v - b.lo[i]) * 10) / 10);
 
@@ -59,23 +70,24 @@ export function cardPoses(comps) {
 export function cardOf(source, ids = source.modules.map(m => m.id), { moduleId = '', zone = 'deck' } = {}) {
   const mine = new Set(ids), work = { ...source, comps: source.comps.filter(c => mine.has(c.moduleId)), modules: source.modules.filter(m => mine.has(m.id)).map(m => m.mount && !mine.has(m.mount.to?.module) ? { ...m, mount: null } : m) };
   const plate = basePlate(work.comps, work.modules) || (zone === 'chassis' ? decksOf(work.comps)[0] : null); if (!plate) return null;   // 固定底盤沒有標準板，以橫板定座標
-  const params = work.params || work.topo?.params || {}, how = { posture: postureFor(moduleId, zone), forward: forwardOf(moduleId) }, active = empty(), posed = { ...work, params };
+  const params = work.params || work.topo?.params || {}, how = { posture: postureFor(moduleId, zone), forward: forwardOf(moduleId) }, active = empty(), parts = [empty(), empty()], edge = (params[how.posture === 'flat' && how.forward.b ? plate.r1Param : plate.gParam] + 13) / 2, posed = { ...work, params };
   let rest = null, frame = null, sum = null, seen = 0; const plates = work.comps.filter(c => c.standardBlank?.kind === 'plate' && c.id !== plate.id), tracks = new Map(plates.map(c => [c.id, []]));
   for (const angles of cardPoses(work.comps)) {   // 靜止占用取行程起點
     const s = solidsAt(posed, angles); if (!s) continue;
     const part = id => s.model.materialParts.find(p => p.partId === id);
     frame ||= part(plate.id) && (plate.boxPanel ? deckFrame(part(plate.id)) : seatFrame(part(plate.id), plate, params, how)); if (!frame) return null;
-    rest ||= growBox(empty(), s.solids, frame); growBox(active, s.solids, frame); seen++;
+    rest ||= growBox(empty(), s.solids, frame); growBox(active, s.solids, frame); if (zone !== 'chassis') parts.forEach((b, i) => growSide(b, s.solids, frame, edge, !!i)); seen++;
     sum ||= summarizeMachine(s.model, work.comps, work.fabrication);
     for (const c of plates) { const p = part(c.id); if (p) tracks.get(c.id).push(local(p, c, params, frame)); }
   }
   if (!seen) return null;
   // 平放時底面的螺絲凸出 10 mm 以內，接合會加隔柱：整組抬高，z＝0 才是承接板面。
   const low = -rest.lo[2], gapMm = zone !== 'chassis' && how.posture === 'flat' && low > 0 ? RULE.gapsMm.find(g => g >= low - 1e-6) || 0 : 0;
-  if (gapMm) { for (const b of [rest, active]) { b.lo[2] += gapMm; b.hi[2] += gapMm; } for (const t of tracks.values()) for (const q of t) q[2] += gapMm; }
+  const sweep = zone !== 'chassis' && active.lo[2] < -RULE.gapsMm.at(-1) && Number.isFinite(parts[1].lo[0]) && parts[0].lo[2] > active.lo[2] + 1 ? parts : null;   // 往下擺到座板以下：座板上方與車頭外側分開算
+  if (gapMm) { for (const b of [rest, active, ...(sweep || [])]) { b.lo[2] += gapMm; b.hi[2] += gapMm; } for (const t of tracks.values()) for (const q of t) q[2] += gapMm; }
   const moves = t => t.some(q => q.some((v, i) => Math.abs(v - t[0][i]) > 1e-3)), tips = plates.filter(c => moves(tracks.get(c.id))).map(c => ({ id: c.id, name: c.name, cols: Math.round(params[c.gParam] / 8) + 1, rows: Math.round(params[c.r1Param] / 8) + 1, at: tracks.get(c.id) }));
   const c = sum.cgAt?.map((v, i) => v - frame.o[i]), cg = c ? [frame.x, frame.y, frame.z].map((e, i) => Math.round((dot(c, e) + (i === 2 ? gapMm : 0)) * 10) / 10) : null;
-  return { rest: round(rest), active: round(active), cg, massG: Math.round(sum.massG), massAtLeast: sum.missing.length > 0, motors: sum.motors.tt + sum.motors.n20 + wheelMotors(work.comps), servos: sum.motors.mg995,
+  return { rest: round(rest), active: round(active), ...(sweep ? { sweep: sweep.map(round) } : {}), cg, massG: Math.round(sum.massG), massAtLeast: sum.missing.length > 0, motors: sum.motors.tt + sum.motors.n20 + wheelMotors(work.comps), servos: sum.motors.mg995,
     ...how, zone, gapMm, seatMm: plate.boxPanel ? [278, 208.2] : [params[plate.gParam] + 13, params[plate.r1Param] + 13], hosts: tips.length > 0, tips };
 }
 /** 會動的板在模組座標的姿態：板中心（底面）與 u、v 方向，共 9 個數。 */

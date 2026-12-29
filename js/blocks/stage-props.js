@@ -35,7 +35,7 @@ export function createProps(api, redo) {
     dress(scene, on, color) {
       const v = api.viewer(), o = v?.stageOverlay; if (!o?.props) return; const { ballMm: d, rimMm: rim, openMm } = now();
       if (!on || !set() || !reach?.car) { o.props(null); return; }
-      const c = reach.car, at = (x, y, z) => [0, 1, 2].map(i => c.o[i] + c.x[i] * (c.front + x) + c.y[i] * y + c.z[i] * (c.ground + z)), part = reach.at && scene.materialParts.find(p => p.partId === reach.plateId), m = part?.pose.matrix, low = lowestOf(reach), loose = c.tip + 20 + (d || 0) / 2, far = (low ? Math.max(...reach.rows.map(q => q.x)) : loose) + (d || 0) / 2 + 30, side = low?.y || 0;
+      const c = reach.car, at = (x, y, z) => [0, 1, 2].map(i => c.o[i] + c.x[i] * (c.front + x) + c.y[i] * y + c.z[i] * (c.ground + z)), part = reach.at && scene.materialParts.find(p => p.partId === reach.plateId), m = part?.pose.matrix, low = lowestOf(reach, (d || 0) / 2), loose = c.tip + 20 + (d || 0) / 2, far = (low ? Math.max(...reach.rows.map(q => q.x)) : loose) + (d || 0) / 2 + 30, side = low?.y || 0;
       o.props({ axes: [c.x, c.y, c.z], ball: d ? { d, at: m ? [0, 1, 2].map(i => m[i] * reach.at[0] + m[4 + i] * reach.at[1] + m[8 + i] * reach.at[2] + m[12 + i]) : at(low ? low.x : loose, side, d / 2), spot: m && low ? at(low.x, low.y, d / 2) : null } : null,
         basket: rim > 0 ? { open: openMm || Math.max(80, (d || 0) + 40), h: rim, at: at(far + (openMm || Math.max(80, (d || 0) + 40)) / 2, side, 0), text: `籃口 ${rim} mm` } : null, ...color });
     }

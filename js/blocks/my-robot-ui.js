@@ -1,6 +1,6 @@
 /** 我的機器人的畫面：設定視窗、替一個功能挑機構，以及組立清單依功能分組。用到才載入。 */
 import { S } from './state.js';
-import { FUNCTIONS, functionById, owners, groupsOf, assign, setFunctions, guessRobot } from './my-robot.js';
+import { FUNCTIONS, functionById, owners, groupsOf, assign, setFunctions, guessRobot, sourceEntry } from './my-robot.js';
 import { resolveFocus } from './design-focus.js';
 import { changeAssemblyMembership, assemblyWork } from './assembly-membership.js';
 
@@ -113,13 +113,13 @@ function apply(work, robot) {
 /** 新機構放進這一格：換掉舊的，先並排放在旁邊；接合由呼叫端處理。 */
 async function setIn(fn, ids, swap) {
   const [{ removeGroup }, { placeAside }] = await Promise.all([import('./my-robot-join.js'), import('./my-robot-place.js')]);
-  let work = workNow(), robot = S.topo.robot;
+  let work = workNow(), robot = S.topo.robot; const { defaultZone } = await import('./module-card.js'), zoneOf = list => defaultZone(fn, Object.keys(robot.slots), list.map(id => sourceEntry(S.modules.find(m => m.id === id))).find(Boolean)?.id) || 'deck', was = swap && zoneOf(swap), now = zoneOf(ids);
   for (const id of ids) work.assemblyMembers = changeAssemblyMembership(work.comps, work.modules, work, id, true).members;
   if (swap) {
     const r = removeGroup(work, swap); if (!r) throw Error('remove'); work = r.work; robot = assign(robot, null, swap);
-    // 新機構沿用原本的區域；位置重新排。
+    // 使用者改過區域就沿用，否則用新機構自己的預設（平行連桿舉臂要貼著車頭）；位置重新排。
     const place = { ...robot.space?.place }, old = swap.map(id => place[id]).find(Boolean); swap.forEach(id => delete place[id]); const root = work.modules.find(m => ids.includes(m.id) && !m.mount)?.id;
-    if (old && root) { place[root] = { zone: old.zone }; } if (robot.space) robot = { ...robot, space: { ...robot.space, place } };
+    if (old && root) { place[root] = { zone: old.zone === was ? now : old.zone }; } if (robot.space) robot = { ...robot, space: { ...robot.space, place } };
   }
   apply(placeAside(work, ids), robot);
   return chassisIn() ? '' : '再選車體，就會一起裝上。';

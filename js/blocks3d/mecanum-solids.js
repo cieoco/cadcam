@@ -11,14 +11,14 @@ const BODIES = [
   ...[-1, 1].flatMap(s => [
     ['車體側板', s, WALL, 3, upright(s * 106 + 1.5)],
     ['車體多孔梁', s, rect(278, 32), 30, flat(0, s * 88.5, -4)],
-    // 原圖只畫右側兩顆 JGA25-371；左側照對稱位置補上。單顆在橫板下 3 mm，正確間隙交給互撞檢查。
+    // 原圖只畫右側兩顆 JGA25-371；左側照對稱位置補上。
     ...[-1, 1].map(e => ['輪馬達', `${s}${e}`, ring(12.9), 75, (m => { m[12] = e * 96; m[14] = 10; return m; })(upright(s > 0 ? 84 : -9)), true]),
     ['車體橫管', s, rect(20, 135), 20, flat(s * 48, 0, 0)],
     ...[-1, 1].map(e => ['麥輪', `${s}${e}`, ring(WHEEL_R), 42.8, (m => { m[12] = e * 128; m[14] = 10; return m; })(upright(s > 0 ? 155.3 : -112.5))])
   ]),
   ['車體電控板', 0, rect(116, 132), 3, flat(0, 0, -3)]
 ];
-/** 前橫板的姿態 → 其餘車體的實體。 */
+/** 前橫板的姿態 → 其餘實體。 */
 export function mecanumBodies(deck) {
   const root = multiply4(deck.pose.matrix, flat(-DECK[0], -DECK[1], -DECK[2]));
   return BODIES.map(([name, key, outline, thicknessMm, local, tight]) => {
@@ -28,7 +28,7 @@ export function mecanumBodies(deck) {
 }
 /** 前、後橫板就是承接面：只用原有的孔，不另外鑽。以 8 mm 為一格時，孔落在偶數格；最外側兩排留給鎖多孔梁的螺絲。 */
 export const DECK_GRID = Object.freeze({ cols: 7, rows: 15, ox: 19, oy: -56.1, cx: 43, cy: 0 });
-/** 橫板孔群中心在車體座標的位置（原點＝車體中心）。 */
+/** 橫板孔群中心離車體中心的位置。 */
 export const deckCentre = c => ({ x: 96 * c.boxPanel.chassisDeck, y: -0.4 * c.boxPanel.chassisDeck - 0.1 });
 export const decksOf = comps => comps.filter(c => c.boxPanel?.chassisDeck).sort((a, b) => b.boxPanel.chassisDeck - a.boxPanel.chassisDeck);
 /** 前橫板的姿態 → 車體中心、橫板底面的座標系（同 module-card.js 的 seatFrame）。 */
@@ -45,13 +45,13 @@ export function wallSeat(t, opts = {}) {
   const key = JSON.stringify([t.w, t.h, t.holes, t.more, opts]); if (!seats.has(key)) { if (seats.size > 200) seats.clear(); seats.set(key, findWallSeat(t, opts)); }
   return structuredClone(seats.get(key));
 }
-const seats = new Map();   // 同一塊板、同一個位置只找一次
+const seats = new Map();   // 快取
 function findWallSeat(t, { mirror = false, want = null }) {
   const { w, h } = t, flip = p => ({ x: mirror ? w - p.x : p.x, y: p.y }), four = (t.holes || []).map(flip), all = [...four, ...(t.more || []).map(flip)], same = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.05;
   const clear = ([x, z]) => Math.abs(x) <= 80 - 4.7 && z >= (Math.abs(x) < 56 ? 21 : -11) + 4.7 && z <= 111 - 4.7 && Math.hypot(Math.max(0, Math.abs(x) - 35), Math.max(0, 100 - z)) >= 4.7 && WALL_HOLES.every(q => Math.hypot(q[0] - x, q[1] - z) >= 2.5 + 1.6 + 3);
   const span = (lo, hi) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i), ox = want ? want.x - Math.round(want.x) : 0, oz = want ? want.z - Math.round(want.z) : 0;
   const spots = [...span(-56, 56).flatMap(x => span(20, 110).map(z => [x + ox, z + oz])), ...all.flatMap(p => WALL_HOLES.map(q => [q[0] - p.x + w / 2, q[1] - p.y + h / 2]))];
-  // 沒指定時靠近正中間，並盡量不蓋到提把開口（高 100 mm 以上）；能用原有孔的優先。
+  // 沒指定時靠近正中間，並盡量不蓋到提把開口（高 100 mm 以上）；優先用原有孔。
   const cost = ([x, z]) => want ? Math.hypot(x - want.x, z - want.z) : Math.hypot(x, z - 63) + 5 * Math.max(0, z + h / 2 - 100);
   let best = null;
   for (const [x, z] of spots) {
@@ -59,7 +59,7 @@ function findWallSeat(t, { mirror = false, want = null }) {
     const at = p => [x - w / 2 + p.x, z - h / 2 + p.y], keep = all.map(at).filter(p => WALL_HOLES.some(q => same(p, q))), far = keep.length > 2 ? Math.max(...keep.map(p => Math.hypot(p[0] - keep[0][0], p[1] - keep[0][1]))) : 0, reuse = far >= 48;
     const c = cost([x, z]) + (reuse ? -2 * keep.length : want ? 4 : 1000); if (best && c >= best.c - 1e-9) continue;
     const rest = four.map(at).filter(p => !keep.some(q => same(p, q)));
-    // 原有孔夠用時，另一側再建議鑽一孔，板子才不會單邊懸空。
+    // 原有孔夠用時，另一側再建議鑽一孔。
     if (reuse) best = { c, x, z, keep, holes: rest.filter(clear).sort((p, q) => Math.hypot(q[0] - keep[0][0], q[1] - keep[0][1]) - Math.hypot(p[0] - keep[0][0], p[1] - keep[0][1])).slice(0, 1), spare: true };
     else if (rest.every(clear)) best = { c, x, z, keep, holes: rest };
   }
@@ -68,6 +68,6 @@ function findWallSeat(t, { mirror = false, want = null }) {
 /** 車體中間那塊板原有的 4 孔就是 UNO／D1 R32 的固定孔；控制板用它們定位，不用新鑽。DRIVE 疊在 D1 R32 上面，位置由兩片板檔的排針換算。
  *  銅柱至少 15 mm，DRIVE 才會高過旁邊的橫管與多孔梁。x、y 是板子中心，w、h 已轉好。 */
 export const UNO_SEATS = Object.freeze({ drive: { x: 12.1, y: -28.4, w: 72, h: 96, turn: 1 }, 'host-direct': { x: 3, y: -28.7, w: 53.34, h: 68.58, turn: 1 } });
-export const UNO_STACK_MM = 59, STACK_LIFT_MM = 35;   // 整疊含接線要的高度（使用者照實車給的）；座板跨過它的機構改用 35 mm 銅柱
+export const UNO_STACK_MM = 59, STACK_LIFT_MM = 35;   // 整疊含接線的高度；跨過它的機構用 35 mm 銅柱
 /** 這種底盤的四顆輪馬達沒有做成零件；算電控路數時要補上。 */
 export const wheelMotors = comps => 4 * comps.filter(c => c.boxPanel?.chassisDeck === 1).length;

@@ -27,6 +27,10 @@
     {
       "reason": "共用的組車輔助，由 robot-assemble.mjs 匯入",
       "path": "test/_robot-rig.mjs"
+    },
+    {
+      "reason": "平行連桿舉臂的共用檢查，由 parallel-arm.mjs 與 parallel-arm-box.mjs 匯入",
+      "path": "test/_parallel-arm.mjs"
     }
   ],
   "timeoutMs": 90000,
@@ -398,6 +402,9 @@
     "test/prop-check.mjs",
     "test/align.mjs",
     "test/board-carry.mjs",
+    "test/parallel-arm.mjs",
+    "test/parallel-arm-box.mjs",
+    "test/pose-jump.mjs",
     "test/unit-starts.mjs",
     "test/unit-start-examples.mjs",
     "test/gear-member-mount.mjs",
