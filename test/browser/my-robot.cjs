@@ -30,7 +30,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   s=await state();assert.equal(s.robot.slots.gripper.length,1);assert.ok(s.robot.slots.chassis.length>1);assert.equal(s.members.length,s.mods.length,'放進來就在組立裡');await shot('two');
   await page.locator('.machine-summary summary').waitFor();assert.ok(!/超出/.test(await page.locator('.machine-summary summary').innerText()),'不誤報超出');
   // 換一個：底盤不動，一次復原回來
-  const before=s,using=()=>page.locator('.sg-using').innerText();await hit('#stagePanel [data-module=compact-crab-claw]');await idle();assert.match(await using(),/蟹爪/);
+  const before=s,using=()=>page.locator('.sg-sel').innerText();await hit('#stagePanel [data-module=compact-crab-claw]');await idle();assert.match(await using(),/蟹爪/);
   s=await state();assert.deepEqual(s.robot.slots.chassis,before.robot.slots.chassis);assert.equal(s.mods.length,before.mods.length);assert.notDeepEqual(s.robot.slots.gripper,before.robot.slots.gripper);assert.equal(s.undo,before.undo+1,'換一個只佔一次復原');
   await page.evaluate(()=>window.blocks.undo());await page.waitForTimeout(600);assert.match(await using(),/小夾爪/);s=await state();assert.deepEqual(s.robot,before.robot);assert.deepEqual(s.mods,before.mods);
   await page.evaluate(()=>window.blocks.redo());await page.waitForTimeout(600);assert.match(await using(),/蟹爪/);
@@ -45,7 +45,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   s=await state();assert.equal(s.robot.slots.arm.length,1);assert.notEqual(s.robot.slots.arm[0],'#root');
   // 重開保留；拿掉一組可以復原
   await page.waitForTimeout(1200);await page.reload();await page.waitForTimeout(3000);await page.evaluate(()=>window.blocks.setMode('bench'));await page.locator('#stageNav').waitFor();const n=(await state()).mods.length;assert.equal(n,s.mods.length);
-  await step(2);await hit('.sg-tabs [data-fn=gripper]');await page.waitForTimeout(300);await page.locator('.sg-using').getByRole('button',{name:'拿掉'}).click();await page.waitForTimeout(900);assert.equal((await state()).robot.slots.gripper.length,0);await page.evaluate(()=>window.blocks.undo());await page.waitForTimeout(500);assert.equal((await state()).mods.length,n);
+  await step(2);await hit('.sg-list>.sg-row[data-fn=gripper] button');await page.waitForTimeout(300);await page.locator('.sg-sel [data-act=drop]').click();await page.waitForTimeout(900);assert.equal((await state()).robot.slots.gripper.length,0);await page.evaluate(()=>window.blocks.undo());await page.waitForTimeout(500);assert.equal((await state()).mods.length,n);
   // 深色／淺色切換會記住
   await page.evaluate(()=>window.blocks.toggleTheme());assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'light');await page.waitForTimeout(500);await shot('light');await page.reload();await page.waitForTimeout(1500);assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),'light');await page.evaluate(()=>window.blocks.toggleTheme());
   // 既有作品：認得出來源的自動分好；沒建立機器人時清單照舊

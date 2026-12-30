@@ -11,7 +11,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   await page.addInitScript(()=>localStorage.setItem('blocks.start','design'));
   await page.goto(base+'/blocks.html');await page.waitForTimeout(1500);await page.evaluate(()=>window.blocks.openRobot());
   const idle=async()=>{await page.waitForTimeout(250);await page.locator('#stagePanel:not(.mr-busy)').waitFor();await page.waitForTimeout(400);},step=n=>hit(`#stageNav [data-step="${n}"]`);
-  const pick=async(fn,id)=>{await step(1);if(await page.locator(`.sg-list>.sg-row[data-fn=${fn}]`).count())await hit(`.sg-list>.sg-row[data-fn=${fn}] button`);else{if(!await page.locator('.sg-add').evaluate(e=>e.open))await hit('.sg-add summary');await hit(`[data-add=${fn}]`);}await hit(`#stagePanel [data-module=${id}]`);await idle();};
+  const pick=async(fn,id)=>{await step(1);if(await page.locator(`.sg-list>.sg-row[data-fn=${fn}]`).count()){await hit(`.sg-list>.sg-row[data-fn=${fn}] button`);await hit('.sg-sel [data-act=swap]');await page.waitForTimeout(300);}else{if(!await page.locator('.sg-add').evaluate(e=>e.open))await hit('.sg-add summary');await hit(`[data-add=${fn}]`);}await hit(`#stagePanel [data-module=${id}]`);await idle();};
   await pick('chassis','four-wheel-box-chassis');await pick('arm','swap-tool-arm');
   await page.evaluate(async()=>{const m=await import('/js/blocks/my-robot-ui.js');m.space({busy:()=>false,notify(){},pause(){}},true);});await page.locator('.space .sp-item').first().waitFor();
   const text=()=>page.locator('.sp-issues').innerText(),spec=()=>page.locator('[data-sp="chassis/cols"]').inputValue();

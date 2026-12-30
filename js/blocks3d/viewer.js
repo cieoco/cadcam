@@ -11,6 +11,7 @@ import {retainedSceneKey,createSceneLifetime} from './scene-reuse.js';
 import {createStageOverlay} from './stage-overlay.js';
 import {createBoardFaces} from './board-face.js';
 import {createSurfacePickFocus} from './surface-pick-focus.js';
+import {createPartGlow} from './part-glow.js';
 /**
  * blocks3d / viewer
  *
@@ -605,6 +606,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
   }
 
   let initialized = false;
+  const glow = createPartGlow(dynamic);
   let viewUp='y';
 
   const conveyor=rollerPreview(scene,container);
@@ -707,6 +709,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
     });
     applyExplode();
     focusCamera(model);
+    glow.refresh();
     surfacePickFocus.afterRebuild();
     if (onRebuilt) onRebuilt({ first: !hadModel, sinceStart: performance.now() - startedAt });
   }
@@ -1334,7 +1337,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
     for (const hit of hits) {
       let o = hit.object;
       while (o && o !== dynamic && o.userData.pickKey === undefined) o = o.parent;
-      if (o && o.userData.pickKey !== undefined) { if (!all) return {key:o.userData.pickKey,partId:o.userData.partId}; if (!all.includes(o.userData.pickKey)) all.push(o.userData.pickKey); }
+      if (o && o.userData.pickKey !== undefined) { if (!all) return {key:o.userData.pickKey,partId:o.userData.partId}; if (!all.includes(o.userData.pickKey)) { all.push(o.userData.pickKey); (all.ids ||= []).push(o.userData.partId); } }
     }
     return all;
   }
@@ -1862,7 +1865,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
     stackControls, update, resize, dispose, start, stop, showAll, fitTo, getCameraPose, setCameraPose, setViewPreset, setExplode, getExtents, set onRebuilt(fn) { onRebuilt = fn; }, get viewUp() { return viewUp; }, viewFill, releaseFit() { fitHeld = false; }, setMarkers, setPreviewGhost, setHighlight, setCollisionLocations, project, projectPoints, subscribeProjection, tiltView, pickSurface, highlightSurface, setSurfacePickFocus:key=>surfacePickFocus.set(key),
     updatePlacementPreview, clearPlacementPreview, pickPlacementSurface, pickPlacementSurfaces, placementPreviewBounds,
     set onPick(fn) { onPick=fn; },
-    set onTap(fn) { onTap=fn; }, partsAt: (x, y) => pickAt(x, y, []),
+    set onTap(fn) { onTap=fn; }, partsAt: (x, y) => pickAt(x, y, []), glow,
     setPickEnabled(on) { pickEnabled = !!on; tap=null; },
     get canvas() { return renderer.domElement; },
     get interacting() { return interacting; },

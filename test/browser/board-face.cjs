@@ -15,7 +15,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   assert.ok(await p.locator('.sg-card image').count()>=8,'卡片是真的板圖');await p.waitForTimeout(1200);await shot('all');
   const pose=()=>p.evaluate(async()=>{const {S}=await import('/js/blocks/state.js');return S.topo.robot.space.boards.map(b=>b.id);});
   const placed=await pose(),open=ids.filter(id=>placed.includes(id));assert.ok(open.length>=2,'板子都放進車體：'+placed.join());
-  for(const id of open){const s=p.locator(`.sg-face[data-board=${id}] summary`);mobile?await s.tap():await s.click();await p.locator(`.sg-face[data-board=${id}] ol li`).first().waitFor();await p.waitForTimeout(1200);
+  for(const id of open){const row=p.locator(`.sg-row[data-board=${id}] button`);mobile?await row.tap():await row.click();await p.waitForTimeout(400);const s=p.locator(`.sg-face[data-board=${id}] summary`);mobile?await s.tap():await s.click();await p.locator(`.sg-face[data-board=${id}] ol li`).first().waitFor();await p.waitForTimeout(1200);
    assert.equal(await p.locator('.sg-face[open]').count(),1,'一次只開一塊');assert.equal(await p.locator(`.sg-face[data-board=${id}] circle`).count(),await p.locator(`.sg-face[data-board=${id}] li`).count());assert.equal(await p.locator('.board-tag').count(),0,'看板面時收起標籤');assert.ok(got.has(id)&&got.has(id+'-back'),'3D 載入正反面');await shot(id);}
   const last=p.locator(`.sg-face[data-board=${open.at(-1)}] summary`);mobile?await last.tap():await last.click();await p.waitForTimeout(900);assert.ok(await p.locator('.board-tag').count()>=2,'關掉後標籤回來');
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);console.log('PASS',width,open.join());await p.close();

@@ -1,0 +1,24 @@
+/** 選到／滑過的零件亮起來：在原本的網格上疊一層半透明色與邊線，不改材質、不重建場景。 */
+import * as THREE from '../vendor/three.module.js';
+
+export function createPartGlow(dynamic) {
+  let rules = [], made = []; const mats = new Map(), edges = new WeakMap();
+  const mat = (color, fill) => { const k = `${color}/${fill}`; if (!mats.has(k)) mats.set(k, fill ? new THREE.MeshBasicMaterial({ color, transparent: true, opacity: fill, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }) : new THREE.LineBasicMaterial({ color })); return mats.get(k); };
+  const lines = g => { if (!edges.has(g)) edges.set(g, new THREE.EdgesGeometry(g, 28)); return edges.get(g); };
+  const hush = o => { o.raycast = () => {}; o.userData.glow = true; return o; };
+  function clear() { for (const o of made) o.parent?.remove(o); made = []; }
+  function refresh() {
+    clear(); if (!rules.length) return; const found = [];
+    dynamic.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.userData.glow || !o.visible) return; let k = o; while (k && k !== dynamic && k.userData.pickKey === undefined) k = k.parent; if (!k || k === dynamic) return; const r = rules.find(q => q.test(k.userData.pickKey, k.userData.partId)); if (r) found.push([o, r]); });
+    for (const [o, r] of found) {
+      const m = hush(new THREE.Mesh(o.geometry, mat(r.color, r.fill))); m.userData.baseMaterial = m.material; m.renderOrder = 3; o.add(m); made.push(m);
+      if (r.edge) { const l = hush(new THREE.LineSegments(lines(o.geometry), mat(r.color, 0))); l.renderOrder = 4; o.add(l); made.push(l); }
+    }
+  }
+  return {
+    /** rules：[{ test(pickKey, partId), color, fill, edge }]，前面的優先。 */
+    set(next) { rules = next || []; refresh(); }, refresh,
+    /** 第一條規則亮起的範圍上緣中央，給名稱標籤用。 */
+    top() { const box = new THREE.Box3(); for (const o of made) if (o.isMesh && o.material === mat(rules[0].color, rules[0].fill)) box.expandByObject(o); return box.isEmpty() ? null : { x: (box.min.x + box.max.x) / 2, y: (box.min.y + box.max.y) / 2, z: box.max.z }; }
+  };
+}

@@ -1,15 +1,15 @@
-/** 在 3D 直接點來對齊：先點要移的板子或機構（點邊＝用那條邊，點中間＝用中心），再點要對齊的邊線或另一個實體。
+/** 「搬」：選到的板子或機構先亮起來（用中心對齊；點它自己的邊就改用那條邊），再點要對齊的邊線或另一個實體。
  *  這裡只有點選、亮線與預覽；能不能放、放到哪裡由 align.js 算，和按鈕、數字欄位是同一套。 */
 import { S } from './state.js';
 import { el, button } from './my-robot-ui.js';
 import { owners, groupsOf } from './my-robot.js';
 import { seatFrame } from './module-card.js';
 import { deckFrame } from '../blocks3d/mecanum-solids.js';
-import { alignLine, axesOf, goalsOf, linesOf, rectsOf, sideName, tellLine } from './align.js';
+import { alignLine, axesOf, canAlign, goalsOf, linesOf, rectsOf, sideName, tellLine } from './align.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const CSS = '#pickLines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;overflow:hidden}#pickBar{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:10px;max-width:min(560px,calc(100% - 340px));padding:6px 6px 6px 14px;background:var(--s2);border:1px solid var(--ac);border-radius:var(--r);color:var(--t1);font-size:15px;line-height:1.45}#pickBar[hidden]{display:none}#pickBar.bad{border-color:var(--bd)}#pickBar button{min-height:44px;padding:0 14px;font:inherit;border:1px solid var(--l2);border-radius:var(--r);background:var(--s1);color:var(--t1);cursor:pointer;flex:none}@media(max-width:640px){#pickBar{top:auto;bottom:8px;left:8px;right:8px;transform:none;max-width:none;font-size:14px}}';
-/** hooks：{ on() 現在能不能點, plan() 排好的配置（還沒算好回 null）, deck() 承接板的零件 id, busy(), move(key, patch, text), ink() 顏色 } */
+/** hooks：{ on() 正在搬, done() 搬完或取消, plan() 排好的配置（還沒算好回 null）, deck() 承接板的零件 id, busy(), move(key, patch, text), ink() 顏色 } */
 export function createPickAlign(api, hooks) {
   let svg, bar, text, first = null, over = null, wait = null, viewer = null, off = null, raf = 0, mouse = null, last = '', memo = new Map(), memoPlan = null;
   function build() {
@@ -17,10 +17,10 @@ export function createPickAlign(api, hooks) {
     svg = document.createElementNS(NS, 'svg'); svg.id = 'pickLines'; svg.setAttribute('aria-hidden', 'true'); bar = Object.assign(el('div'), { id: 'pickBar', hidden: true }); text = el('span'); text.setAttribute('role', 'status'); bar.append(text, button('取消', () => reset())); host.append(svg, bar);
     host.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || e.buttons || !hooks.on()) return; mouse = [e.clientX, e.clientY]; raf ||= requestAnimationFrame(() => { raf = 0; hover(); }); });
     host.addEventListener('pointerleave', () => { mouse = null; over = null; draw(); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && first) { e.stopPropagation(); reset(); } });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && (first || wait)) { e.stopImmediatePropagation(); reset(); } }, true);
   }
   const tell = (t, bad = false) => { last = t; bar.hidden = !t; bar.classList.toggle('bad', bad); text.textContent = t; bar.lastChild.hidden = !first; };
-  function reset(say = '', bad = false) { first = over = wait = null; if (svg) { tell(say, bad); draw(); } }
+  function reset(say = '', bad = false) { const was = first || wait; first = over = wait = null; if (svg) { tell(say, bad); draw(); } if (was) hooks.done(); }
   // ---- 座標：車體座標 → 世界 → 畫面 ----
   function frame(plan) {
     const ch = plan.ch, deck = hooks.deck(), part = api.model()?.materialParts?.find(p => p.partId === deck), comp = S.comps.find(c => c.id === deck); if (!part || !comp) return null;
@@ -76,10 +76,17 @@ export function createPickAlign(api, hooks) {
     if (first && me) { const r = result(plan, over); if (r.patch) { const i = plan.items.find(q => q.key === first.key), move = { ...me, range: Object.fromEntries(Object.entries(me.range).map(([a, v]) => [a, v.map(k => k + r.patch[a] - i[a])])) }; path(move, ring(move), { stroke: ink.target, 'stroke-width': 2.5, 'stroke-dasharray': '7 5', fill: ink.target, 'fill-opacity': .18, 'data-ghost': '' }, true); } }
   }
   // ---- 點 ----
+  const ask = me => tell(first.side ? `「${me.label}」的${sideName(first.axis, first.side)}要對齊哪裡？點一條虛線或另一塊板。` : `「${me.label}」要搬到哪裡？點一條虛線，或點另一塊板對齊中心。`);
+  /** 開始搬 key；還沒量好位置就先等。 */
+  function begin(key) {
+    build(); const plan = hooks.plan(); if (!plan) { if (plan === false) { reset(); hooks.done(); return; } wait = key; first = over = null; tell('正在量位置…'); bar.lastChild.hidden = false; return; }
+    wait = null; const me = rectsOf(plan).find(r => r.item && r.key === key), item = plan.items.find(i => i.key === key); if (!me || !item || !canAlign(item)) { first = { key }; reset(item?.on ? '它鎖在手臂末端，跟著手臂走；要換位置請用「精確調整」。' : item?.fitted ? '它貼著車頭，位置跟著車體算，不能另外搬。' : '它現在沒有別的位置可以對齊；要換位置請用「精確調整」。', true); return; }
+    first = { key, axis: null, side: null }; ask(me); draw();
+  }
   function tap(x, y, kind) {
-    if (!hooks.on() || hooks.busy()) return false; build(); const plan = hooks.plan(); if (plan === false) return false; if (!plan) { wait = [x, y, kind]; tell('正在量位置…'); return true; }
-    const p = [x, y], hit = find(plan, p, kind === 'mouse' ? 10 : 18);
-    if (!first) { if (!hit) { if (last) tell(''); return false; } first = { key: hit.rect.key, axis: hit.axis, side: hit.side }; over = null; tell(hit.side ? `「${hit.rect.label}」的${sideName(hit.axis, hit.side)}要對齊哪裡？點一條虛線或另一塊板。` : `「${hit.rect.label}」要對齊哪裡？點一條虛線，或點另一塊板對齊中心。`); draw(); return true; }
+    if (!hooks.on() || hooks.busy()) return false; const plan = hooks.ready(); if (!plan || !first) return true;
+    const p = [x, y], reach = kind === 'mouse' ? 10 : 18, me = rectsOf(plan).find(r => r.key === first.key), own = linesOf(me).filter(l => l.side !== 'mid').map(l => { const q = toScreen(plan, me, ends(me, l.axis, l.value)); return q && { ...l, d: gap(p, q) }; }).filter(l => l && l.d <= reach / 2).sort((a, b) => a.d - b.d)[0];
+    const hit = find(plan, p, reach); if (own && !(own.axis === first.axis && own.side === first.side) && !(hit?.d <= own.d)) { first = { ...first, axis: own.axis, side: own.side }; over = null; ask(me); draw(); return true; }
     if (!hit) { reset(); return true; }
     const r = result(plan, hit), said = tellLine(r, hit), key = first.key; if (r.why) { tell(`${said}可以點別的地方。`, true); over = null; draw(); return true; }
     reset(said); if (r.moved) hooks.move(key, r.patch, said); return true;
@@ -87,11 +94,12 @@ export function createPickAlign(api, hooks) {
   return {
     /** 每次畫面更新後呼叫：接上目前的 3D、該收的收起來。 */
     sync() {
-      const v = api.viewer(); if (v && v !== viewer) { build(); off?.(); viewer = v; v.onTap = tap; off = v.subscribeProjection(() => { if (first || over) draw(); }); }
-      if (!svg) return; const on = hooks.on(); svg.style.display = on ? '' : 'none'; if (!on) { if (first || last || wait) reset(); return; }
-      if (wait && !hooks.busy() && hooks.ready()) { const w = wait; wait = null; tell(''); tap(...w); }
+      const v = api.viewer(); if (v && v !== viewer) { build(); off?.(); viewer = v; off = v.subscribeProjection(() => { if (first || over) draw(); }); }
+      if (!svg) return; const on = hooks.on(); svg.style.display = on ? '' : 'none'; if (!on) { if (first || wait) reset(); return; }
+      if (wait && !hooks.busy() && hooks.ready()) { begin(wait); return; }
       if (first && hooks.ready() && !hooks.ready().items.some(i => i.key === first.key)) reset(); if (!hooks.busy()) draw();
     },
-    reset, active: () => !!first
+    begin, tap, clear() { if (last && !first && !wait) tell(''); },
+    reset
   };
 }

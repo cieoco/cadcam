@@ -13,7 +13,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   await p.goto(base+'/blocks.html');await p.locator('#stagePanel .sg-go').waitFor();await hit('#stagePanel .sg-go');await hit('[data-module=mecanum-chassis]');await idle();
   await p.evaluate(()=>window.blocks.stage(1));await p.waitForTimeout(600);await hit('.sg-add summary');await hit('[data-add=arm]');await p.waitForTimeout(500);await hit('#stagePanel [data-module=geared-lift-arm]');await idle();
   await p.evaluate(()=>window.blocks.stage(2,'electronics'));await p.waitForTimeout(800);await hit('[data-kit=three]');await idle();
-  const zone=p.locator('[data-key="zone/board-blockly"]');await zone.waitFor();assert.ok((await zone.locator('option').allInnerTexts()).some(t=>/手臂/.test(t)),'位置可以選手臂');
+  const board=async id=>{await hit(`.sg-row[data-board=${id}] button`);await p.waitForTimeout(300);if(!await p.locator('.sg-fine').evaluate(d=>d.open))await hit('.sg-fine summary');await p.waitForTimeout(300);};await board('blockly');const zone=p.locator('[data-key="zone/board-blockly"]');await zone.waitFor();assert.ok((await zone.locator('option').allInnerTexts()).some(t=>/手臂/.test(t)),'位置可以選手臂');
   await zone.selectOption('on:arm');await idle();let b=await read('blockly');assert.deepEqual([b.own,b.on],['arm','on'],'鎖在手臂自己的板上');
   await p.locator('[data-carried=blockly]').scrollIntoViewIfNeeded();assert.match(await p.locator('[data-carried=blockly]').innerText(),/一起走/);await shot('arm');
   assert.match(await p.locator('#stagePanel').innerText(),/只要從車體拉 I²C 和電源線過去/);
@@ -24,7 +24,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   for(let n=2;n<=3;n++){await hit('[data-blockly=more]');await idle();}
   assert.equal((await read('blockly')).own,'arm');assert.ok(await read('blockly-2'),'第 2 塊放得下');await shot('more');
   // 拿掉手臂：板子回車體；一次復原
-  await p.evaluate(()=>window.blocks.stage(2,'arm'));await p.waitForTimeout(600);await p.locator('.sg-using button',{hasText:'拿掉'}).first().click();await p.waitForTimeout(6000);b=await read('blockly');assert.ok(b&&b.on!=='on','回到車體：'+JSON.stringify(b));
+  await p.evaluate(()=>window.blocks.stage(2,'arm'));await p.waitForTimeout(600);await p.locator('.sg-sel [data-act=drop]').click();await p.waitForTimeout(6000);b=await read('blockly');assert.ok(b&&b.on!=='on','回到車體：'+JSON.stringify(b));
   await p.evaluate(()=>window.blocks.undo());await p.waitForTimeout(1500);assert.equal((await read('blockly')).own,'arm','復原');
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);console.log('PASS',width);await p.close();
  }
