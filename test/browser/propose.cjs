@@ -13,6 +13,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   await hit('#stageNav [data-step="1"]');await hit('.sg-add summary');await hit('[data-add=arm]');await p.waitForTimeout(400);const n0=await p.evaluate(async()=>(await import('/js/blocks/state.js')).S.undoStack.length);
   await hit('#stagePanel [data-module=vex-iq-armbot-sixbar-arm]');await idle();await wait(/建議放在頂板，朝車頭/);let a=await arm();assert.equal(a.on,false,'還沒確認就不裝上');assert.equal(a.place.wait,true);await p.waitForTimeout(1500);await shot('ask');
   assert.equal(await p.locator('#pickBar .go').isVisible(),true);assert.equal(await p.locator('#stagePanel .sg-go').innerText(),'放這裡','左邊的主要按鈕也是同一件事');
+  if(!mobile){const v=await p.locator('#view3d').boundingBox();let seen=0;for(const f of [.25,.35,.45,.55])for(const g of [.35,.5,.65]){await p.mouse.move(v.x+v.width*f,v.y+v.height*g);await p.waitForTimeout(200);if(/^(放到|對齊|不能)/.test(await bar()))seen++;assert.equal(await p.locator('#pickBar .go').isVisible(),true,'滑到別處時「放這裡」還在');}assert.ok(seen>0);await p.mouse.move(5,300);await wait(/建議放在頂板/);}
   // 轉方向：先看，還沒放
   await hit('#pickBar .spin');await wait(/放到頂板，朝左邊|不能放到頂板/);await hit('#pickBar .spin');await wait(/放到頂板，朝車尾/);await p.waitForTimeout(500);await shot('turn');assert.equal((await arm()).on,false);
   // 先放旁邊，再回來

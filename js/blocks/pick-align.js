@@ -22,7 +22,9 @@ export function createPickAlign(api, hooks) {
     host.addEventListener('pointerleave', () => { mouse = null; if (over && !over.held) { over = first?.base || null; if (first) speak(hooks.ready()); draw(); } });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && (first || wait)) { e.stopImmediatePropagation(); reset(); } }, true);
   }
-  const tell = (t, bad = false) => { last = t; bar.hidden = !t; bar.classList.toggle('bad', bad); text.textContent = t; stopBtn.hidden = !first; goBtn.hidden = !(first && over?.held && !bad); spinBtn.hidden = !first || !canSpin(); stopBtn.textContent = first?.base ? '先放旁邊' : '取消'; };
+  const tell = (t, bad = false) => { last = t; bar.hidden = !t; bar.classList.toggle('bad', bad); text.textContent = t; stopBtn.hidden = !first; goBtn.hidden = !(first && (over?.held ? !bad : canBase())); spinBtn.hidden = !first || !canSpin(); stopBtn.textContent = first?.base ? '先放旁邊' : '取消'; };
+  /** 建議的位置放得下：滑鼠滑到別處先看時，「放這裡」仍留著，指的是建議的位置。 */
+  const canBase = () => { const plan = first?.base && hooks.ready(); return !!plan && !result(plan, first.base).why; };
   const canSpin = () => { const plan = hooks.ready(), i = plan && itemOf(plan, first.key); return !!i && !i.fitted && !i.alone && i.zone !== 'on' && !i.on && !/^side/.test(i.zone) && faces.length > 0; };
   function reset(say = '', bad = false) { const was = first || wait; first = over = wait = null; faces = []; open.clear(); clearTimeout(timer); api.viewer()?.glow?.ghost(null); if (svg) { tell(say, bad); draw(); } if (was) hooks.done(); }
   // ---- 座標：車體座標 → 世界 → 畫面 ----
@@ -81,7 +83,7 @@ export function createPickAlign(api, hooks) {
     const plan = hooks.ready(), i = plan && first && itemOf(plan, first.key); if (!i) return; first.turn = ((first.turn ?? i.turn ?? 0) + 1) % 4; open.clear();
     const was = over?.face && over.u ? over : null, face = was?.face || homeFace(plan, i.key); over = { face, u: was?.u || { x: i.x, y: i.y }, held: true }; if (first.base) first.base = over; speak(plan); draw(); scan();
   }
-  function confirm() { if (over) commit(over); }
+  function confirm() { const hit = over?.held ? over : first?.base || over; if (hit) commit(hit); }
   const mid = b => ({ x: (b.lo[0] + b.hi[0]) / 2, y: (b.lo[1] + b.hi[1]) / 2, z: (b.lo[2] + b.hi[2]) / 2 });
   /** 車體座標的點直接投影。 */
   const toFlat = (plan, list) => { const f = frame(plan), q = f && api.viewer().projectPoints(list.map(f)); return q?.every(Boolean) ? q : null; };
@@ -173,7 +175,7 @@ export function createPickAlign(api, hooks) {
       if (wait && !hooks.busy() && hooks.ready()) { begin(wait, waitAsk); return; }
       if (first && hooks.ready() && !itemOf(hooks.ready(), first.key)) reset(); if (!hooks.busy()) draw();
     },
-    begin, tap, confirm, /** 有東西可以按「放這裡」。 */ ready: () => !!first && !!over?.held && !bar.classList.contains('bad'), /** 能帶板子的機構：搬的時候也亮起來。 */ hosts: () => first ? faces.filter(f => f.host && open.get(f.id)).map(f => f.host.key) : [], clear() { if (last && !first && !wait) tell(''); },
+    begin, tap, confirm, /** 有東西可以按「放這裡」。 */ ready: () => !!first && (over?.held ? !bar.classList.contains('bad') : canBase()), /** 能帶板子的機構：搬的時候也亮起來。 */ hosts: () => first ? faces.filter(f => f.host && open.get(f.id)).map(f => f.host.key) : [], clear() { if (last && !first && !wait) tell(''); },
     reset
   };
 }
