@@ -1,6 +1,7 @@
 /** 排空間：上視與側視、拖曳與數值同一結果、重疊標紅與差值、電控與底盤推算、一次復原。環境變數同 machine-summary.cjs。 */
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
+const {place:place1}=require('./_place.cjs');
 const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_DIR;
 (async()=>{
  const browser=await chromium.launch(process.env.CHROMIUM?{args:['--use-gl=swiftshader']}:{channel:'msedge'});
@@ -10,7 +11,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   const hit=s=>mobile?page.locator(s).first().tap():page.locator(s).first().click(),shot=n=>shots?page.screenshot({path:`${shots}/space-${n}-${width}.png`}):0;
   await page.addInitScript(()=>localStorage.setItem('blocks.start','design'));
   await page.goto(base+'/blocks.html');await page.waitForTimeout(1500);await page.evaluate(()=>window.blocks.openRobot());
-  const idle=async()=>{await page.waitForTimeout(250);await page.locator('#stagePanel:not(.mr-busy)').waitFor();await page.waitForTimeout(400);},step=n=>hit(`#stageNav [data-step="${n}"]`);
+  const idle=async()=>{await page.waitForTimeout(250);await page.locator('#stagePanel:not(.mr-busy)').waitFor();await page.waitForTimeout(400);await place1(page);},step=n=>hit(`#stageNav [data-step="${n}"]`);
   const pick=async(fn,id)=>{await step(1);if(await page.locator(`.sg-list>.sg-row[data-fn=${fn}]`).count()){await hit(`.sg-list>.sg-row[data-fn=${fn}] button`);await hit('.sg-sel [data-act=swap]');await page.waitForTimeout(300);}else{if(!await page.locator('.sg-add').evaluate(e=>e.open))await hit('.sg-add summary');await hit(`[data-add=${fn}]`);}await hit(`#stagePanel [data-module=${id}]`);await idle();};
   await pick('chassis','four-wheel-box-chassis');await pick('arm','swap-tool-arm');
   await page.evaluate(async()=>{const m=await import('/js/blocks/my-robot-ui.js');m.space({busy:()=>false,notify(){},pause(){}},true);});await page.locator('.space .sp-item').first().waitFor();

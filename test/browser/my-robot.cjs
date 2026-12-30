@@ -1,6 +1,7 @@
 /** 我的機器人工作台：空白開始 → 四步隨時可跳 → 裝、換、復原 → 超出尺寸 → 手動接合 → 自己畫 → 重開 → 深淺色 → 舊作品分類。環境變數同 machine-summary.cjs。 */
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
+const {place:place1}=require('./_place.cjs');
 const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_DIR;
 (async()=>{
  const browser=await chromium.launch(process.env.CHROMIUM?{args:['--use-gl=swiftshader']}:{channel:'msedge'});
@@ -10,7 +11,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   const hit=s=>mobile?page.locator(s).first().tap():page.locator(s).first().click();
   const shot=n=>shots?page.screenshot({path:`${shots}/robot-${n}-${width}.png`}):0;
   const state=()=>page.evaluate(async()=>{const {S}=await import('/js/blocks/state.js');return {robot:S.topo.robot,name:S.topo.projectName,limit:S.topo.sizeLimit,mods:S.modules.map(m=>m.id),members:S.topo.assemblyMembers,mode:S.mode,undo:S.undoStack.length};});
-  const idle=async()=>{await page.waitForTimeout(250);await page.locator('#stagePanel:not(.mr-busy)').waitFor();await page.waitForTimeout(500);},step=n=>hit(`#stageNav [data-step="${n}"]`),now=()=>page.locator('.sg-top h2').innerText(),next=()=>page.locator('#stagePanel .sg-foot .sg-go').innerText();
+  const idle=async()=>{await page.waitForTimeout(250);await page.locator('#stagePanel:not(.mr-busy)').waitFor();await page.waitForTimeout(500);await place1(page);},step=n=>hit(`#stageNav [data-step="${n}"]`),now=()=>page.locator('.sg-top h2').innerText(),next=()=>page.locator('#stagePanel .sg-foot .sg-go').innerText();
   const add=async fn=>{await step(1);if(!await page.locator('.sg-add').evaluate(e=>e.open))await hit('.sg-add summary');await hit(`[data-add=${fn}]`);await page.waitForTimeout(300);};
   // 第一次開啟：空白的機器人，沒有視窗；四步、現在、接下來都看得到
   await page.goto(base+'/blocks.html');await page.locator('#stagePanel .sg-go').waitFor();

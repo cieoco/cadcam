@@ -2,6 +2,7 @@
  *  純資料，無 DOM。放不放得下一律由 space.js／robot-space.js 判斷，這裡只負責找位置。 */
 import { autoPlace, checkSpace } from './space.js';
 import { extent, homesOf } from './align.js';
+import { turnBox } from './module-card.js';
 
 const P = 8, r1 = v => Math.round(v * 10) / 10, short = i => i.label.replace(/（.*）/, ''), wallZone = z => /^side/.test(z);
 export const itemOf = (plan, key) => plan.items.find(i => i.key === key) || plan.carried?.find(i => i.key === key) || null;
@@ -32,21 +33,22 @@ function nearest(plan, own, rect, p) {
 }
 /** 把 key 放到 face 上靠近 p 的地方。replan(places)：把幾個項目改成新的存檔位置後重算整台。
  *  回傳 { patch } 給車體上的位置、{ spot } 給裝在機構上的位置，加上 { at 預覽用的項目, off, swap }；放不下回 { why }。 */
-export function landOn(plan, key, face, p, replan) {
+export function landOn(plan, key, face, p, replan, turn = null) {   // turn：使用者選的朝向；沒選就維持現在的
   const now = plan.items.find(i => i.key === key) || null, { ch } = plan; let why = '';
   if (face.host) return onHost(plan, key, face, p, replan);
+  const spin = Number.isInteger(turn) && turn !== (now?.turn || 0) ? { turn } : null;
   for (const zone of [...face.zones].sort((a, b) => (b === now?.zone) - (a === now?.zone))) {
-    if (zone === now?.zone) { const r = nearest(plan, now, face.rect, p); if (!r.why) return r; why ||= r.why; continue; }
-    const other = ch.decks && /^side|^cabin$/.test(zone) && plan.items.find(i => i.board && i.key !== key && i.zone === zone);
+    if (zone === now?.zone && !spin) { const r = nearest(plan, now, face.rect, p); if (!r.why) return r; why ||= r.why; continue; }
+    const other = ch.decks && /^side|^cabin$/.test(zone) && now?.zone !== zone && plan.items.find(i => i.board && i.key !== key && i.zone === zone), face1 = now?.board || !now?.turn && !spin ? spin : { turn: spin ? turn : now.turn };
     if (other && !now) { why ||= `那裡已經有「${short(other)}」。`; continue; }
-    const next = replan({ [key]: { zone }, ...(other ? { [other.key]: { zone: now.zone } } : {}) }), own = next?.items.find(i => i.key === key); if (!own) { why ||= '這裡放不下。'; continue; }
-    if (other || ch.decks && zone === 'cabin') { const bad = errorOf(next, [key, ...(other ? [other.key] : [])]); if (bad) { why ||= bad.text; continue; } return { patch: { zone }, at: own, off: 0, ...(other ? { swap: short(other) } : {}) }; }
-    const r = nearest(plan, own, face.rect, p); if (!r.why) return { ...r, patch: { zone, ...r.patch } }; why ||= r.why;
+    const next = replan({ [key]: { zone, ...face1 }, ...(other ? { [other.key]: { zone: now.zone } } : {}) }), found = next?.items.find(i => i.key === key), own = found && face1 ? { ...found, ...face1 } : found; if (!own) { why ||= '這裡放不下。'; continue; }
+    if (other || ch.decks && zone === 'cabin' && now?.zone !== zone) { const bad = errorOf(next, [key, ...(other ? [other.key] : [])]); if (bad) { why ||= bad.text; continue; } return { patch: { zone, ...face1 }, at: own, off: 0, ...(other ? { swap: short(other) } : {}) }; }
+    const r = nearest(plan, own, face.rect, p); if (!r.why) return { ...r, patch: { zone, ...face1, ...r.patch } }; why ||= r.why;
   }
   return { why: why || '這裡放不下。' };
 }
 function onHost(plan, key, face, p, replan) {
-  const h = face.host; if (face.wrist) { const next = replan({ [key]: { zone: 'wrist' } }), bad = errorOf(next, [key]); return bad ? { why: bad.text } : { patch: { zone: 'wrist' }, off: 0 }; }
+  const h = face.host; if (face.wrist) { const next = replan({ [key]: { zone: 'wrist' } }), bad = errorOf(next, [key]); const own = next?.items.find(i => i.key === key); return bad || !own?.on ? { why: bad?.text || '手臂末端沒有能接的板。' } : { patch: { zone: 'wrist' }, box: boxOn(plan, h, own.card.rest), off: 0 }; }
   const base = { zone: 'on', host: h.fn }, next = replan({ [key]: { ...base, auto: true } }), got = next?.carried?.find(c => c.key === key && c.hostKey === h.key); if (!got) return { why: `「${short(h)}」上沒有一片夠大、孔空著、動作時又不會碰到的板。` };
   const apart = (a, b) => [0, 1, 2].some(i => a.lo[i] >= b.hi[i] - 0.05 || b.lo[i] >= a.hi[i] - 0.05), list = got.spots.filter(s => got.taken.every(b => apart(s.box, b)));
   const near = p?.screen ? list.map(s => ({ s, d: p.screen(boxOn(plan, h, s.box)) })).sort((a, b) => a.d - b.d || a.s.score - b.s.score).map(q => q.s) : list; let why = '';
@@ -54,9 +56,14 @@ function onHost(plan, key, face, p, replan) {
   return { why: why || '這裡放不下。' };
 }
 /** 裝在機構上的方塊換成車體座標。 */
-const boxOn = (plan, h, b) => { const z = plan.ch.deckZ + (h.lift ? h.lift - (h.card.gapMm || 0) : 0); return { lo: [b.lo[0] + h.x, b.lo[1] + h.y, b.lo[2] + z], hi: [b.hi[0] + h.x, b.hi[1] + h.y, b.hi[2] + z] }; };
+const boxOn = (plan, h, raw) => { const b = turnBox(raw, h.turn); const z = plan.ch.deckZ + (h.lift ? h.lift - (h.card.gapMm || 0) : 0); return { lo: [b.lo[0] + h.x, b.lo[1] + h.y, b.lo[2] + z], hi: [b.hi[0] + h.x, b.hi[1] + h.y, b.hi[2] + z] }; };
+/** 機構的朝向：turn 0–3。 */
+export const WAYS = Object.freeze(['車頭', '左邊', '車尾', '右邊']);
+/** 自動排好的位置落在哪一面。 */
+export function homeFace(plan, key) { const i = itemOf(plan, key), list = facesOf(plan, key); if (!i) return null; if (i.on) return list.find(f => f.wrist) || null; return list.filter(f => f.rect && f.zones.includes(i.zone)).sort((a, b) => { const d = f => Math.abs((f.rect.range.x[0] + f.rect.range.x[1]) / 2 - i.x); return d(a) - d(b); })[0] || null; }
 /** 一句話說結果。 */
 export function tellLand(r, face, done = false) {
   if (r.why) return `不能放到${face.label}：${r.why}`;
-  const put = done ? '已放到' : '放到', at = r.swap ? `，和「${r.swap}」對調` : r.off > 4 ? `，這是最近能鎖的孔位（差 ${Math.round(r.off)} mm）` : ''; return `${put}${face.label}${at}。`;
+  const way = r.at?.card && !r.at.on ? `，朝${WAYS[r.at.turn || 0]}` : '';
+  const put = done ? '已放到' : '放到', at = r.swap ? `，和「${r.swap}」對調` : r.off > 4 ? `，這是最近能鎖的孔位（差 ${Math.round(r.off)} mm）` : ''; return `${put}${face.label}${way}${at}。`;
 }

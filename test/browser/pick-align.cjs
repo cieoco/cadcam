@@ -1,12 +1,13 @@
 /** 在 3D 點邊線或實體對齊：點中間、點邊、預覽、Esc 取消、一次復原、轉視角不誤點、機構也能用、手機觸控。環境變數同 my-robot.cjs。 */
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
+const {place:place1}=require('./_place.cjs');
 const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_DIR;
 (async()=>{
  const browser=await chromium.launch(process.env.CHROMIUM?{args:['--use-gl=swiftshader']}:{channel:'msedge'});
  for(const width of [1320,390]){
   const mobile=width<700,p=await browser.newPage({viewport:{width,height:mobile?844:900},hasTouch:mobile,isMobile:mobile}),errors=[];p.setDefaultTimeout(60000);p.on('pageerror',e=>errors.push(e.message));
-  const tap=async l=>{mobile?await l.tap():await l.click();},hit=s=>tap(p.locator(s).first()),point=async([x,y])=>{mobile?await p.touchscreen.tap(x,y):await p.mouse.click(x,y);await p.waitForTimeout(500);},idle=async()=>{await p.waitForTimeout(700);await p.locator('#stagePanel:not(.mr-busy)').waitFor();await p.waitForTimeout(900);},shot=n=>shots?p.screenshot({path:`${shots}/pick-${n}-${width}.png`}):0;
+  const tap=async l=>{mobile?await l.tap():await l.click();},hit=s=>tap(p.locator(s).first()),point=async([x,y])=>{mobile?await p.touchscreen.tap(x,y):await p.mouse.click(x,y);await p.waitForTimeout(500);},idle=async()=>{await p.waitForTimeout(700);await p.locator('#stagePanel:not(.mr-busy)').waitFor();await p.waitForTimeout(900);await place1(p);},shot=n=>shots?p.screenshot({path:`${shots}/pick-${n}-${width}.png`}):0;
   const place=k=>p.evaluate(async k=>{const {S}=await import('/js/blocks/state.js');const q=S.topo.robot.space.place[k];return {x:q.x,y:q.y,z:q.z};},k),bar=()=>p.locator('#pickBar span').innerText();
   const mids=()=>p.evaluate(()=>{const h=document.getElementById('view3d').getBoundingClientRect(),n=[...document.querySelectorAll('.board-tag')].map(n=>n.firstChild.textContent);return Object.fromEntries([...document.querySelectorAll('.board-lines path')].map((q,i)=>{const m=/M([\d.-]+) ([\d.-]+)/.exec(q.getAttribute('d'));return [n[i],[h.x+ +m[1],h.y+ +m[2]]];}));});
   const seg=s=>p.evaluate(s=>{const h=document.getElementById('view3d').getBoundingClientRect(),q=document.querySelector(s).getAttribute('d').match(/-?[\d.]+/g).map(Number);return [h.x+q[0],h.y+q[1],h.x+q[2],h.y+q[3]];},s),on=(q,t)=>[q[0]+(q[2]-q[0])*t,q[1]+(q[3]-q[1])*t];

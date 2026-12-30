@@ -1,12 +1,13 @@
 /** 對齊按鈕：電控卡片的貼邊、置中、和別塊對齊，結果寫在卡片裡、一次復原；組立的機構與排空間視窗也有，拖曳有輔助線。環境變數同 my-robot.cjs。 */
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
+const {place:place1}=require('./_place.cjs');
 const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_DIR;
 (async()=>{
  const browser=await chromium.launch(process.env.CHROMIUM?{args:['--use-gl=swiftshader']}:{channel:'msedge'});
  for(const width of [1320,390]){
   const mobile=width<700,p=await browser.newPage({viewport:{width,height:mobile?844:900},hasTouch:mobile,isMobile:mobile}),errors=[];p.setDefaultTimeout(60000);p.on('pageerror',e=>errors.push(e.message));
-  const tap=async l=>{mobile?await l.tap():await l.click();},hit=s=>tap(p.locator(s).first()),idle=async()=>{await p.waitForTimeout(700);await p.locator('#stagePanel:not(.mr-busy)').waitFor();await p.waitForTimeout(900);},shot=n=>shots?p.screenshot({path:`${shots}/align-${n}-${width}.png`}):0;
+  const tap=async l=>{mobile?await l.tap():await l.click();},hit=s=>tap(p.locator(s).first()),idle=async()=>{await p.waitForTimeout(700);await p.locator('#stagePanel:not(.mr-busy)').waitFor();await p.waitForTimeout(900);await place1(p);},shot=n=>shots?p.screenshot({path:`${shots}/align-${n}-${width}.png`}):0;
   const place=k=>p.evaluate(async k=>{const {S}=await import('/js/blocks/state.js');const q=S.topo.robot.space.place[k];return q&&{x:q.x,y:q.y,z:q.z};},k),ids={'底盤板 DRIVE':'drive','主控 R2':'r2'},card=()=>p.locator('.sg-sel'),said=()=>card().locator('[data-said]').innerText(),choose=async n=>{await hit(`.sg-row[data-board=${ids[n]}] button`);await p.waitForTimeout(300);if(!await p.locator('.sg-fine').evaluate(d=>d.open))await hit('.sg-fine summary');await p.locator('.sg-fine .sg-align').waitFor();};
   await p.goto(base+'/blocks.html');await p.locator('#stagePanel .sg-go').waitFor();await hit('#stagePanel .sg-go');await hit('[data-module=mecanum-chassis]');await idle();
   await p.evaluate(()=>window.blocks.stage(2,'electronics'));await p.waitForTimeout(800);for(const t of ['三板','3 串完整版']){await tap(p.locator('#stagePanel .sg-card',{hasText:t}).first());await idle();}

@@ -34,11 +34,11 @@ export function createStageOverlay(scene, { grid, partsBox }) {
     bounds: () => things.visible ? new THREE.Box3().setFromObject(things) : null,
     /** colors＝{ bg, major, minor }；跟著深色／淺色切換。 */
     theme({ bg, major, minor }) { scene.background.set(bg); const c = grid.geometry.attributes.color, a = new THREE.Color(major), b = new THREE.Color(minor), mid = Math.floor(c.count / 8) * 4; for (let i = 0; i < c.count; i++) { const q = i >= mid && i < mid + 4 ? a : b; c.setXYZ(i, q.r, q.g, q.b); } c.needsUpdate = true; },
-    /** limit＝最大外形（可只填幾項）；沒有零件時只畫框。超出的方向整個框轉紅。 */
-    show({ limit, line, bad, text }) {
+    /** limit＝最大外形（可只填幾項）；沒有零件時只畫框。car＝只看車上的零件（還沒裝上的不算），前後標示照它排。front＝車頭朝世界 x 的哪一邊（1／-1）。超出的方向整個框轉紅。 */
+    show({ limit, line, bad, text, front = 1, car = null }) {
       const box = partsBox(null), size = box ? box.getSize(new THREE.Vector3()) : new THREE.Vector3(200, 160, 60), at = box ? box.getCenter(new THREE.Vector3()) : new THREE.Vector3(), low = box ? box.min.z : 0;
       const over = !!limit && [['lengthMm', size.x], ['widthMm', size.y], ['heightMm', size.z]].some(([k, v]) => limit[k] > 0 && v > limit[k] + 0.05);
-      const sig = JSON.stringify([limit, line, bad, text, size.toArray().map(Math.round), at.toArray().map(Math.round)]); if (sig === key) { root.visible = true; return over; }
+      const sig = JSON.stringify([limit, line, bad, text, front, !!car, size.toArray().map(Math.round), at.toArray().map(Math.round)]); if (sig === key) { root.visible = true; return over; }
       key = sig; clear(); root.visible = true;
       const w = limit?.lengthMm || size.x, d = limit?.widthMm || size.y, h = limit?.heightMm || size.z;
       if (limit) {
@@ -46,7 +46,7 @@ export function createStageOverlay(scene, { grid, partsBox }) {
         m.computeLineDistances(); m.position.set(at.x, at.y, low + h / 2); m.raycast = () => {}; root.add(m);
         if (over) { const f = new THREE.Mesh(new THREE.BoxGeometry(w, d, h), new THREE.MeshBasicMaterial({ color: bad, transparent: true, opacity: .07, side: THREE.DoubleSide, depthWrite: false })); f.position.copy(m.position); f.raycast = () => {}; root.add(f); }
       }
-      const far = Math.max(w, size.x) / 2 + 46, a = label('車頭', text), b = label('車尾', text); a.position.set(at.x + far, at.y, low); b.position.set(at.x - far, at.y, low); root.add(a, b);
+      const own = car && partsBox(car), mid = own ? own.getCenter(new THREE.Vector3()) : at, far = Math.max(w, own ? own.max.x - own.min.x : size.x) / 2 + 46, a = label('車頭', text), b = label('車尾', text); a.position.set(mid.x + front * far, mid.y, low); b.position.set(mid.x - front * far, mid.y, low); root.add(a, b);
       return over;
     },
     hide() { root.visible = false; things.visible = false; }

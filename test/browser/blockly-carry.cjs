@@ -1,13 +1,14 @@
 /** 電控：Blockly 板裝到手臂上（鎖在它自己的板）、移動手臂時一起走、換位置與方向、車體滿了自動改裝到機構、拿掉手臂時回車體。環境變數同 my-robot.cjs。 */
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
+const {place:place1}=require('./_place.cjs');
 const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_DIR;
 (async()=>{
  const browser=await chromium.launch(process.env.CHROMIUM?{args:['--use-gl=swiftshader']}:{channel:'msedge'});
  for(const width of [1320,390]){
   const mobile=width<700,p=await browser.newPage({viewport:{width,height:mobile?844:900},hasTouch:mobile,isMobile:mobile}),errors=[];
   p.setDefaultTimeout(60000);p.on('pageerror',e=>errors.push(e.message));
-  const hit=s=>mobile?p.locator(s).first().tap():p.locator(s).first().click(),idle=async()=>{await p.waitForTimeout(700);await p.locator('#stagePanel:not(.mr-busy)').waitFor();await p.waitForTimeout(2500);},shot=n=>shots?p.screenshot({path:`${shots}/carry-${n}-${width}.png`}):0;
+  const hit=s=>mobile?p.locator(s).first().tap():p.locator(s).first().click(),idle=async()=>{await p.waitForTimeout(700);await p.locator('#stagePanel:not(.mr-busy)').waitFor();await p.waitForTimeout(2500);await place1(p);},shot=n=>shots?p.screenshot({path:`${shots}/carry-${n}-${width}.png`}):0;
   const read=id=>p.evaluate(async id=>{const {S}=await import('/js/blocks/state.js'),b=(S.topo.robot.space.boards||[]).find(q=>q.id===id),c=b&&S.comps.find(q=>q.id===b.part),own=c&&Object.entries(S.topo.robot.slots).find(([,v])=>v.includes(c.moduleId))?.[0];return b?{own:own||'electronics',on:S.topo.robot.space.place['board-'+id].zone,a:S.topo.robot.space.place['board-'+id].a,turn:S.topo.robot.space.place['board-'+id].turn}:null;},id);
   const at=id=>p.evaluate(id=>{const b=(window.__model3d?.()||{brackets:[]}).brackets.find(q=>q.board===id);return b?.center||null;},id);
   await p.goto(base+'/blocks.html');await p.locator('#stagePanel .sg-go').waitFor();await hit('#stagePanel .sg-go');await hit('[data-module=mecanum-chassis]');await idle();

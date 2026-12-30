@@ -96,6 +96,11 @@ export function freeHoles(work, plate, { reachMm = Infinity, upMm = reachMm, dow
 }
 
 const turn = (n, q) => q === 0 ? n : q === 1 ? { a: -n.b, b: n.a } : q === 2 ? { a: -n.a, b: -n.b } : { a: n.b, b: -n.a };
+/** 朝向：0 車頭、1 左、2 車尾、3 右（由上往下看逆時針）。 */
+export const FACING = Object.freeze([{ a: 1, b: 0 }, { a: 0, b: 1 }, { a: -1, b: 0 }, { a: 0, b: -1 }].map(Object.freeze));
+const quarter = to => Math.max(0, FACING.findIndex(v => v.a === to?.a && v.b === to?.b)), EDGE_RING = ['right', 'bottom', 'left', 'top'];
+/** 平放時子件要轉幾個四分之一圈，前方才會朝 facing。 */
+export const quartersFor = (forward, facing) => [0, 1, 2, 3].find(k => { const v = turn(forward, k), to = FACING[facing] || FACING[0]; return v.a === to.a && v.b === to.b; });
 /** 找出子件在承接板上所有合格的位置，最好的排前面。
  *  aim：{ forward:{a,b} 子件的前方（格座標單位向量）, to:{a,b} 希望朝向, place:'front'|'center' }。 */
 export function findSeats(host, child, { forward = { a: 1, b: 0 }, to = { a: 1, b: 0 }, place = 'center', at = null } = {}) {
@@ -243,8 +248,9 @@ export async function joinBySeat(source, { hostPart, template, aim = {}, replace
   for (const [kind, along, across] of tried) {
     const next = { ...work, params, counter: made.counter, modules: [...work.modules, ...mods], comps: [...work.comps, ...made.comps], ...(work.assemblyMembers ? { assemblyMembers: [...work.assemblyMembers, ...mine] } : {}) };
     await prepareMotorParts(next);
-    const faceRelations = [{ kind: 'mate', hostFaces: ['top'], childFaces: ['back'], offsetMm: 0 }, { kind: 'center', hostFaces: ['front', 'back'], childFaces: ['top', 'bottom'], offsetMm: across }, { kind: 'center', hostFaces: ['right', 'left'], childFaces: ['right', 'left'], offsetMm: along }];
-    const built = buildFaceCandidate(next, { childId: root, hostEndpoint: { moduleId: host.moduleId, partId: host.id }, childEndpoint: { partId: plate.id }, selection: { hostFace: 'top', childFace: 'back', alignU: 0, alignV: 0, offsetU: 0, offsetV: 0, gap: 0, quarterTurns: 0, faceRelations, ...(kind === 'bracket' ? { brackets: { enabled: true, childPart: plate.id, fitToEdge: true, offsets: {} } } : { fastener: { ...TAB_NUT_DEFAULTS, contactMode: 'actual', setCount: 2 } }) } });
+    const spun = f => EDGE_RING[(['right', 'back', 'left', 'front'].indexOf(f) - quarter(aim.to) + 4) % 4];   // 朝車頭時座板的右端朝承接板的右；轉向就整圈挪
+    const faceRelations = [{ kind: 'mate', hostFaces: ['top'], childFaces: ['back'], offsetMm: 0 }, { kind: 'center', hostFaces: ['front', 'back'], childFaces: ['front', 'back'].map(spun), offsetMm: across }, { kind: 'center', hostFaces: ['right', 'left'], childFaces: ['right', 'left'].map(spun), offsetMm: along }];
+    const built = buildFaceCandidate(next, { childId: root, hostEndpoint: { moduleId: host.moduleId, partId: host.id }, childEndpoint: { partId: plate.id }, selection: { hostFace: 'top', childFace: 'back', alignU: 0, alignV: 0, offsetU: 0, offsetV: 0, gap: 0, quarterTurns: quarter(aim.to), faceRelations, ...(kind === 'bracket' ? { brackets: { enabled: true, childPart: plate.id, fitToEdge: true, offsets: {} } } : { fastener: { ...TAB_NUT_DEFAULTS, contactMode: 'actual', setCount: 2 } }) } });
     if (!built.ok) { edgeWhy ||= built.reason; continue; }
     const issue = await motionIssue(built.work, mine, tick); if (issue) { edgeWhy ||= issue; continue; }
     return { ok: true, way: kind, work: clone(built.work), moduleId: root, moduleIds: [...mine], seat: { acrossMm: across, x: along, y: across } };

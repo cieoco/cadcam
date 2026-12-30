@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.js';
 
 export function createPartGlow(dynamic) {
-  let rules = [], made = []; const mats = new Map(), edges = new WeakMap();
+  let rules = [], made = [], shade = null; const mats = new Map(), edges = new WeakMap();
   const mat = (color, fill) => { const k = `${color}/${fill}`; if (!mats.has(k)) mats.set(k, fill ? new THREE.MeshBasicMaterial({ color, transparent: true, opacity: fill, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }) : new THREE.LineBasicMaterial({ color })); return mats.get(k); };
   const lines = g => { if (!edges.has(g)) edges.set(g, new THREE.EdgesGeometry(g, 28)); return edges.get(g); };
   const hush = o => { o.raycast = () => {}; o.userData.glow = true; return o; };
@@ -15,7 +15,15 @@ export function createPartGlow(dynamic) {
       if (r.edge) { const l = hush(new THREE.LineSegments(lines(o.geometry), mat(r.color, 0))); l.renderOrder = 4; o.add(l); made.push(l); }
     }
   }
+  /** 把符合的零件照 matrix（世界座標，16 個數）多畫一份半透明的，看放好會是什麼樣子；null＝收掉。 */
+  function ghost(test, matrix, color) {
+    shade?.parent?.remove(shade); shade = null; if (!test) return; shade = new THREE.Group(); const at = new THREE.Matrix4().fromArray(matrix), found = []; dynamic.updateMatrixWorld(true);
+    dynamic.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.userData.glow || !o.visible) return; let k = o; while (k && k !== dynamic && k.userData.pickKey === undefined) k = k.parent; if (k && k !== dynamic && test(k.userData.pickKey, k.userData.partId)) found.push(o); });
+    for (const o of found) for (const m of [new THREE.Mesh(o.geometry, mat(color, .3)), new THREE.LineSegments(lines(o.geometry), mat(color, 0))]) { hush(m); m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(at, o.matrixWorld); shade.add(m); }
+    dynamic.parent.add(shade); shade.updateMatrixWorld(true);
+  }
   return {
+    ghost,
     /** rules：[{ test(pickKey, partId), color, fill, edge }]，前面的優先。 */
     set(next) { rules = next || []; refresh(); }, refresh,
     /** 第一條規則亮起的範圍上緣中央，給名稱標籤用。 */

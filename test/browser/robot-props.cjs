@@ -1,12 +1,13 @@
 /** 比賽道具：規劃填球與籃子、結果與 3D、換夾爪時的提示、組立只留一行、復原與重開。環境變數同 my-robot.cjs。 */
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
+const {place:place1}=require('./_place.cjs');
 const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_DIR;
 (async()=>{
  const browser=await chromium.launch(process.env.CHROMIUM?{args:['--use-gl=swiftshader']}:{channel:'msedge'});
  for(const width of [1320,390]){
   const mobile=width<700,p=await browser.newPage({viewport:{width,height:mobile?844:900},hasTouch:mobile,isMobile:mobile}),errors=[];p.setDefaultTimeout(60000);p.on('pageerror',e=>errors.push(e.message));
-  const hit=s=>mobile?p.locator(s).first().tap():p.locator(s).first().click(),idle=async()=>{await p.waitForTimeout(700);await p.locator('#stagePanel:not(.mr-busy)').waitFor();await p.waitForTimeout(900);},shot=n=>shots?p.screenshot({path:`${shots}/props-${n}-${width}.png`}):0;
+  const hit=s=>mobile?p.locator(s).first().tap():p.locator(s).first().click(),idle=async()=>{await p.waitForTimeout(700);await p.locator('#stagePanel:not(.mr-busy)').waitFor();await p.waitForTimeout(900);await place1(p);},shot=n=>shots?p.screenshot({path:`${shots}/props-${n}-${width}.png`}):0;
   const fill=async(k,v)=>{const i=p.locator(`[data-key="prop/${k}"]`);await i.fill(v);await i.blur();await p.waitForTimeout(300);},kinds=()=>p.locator('.sg-props [data-prop]').evaluateAll(l=>l.map(n=>`${n.dataset.prop}:${n.classList.contains('ok')?1:n.classList.contains('bad')?0:'-'}`).join()),ready=()=>p.waitForFunction(()=>/夾得住|夾不住/.test(document.querySelector('#stagePanel')?.innerText||''));
   const saved=()=>p.evaluate(async()=>(await import('/js/blocks/state.js')).S.topo.robot.props);
   await p.goto(base+'/blocks.html');await p.locator('#stagePanel .sg-go').waitFor();

@@ -63,6 +63,7 @@ export async function addMechanism(f, entry, api, box) {
   if (working) return;
   const groups = groupsOf(S.modules, S.topo.robot, f.id), swap = groups.length === 1 ? groups[0] : null;
   const had = new Set(S.modules.map(m => m.id)), members = S.topo.assemblyMembers, before = S.undoStack.length;
+  let ask = '';   // 要先問放哪裡的那一組
   await busy(box, api, `正在放入「${entry.name}」…`, async tick => {
     if (await api.insert(entry.id) === false) return false;
     const ids = S.modules.filter(m => !had.has(m.id)).map(m => m.id);
@@ -70,13 +71,18 @@ export async function addMechanism(f, entry, api, box) {
     let text = await setIn(f.id, ids, swap?.ids);
     // 有車體就立刻裝上；中途按「先放旁邊」只略過接合，機構還是放進來。
     const others = FUNCTIONS.some(k => k.id !== 'chassis' && groupsOf(S.modules, S.topo.robot, k.id).length);
-    if (chassisIn() && others) try {
+    const fresh = api.propose && chassisIn() && others && (f.id !== 'chassis' || !S.modules.some(m => m.mount && chassisIn().ids.includes(m.mount.to?.module) && !chassisIn().ids.includes(m.id)) && !swap);
+    if (fresh) {   // 先建議位置，使用者按「放這裡」才裝上。原本裝在舊機構上的（手臂上的夾爪）已經確認過，跟著一起裝回去
+      const roots = FUNCTIONS.filter(k => k.id !== 'chassis' && k.id !== 'electronics').flatMap(k => groupsOf(S.modules, S.topo.robot, k.id)).filter(g => (f.id === 'chassis' || g.ids.some(id => ids.includes(id))) && !S.modules.find(m => m.id === g.root)?.mount).map(g => g.root), robot = S.topo.robot;
+      S.topo.robot = { ...robot, space: { ...robot.space, place: { ...robot.space?.place, ...Object.fromEntries(roots.map(r => [r, { ...robot.space?.place?.[r], wait: true }])) } } }; ask = f.id === 'chassis' ? roots[0] || '' : roots.find(r => ids.includes(r)) || ''; text = ask ? '先看建議的位置，再按「放這裡」。' : '';
+    } else if (chassisIn() && others) try {
       const r = await (await import('./robot-assemble.js')).assembleRobot(workNow(), S.topo.robot, { tick });
       if (r) { apply(r.work, r.robot); text = r.said.join(''); } else text = '這個車體沒有水平的標準板可以承接，機構先放在旁邊，請換一個車體。';
     } catch (e) { if (e !== SKIP) throw e; text = '先放在旁邊，之後在「組立」按「裝上」。'; }
     S.undoStack.splice(before + 1);   // 加入、換掉與接合合成一次復原
     return `${nameOf(f)}${swap ? '換成' : '放入'}「${entry.name}」。${text}`;
-  }, '先放旁邊');
+  }, api.propose && f.id !== 'chassis' && chassisIn() ? null : '先放旁邊');
+  if (ask) api.propose(ask, S.undoStack.length);
 }
 /** 拿掉一組機構；一次復原。功能那一格留著，可以再選。 */
 export async function dropGroup(f, g, api) {
@@ -128,6 +134,8 @@ async function setIn(fn, ids, swap) {
 export function runAssembly(box, api, robot = S.topo.robot) {
   return busy(box, api, '正在準備…', async tick => {
     const { assembleRobot } = await import('./robot-assemble.js'), r = await assembleRobot(workNow(), robot, { tick }); if (!r) { api.notify('目前的底盤沒有水平的標準板可以承接，請換一個底盤。'); return ''; }
+    const was = robot.space?.place || {}, now = r.robot.space?.place || {}, shifted = FUNCTIONS.flatMap(f => groupsOf(r.work.modules, r.robot, f.id).filter(g => was[g.root]?.auto && Number.isFinite(was[g.root].x) && Number.isFinite(now[g.root]?.x) && Math.hypot(was[g.root].x - now[g.root].x, was[g.root].y - now[g.root].y) > 0.5).map(() => nameOf(f)));
+    if (shifted.length) r.said.push(`為了放得下，${[...new Set(shifted)].join('、')}挪了位置；想固定就用「搬」放到要的地方。`);
     window.blocks.pushUndo(); apply(r.work, r.robot);
     return r.said.join('') || '每個機構都已經裝在選定的位置。';
   }, '停止');

@@ -90,6 +90,14 @@ export function cardOf(source, ids = source.modules.map(m => m.id), { moduleId =
   return { rest: round(rest), active: round(active), ...(sweep ? { sweep: sweep.map(round) } : {}), cg, massG: Math.round(sum.massG), massAtLeast: sum.missing.length > 0, motors: sum.motors.tt + sum.motors.n20 + wheelMotors(work.comps), servos: sum.motors.mg995,
     ...how, zone, gapMm, seatMm: plate.boxPanel ? [278, 208.2] : [params[plate.gParam] + 13, params[plate.r1Param] + 13], hosts: tips.length > 0, tips };
 }
+/** 方塊轉幾個四分之一圈（由上往下看逆時針）；座標原點不變。 */
+export function turnBox(b, q) { let { lo, hi } = b; for (let n = 0; n < (q || 0) % 4; n++) [lo, hi] = [[-hi[1], lo[0], lo[2]], [-lo[1], hi[0], hi[2]]]; return { lo: [...lo], hi: [...hi] }; }
+const turnPoint = (p, q) => { let [x, y, z] = p; for (let n = 0; n < q % 4; n++) [x, y] = [-y, x]; return [x, y, z]; };
+/** 換朝向後的模組卡：0 車頭、1 左、2 車尾、3 右。turned 供算座板占用。 */
+export function turnCard(card, q) {
+  if (!q) return card; const box = b => turnBox(b, q);
+  return { ...card, turned: q, rest: box(card.rest), active: box(card.active), ...(card.sweep ? { sweep: card.sweep.map(box) } : {}), ...(card.cg ? { cg: turnPoint(card.cg, q) } : {}), tips: card.tips.map(t => ({ ...t, at: t.at.map(a => [0, 3, 6].flatMap(k => turnPoint(a.slice(k, k + 3), q))) })) };
+}
 /** 會動的板在模組座標的姿態：板中心（底面）與 u、v 方向，共 9 個數。 */
 function local(p, c, params, f) {
   const s = seatFrame(p, c, params), d = s.o.map((v, i) => v - f.o[i]), into = v => [dot(v, f.x), dot(v, f.y), dot(v, f.z)];

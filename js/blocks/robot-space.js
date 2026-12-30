@@ -1,10 +1,10 @@
 /** 我的機器人的空間資料：把作品裡的各組機構、電控選擇與底盤換成 space.js 的方塊。純資料，無 DOM。
- *  存檔：robot.space = { place:{ 根設計 id 或 board-<板子>：{zone,x,y,turn,auto,hold} }, lock:{cols,rows,wall}, layerMm, built, grow:{cols,rows,key}, drilled:[{part,holes}], boards:[{id,part,x,y,w,h}] }。grow＝組立接不上時加大過的下限。 */
+ *  存檔：robot.space = { place:{ 根設計 id 或 board-<板子>：{zone,x,y,turn,auto,hold,wait} }（機構的 turn：0 朝車頭、1 左、2 車尾、3 右；wait＝還沒確認位置）, lock:{cols,rows,wall}, layerMm, built, grow:{cols,rows,key}, drilled:[{part,holes}], boards:[{id,part,x,y,w,h}] }。grow＝組立接不上時加大過的下限。 */
 import { solidsAt, poses, motorRanges } from './seat-rule.js';
 import { hostPlates } from './my-robot-join.js';
 import { deckCentre, deckFrame, decksOf, wallSeat } from '../blocks3d/mecanum-solids.js';
 import { FUNCTIONS, functionById, groupsOf, sourceEntry } from './my-robot.js';
-import { cardOf, defaultZone, seatFrame, growBox, cannotMount, hangsFrom } from './module-card.js';
+import { cardOf, defaultZone, seatFrame, growBox, cannotMount, hangsFrom, turnBox, turnCard } from './module-card.js';
 import { MODULE_CARDS } from './module-card-data.js';
 import { boardInfo, boardsFor, layoutBoard, turned } from './electronics.js';
 import { boardById } from './board-specs.js';
@@ -50,17 +50,19 @@ export function seatedAt(work, id) {
 /** 讀出整台的空間項目。 */
 export function readSpace(work, robot) {
   const fns = Object.keys(robot.slots), saved = robot.space?.place || {}, items = [], at = (key, zone) => { const p = saved[key] || {}; return { zone: p.zone || zone, ...(Number.isFinite(p.x) && Number.isFinite(p.y) ? { x: p.x, y: p.y } : {}), ...(Number.isFinite(p.z) ? { z: p.z } : {}), ...(Number.isFinite(p.turn) ? { turn: p.turn } : {}), ...(p.stand > 0 ? { stand: p.stand } : {}), ...(p.hold ? { hold: p.hold } : {}), ...(p.auto ? { auto: true } : {}) }; };
-  const chassis = groupsOf(work.modules, robot, 'chassis')[0] || null, need = { chassis: 0, motors: 0, servos: 0 }, skipped = [];
+  const chassis = groupsOf(work.modules, robot, 'chassis')[0] || null, need = { chassis: 0, motors: 0, servos: 0 }, skipped = [], waiting = [];
   const ch = chassis && chassisSpace(work, chassis.ids), base = chassis && liveCard(work, chassis.ids, { zone: 'chassis' });
   if (base) { need.chassis = base.motors; need.servos += base.servos; }
   for (const f of FUNCTIONS) if (f.id !== 'chassis') for (const g of groupsOf(work.modules, robot, f.id)) {
     if (/^tray-/.test(work.modules.find(m => m.id === g.root)?.source || '')) continue;   // 轉接托板跟著它的板子，不另外排
+    if (saved[g.root]?.wait) { waiting.push(g.root); continue; }   // 還在等使用者確認位置：先不排
     const host = work.modules.find(m => m.id === g.root)?.mount?.to?.module, now = chassis?.ids.includes(host) ? seatedAt(work, g.root) : null, entry = g.ids.map(id => sourceEntry(work.modules.find(m => m.id === id))).find(Boolean), spot = { ...at(g.root, defaultZone(f.id, fns, entry?.id) || 'deck'), ...(now && !saved[g.root] ? { ...now, auto: true } : {}) }, own = work.modules.find(m => m.id === g.root)?.source === SEAT_SOURCE, moduleId = entry?.id || '';
-    const card = liveCard(work, g.ids, { moduleId: own ? '' : moduleId, zone: spot.zone }); if (!card) { skipped.push(g.name); continue; }
+    if (spot.zone === 'wrist') delete spot.turn; const card = turnCard(liveCard(work, g.ids, { moduleId: own ? '' : moduleId, zone: spot.zone }), spot.turn); if (!card) { skipped.push(g.name); continue; }
     need.motors += card.motors; need.servos += card.servos;
     items.push({ key: g.root, ids: g.ids, fn: f.id, label: g.name, moduleId, card, ...(own ? { seated: true } : {}), ...spot, ...(ch?.resizable && isFitted(work, g, moduleId) ? { fitted: true } : {}), ...(ch?.decks && moduleId === FITTED ? { alone: '要夾在「外包側板底盤」的兩片側板之間；這台底盤請改用「收放滾輪進料」' } : cannotMount(moduleId, spot.zone) ? { alone: cannotMount(moduleId, spot.zone) } : {}) });
   }
   const arm = items.find(i => i.fn === 'arm');
+  if (!arm && waiting.some(k => groupsOf(work.modules, robot, 'arm').some(g => g.root === k))) for (const i of items.filter(k => k.zone === 'wrist')) { items.splice(items.indexOf(i), 1); waiting.push(i.key); }   // 手臂還沒確認：夾爪也先等
   for (const i of items) if (i.zone === 'wrist') { const b = arm && wristBoxes(arm.card, i.card, hangsFrom(arm.moduleId, i.moduleId)); if (b) Object.assign(i, { on: arm.key, card: { ...i.card, ...b, cg: null } }); else i.zone = 'front'; }
   const e = robot.electronics, unplaced = [], carried = [], lost = [];
   if (e && 'electronics' in robot.slots) for (const id of boardsFor(e, need)) {
@@ -69,7 +71,7 @@ export function readSpace(work, robot) {
     const onto = saved[`board-${id}`];
     if (onto?.zone === ON) {   // 裝在機構上：占的空間算進那個機構，不再另外排
       const host = items.find(i => i.fn === onto.host && canCarry(i)), done = host && carried.filter(c => c.hostKey === host.key).map(c => c.box), got = host && carry(work, host, board, onto, done), spot = got?.spot;
-      if (spot) { host.card = { ...host.card, extra: [...host.card.extra || [], spot.box] }; carried.push({ key: `board-${id}`, fn: 'electronics', label: board.name, board: { ...board, standMm: got.stand }, zone: ON, host: onto.host, hostKey: host.key, hostName: host.label, ...spot, custom: onto.stand > 0, auto: !Number.isFinite(onto.a) || !!onto.auto, spots: got.spots, taken: done }); continue; }
+      if (spot) { host.card = { ...host.card, extra: [...host.card.extra || [], turnBox(spot.box, host.turn)] }; carried.push({ key: `board-${id}`, fn: 'electronics', label: board.name, board: { ...board, standMm: got.stand }, zone: ON, host: onto.host, hostKey: host.key, hostName: host.label, ...spot, custom: onto.stand > 0, auto: !Number.isFinite(onto.a) || !!onto.auto, spots: got.spots, taken: done }); continue; }
       lost.push({ key: `board-${id}`, label: board.name, host: onto.host, hostName: host?.label || '' });
     }
     // 整疊要 59 mm 淨高；車頭進料要貼地，車艙不能加高，所以疊馬達盾板的板子改放頂板。
@@ -79,7 +81,7 @@ export function readSpace(work, robot) {
     if (spot.stand) board = { ...board, standMm: spot.stand, clearMm: board.clearMm && board.clearMm + Math.max(0, spot.stand - board.standMm) };   // 自訂銅柱：墊高多少，艙內就多要多少
     items.push({ key: `board-${id}`, fn: 'electronics', label: board.name, board: ch?.decks && ['cabin', 'sideL', 'sideR'].includes(spot.zone) ? board : layoutBoard(board, !!ch?.decks), ...spot });
   }
-  return { items, chassis, built: robot.space?.built ?? items.some(i => chassis?.ids.includes(work.modules.find(m => m.id === i.key)?.mount?.to?.module)), ch, chassisCard: base, need, unplaced, skipped, carried, lost };
+  return { items, chassis, built: robot.space?.built ?? items.some(i => chassis?.ids.includes(work.modules.find(m => m.id === i.key)?.mount?.to?.module)), ch, chassisCard: base, need, unplaced, skipped, carried, lost, waiting };
 }
 /** 可以帶著 Blockly 板的機構：直接裝在底盤上的；手臂末端的夾爪改裝在手臂上。 */
 export const canCarry = i => !i.board && !i.on && !i.fitted && !i.alone && !!i.card;
@@ -111,6 +113,6 @@ export function planRobot(work, robot, read = readSpace(work, robot)) {
 }
 /** 把算好的位置寫回存檔格式：自動排的標 auto，下次有需要才會移動。 */
 export function placeOf(plan, saved = {}) {
-  return Object.fromEntries([...(plan.carried || []).map(i => [i.key, carryPlace(i)]), ...plan.items.map(i => { const old = saved[i.key], own = old && !old.auto && Number.isFinite(old.x); return [i.key, { zone: i.zone, ...(i.fitted || i.on ? {} : { x: i.x, y: i.y, ...(Number.isFinite(i.z) ? { z: i.z } : {}), ...(Number.isFinite(i.turn) ? { turn: i.turn } : {}), ...(i.stand ? { stand: i.stand } : {}), ...(i.hold ? { hold: i.hold } : {}), ...(own ? {} : { auto: true }) }) }]; })]);
+  return Object.fromEntries([...Object.entries(saved).filter(([, p]) => p?.wait), ...(plan.carried || []).map(i => [i.key, carryPlace(i)]), ...plan.items.map(i => { const old = saved[i.key], own = old && !old.auto && Number.isFinite(old.x); return [i.key, { zone: i.zone, ...(i.fitted || i.on ? {} : { x: i.x, y: i.y, ...(Number.isFinite(i.z) ? { z: i.z } : {}), ...(Number.isFinite(i.turn) ? { turn: i.turn } : {}), ...(i.stand ? { stand: i.stand } : {}), ...(i.hold ? { hold: i.hold } : {}), ...(own ? {} : { auto: true }) }) }]; })]);
 }
 export { boxChassis, placeItem, MODULE_CARDS, functionById };

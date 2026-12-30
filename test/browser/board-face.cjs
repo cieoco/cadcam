@@ -1,13 +1,14 @@
 /** 電控的實際板面：卡片與 3D 用真的板圖、打開「看板面與接頭」有編號、3D 轉到正面、關掉回整車。環境變數同 my-robot.cjs。 */
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
+const {place:place1}=require('./_place.cjs');
 const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_DIR;
 (async()=>{
  const browser=await chromium.launch(process.env.CHROMIUM?{args:['--use-gl=swiftshader']}:{channel:'msedge'});
  for(const [width,chassis,battery,ids] of [[1320,'four-wheel-box-chassis','2 串完整版',['blockly','battery-2s']],[390,'mecanum-chassis','3 串完整版',['r2','drive','battery-3s']]]){
   const mobile=width<700,p=await browser.newPage({viewport:{width,height:mobile?844:900},hasTouch:mobile,isMobile:mobile}),errors=[],got=new Set();
   p.setDefaultTimeout(60000);p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{const m=/media\/boards\/(.+)\.webp/.exec(r.url());if(m)r.ok()?got.add(m[1]):errors.push('404 '+m[1]);});
-  const hit=s=>mobile?p.locator(s).first().tap():p.locator(s).first().click(),idle=async()=>{await p.waitForTimeout(700);await p.locator('#stagePanel:not(.mr-busy)').waitFor();await p.waitForTimeout(900);},shot=n=>shots?p.screenshot({path:`${shots}/board-${n}-${width}.png`}):0;
+  const hit=s=>mobile?p.locator(s).first().tap():p.locator(s).first().click(),idle=async()=>{await p.waitForTimeout(700);await p.locator('#stagePanel:not(.mr-busy)').waitFor();await p.waitForTimeout(900);await place1(p);},shot=n=>shots?p.screenshot({path:`${shots}/board-${n}-${width}.png`}):0;
   await p.goto(base+'/blocks.html');await p.locator('#stagePanel .sg-go').waitFor();await hit('#stagePanel .sg-go');await hit(`[data-module=${chassis}]`);await idle();
   if(!mobile){await hit('#stageNav [data-step="1"]');await hit('.sg-add summary');await hit('[data-add=arm]');await p.waitForTimeout(400);await hit('#stagePanel [data-module=swap-tool-arm]');await idle();}   // 有手臂才需要 Blockly 板
   await p.evaluate(()=>window.blocks.stage(2,'electronics'));await p.waitForTimeout(800);

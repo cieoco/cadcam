@@ -46,7 +46,7 @@ export function placeItem(item, ch, all = []) {
     const b = { lo: [x - t.w / 2, y - t.h / 2, z], hi: [x + t.w / 2, y + t.h / 2, z + tall] }; return { rest: [b], active: [b], seat: { lo: b.lo, hi: b.hi }, unknownHeight: !(h > 0) };
   }
   if (item.on) { const host = all.find(i => i.key === item.on), at = host && { ...item, x: host.x, y: host.y }; return at ? { ...placeItem({ ...at, on: null }, ch), seat: null } : { rest: [], active: [], seat: null }; }
-  const { card } = item, flat = card.posture === 'flat', [w, d] = flat && card.forward.b ? [card.seatMm[1], card.seatMm[0]] : card.seatMm, half = !flat && ch.decks ? [w / 2 + 8, 38.5] : [w / 2, flat ? d / 2 : 1.5];   // 固定橫板上直立的機構會配 77 mm 寬的小底座
+  const { card } = item, flat = card.posture === 'flat', [w, d] = flat && card.forward.b ? [card.seatMm[1], card.seatMm[0]] : card.seatMm, half = !flat && ch.decks ? [w / 2 + 8, 38.5] : [w / 2, flat ? d / 2 : 1.5]; if (card.turned % 2) half.reverse();   // 固定橫板上直立的機構會配 77 mm 寬的小底座
   const base = ch.deckZ + (item.lift ? item.lift - (card.gapMm || 0) : 0); const more = (card.extra || []).map(b => move(b, base));   // extra：裝在這個機構上的 Blockly 板
   return { rest: [move(card.rest, base), ...more], active: [...(card.sweep || [card.active]).map(b => move(b, base)), ...more], seat: { lo: [x - half[0], y - half[1]], hi: [x + half[0], y + half[1]] } };
 }
@@ -90,7 +90,7 @@ export function checkSpace(ch, items, limit) {
     else if (front > 0.05) say('error', 'seat', [i.key], `${n}的座板超出頂板前緣，差 ${up(front)} mm。`);
     if (!ch.decks && back > 0.05) say('error', 'seat', [i.key], `${n}的座板超出頂板後緣 ${up(back)} mm。`);
     if (wide > 0.05) say('error', 'seat', [i.key], `${n}的座板超出頂板${p.seat.hi[1] - side > -side - p.seat.lo[1] ? '左' : '右'}側 ${up(wide)} mm，會碰到側板。`);
-    if (i.card && i.card.rest.lo[2] < -0.5 && i.zone !== 'front') say('error', 'below', [i.key], `${n}底下凸出 ${up(-i.card.rest.lo[2])} mm，會碰到頂板。`);
+    if (i.card && i.card.rest.lo[2] < -0.5 && i.zone !== 'front' && !(i.zone === 'rear' && i.turn === 2)) say('error', 'below', [i.key], `${n}底下凸出 ${up(-i.card.rest.lo[2])} mm，會碰到頂板。`);
   }
   for (let a = 0; a < items.length; a++) for (let b = a + 1; b < items.length; b++) {
     const [i, j] = [items[a], items[b]]; if (i.on === j.key || j.on === i.key) continue;

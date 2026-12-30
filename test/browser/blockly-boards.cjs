@@ -1,13 +1,14 @@
 /** 電控：選「三板」整組一起裝上（含 Blockly 與 3 串電源板）；Blockly 板可以增減，放不下會說明而且車子不變。環境變數同 my-robot.cjs。 */
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
+const {place:place1}=require('./_place.cjs');
 const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_DIR;
 (async()=>{
  const browser=await chromium.launch(process.env.CHROMIUM?{args:['--use-gl=swiftshader']}:{channel:'msedge'});
  for(const width of [1320,390]){
   const mobile=width<700,p=await browser.newPage({viewport:{width,height:mobile?844:900},hasTouch:mobile,isMobile:mobile}),errors=[];
   p.setDefaultTimeout(60000);p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(/media\/boards/.test(r.url())&&!r.ok())errors.push('404 '+r.url());});
-  const hit=s=>mobile?p.locator(s).first().tap():p.locator(s).first().click(),idle=async()=>{await p.waitForTimeout(700);await p.locator('#stagePanel:not(.mr-busy)').waitFor();await p.waitForTimeout(1200);},shot=n=>shots?p.screenshot({path:`${shots}/blockly-${n}-${width}.png`}):0;
+  const hit=s=>mobile?p.locator(s).first().tap():p.locator(s).first().click(),idle=async()=>{await p.waitForTimeout(700);await p.locator('#stagePanel:not(.mr-busy)').waitFor();await p.waitForTimeout(1200);await place1(p);},shot=n=>shots?p.screenshot({path:`${shots}/blockly-${n}-${width}.png`}):0;
   const boards=()=>p.evaluate(async()=>{const {S}=await import('/js/blocks/state.js');return (S.topo.robot.space.boards||[]).map(b=>b.id).join();});
   await p.goto(base+'/blocks.html');await p.locator('#stagePanel .sg-go').waitFor();await hit('#stagePanel .sg-go');await hit('[data-module=mecanum-chassis]');await idle();
   await p.evaluate(()=>window.blocks.stage(2,'electronics'));await p.waitForTimeout(800);
