@@ -22,8 +22,17 @@ export function createPartGlow(dynamic) {
     for (const o of found) for (const m of [new THREE.Mesh(o.geometry, mat(color, .3)), new THREE.LineSegments(lines(o.geometry), mat(color, 0))]) { hush(m); m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(at, o.matrixWorld); shade.add(m); }
     dynamic.parent.add(shade); shade.updateMatrixWorld(true);
   }
+  /** 還不在場景裡的零件（改尺寸的候選）：由輪廓與厚度畫半透明板。solids 的姿態先乘 matrix 才是世界座標。 */
+  function ghostSolids(solids, matrix, color) {
+    ghost(null); if (!solids?.length) return; shade = new THREE.Group(); const at = new THREE.Matrix4().fromArray(matrix);
+    for (const p of solids) {
+      const loop = p.geometry.outlines[0]; if (!loop || loop.length < 3) continue; const g = new THREE.ExtrudeGeometry(new THREE.Shape(loop.map(q => new THREE.Vector2(q.x, q.y))), { depth: p.geometry.thicknessMm, bevelEnabled: false }), m = new THREE.Matrix4().fromArray(p.pose.matrix).premultiply(at);
+      for (const o of [new THREE.Mesh(g, mat(color, .3)), new THREE.LineSegments(new THREE.EdgesGeometry(g, 28), mat(color, 0))]) { hush(o); o.matrixAutoUpdate = false; o.matrix.copy(m); shade.add(o); }
+    }
+    dynamic.parent.add(shade); shade.updateMatrixWorld(true);
+  }
   return {
-    ghost,
+    ghost, ghostSolids,
     /** rules：[{ test(pickKey, partId), color, fill, edge }]，前面的優先。 */
     set(next) { rules = next || []; refresh(); }, refresh,
     /** 第一條規則亮起的範圍上緣中央，給名稱標籤用。 */

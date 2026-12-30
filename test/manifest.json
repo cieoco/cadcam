@@ -405,6 +405,7 @@
     "test/places.mjs",
     "test/holds.mjs",
     "test/facing.mjs",
+    "test/module-resize.mjs",
     "test/board-carry.mjs",
     "test/parallel-arm.mjs",
     "test/parallel-arm-box.mjs",

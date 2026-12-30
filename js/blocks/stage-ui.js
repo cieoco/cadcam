@@ -2,7 +2,7 @@
  *  點一下＝選取，四步都一樣：清單與 3D 一起亮，能做的事固定在「選到的」卡片（docs/SDD-WORKBENCH-UI.md「一致的操作」）。
  *  這裡只管畫面與派送；放入、裝上、電控與空間的計算都在原本的模組。有機器人才載入。 */
 import { S, motorAnglesNow } from './state.js';
-import { FUNCTIONS, functionById, owners, groupsOf } from './my-robot.js';
+import { FUNCTIONS, functionById, owners, groupsOf, sourceEntry } from './my-robot.js';
 import { BUILTIN_MODULES } from './builtin-module-list.js';
 import { moduleSpecMeta } from './module-spec-meta.js';
 import { normalizeProjectName } from './project-name.js';
@@ -11,7 +11,7 @@ import { ZONES, wheelMotors } from './module-card.js';
 import { boardType, KITS } from './board-specs.js';
 import { layersOf, lowGap, MAX_STAND, minStand, ownBoard, standOf, SOLIDS, stackParts, UNO_OUTLINE } from './board-stack.js';
 import { BATTERIES, DECK_KIT, ELECTRONICS_DEFAULTS, batteryFor, blocklyCount, blocklyMax, boardInfo, boardsFor, checkOutputs, powerNotes, unmeasured, wiringNotes } from './electronics.js';
-import { el, button, nameOf, save, space, addSlot, dropSlot, drawOwn, addMechanism, dropGroup, dropBoards, runAssembly, isWorking, chassisIn } from './my-robot-ui.js';
+import { el, button, nameOf, save, space, addSlot, dropSlot, drawOwn, addMechanism, dropGroup, dropBoards, runAssembly, runResize, isWorking, chassisIn } from './my-robot-ui.js';
 import { icon } from './icons.js';
 import { faceImage, facing } from '../blocks3d/board-face.js';
 import { createProps } from './stage-props.js';
@@ -51,6 +51,7 @@ body.robot-stage[data-mode=bench][data-stage="3"]:not(.stage-manual) #simBar:not
 #simBar button{border:0;border-right:1px solid var(--l1);border-radius:0;white-space:nowrap;font-size:14px;border-bottom:3px solid transparent}#simBar [aria-pressed=true]{border-bottom-color:var(--ac)}#simBar .sim-go{display:flex;align-items:center;justify-content:center;gap:8px;min-width:104px;background:var(--ac);color:var(--on);font-weight:700;font-size:15px}.sim-tracks{display:flex;overflow-x:auto}.sim-bar{flex:1 1 60px;align-self:center;height:4px;margin:0 16px;background:var(--l1)}.sim-bar i{display:block;height:100%;width:0;background:var(--ac)}.sim-out{align-self:center;padding-right:16px;font:14px var(--num);white-space:pre}
 .sg-count{display:grid;grid-template-columns:1fr 48px 48px;gap:8px;align-items:center;margin:10px 0}.sg-count b,.sg-count small{display:block}.sg-count small{font-size:13px;line-height:1.5;color:var(--t2)}#stagePanel .sg-count button{min-height:48px;padding:0;font-size:20px}.sg-align{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:6px 8px;align-items:center;margin:8px 0}.sg-align>span{font-size:14px;color:var(--t2)}#stagePanel .sg-align button{padding:4px 2px}.sg-align .sg-stand{font-size:13px;gap:2px}.sg-align-with,.sg-align>.sg-note{grid-column:1/-1}#stageDraw{display:none}body.robot-stage:not([data-mode=bench]) #stageDraw{display:flex;align-items:center;gap:16px;padding:8px 16px;background:var(--s1);border-bottom:1px solid var(--l1)}#stageDraw p{flex:1;margin:0;font-size:15px;line-height:1.5}#stageDraw .sg-go{flex:none;min-height:44px;padding:0 20px}
 .board-tag{position:absolute;z-index:3;transform:translate(-50%,-50%);pointer-events:none;background:var(--s1);border:1px solid #c6a6ff;padding:3px 8px;font-size:13px;line-height:1.35;white-space:nowrap}.board-tag.guess{border-style:dashed}.board-lines{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible}.board-lines path{stroke:#c6a6ff;stroke-width:1.2}.board-tag small{display:block;color:var(--t2)}
+.sg-size{display:grid;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--l1)}.sg-size p{margin:0;font-size:14px;line-height:1.55}.sg-size .warn{color:var(--wn)}.sz-field{display:grid;gap:4px;font-weight:600}.sz-field small{font-weight:400;color:var(--t2);font-size:13px;line-height:1.45}.sz-line{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:10px;align-items:center}.sz-line input{min-width:0;width:100%;min-height:44px;accent-color:var(--ac)}.sz-acts{display:flex;flex-wrap:wrap;gap:8px}.sz-acts button{flex:1 1 auto;min-height:44px}.sz-acts .primary{background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:700}.sz-acts button:disabled{opacity:.45}.sz-facts{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--l1);background:var(--s2)}
 .sg-holds{margin-top:10px}.sg-hold{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.45}.sg-hold span{flex:1}.sg-hold .warn{color:var(--wn)}
 @media(min-width:900px){body.robot-stage[data-mode=bench]:not(.stage-manual) .view-presets{width:auto;max-height:none;overflow:visible;background:var(--s1);border-color:var(--l2)}body.robot-stage[data-mode=bench]:not(.stage-manual) .view-presets summary{color:var(--t1)}}
 @media(max-width:1180px){#stageNav em{display:none!important}body.robot-stage .app-version{display:none}}
@@ -101,7 +102,7 @@ export function createStage(app) {
 
   const go = async (n, id) => { sim.stop(); const near = face && (n !== 2 || id && id !== 'electronics'); if (near) face = ''; try { localStorage.setItem(LAST, `${n}/${id || fn}`); } catch { /* 沒有儲存空間：下次照進度開 */ } if (n !== 2 || id !== fn) { note = hint = ''; said = null; } stopMove(); pick.clear(); manual = false; stage = n; if (id) { if (sel?.fn !== id) sel = { fn: id }; fn = id; } else if (n === 2 && sel?.fn) fn = sel.fn; if (S.mode !== 'bench') await window.blocks.setMode('bench'); sig = ''; sync(); api.redraw3D(); sync(); const x = xray(); if (x !== seen || near) { seen = x; const own = owners(S.modules, S.topo.robot); if (x) api.viewer()?.fitTo(k => own.get(/Mod\d+/.exec(k || '')?.[0]) === 'chassis', { fill: .6, insetBottom: 90 }); else api.viewer()?.fitTo(null, { fill: .62, insetBottom: 70 }); } };
   const redo = () => { sig = ''; sync(); };
-  const stopMove = () => { if (moving) { moving = false; asking = null; pick.reset(); } };
+  const stopMove = () => { stopSize(); if (moving) { moving = false; asking = null; pick.reset(); } };
   let asking = null;   // { root, step }：正在建議這一組放哪裡；step＝放入之後的復原步數，確認時合成一步
   /** 選取：四步都一樣，只換「選到的是誰」，不跳頁。在「機構」那步，下面的選單跟著換。 */
   function choose1(t) {
@@ -146,7 +147,25 @@ export function createStage(app) {
     if (others) for (const q of groupsOf(S.modules, S.topo.robot, null)) add({ fn: '', root: q.root }, '', true, q.name, '其他零件');
     return box1;
   }
-  const editParts = async g => { await window.blocks.setMode('design'); window.blocks.setDesignFocus(g.root); };
+  // ---- 改尺寸（docs/SDD-MODULE-RESIZE.md）----
+  let sizer = null, sizeTool = null, edited = null, knob = { key: null, info: null };
+  const RESIZABLE = new Set(['parallel-arm']);   // 已開放整組改尺寸的機構；其餘仍進設計頁逐件改
+  const resizable = g => !!g && g.ids.some(id => RESIZABLE.has(sourceEntry(S.modules.find(m => m.id === id))?.id)), shapeOf = g => JSON.stringify([S.comps.filter(c => g.ids.includes(c.moduleId)), Object.entries(S.topo.params).filter(([k]) => S.comps.some(c => g.ids.includes(c.moduleId) && Object.values(c).includes(k)))]);
+  const stopSize = () => { if (sizer) { sizer = null; sizeTool.close(); } };
+  const editParts = async g => { stopSize(); edited = { root: g.root, fn: sel?.fn, shape: shapeOf(g), on: !!S.modules.find(m => m.id === g.root)?.mount }; await window.blocks.setMode('design'); window.blocks.setDesignFocus(g.root); };
+  async function startSize(g) {
+    sim.stop(); stopMove(); said = null; note = ''; const { createSizer } = await import('./module-resize-ui.js');
+    sizeTool ||= createSizer({ api, ink: () => light() ? '#22303d' : '#ffffff', close: () => { stopSize(); redo(); }, parts: () => { const now = sizer; stopSize(); editParts(now); }, changed: () => { sizeTool.sync(); redo(); },
+      apply: async (group, id, values, told) => { const { root, why } = await runResize(box(), api, group, id, values, told); if (root) { stopSize(); sel = { ...sel, root }; said = { key: root, text: told }; } else if (why) { note = `沒有改：${why}`; sizer = groupIn(sel); if (sizer) sizeTool.open(sizer); } redo(); } });
+    sizer = g; redo(); await sizeTool.open(g); if (!sizeTool.root()) { stopSize(); editParts(g); }
+  }
+  /** 卡片上一直看得到：和原範例差在哪裡、原理還成不成立。 */
+  function knobRows(g) {
+    if (!resizable(g) || sizer) return []; const key = shapeOf(g); if (knob.key !== key) { knob = { key, info: null }; import('./module-resize-ui.js').then(m => m.readKnobs(g).then(info => { if (knob.key !== key) return; knob.info = info && { broken: info.broken, edited: info.edited, text: m.tellChanged(info) }; redo(); })).catch(e => console.error(e)); return []; }
+    const i = knob.info; if (!i) return []; return [...(i.broken ? [say('warn', i.broken)] : []), ...(i.edited ? [el('small', 'sg-where', '已逐件改過，和原範例不同')] : i.text ? [el('small', 'sg-where', `和原範例不同：${i.text}`)] : [])];
+  }
+  /** 從設計頁改完尺寸回來：重新裝好並檢查互撞。 */
+  function backFromParts() { const was = edited; edited = null; const g = was && groups(was.fn || '').find(q => q.root === was.root); if (g && was.on && shapeOf(g) !== was.shape) { note = ''; setTimeout(() => runAssembly(box(), api, S.topo.robot, { again: [g.root] })); } }
   /** 左下角固定的卡片：選到誰、裝在哪裡、同樣的四個動作。不能用的變灰，並說明原因。 */
   function selCard() {
     if (!sel) { card.replaceChildren(el('p', 'sg-none', S.comps.length ? '點一個零件，3D 或清單都可以。這裡會出現能對它做的事。' : '選好機構後，點它就能搬、改或換掉。')); return; }
@@ -157,10 +176,10 @@ export function createStage(app) {
     const acts = el('div', 'sg-acts'), act = (key, text, run, label) => { const n = button('', run || (() => {})); n.dataset.act = key; n.disabled = !run; n.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ACT_ICONS[key]}"/></svg>`; n.append(el('span', '', text)); n.setAttribute('aria-label', label || `${text}${name}`); acts.append(n); return n; };
     act('swap', empty ? '選一個' : '換一個', f ? async () => { const t = sel; await go(2, sel.fn); if (t.board) { sel = t; redo(); } body.querySelector(b && /^battery/.test(b) ? '[data-battery]' : '.sg-card')?.scrollIntoView({ block: 'center' }); } : null);
     const m = act('move', asking ? '先放旁邊' : moving ? '取消搬動' : '搬', moving ? () => stopMove() : !empty && (b || g && on && !chassis && f) ? startMove : null); m.setAttribute('aria-pressed', String(moving));
-    act('edit', '改尺寸', empty ? null : elec ? b ? null : () => space(api) : chassis ? mec ? null : () => space(api) : () => editParts(g));
+    act('edit', '改尺寸', empty ? null : elec ? b ? null : () => space(api) : chassis ? mec ? null : () => space(api) : sizer ? () => { stopSize(); redo(); } : resizable(g) ? () => startSize(g) : () => editParts(g)).setAttribute('aria-pressed', String(!!sizer));
     act('drop', '拿掉', b ? blockly ? last && !(now <= 1 && keepOne) ? () => setBlockly(now - 1) : null : /^battery/.test(b) ? () => putBoards({ battery: null }) : null : elec ? wired() ? () => dropBoards(api) : 'electronics' in S.topo.robot.slots ? () => save({ ...S.topo.robot, slots: Object.fromEntries(Object.entries(S.topo.robot.slots).filter(([k]) => k !== 'electronics')), electronics: undefined }) : null : g ? f ? () => dropGroup(f, g, api) : null : chassis ? null : () => dropSlot(sel.fn));
     const out = [el('div', 'sg-cue', '選到的'), el('h3', '', name), el('small', 'sg-where', [kind, state].filter(Boolean).join('・'))]; if (sel.part && stage === 4) { const c = pieces().find(p => p.id === sel.part); if (c) out.push(el('small', 'sg-where', `這一片：${c.name}（${f1(c.mm)} mm）`)); }
-    out.push(acts); if (why) out.push(el('small', 'sg-why', why)); const key = b ? `board-${b}` : g?.root; if (key) out.push(...holdRows(key));
+    out.push(acts); if (why) out.push(el('small', 'sg-why', why)); const key = b ? `board-${b}` : g?.root; if (key) out.push(...holdRows(key)); if (!b && g) out.push(...knobRows(g)); if (sizer && sizeTool.node()) { card.replaceChildren(...out, sizeTool.node()); return; }
     if (!f) out.push(button('手動接合…', () => { sim.stop(); manual = true; redo(); }, 'sg-dash'));
     else if (!empty && (b || g)) { const d = el('details', 'sg-fine'); d.open = fine; d.append(el('summary', '', '精確調整（輸入數字）')); if (fine) d.append(b ? spotBox(b) : seatBox(f, g)); d.ontoggle = () => { if (d.open !== fine) { fine = d.open; redo(); } }; out.push(d); if (!fine) out.push(...saidLine(key)); const pic = b && boardFace(b, name); if (pic) out.push(pic); }
     card.replaceChildren(...out);
@@ -426,6 +445,7 @@ export function createStage(app) {
   // ---- 接下來 ----
   function nextStep() {
     if (sim.state()[0]) return ['停止模擬', () => sim.stop(), 3];
+    if (sizer) return sizeTool.ready() ? ['套用新尺寸', () => sizeTool.apply(), 0] : ['先改一個數字', () => {}, 0];
     if (asking) return pick.ready() ? ['放這裡', () => pick.confirm(), 0] : [plan ? '點 3D 上亮起來的地方' : '正在量位置…', () => {}, 0];
     const t = todo() || (stage === 2 && fn === 'electronics' && !filled(functionById(fn)) ? functionById(fn) : undefined);
     if (t && (stage !== 2 || t.id !== fn)) return [`選${nameOf(t)}`, () => go(2, t.id), 2];
@@ -510,7 +530,8 @@ export function createStage(app) {
     if (api.busy()) manual = true;   // 接合預覽只在手動接合的面板確認
     document.body.classList.toggle('stage-manual', manual && S.mode === 'bench'); document.body.dataset.stage = stage; if (isWorking()) { select.sync(); return; }
     if (sel && !stillThere(sel)) { sel = sel.fn in S.topo.robot.slots ? { fn: sel.fn } : null; stopMove(); }
-    const key = JSON.stringify([stage, fn, adding, sel, fine, moving, said, list, manual, note, S.mode, S.designFocus, light(), S.topo.robot, S.topo.projectName, S.topo.sizeLimit, S.modules.map(m => [m.id, m.name, m.source, m.mount?.to]), S.comps.length, lastSize, planKey === workSig() && !!plan, sim.state()]);
+    if (edited && S.mode === 'bench') backFromParts();
+    const key = JSON.stringify([!!sizer, sizer && sizeTool.ready(), !!sizer && !!sizeTool.node(), knob.info, stage, fn, adding, sel, fine, moving, said, list, manual, note, S.mode, S.designFocus, light(), S.topo.robot, S.topo.projectName, S.topo.sizeLimit, S.modules.map(m => [m.id, m.name, m.source, m.mount?.to]), S.comps.length, lastSize, planKey === workSig() && !!plan, sim.state()]);
     sim.sync(stage === 3 && !manual && S.mode === 'bench' ? tracks() : []);
     if (key !== sig) { sig = key; render(); } overlay(); pick.sync(); select.sync();
   }

@@ -21,7 +21,7 @@ import { boxSpec, chassisSpace, growKey, planRobot, placeOf, readSpace, seatedAt
 
 export const FRONT_MARK = '，長邊右端為車頭';
 const P = 8, clone = v => structuredClone(v), built = new Map(), NEAR = 8.01;
-async function template(key, recipe) {
+export async function template(key, recipe) {
   if (!built.has(key)) {
     const r = await buildRecipe({ recipe: { thicknessMm: 3, ...recipe }, check: false }); if (!r.ok) throw Error(r.message || '無法產生零件。');
     const raw = saveWork({ workId: r.workId }).payload; closeWork(r.workId); await prepareMotorParts(raw);
@@ -34,13 +34,13 @@ const reach = c => Math.ceil((c * P / 2 + 4 + 3 + 6.5) / P);
 const intakeTemplate = async cells => (await template(`intake-${cells}`, { ...intakeRecipe({ cells, margin: 1, rear: reach(cells) + 3, front: 3 }), name: '雙滾輪進料', source: FITTED, assembly: [{ place: '雙滾輪進料', as: '前置進料', plane: 'xy' }] })).t;
 
 /** 把範本加進作品。回傳 { work, ids }。 */
-function insert({ topo, ...work }, t, place = { x: 0, y: 0 }) {   // topo：前一次接合留下的舊尺寸表，不能帶著走
+export function insert({ topo, ...work }, t, place = { x: 0, y: 0 }) {   // topo：前一次接合留下的舊尺寸表，不能帶著走
   const tokens = new Set(work.modules.map(m => m.id)); JSON.stringify(work.comps, (k, v) => { if (k === 'id' && typeof v === 'string') tokens.add(v); return v; }); Object.keys(work.params).forEach(k => tokens.add(k));
   const ctx = { counter: Number(work.counter) || 0, existingTokens: tokens, usedMotorIds: [...motorRanges(work.comps).keys()], place }, one = t.kind !== 'blocks-composite', r = one ? instantiateTemplate(t, ctx) : instantiateComposite(t, ctx), mods = one ? [r.module] : r.modules, ids = mods.map(m => m.id);
   return { ids, work: { ...work, comps: [...work.comps, ...r.comps], modules: [...work.modules, ...mods], params: { ...work.params, ...r.params }, counter: r.counter, assemblyMembers: [...(work.assemblyMembers || []), ...ids] } };
 }
-const swapSlot = (robot, fn, old, ids) => { const next = assign(assign(robot, null, old), fn, ids), place = structuredClone(next.space?.place || {}); if (place[old[0]]) { place[ids[0]] = place[old[0]]; delete place[old[0]]; renameHolds(place, old[0], ids[0]); } return { ...next, space: { ...next.space, place } }; };
-const setDrill = (work, rows, on) => { let comps = work.comps; for (const { part, holes } of rows) { const plate = comps.find(c => c.id === part); if (!plate) continue; const all = twins({ ...work, comps }, plate); comps = comps.map(c => all.has(c.id) ? { ...c, holes: c.holes.map(h => { if (!holes.some(([u, v]) => Math.abs(h.u - u) < 1e-6 && Math.abs(h.v - v) < 1e-6)) return h; const { manufactured, ...rest } = h; return on ? { ...h, manufactured: true } : rest; }) } : c); } return comps === work.comps ? work : { ...work, comps }; };
+export const swapSlot = (robot, fn, old, ids) => { const next = assign(assign(robot, null, old), fn, ids), place = structuredClone(next.space?.place || {}); if (place[old[0]]) { place[ids[0]] = place[old[0]]; delete place[old[0]]; renameHolds(place, old[0], ids[0]); } return { ...next, space: { ...next.space, place } }; };
+export const setDrill = (work, rows, on) => { let comps = work.comps; for (const { part, holes } of rows) { const plate = comps.find(c => c.id === part); if (!plate) continue; const all = twins({ ...work, comps }, plate); comps = comps.map(c => all.has(c.id) ? { ...c, holes: c.holes.map(h => { if (!holes.some(([u, v]) => Math.abs(h.u - u) < 1e-6 && Math.abs(h.v - v) < 1e-6)) return h; const { manufactured, ...rest } = h; return on ? { ...h, manufactured: true } : rest; }) } : c); } return comps === work.comps ? work : { ...work, comps }; };
 /** 只帶已接在底盤上的設計與這一組去接合：還沒裝的機構可能暫時疊在同一處，不能算互撞。run 回傳 { ok, work }，結果併回整件作品。 */
 async function among(work, base, ids, run) {
   const stay = new Set([...familyOf(work.modules, base), ...ids]), out = work.modules.filter(m => !stay.has(m.id)), pick = f => ({ ...work, comps: work.comps.filter(c => f(c.moduleId)), modules: work.modules.filter(m => f(m.id)), assemblyMembers: [...stay] });

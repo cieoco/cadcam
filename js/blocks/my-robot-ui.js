@@ -131,9 +131,18 @@ async function setIn(fn, ids, swap) {
   return chassisIn() ? '' : '再選車體，就會一起裝上。';
 }
 /** 依空間配置組立整台；一次復原。robot 省略時用目前存著的配置。 */
-export function runAssembly(box, api, robot = S.topo.robot) {
+/** 整組改尺寸並重新裝車；裝不下就不改，回傳是否改了。 */
+export async function runResize(box, api, group, id, values, told) {
+  let why = '', done = null;
+  await busy(box, api, '正在換成新尺寸…', async tick => {
+    const { resizeModule } = await import('./module-resize.js'), r = await resizeModule(workNow(), S.topo.robot, group, id, values, { tick }); if (!r.ok) { why = r.reason; return ''; }
+    window.blocks.pushUndo(); apply(r.work, r.robot); done = r.root; return [told, ...r.said.filter(t => /底盤改成|改放車體|放不下/.test(t))].join('');
+  }, '停止');
+  return { root: done, why };
+}
+export function runAssembly(box, api, robot = S.topo.robot, { again = [] } = {}) {   // again：零件逐件改過的機構，位置沒變也要重新裝、重新檢查
   return busy(box, api, '正在準備…', async tick => {
-    const { assembleRobot } = await import('./robot-assemble.js'), r = await assembleRobot(workNow(), robot, { tick }); if (!r) { api.notify('目前的底盤沒有水平的標準板可以承接，請換一個底盤。'); return ''; }
+    const { assembleRobot } = await import('./robot-assemble.js'), { release } = await import('./my-robot-join.js'), r = await assembleRobot(again.reduce((w, id) => w.modules.find(m => m.id === id)?.mount ? release(w, id) || w : w, workNow()), robot, { tick }); if (!r) { api.notify('目前的底盤沒有水平的標準板可以承接，請換一個底盤。'); return ''; }
     const was = robot.space?.place || {}, now = r.robot.space?.place || {}, shifted = FUNCTIONS.flatMap(f => groupsOf(r.work.modules, r.robot, f.id).filter(g => was[g.root]?.auto && Number.isFinite(was[g.root].x) && Number.isFinite(now[g.root]?.x) && Math.hypot(was[g.root].x - now[g.root].x, was[g.root].y - now[g.root].y) > 0.5).map(() => nameOf(f)));
     if (shifted.length) r.said.push(`為了放得下，${[...new Set(shifted)].join('、')}挪了位置；想固定就用「搬」放到要的地方。`);
     window.blocks.pushUndo(); apply(r.work, r.robot);
