@@ -4,14 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>機構積木</title>
+<style>html{background:#0c1218}html[data-theme=light]{background:#e9edf1}</style>
 <script>
+try{if(localStorage.getItem('blocks.theme')==='light')document.documentElement.dataset.theme='light'}catch(_){}
 // 保留範例參數與分享作品，replace 避免返回時重複轉址。
 location.replace('blocks.html' + location.search + location.hash);
 </script>
 <noscript><meta http-equiv="refresh" content="0;url=blocks.html"></noscript>
 </head>
 <body>
+<noscript>
 <p><a href="blocks.html">開啟機構積木繪圖工具</a></p>
 <p><a href="teaching.html">教學目錄</a></p>
+</noscript>
 </body>
 </html>
