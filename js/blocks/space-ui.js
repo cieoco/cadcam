@@ -8,7 +8,7 @@ import { KITS, boardById } from './board-specs.js';
 import { BATTERIES, DECK_KIT, ELECTRONICS_DEFAULTS, blocklyCount, blocklyMax, boardInfo, boardsFor, checkOutputs, powerNotes, unmeasured, wiringNotes } from './electronics.js';
 import { boxChassis, checkSpace, balance, placeItem, CHASSIS_RANGE, STEP_MM } from './space.js';
 import { planRobot, readSpace, placeOf } from './robot-space.js';
-import { AXES, alignTo, axesOf, canAlign, snapPoint, tellAlign } from './align.js';
+import { AXES, alignTo, axesOf, canAlign, snapPoint, tellAlign, keptHold } from './align.js';
 
 const CSS = `.my-robot.space{width:min(1080px,calc(100vw - 16px))}.space .sp-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);gap:16px}.space svg{display:block;width:100%;background:var(--s1);border:1px solid var(--l1);border-radius:var(--r);touch-action:none}.space figure{margin:0 0 10px}.space figcaption{font-size:13px;color:var(--t2);margin:4px 0}
 .space .sp-issues{margin:0 0 10px;padding:0;display:block}.space .sp-issues li{list-style:none;font-size:14px;line-height:1.5;padding:6px 10px;border-radius:var(--r);margin-bottom:6px;background:var(--bdb);color:var(--bd)}.space .sp-issues li.warn{background:var(--wnb);color:var(--wn)}.space .sp-issues li.ok{background:var(--okb);color:var(--ok)}.space .sp-issues li.tip{background:var(--s2);color:var(--a2)}
@@ -37,7 +37,7 @@ export async function openSpace(api, add = false) {
   const colorOf = new Map(); const color = k => colorOf.get(k) || colorOf.set(k, COLORS[colorOf.size % COLORS.length]).get(k);
 
   const redo = () => { state = planRobot(work, robot); paint(); };
-  const place = (key, patch) => { const now = state.plan.items.find(i => i.key === key), next = { zone: now.zone, x: now.x, y: now.y, ...(Number.isFinite(now.turn) ? { turn: now.turn } : {}), ...patch }; robot.space.place[key] = next; redo(); };
+  const place = (key, patch) => { const now = state.plan.items.find(i => i.key === key), next = { zone: now.zone, x: now.x, y: now.y, ...(Number.isFinite(now.turn) ? { turn: now.turn } : {}), ...keptHold(now, patch), ...patch }; robot.space.place[key] = next; redo(); };
   function paint() { const active = document.activeElement?.dataset?.sp; draw(state.plan); list(); fields(); if (active) form.querySelector(`[data-sp="${CSS_escape(active)}"]`)?.focus(); }
   function draw(plan) {
     const { ch, items } = plan, whole = plan.active, lim = work.sizeLimit, half = i => Math.max(Math.abs(whole.lo[i]), whole.hi[i], (i ? lim?.widthMm : lim?.lengthMm) / 2 || 0) + 14, w = half(0), h = half(1);

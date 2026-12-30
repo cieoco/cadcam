@@ -1,26 +1,28 @@
-/** 「搬」：選到的板子或機構先亮起來（用中心對齊；點它自己的邊就改用那條邊），再點要對齊的邊線或另一個實體。
- *  這裡只有點選、亮線與預覽；能不能放、放到哪裡由 align.js 算，和按鈕、數字欄位是同一套。 */
+/** 「搬」：選到的板子或機構先亮起來，能放的面跟著亮。點一個面＝貼上去並對到最近的孔；點虛線或另一塊板＝對齊（點它自己的邊就改用那條邊）。
+ *  滑鼠滑過先看到放好的樣子，點下去才放；手指點一下先看，再按「放這裡」。
+ *  這裡只有點選、亮線與預覽；能不能放、放到哪裡由 align.js（對齊）與 places.js（貼面）算，和按鈕、數字欄位是同一套。 */
 import { S } from './state.js';
 import { el, button } from './my-robot-ui.js';
 import { owners, groupsOf } from './my-robot.js';
 import { seatFrame } from './module-card.js';
 import { deckFrame } from '../blocks3d/mecanum-solids.js';
 import { alignLine, axesOf, canAlign, goalsOf, linesOf, rectsOf, sideName, tellLine } from './align.js';
+import { facesOf, itemOf, landOn, tellLand } from './places.js';
 
 const NS = 'http://www.w3.org/2000/svg';
-const CSS = '#pickLines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;overflow:hidden}#pickBar{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:10px;max-width:min(560px,calc(100% - 340px));padding:6px 6px 6px 14px;background:var(--s2);border:1px solid var(--ac);border-radius:var(--r);color:var(--t1);font-size:15px;line-height:1.45}#pickBar[hidden]{display:none}#pickBar.bad{border-color:var(--bd)}#pickBar button{min-height:44px;padding:0 14px;font:inherit;border:1px solid var(--l2);border-radius:var(--r);background:var(--s1);color:var(--t1);cursor:pointer;flex:none}@media(max-width:640px){#pickBar{top:auto;bottom:8px;left:8px;right:8px;transform:none;max-width:none;font-size:14px}}';
-/** hooks：{ on() 正在搬, done() 搬完或取消, plan() 排好的配置（還沒算好回 null）, deck() 承接板的零件 id, busy(), move(key, patch, text), ink() 顏色 } */
+const CSS = '#pickLines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;overflow:hidden}#pickBar{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:10px;max-width:min(560px,calc(100% - 340px));padding:6px 6px 6px 14px;background:var(--s2);border:1px solid var(--ac);border-radius:var(--r);color:var(--t1);font-size:15px;line-height:1.45}#pickBar[hidden]{display:none}#pickBar.bad{border-color:var(--bd)}#pickBar .go{background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:700}#pickBar button[hidden]{display:none}#pickBar button{min-height:44px;padding:0 14px;font:inherit;border:1px solid var(--l2);border-radius:var(--r);background:var(--s1);color:var(--t1);cursor:pointer;flex:none}@media(max-width:640px){#pickBar{top:auto;bottom:8px;left:8px;right:8px;transform:none;max-width:none;font-size:14px}}';
+/** hooks：{ on() 正在搬, done() 搬完或取消, plan() 排好的配置（還沒算好回 null）, deck() 承接板的零件 id, busy(), move(key, patch, text, hold) 換位置, hold(key, hold, text) 只記關係, carry(key, spot, text) 裝到機構上, replan(places) 換位置後重算, ink() 顏色 } */
 export function createPickAlign(api, hooks) {
-  let svg, bar, text, first = null, over = null, wait = null, viewer = null, off = null, raf = 0, mouse = null, last = '', memo = new Map(), memoPlan = null;
+  let svg, bar, text, goBtn, stopBtn, faces = [], open = new Map(), timer = 0, first = null, over = null, wait = null, viewer = null, off = null, raf = 0, mouse = null, last = '', memo = new Map(), memoPlan = null;
   function build() {
     if (svg) return; document.head.append(Object.assign(el('style', '', CSS), { id: 'pickCss' })); const host = document.getElementById('view3d');
-    svg = document.createElementNS(NS, 'svg'); svg.id = 'pickLines'; svg.setAttribute('aria-hidden', 'true'); bar = Object.assign(el('div'), { id: 'pickBar', hidden: true }); text = el('span'); text.setAttribute('role', 'status'); bar.append(text, button('取消', () => reset())); host.append(svg, bar);
+    svg = document.createElementNS(NS, 'svg'); svg.id = 'pickLines'; svg.setAttribute('aria-hidden', 'true'); bar = Object.assign(el('div'), { id: 'pickBar', hidden: true }); text = el('span'); text.setAttribute('role', 'status'); goBtn = button('放這裡', () => { if (over) commit(over); }, 'go'); stopBtn = button('取消', () => reset()); bar.append(text, goBtn, stopBtn); host.append(svg, bar);
     host.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || e.buttons || !hooks.on()) return; mouse = [e.clientX, e.clientY]; raf ||= requestAnimationFrame(() => { raf = 0; hover(); }); });
-    host.addEventListener('pointerleave', () => { mouse = null; over = null; draw(); });
+    host.addEventListener('pointerleave', () => { mouse = null; if (over && !over.held) { over = null; if (first) ask(); draw(); } });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && (first || wait)) { e.stopImmediatePropagation(); reset(); } }, true);
   }
-  const tell = (t, bad = false) => { last = t; bar.hidden = !t; bar.classList.toggle('bad', bad); text.textContent = t; bar.lastChild.hidden = !first; };
-  function reset(say = '', bad = false) { const was = first || wait; first = over = wait = null; if (svg) { tell(say, bad); draw(); } if (was) hooks.done(); }
+  const tell = (t, bad = false) => { last = t; bar.hidden = !t; bar.classList.toggle('bad', bad); text.textContent = t; stopBtn.hidden = !first; goBtn.hidden = !(first && over?.held && !bad); };
+  function reset(say = '', bad = false) { const was = first || wait; first = over = wait = null; faces = []; open.clear(); clearTimeout(timer); if (svg) { tell(say, bad); draw(); } if (was) hooks.done(); }
   // ---- 座標：車體座標 → 世界 → 畫面 ----
   function frame(plan) {
     const ch = plan.ch, deck = hooks.deck(), part = api.model()?.materialParts?.find(p => p.partId === deck), comp = S.comps.find(c => c.id === deck); if (!part || !comp) return null;
@@ -57,39 +59,85 @@ export function createPickAlign(api, hooks) {
     const mids = linesOf(solid).filter(l => l.side === 'mid' && want.includes(l.axis)); if (mids.length < 2) return mids[0] || null;
     return mids.sort((a, b) => { const d = l => { const v = Math.abs(l.value - me[l.axis]); return v < 0.6 ? 1e6 : v; }; return d(a) - d(b); })[0];   // 兩個方向都行：先對差得較少、還沒對齊的那個
   }
-  const result = (plan, line) => { if (memoPlan !== plan) { memo = new Map(); memoPlan = plan; } const k = `${first.key}|${first.side}|${line.rect.key}|${line.axis}|${line.side}`; if (!memo.has(k)) memo.set(k, alignLine(plan, first.key, first.side, line)); return memo.get(k); };
-  function hover() {
-    const plan = !hooks.busy() && hooks.on() && hooks.ready(); over = plan && mouse ? find(plan, mouse, 10) : null; document.getElementById('view3d').style.cursor = over ? 'pointer' : ''; draw();
+  const remember = (plan, k, run) => { if (memoPlan !== plan) { memo = new Map(); memoPlan = plan; } if (!memo.has(k)) memo.set(k, run()); return memo.get(k); };
+  /** 對齊一條線，或貼到一個面上：{ patch } 或 { spot } 或 { why }，加上要說的話。 */
+  function result(plan, hit) {
+    if (!hit.face) return remember(plan, `${first.key}|${first.side}|${hit.rect.key}|${hit.axis}|${hit.side}`, () => { const r = alignLine(plan, first.key, first.side, hit); return { ...r, say: tellLine(r, hit).replace(/已對齊。$/, '對齊。'), done: tellLine(r, hit) }; });
+    const f = hit.face, step = v => Math.round(v / 4) * 4, u = hit.u && Object.fromEntries(Object.entries(hit.u).map(([a, v]) => [a, step(v)])), at = u ? Object.values(u).join() : hit.p ? hit.p.map(v => Math.round(v / 12)).join() : '';
+    return remember(plan, `${first.key}>${f.id}|${f.host && !f.wrist && open.get(f.id) === false ? '' : at}`, () => { const r = landOn(plan, first.key, f, u || (hit.p ? { screen: b => { const q = toFlat(plan, [mid(b)]); return q ? Math.hypot(q[0].x - hit.p[0], q[0].y - hit.p[1]) : 1e6; } } : null), hooks.replan); return { ...r, say: tellLand(r, f), done: tellLand(r, f, true) }; });
   }
+  const mid = b => ({ x: (b.lo[0] + b.hi[0]) / 2, y: (b.lo[1] + b.hi[1]) / 2, z: (b.lo[2] + b.hi[2]) / 2 });
+  /** 車體座標的點直接投影。 */
+  const toFlat = (plan, list) => { const f = frame(plan), q = f && api.viewer().projectPoints(list.map(f)); return q?.every(Boolean) ? q : null; };
+  /** 游標落在哪個面、面上的哪裡；好幾個面疊在一起時用離鏡頭最近、而且放得下的那個。 */
+  function faceAt(plan, p) {
+    const eye = api.viewer().getCameraPose?.().position, f = frame(plan), list = []; if (!eye || !f) return null;
+    for (const face of faces) {
+      if (!face.rect) continue; const q = toScreen(plan, face.rect, ring(face.rect)); if (!q || !inside(p, q)) continue;
+      const [a, b] = Object.keys(face.rect.range), k = unproject(q, p); if (!k) continue;
+      const u = { [a]: face.rect.range[a][0] + k[0] * (face.rect.range[a][1] - face.rect.range[a][0]), [b]: face.rect.range[b][0] + k[1] * (face.rect.range[b][1] - face.rect.range[b][0]) }, w = f(at(face.rect, plan, u)); list.push({ face, u, d: Math.hypot(w.x - eye[0], w.y - eye[1], w.z - eye[2]) });
+    }
+    list.sort((m, n) => m.d - n.d); return list.find(l => open.get(l.face.id)) || list[0] || null;
+  }
+  /** 畫面上的一點在四邊形（由正方形投影而成）裡的位置 [0–1, 0–1]。 */
+  function unproject(q, [x, y]) {
+    const [a, b, c, d] = q, dx1 = b.x - c.x, dx2 = d.x - c.x, dy1 = b.y - c.y, dy2 = d.y - c.y, sx = a.x - b.x + c.x - d.x, sy = a.y - b.y + c.y - d.y, det = dx1 * dy2 - dx2 * dy1; if (Math.abs(det) < 1e-6) return null;
+    const g = (sx * dy2 - dx2 * sy) / det, h = (dx1 * sy - sx * dy1) / det, m = [b.x - a.x + g * b.x, d.x - a.x + h * d.x, a.x, b.y - a.y + g * b.y, d.y - a.y + h * d.y, a.y], A = m[0] - g * x, B = m[1] - h * x, C = m[3] - g * y, D = m[4] - h * y, n = A * D - B * C; if (Math.abs(n) < 1e-6) return null;
+    const ex = x - m[2], ey = y - m[5]; return [(ex * D - B * ey) / n, (A * ey - ex * C) / n];
+  }
+  /** 這一點指到什麼：近的線、能帶板子的機構、另一塊板，最後才是面。 */
+  function aim(plan, p, reachPx) {
+    const front = keyAt(p, [...rectsOf(plan), ...faces.filter(f => f.host).map(f => ({ key: f.host.key, item: true }))]), host = faces.find(f => f.host && f.host.key === front), lines = canAlign(plan.items.find(i => i.key === first.key)), hit = lines ? find(plan, p, reachPx) : null;
+    if (hit && hit.d <= reachPx) {   // 線要點得準；離線遠一點，或那條線對不過去、本來就對齊了，就當作貼到面上
+      const f = (!front || front === first.key) && (hit.d > Math.min(6, reachPx * .6) || !result(plan, hit).moved) && faceAt(plan, p); return f && open.get(f.face.id) ? f : hit;
+    }
+    if (host && front !== first.key) return { face: host, p }; if (hit) return hit; return faceAt(plan, p);
+  }
+  const speak = plan => { if (!over) { ask(); return; } const r = result(plan, over); tell(r.why ? `${r.say}${/。$/.test(r.say) ? '' : '。'}` : r.say, !!r.why); };
+  function hover() {
+    const plan = !hooks.busy() && hooks.on() && hooks.ready(); if (over?.held || !first) return; const was = over; over = plan && mouse ? aim(plan, mouse, 10) : null; document.getElementById('view3d').style.cursor = over ? 'pointer' : ''; if (plan && (over || was)) speak(plan); draw();
+  }
+  /** 先畫面、再一面一面算放不放得下，畫面才不會卡住。 */
+  function scan() { clearTimeout(timer); timer = setTimeout(() => { const plan = first && hooks.ready(), f = plan && !hooks.busy() && faces.find(q => !open.has(q.id)); if (!f) return; const c = f.rect && Object.fromEntries(Object.entries(f.rect.range).map(([a, [lo, hi]]) => [a, (lo + hi) / 2])); open.set(f.id, !landOn(plan, first.key, f, c, hooks.replan).why); draw(); hooks.lit(); scan(); }, 16); }
   // ---- 畫線與預覽 ----
   function draw() {
     if (!svg) return; svg.replaceChildren(); const plan = hooks.on() && hooks.ready(); if (!plan || hooks.busy()) return;
     const host = svg.getBoundingClientRect(), ink = hooks.ink(), path = (rect, list, attrs, close) => { const q = toScreen(plan, rect, list); if (!q) return; const n = document.createElementNS(NS, 'path'); n.setAttribute('d', `M${q.map(p => `${p.x - host.left} ${p.y - host.top}`).join('L')}${close ? 'Z' : ''}`); for (const [k, v] of Object.entries({ fill: 'none', 'stroke-linecap': 'round', ...attrs })) n.setAttribute(k, v); svg.append(n); };
     const line = (l, attrs) => path(l.rect, ends(l.rect, l.axis, l.value), attrs), rects = rectsOf(plan), me = first && rects.find(r => r.key === first.key);
+    for (const f of faces) if (f.rect && open.get(f.id)) path(f.rect, ring(f.rect), { stroke: ink.pick, 'stroke-width': 1.5, 'stroke-opacity': .8, fill: ink.pick, 'fill-opacity': over?.face === f ? .26 : .15, 'data-face': f.id }, true);
     if (me) {
       const axes = first.axis ? [first.axis] : Object.keys(me.range);
       for (const r of goalsOf(plan, me.key)) for (const l of linesOf(r)) if (axes.includes(l.axis) && (l.side !== 'mid' || !r.item)) line(l, { stroke: ink.guide, 'stroke-width': 2, 'stroke-dasharray': l.side === 'mid' ? '3 6' : '9 5', opacity: .75, 'data-line': `${r.key}|${l.axis}|${l.side}` });
       path(me, ring(me), { stroke: ink.pick, 'stroke-width': 3, fill: ink.pick, 'fill-opacity': .14, 'data-own': '' }, true); if (first.side) line(linesOf(me).find(l => l.axis === first.axis && l.side === first.side), { stroke: ink.pick, 'stroke-width': 7, 'data-first': '' });
     }
     if (!over) return;
-    if (over.side === null) path(over.rect, ring(over.rect), { stroke: ink.pick, 'stroke-width': 3, 'data-over': '' }, true); else line(over, { stroke: first ? ink.target : ink.pick, 'stroke-width': 6, 'data-over': '' });
-    if (first && me) { const r = result(plan, over); if (r.patch) { const i = plan.items.find(q => q.key === first.key), move = { ...me, range: Object.fromEntries(Object.entries(me.range).map(([a, v]) => [a, v.map(k => k + r.patch[a] - i[a])])) }; path(move, ring(move), { stroke: ink.target, 'stroke-width': 2.5, 'stroke-dasharray': '7 5', fill: ink.target, 'fill-opacity': .18, 'data-ghost': '' }, true); } }
+    const r = first && result(plan, over), bad = r?.why ? ink.bad : null;
+    if (over.face?.rect && bad) path(over.face.rect, ring(over.face.rect), { stroke: bad, 'stroke-width': 2, fill: bad, 'fill-opacity': .1, 'data-refused': over.face.id }, true);
+    if (!over.face) line(over, { stroke: bad || ink.target, 'stroke-width': 6, 'data-over': '' });
+    if (!r || bad) return; const ghost = { stroke: ink.target, 'stroke-width': 2.5, 'stroke-dasharray': '7 5', fill: ink.target, 'fill-opacity': .18, 'data-ghost': '' };
+    if (r.box) { const { lo, hi } = r.box; for (const z of [lo[2], hi[2]]) { const q = toFlat(plan, [[lo[0], lo[1]], [hi[0], lo[1]], [hi[0], hi[1]], [lo[0], hi[1]]].map(([x, y]) => ({ x, y, z }))); if (q) { const n = document.createElementNS(NS, 'path'); n.setAttribute('d', `M${q.map(p => `${p.x - host.left} ${p.y - host.top}`).join('L')}Z`); for (const [k, v] of Object.entries(ghost)) n.setAttribute(k, v); svg.append(n); } } return; }
+    const seat = r.at || r.patch && !over.face && { ...plan.items.find(q => q.key === first.key), ...r.patch, uno: false }, to = seat && rectsOf({ ...plan, items: [...plan.items.filter(q => q.key !== first.key), seat] }).find(q => q.key === first.key); if (to) path(to, ring(to), ghost, true);
   }
   // ---- 點 ----
-  const ask = me => tell(first.side ? `「${me.label}」的${sideName(first.axis, first.side)}要對齊哪裡？點一條虛線或另一塊板。` : `「${me.label}」要搬到哪裡？點一條虛線，或點另一塊板對齊中心。`);
+  const nameNow = plan => (itemOf(plan, first.key)?.label || '').replace(/（.*）/, '');
+  const ask = () => { const plan = hooks.ready(); if (plan) tell(first.side ? `「${nameNow(plan)}」的${sideName(first.axis, first.side)}要對齊哪裡？點一條虛線或另一塊板。` : `「${nameNow(plan)}」要搬到哪裡？點亮起來的面，或點虛線、另一塊板對齊。`); };
   /** 開始搬 key；還沒量好位置就先等。 */
   function begin(key) {
-    build(); const plan = hooks.plan(); if (!plan) { if (plan === false) { reset(); hooks.done(); return; } wait = key; first = over = null; tell('正在量位置…'); bar.lastChild.hidden = false; return; }
-    wait = null; const me = rectsOf(plan).find(r => r.item && r.key === key), item = plan.items.find(i => i.key === key); if (!me || !item || !canAlign(item)) { first = { key }; reset(item?.on ? '它鎖在手臂末端，跟著手臂走；要換位置請用「精確調整」。' : item?.fitted ? '它貼著車頭，位置跟著車體算，不能另外搬。' : '它現在沒有別的位置可以對齊；要換位置請用「精確調整」。', true); return; }
-    first = { key, axis: null, side: null }; ask(me); draw();
+    build(); const plan = hooks.plan(); if (!plan) { if (plan === false) { reset(); hooks.done(); return; } wait = key; first = over = null; tell('正在量位置…'); stopBtn.hidden = false; return; }
+    wait = null; const item = itemOf(plan, key); faces = item ? facesOf(plan, key) : []; open.clear(); if (!faces.length && !canAlign(item)) { first = { key }; reset(item?.fitted ? '它貼著車頭，位置跟著車體算，不能另外搬。' : '它現在沒有別的位置可以放；要換位置請用「精確調整」。', true); return; }
+    first = { key, axis: null, side: null }; ask(); draw(); scan();
+  }
+  function commit(hit) {
+    const plan = hooks.ready(); if (!plan || !first) return; const r = result(plan, hit), key = first.key, said = r.done || r.say; if (r.why) { over = null; tell(`${r.say}可以點別的地方。`, true); draw(); return; }
+    reset(said); const hold = hit.face ? null : { axis: hit.axis, side: r.side, to: hit.rect.key, at: hit.side };
+    if (r.spot) hooks.carry(key, r.spot, said); else if (r.moved !== false) hooks.move(key, r.patch, said, hold); else hooks.hold(key, hold, said);
   }
   function tap(x, y, kind) {
     if (!hooks.on() || hooks.busy()) return false; const plan = hooks.ready(); if (!plan || !first) return true;
-    const p = [x, y], reach = kind === 'mouse' ? 10 : 18, me = rectsOf(plan).find(r => r.key === first.key), own = linesOf(me).filter(l => l.side !== 'mid').map(l => { const q = toScreen(plan, me, ends(me, l.axis, l.value)); return q && { ...l, d: gap(p, q) }; }).filter(l => l && l.d <= reach / 2).sort((a, b) => a.d - b.d)[0];
-    const hit = find(plan, p, reach); if (own && !(own.axis === first.axis && own.side === first.side) && !(hit?.d <= own.d)) { first = { ...first, axis: own.axis, side: own.side }; over = null; ask(me); draw(); return true; }
-    if (!hit) { reset(); return true; }
-    const r = result(plan, hit), said = tellLine(r, hit), key = first.key; if (r.why) { tell(`${said}可以點別的地方。`, true); over = null; draw(); return true; }
-    reset(said); if (r.moved) hooks.move(key, r.patch, said); return true;
+    const p = [x, y], reach = kind === 'mouse' ? 10 : 15, me = rectsOf(plan).find(r => r.key === first.key), own = (me ? linesOf(me) : []).filter(l => l.side !== 'mid').map(l => { const q = toScreen(plan, me, ends(me, l.axis, l.value)); return q && { ...l, d: gap(p, q) }; }).filter(l => l && l.d <= reach / 2).sort((a, b) => a.d - b.d)[0];
+    const hit = aim(plan, p, reach); if (own && !(own.axis === first.axis && own.side === first.side) && !(hit?.d <= own.d)) { first = { ...first, axis: own.axis, side: own.side }; over = mouse = null; ask(); draw(); return true; }
+    if (!hit) { reset(); return true; } if (kind === 'mouse') { commit(hit); return true; }
+    over = { ...hit, held: true }; speak(plan); draw(); return true;   // 手指沒有「滑過」：先看，再按「放這裡」
   }
   return {
     /** 每次畫面更新後呼叫：接上目前的 3D、該收的收起來。 */
@@ -97,9 +145,9 @@ export function createPickAlign(api, hooks) {
       const v = api.viewer(); if (v && v !== viewer) { build(); off?.(); viewer = v; off = v.subscribeProjection(() => { if (first || over) draw(); }); }
       if (!svg) return; const on = hooks.on(); svg.style.display = on ? '' : 'none'; if (!on) { if (first || wait) reset(); return; }
       if (wait && !hooks.busy() && hooks.ready()) { begin(wait); return; }
-      if (first && hooks.ready() && !hooks.ready().items.some(i => i.key === first.key)) reset(); if (!hooks.busy()) draw();
+      if (first && hooks.ready() && !itemOf(hooks.ready(), first.key)) reset(); if (!hooks.busy()) draw();
     },
-    begin, tap, clear() { if (last && !first && !wait) tell(''); },
+    begin, tap, /** 能帶板子的機構：搬的時候也亮起來。 */ hosts: () => first ? faces.filter(f => f.host && open.get(f.id)).map(f => f.host.key) : [], clear() { if (last && !first && !wait) tell(''); },
     reset
   };
 }

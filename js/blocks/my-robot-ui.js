@@ -118,8 +118,8 @@ async function setIn(fn, ids, swap) {
   if (swap) {
     const r = removeGroup(work, swap); if (!r) throw Error('remove'); work = r.work; robot = assign(robot, null, swap);
     // 使用者改過區域就沿用，否則用新機構自己的預設（平行連桿舉臂要貼著車頭）；位置重新排。
-    const place = { ...robot.space?.place }, old = swap.map(id => place[id]).find(Boolean); swap.forEach(id => delete place[id]); const root = work.modules.find(m => ids.includes(m.id) && !m.mount)?.id;
-    if (old && root) { place[root] = { zone: old.zone === was ? now : old.zone }; } if (robot.space) robot = { ...robot, space: { ...robot.space, place } };
+    const place = structuredClone(robot.space?.place || {}), old = swap.map(id => place[id]).find(Boolean); swap.forEach(id => delete place[id]); const root = work.modules.find(m => ids.includes(m.id) && !m.mount)?.id;
+    if (old && root) { const zone = old.zone === was ? now : old.zone; place[root] = { zone, ...(old.hold && zone === old.zone ? { hold: old.hold } : {}) }; const { renameHolds } = await import('./align.js'); swap.forEach(id => renameHolds(place, id, root)); } if (robot.space) robot = { ...robot, space: { ...robot.space, place } };
   }
   apply(placeAside(work, ids), robot);
   return chassisIn() ? '' : '再選車體，就會一起裝上。';

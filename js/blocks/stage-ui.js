@@ -18,7 +18,7 @@ import { createProps } from './stage-props.js';
 import { GRIP_MAX } from './prop-check.js';
 import { createPickAlign } from './pick-align.js';
 import { boardName, createStageSelect, sameThing, stillThere, thingOfPart } from './stage-select.js';
-import { AXES, alignTo, axesOf, canAlign, partners, tellAlign } from './align.js';
+import { AXES, addHold, alignTo, axesOf, canAlign, holdFrom, keptHold, partners, tellAlign, tellHolds } from './align.js';
 import { createSimulation } from './stage-sim.js';
 
 const CSS = `
@@ -50,6 +50,7 @@ body.robot-stage[data-mode=bench][data-stage="3"]:not(.stage-manual) #simBar:not
 #simBar button{border:0;border-right:1px solid var(--l1);border-radius:0;white-space:nowrap;font-size:14px;border-bottom:3px solid transparent}#simBar [aria-pressed=true]{border-bottom-color:var(--ac)}#simBar .sim-go{display:flex;align-items:center;justify-content:center;gap:8px;min-width:104px;background:var(--ac);color:var(--on);font-weight:700;font-size:15px}.sim-tracks{display:flex;overflow-x:auto}.sim-bar{flex:1 1 60px;align-self:center;height:4px;margin:0 16px;background:var(--l1)}.sim-bar i{display:block;height:100%;width:0;background:var(--ac)}.sim-out{align-self:center;padding-right:16px;font:14px var(--num);white-space:pre}
 .sg-count{display:grid;grid-template-columns:1fr 48px 48px;gap:8px;align-items:center;margin:10px 0}.sg-count b,.sg-count small{display:block}.sg-count small{font-size:13px;line-height:1.5;color:var(--t2)}#stagePanel .sg-count button{min-height:48px;padding:0;font-size:20px}.sg-align{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:6px 8px;align-items:center;margin:8px 0}.sg-align>span{font-size:14px;color:var(--t2)}#stagePanel .sg-align button{padding:4px 2px}.sg-align .sg-stand{font-size:13px;gap:2px}.sg-align-with,.sg-align>.sg-note{grid-column:1/-1}#stageDraw{display:none}body.robot-stage:not([data-mode=bench]) #stageDraw{display:flex;align-items:center;gap:16px;padding:8px 16px;background:var(--s1);border-bottom:1px solid var(--l1)}#stageDraw p{flex:1;margin:0;font-size:15px;line-height:1.5}#stageDraw .sg-go{flex:none;min-height:44px;padding:0 20px}
 .board-tag{position:absolute;z-index:3;transform:translate(-50%,-50%);pointer-events:none;background:var(--s1);border:1px solid #c6a6ff;padding:3px 8px;font-size:13px;line-height:1.35;white-space:nowrap}.board-tag.guess{border-style:dashed}.board-lines{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible}.board-lines path{stroke:#c6a6ff;stroke-width:1.2}.board-tag small{display:block;color:var(--t2)}
+.sg-holds{margin-top:10px}.sg-hold{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.45}.sg-hold span{flex:1}.sg-hold .warn{color:var(--wn)}
 @media(min-width:900px){body.robot-stage[data-mode=bench]:not(.stage-manual) .view-presets{width:auto;max-height:none;overflow:visible;background:var(--s1);border-color:var(--l2)}body.robot-stage[data-mode=bench]:not(.stage-manual) .view-presets summary{color:var(--t1)}}
 @media(max-width:1180px){#stageNav em{display:none!important}body.robot-stage .app-version{display:none}}
 @media(max-width:899px){body.robot-stage .appbar{flex-wrap:wrap;gap:0 8px;padding:6px 10px 0}body.robot-stage #stageNav{order:3;flex:1 0 100%;margin:4px -10px 0;border-left:0;border-top:1px solid var(--l1)}#stageNav button{min-height:52px;padding:2px 4px;flex-direction:column;align-items:center;justify-content:center;gap:0;text-align:center}#stageNav i{display:none}#stageNav b{font-size:15px}#stageNav span{max-width:100%}
@@ -150,14 +151,14 @@ export function createStage(app) {
     const f = functionById(sel.fn), g = groupIn(sel), b = sel.board, name = thingName(sel), chassis = sel.fn === 'chassis', elec = sel.fn === 'electronics', empty = !b && (elec ? !wired() : !g), mec = wheelMotors(S.comps) > 0, on = b ? seatName(`board-${b}`) : g && !chassis ? S.modules.find(m => m.id === g.root)?.mount ? seatName(g.root) || '車上' : '' : '';
     const kind = b ? /^battery/.test(b) ? '電池模組' : '控制板' : elec ? kitName() || '還沒選控制板和電池' : g ? g.name : '還沒選機構', state = empty ? '' : chassis ? '整台車的底座' : elec && !b ? '' : on ? `裝在${on}` : '還沒裝上';
     const e = S.topo.robot.electronics, q = need(), blockly = b && /^blockly/.test(b), now = blockly ? blocklyCount(e, q) : 0, last = blockly && b === (now > 1 ? `blockly-${now}` : 'blockly'), keepOne = q.motors > 0 || q.servos > 0 || q.chassis > 4, carried = !!b && S.topo.robot.space?.place?.[`board-${b}`]?.zone === 'on';
-    const why = b ? carried ? '它鎖在機構上，換位置請用下面的「精確調整」。' : blockly ? !last ? '要少一塊，請先拿掉最後加的那塊。' : now <= 1 && keepOne ? '機構的馬達要接在這塊板上，不能拿掉。' : '' : /^battery/.test(b) ? '' : '控制板是一組的，要換或拿掉請選「電控」。' : chassis ? '車體是底座，其他機構裝在它上面。' : elec ? empty ? '' : '要搬的話，點其中一塊板子。' : g && !on ? '裝到車上之後才能搬。' : '';
+    const why = b ? blockly ? !last ? '要少一塊，請先拿掉最後加的那塊。' : now <= 1 && keepOne ? '機構的馬達要接在這塊板上，不能拿掉。' : '' : /^battery/.test(b) ? '' : '控制板是一組的，要換或拿掉請選「電控」。' : chassis ? '車體是底座，其他機構裝在它上面。' : elec ? empty ? '' : '要搬的話，點其中一塊板子。' : g && !on ? '裝到車上之後才能搬。' : '';
     const acts = el('div', 'sg-acts'), act = (key, text, run, label) => { const n = button('', run || (() => {})); n.dataset.act = key; n.disabled = !run; n.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ACT_ICONS[key]}"/></svg>`; n.append(el('span', '', text)); n.setAttribute('aria-label', label || `${text}${name}`); acts.append(n); return n; };
     act('swap', empty ? '選一個' : '換一個', f ? async () => { const t = sel; await go(2, sel.fn); if (t.board) { sel = t; redo(); } body.querySelector(b && /^battery/.test(b) ? '[data-battery]' : '.sg-card')?.scrollIntoView({ block: 'center' }); } : null);
-    const m = act('move', moving ? '取消搬動' : '搬', moving ? () => stopMove() : !empty && !carried && (b || g && on && !chassis && f) ? startMove : null); m.setAttribute('aria-pressed', String(moving));
+    const m = act('move', moving ? '取消搬動' : '搬', moving ? () => stopMove() : !empty && (b || g && on && !chassis && f) ? startMove : null); m.setAttribute('aria-pressed', String(moving));
     act('edit', '改尺寸', empty ? null : elec ? b ? null : () => space(api) : chassis ? mec ? null : () => space(api) : () => editParts(g));
     act('drop', '拿掉', b ? blockly ? last && !(now <= 1 && keepOne) ? () => setBlockly(now - 1) : null : /^battery/.test(b) ? () => putBoards({ battery: null }) : null : elec ? wired() ? () => dropBoards(api) : 'electronics' in S.topo.robot.slots ? () => save({ ...S.topo.robot, slots: Object.fromEntries(Object.entries(S.topo.robot.slots).filter(([k]) => k !== 'electronics')), electronics: undefined }) : null : g ? f ? () => dropGroup(f, g, api) : null : chassis ? null : () => dropSlot(sel.fn));
     const out = [el('div', 'sg-cue', '選到的'), el('h3', '', name), el('small', 'sg-where', [kind, state].filter(Boolean).join('・'))]; if (sel.part && stage === 4) { const c = pieces().find(p => p.id === sel.part); if (c) out.push(el('small', 'sg-where', `這一片：${c.name}（${f1(c.mm)} mm）`)); }
-    out.push(acts); if (why) out.push(el('small', 'sg-why', why)); const key = b ? `board-${b}` : g?.root;
+    out.push(acts); if (why) out.push(el('small', 'sg-why', why)); const key = b ? `board-${b}` : g?.root; if (key) out.push(...holdRows(key));
     if (!f) out.push(button('手動接合…', () => { sim.stop(); manual = true; redo(); }, 'sg-dash'));
     else if (!empty && (b || g)) { const d = el('details', 'sg-fine'); d.open = fine; d.append(el('summary', '', '精確調整（輸入數字）')); if (fine) d.append(b ? spotBox(b) : seatBox(f, g)); d.ontoggle = () => { if (d.open !== fine) { fine = d.open; redo(); } }; out.push(d); if (!fine) out.push(...saidLine(key)); const pic = b && boardFace(b, name); if (pic) out.push(pic); }
     card.replaceChildren(...out);
@@ -291,11 +292,13 @@ export function createStage(app) {
   /** 「搬」：3D 點要對齊的邊線或實體；四步都能用。 */
   const pick = createPickAlign(api, {
     on: () => moving && free3D(), done: () => { if (!moving) return; const x = xray(); moving = false; if (x !== xray()) { seen = xray(); api.redraw3D(); } redo(); }, busy: () => isWorking(), deck: () => plan?.ch?.deck, ready: () => planKey === workSig() ? plan?.plan || null : null, plan: () => { const p = readPlan(); return p ? p.plan || false : null; },
-    move: (key, patch, text) => move(key, patch, text), ink: () => light() ? { pick: '#0b6b7a', target: '#22303d', guide: '#0b6b7a' } : { pick: '#4fd1e0', target: '#ffffff', guide: '#4fd1e0' }
+    hold: holdOnly, move: (key, patch, text, hold) => plan.plan.items.some(i => i.key === key) ? move(key, patch, text, hold) : carryTo(key, patch, text), carry: (key, spot, text) => carryTo(key, spot, text), lit: () => select.sync(),
+    replan: place => { const robot = structuredClone(S.topo.robot); robot.space = { ...robot.space, place: { ...plan.placeOf(plan.plan, robot.space?.place), ...place } }; return plan.planRobot(workNow(), robot).plan; },
+    ink: () => light() ? { pick: '#0b6b7a', target: '#22303d', guide: '#0b6b7a', bad: '#c4312b' } : { pick: '#4fd1e0', target: '#ffffff', guide: '#4fd1e0', bad: '#ff5a52' }
   });
   const free3D = () => S.mode === 'bench' && !!S.topo.robot && !manual && !face && !sim.state()[0] && !!stage;
   const select = createStageSelect(api, {
-    on: () => S.mode === 'bench' && !!S.topo.robot && !manual && !!stage && !isWorking(), seeInside: () => xray(), picked: () => sel, choose: t => choose1(t), moving: () => moving, tapMove: (x, y, kind) => pick.tap(x, y, kind),
+    on: () => S.mode === 'bench' && !!S.topo.robot && !manual && !!stage && !isWorking(), seeInside: () => xray(), picked: () => sel, choose: t => choose1(t), moving: () => moving, targets: () => pick.hosts().map(root => ({ fn: owners(S.modules, S.topo.robot).get(root), root })), tapMove: (x, y, kind) => pick.tap(x, y, kind),
     onlyPart: () => stage === 4, quiet: () => sim.state()[0] || !!face || sel?.board && xray() && stage === 2, name: t => thingName(t, true)
   });
   function startMove() { const key = sel.board ? `board-${sel.board}` : sel.root || groups(sel.fn)[0]?.root; sim.stop(); face = ''; said = null; const x = xray(); moving = true; if (x !== xray()) { seen = xray(); api.redraw3D(); } redo(); pick.begin(key); }
@@ -336,20 +339,30 @@ export function createStage(app) {
   /** 對齊按鈕：每個方向三顆（貼一邊、置中、貼另一邊），加一個「和別人對齊」。 */
   function alignBox(i) {
     const p = plan?.plan, wrap = el('div', 'sg-align'); if (!p || !canAlign(i)) return null;
-    const run = (axis, how, partner) => { const r = alignTo(p, i.key, axis, how), text = tellAlign(r, axis, how, partner); note = hint = ''; if (r.why || !r.moved) { said = { key: i.key, text, bad: !!r.why }; redo(); return; } move(i.key, r.patch, text); };
+    const run = (axis, how, partner) => { const r = alignTo(p, i.key, axis, how), text = tellAlign(r, axis, how, partner); note = hint = ''; const hold = holdFrom(p, i.key, axis, how, r); if (!r.why && !r.moved && hold) { holdOnly(i.key, hold, text); return; } if (r.why || !r.moved) { said = { key: i.key, text, bad: !!r.why }; redo(); return; } move(i.key, r.patch, text, hold); };
     for (const axis of axesOf(i)) { wrap.append(el('span', '', AXES[axis].name)); for (const how of ['lo', 'mid', 'hi']) { const b = button(how === 'mid' ? '置中' : AXES[axis][how], () => run(axis, how)); b.dataset.align = `${axis}/${how}`; b.setAttribute('aria-label', `${i.label.replace(/（.*）/, '')}${how === 'mid' ? `${AXES[axis].name}置中` : AXES[axis][how]}`); wrap.append(b); } }
     if (i.board) wrap.append(...heightRow(i));
     const list = partners(p, i.key), s = list.length && choose('和別的對齊中心', `align/${i.key}`, [['', '選一個…'], ...list.map(q => [`${q.axis}|${q.key}`, `${AXES[q.axis].name}對齊「${q.label}」`])], '', v => { if (!v) return; const at = v.indexOf('|'), axis = v.slice(0, at), key = v.slice(at + 1); run(axis, key, list.find(q => q.axis === axis && q.key === key).label); }); if (s) { s.className = 'sg-align-with'; wrap.append(s); }
     wrap.append(...saidLine(i.key));   // 結果寫在這張卡片裡，不用捲回最上面看
     return wrap;
   }
-  function move(key, patch, told = '') {
-    said = null;    const robot = structuredClone(S.topo.robot), now = plan.plan.items.find(i => i.key === key); robot.space = { ...robot.space, place: { ...plan.placeOf(plan.plan, robot.space?.place) } }; robot.space.place[key] = patch.zone ? { zone: patch.zone } : now.uno && patch.stand ? { zone: now.zone, stand: patch.stand } : { zone: now.zone, x: now.x, y: now.y, ...(Number.isFinite(now.z) ? { z: now.z } : {}), ...(Number.isFinite(now.turn) ? { turn: now.turn } : {}), ...(now.stand ? { stand: now.stand } : {}), ...patch }; if (patch.reset) delete robot.space.place[key];
+  /** 位置本來就對，只記住關係。 */
+  function holdOnly(key, hold, text) { const robot = structuredClone(S.topo.robot), place = JSON.parse(JSON.stringify(plan.placeOf(plan.plan, robot.space?.place))); addHold(place, key, hold); said = { key, text }; save({ ...robot, space: { ...robot.space, place } }); redo(); }
+  /** 放開一條關係；位置不變。 */
+  function letGo(key, axis) { const robot = structuredClone(S.topo.robot), q = robot.space.place[key]; if (q?.hold) { delete q.hold[axis]; if (!Object.keys(q.hold).length) delete q.hold; } said = { key, text: '已放開，位置不變。' }; save(robot); redo(); }
+  /** 卡片上的「對齊著誰」。 */
+  function holdRows(key) {
+    if (!S.topo.robot.space?.place?.[key]?.hold) return []; const p = readPlan()?.plan, rows = p ? tellHolds(p, key) : []; if (!rows.length) return []; const box1 = el('div', 'sg-holds'); box1.append(el('small', 'sg-head', '記住的對齊（改車體大小也會跟著）'));
+    for (const h of rows) { const r = el('div', 'sg-hold'), b = button('放開', () => letGo(key, h.axis)); b.dataset.hold = h.axis; b.setAttribute('aria-label', `放開${h.text}`); r.append(el('span', h.why ? 'warn' : '', h.why ? `${h.text}：現在做不到，${h.why}` : h.text), b); box1.append(r); } return [box1];
+  }
+  function move(key, patch, told = '', hold = null) {
+    said = null;    const robot = structuredClone(S.topo.robot), now = plan.plan.items.find(i => i.key === key); robot.space = { ...robot.space, place: { ...plan.placeOf(plan.plan, robot.space?.place) } }; robot.space.place[key] = patch.zone ? { ...patch } : now.uno && patch.stand ? { zone: now.zone, stand: patch.stand } : { zone: now.zone, x: now.x, y: now.y, ...(Number.isFinite(now.z) ? { z: now.z } : {}), ...(Number.isFinite(now.turn) ? { turn: now.turn } : {}), ...(now.stand ? { stand: now.stand } : {}), ...keptHold(now, patch), ...patch }; if (hold) addHold(robot.space.place, key, hold); if (patch.reset) delete robot.space.place[key];
     if (patch.reset) { const z = plan.planRobot(workNow(), robot).plan?.items.find(i => i.key === key)?.zone; for (const i of plan.plan.items) if (i.board && i.key !== key && i.zone === z && /^side|^cabin$/.test(z)) delete robot.space.place[i.key]; }   // 對調過的另一塊也回預設
     const other = /^side|^cabin$/.test(patch.zone || '') && plan.plan.ch.decks && plan.plan.items.find(i => i.board && i.key !== key && i.zone === patch.zone); if (other) robot.space.place[other.key] = { zone: now.zone };   // 那裡已經有板子：兩塊對調
     const next = plan.planRobot(workNow(), robot), bad = next.plan?.issues.find(i => i.level === 'error' && i.keys.includes(key));
     if (bad) { said = { key, bad: true, text: `這裡放不下：${bad.text}` }; redo(); return; }
     const got = next.plan.items.find(i => i.key === key), off = ['x', 'y', 'z'].some(k => Number.isFinite(patch[k]) && Math.abs(got[k] - patch[k]) > 0.05);
+    const lost = next.plan.items.filter(i => i.heldWhy && i.key !== key && !plan.plan.items.find(q => q.key === i.key)?.heldWhy).map(i => `「${i.label.replace(/（.*）/, '')}」`); if (lost.length) told = `${told || '已搬好。'}${lost.join('、')}放不下，沒有跟著對齊。`;
     note = hint = ''; if (told || off) said = { key, text: told || `已移到最近${/^side/.test(got.zone) ? '能固定' : '對得到孔'}的位置。` }; api.pause(); const view = api.viewer()?.getCameraPose?.(); Promise.resolve(runAssembly(box(), api, robot)).then(() => { if (view) api.viewer()?.setCameraPose(view); });   // 只動一塊板，視角留在原地才看得出差別
   }
   /** 一個機構的精確調整：放哪一區、前後左右、對齊。 */
@@ -452,7 +465,7 @@ export function createStage(app) {
   }
   let tags = [];
   function tagBoards(v) {
-    const want = xray() && stage === 2 && v && !face ? (api.model()?.brackets || []).filter(b => b.board) : []; tags.forEach(t => t.node.remove()); tags = []; unproject?.(); unproject = null; if (!want.length) return;
+    const want = xray() && stage === 2 && v && !face && !moving ? (api.model()?.brackets || []).filter(b => b.board) : []; tags.forEach(t => t.node.remove()); tags = []; unproject?.(); unproject = null; if (!want.length) return;
     const host = $('view3d'), info = id => boardInfo(id, S.topo.robot.electronics);
     const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'ui-ico board-lines'); svg.setAttribute('aria-hidden', 'true'); host.append(svg);
     tags = want.map(b => { const node = el('div', `board-tag${b.ghost ? ' guess' : ''}`, info(b.board).name.replace(/（.*）/, '')), miss = unmeasured(info(b.board)), path = document.createElementNS(NS, 'path'); if (miss.length) node.append(el('small', '', `待量：${miss.join('、')}`)); host.append(node); svg.append(path); return { b, node, path }; });
@@ -468,7 +481,7 @@ export function createStage(app) {
     const v = api.viewer(); if (!v?.stageOverlay) return;
     if (S.mode !== 'bench' || !S.topo.robot || manual || !stage) { v.stageOverlay.hide(); tagBoards(null); tagKey = ''; return; }
     if (v.viewUp === 'z' || !S.comps.length) v.stageOverlay.show({ limit: stage === 4 || xray() ? null : S.topo.sizeLimit, line: light() ? '#0b6b7a' : '#4fd1e0', bad: light() ? '#c4312b' : '#ff5a52', text: light() ? '#4d5f70' : '#a9b9c9' });
-    const key = JSON.stringify([xray(), stage === 2, face, (api.model()?.brackets || []).filter(b => b.board).map(b => [b.board, b.center])]); if (key !== tagKey) { tagKey = key; tagBoards(v); }
+    const key = JSON.stringify([xray(), stage === 2, moving, face, (api.model()?.brackets || []).filter(b => b.board).map(b => [b.board, b.center])]); if (key !== tagKey) { tagKey = key; tagBoards(v); }
   }
 
   /** 每次重畫後呼叫；內容沒變就不動 DOM。 */

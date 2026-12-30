@@ -10,6 +10,7 @@ import { buildFaceCandidate } from './face-candidate.js';
 import { joinBySeat, seatable, motorRanges, motionIssue, solidsAt, poses, takeOff, twins, templateWork } from './seat-rule.js';
 import { hostPlates, joinGroup, release, riders, wayText } from './my-robot-join.js';
 import { placeAside } from './my-robot-place.js';
+import { renameHolds } from './align.js';
 import { groupsOf, assign, functionById } from './my-robot.js';
 import { postureFor, forwardOf, seatFrame } from './module-card.js';
 import { seatBoard, trayRecipe, turned } from './electronics.js';
@@ -38,7 +39,7 @@ function insert({ topo, ...work }, t, place = { x: 0, y: 0 }) {   // topo：前�
   const ctx = { counter: Number(work.counter) || 0, existingTokens: tokens, usedMotorIds: [...motorRanges(work.comps).keys()], place }, one = t.kind !== 'blocks-composite', r = one ? instantiateTemplate(t, ctx) : instantiateComposite(t, ctx), mods = one ? [r.module] : r.modules, ids = mods.map(m => m.id);
   return { ids, work: { ...work, comps: [...work.comps, ...r.comps], modules: [...work.modules, ...mods], params: { ...work.params, ...r.params }, counter: r.counter, assemblyMembers: [...(work.assemblyMembers || []), ...ids] } };
 }
-const swapSlot = (robot, fn, old, ids) => { const next = assign(assign(robot, null, old), fn, ids), place = { ...next.space?.place }; if (place[old[0]]) { place[ids[0]] = place[old[0]]; delete place[old[0]]; } return { ...next, space: { ...next.space, place } }; };
+const swapSlot = (robot, fn, old, ids) => { const next = assign(assign(robot, null, old), fn, ids), place = structuredClone(next.space?.place || {}); if (place[old[0]]) { place[ids[0]] = place[old[0]]; delete place[old[0]]; renameHolds(place, old[0], ids[0]); } return { ...next, space: { ...next.space, place } }; };
 const setDrill = (work, rows, on) => { let comps = work.comps; for (const { part, holes } of rows) { const plate = comps.find(c => c.id === part); if (!plate) continue; const all = twins({ ...work, comps }, plate); comps = comps.map(c => all.has(c.id) ? { ...c, holes: c.holes.map(h => { if (!holes.some(([u, v]) => Math.abs(h.u - u) < 1e-6 && Math.abs(h.v - v) < 1e-6)) return h; const { manufactured, ...rest } = h; return on ? { ...h, manufactured: true } : rest; }) } : c); } return comps === work.comps ? work : { ...work, comps }; };
 /** 只帶已接在底盤上的設計與這一組去接合：還沒裝的機構可能暫時疊在同一處，不能算互撞。run 回傳 { ok, work }，結果併回整件作品。 */
 async function among(work, base, ids, run) {
@@ -209,7 +210,7 @@ async function once(work, robot, grown, tick) {
   for (const id of failed) { const key = keys.get(id) || id; if (!root(key).mount) work = placeAside(work, familyOf(work.modules, [key])); }
   // 車頭標示：寫在頂板名稱，畫面、零件清單與輸出檔都看得到。
   const marked = work.comps.find(c => c.id === deck()), all = twins(work, marked); if (!marked.boxPanel && !marked.name?.includes('車頭')) work = { ...work, comps: work.comps.map(c => all.has(c.id) ? { ...c, name: `${c.name || '頂板'}${FRONT_MARK}` } : c) };
-  const place = placeOf(plan, robot.space.place); for (const [a, z] of keys) { place[z] = place[a]; if (a !== z) delete place[a]; }
+  const place = placeOf(plan, robot.space.place); for (const [a, z] of keys) { place[z] = place[a]; if (a !== z) { delete place[a]; renameHolds(place, a, z); } }
   robot = { ...robot, space: JSON.parse(JSON.stringify({ ...robot.space, place, built: !failed.length })) }; await tick();
   const c = mountCarried(work, robot, plan, said); work = c.work; robot = c.robot;
   return { work, robot, said, failed, plan, lost: [...read.lost, ...c.lost], fixed, canGrow, key: growKey(read.items) };

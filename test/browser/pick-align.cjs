@@ -19,9 +19,9 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
    await p.mouse.move(700,300);await p.mouse.down();await p.mouse.move(690,330,{steps:4});await p.mouse.up();await p.waitForTimeout(500);assert.match(await bar(),/要搬到哪裡/,'轉視角後還在搬');await p.keyboard.press('Escape');assert.equal(await p.locator('#pickLines [data-line]').count(),0);
    await p.waitForTimeout(400);await move('drive');await p.mouse.move(...on(await seg('[data-line="room-cabin|y|mid"]'),.5));await p.waitForTimeout(500);assert.equal(await p.locator('#pickLines [data-ghost]').count(),1,'放下前先看得到位置');await shot('ghost');
   }
-  await point(on(await seg('[data-line="room-cabin|y|mid"]'),.5));await idle();assert.match(await bar(),/左右中心已對齊/);assert.equal((await place('board-drive')).y,0);await shot('done');
+  await point(on(await seg('[data-line="room-cabin|y|mid"]'),.5));if(mobile){assert.equal((await place('board-drive')).y,-28.4,'手指點一下先看，還沒放');assert.equal(await p.locator('#pickLines [data-ghost]').count(),1);await hit('#pickBar .go');}await idle();assert.match(await bar(),/左右中心已對齊/);assert.equal((await place('board-drive')).y,0);await shot('done');
   await p.evaluate(()=>window.blocks.undo());await p.waitForTimeout(1500);assert.equal((await place('board-drive')).y,-28.4,'一次復原');
-  m=await mids();await move('r2');await point(m['底盤板 DRIVE']);await idle();assert.match(await bar(),/底盤板 DRIVE」前後中心/);assert.equal((await place('board-r2')).x,12.1,'點另一塊板＝對齊中心');
+  m=await mids();await move('r2');await point(m['底盤板 DRIVE']);if(mobile)await hit('#pickBar .go');await idle();assert.match(await bar(),/底盤板 DRIVE」前後中心/);assert.equal((await place('board-r2')).x,12.1,'點另一塊板＝對齊中心');
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   if(!mobile){   // 邊對邊：點 R2 的一條直邊，再點電池的同側邊
    await move('battery-3s');const own=await seg('[data-line="board-r2|x|lo"]');await p.keyboard.press('Escape');await move('r2');await point(on(own,.5));assert.match(await bar(),/主控 R2.*後緣要對齊/);await point(on(await seg('[data-line="board-battery-3s|x|lo"]'),.12));await idle();assert.match(await bar(),/後緣和「3 串完整版 A17」後緣/);await shot('edge');

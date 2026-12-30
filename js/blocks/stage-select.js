@@ -20,7 +20,7 @@ export function stillThere(t) {
 }
 
 const CSS = '#pickTag{position:absolute;z-index:4;pointer-events:none;transform:translate(-50%,-100%);padding:3px 10px;font-size:14px;font-weight:700;line-height:1.45;white-space:nowrap;background:var(--ac);color:var(--on)}#pickTag.over{transform:translate(14px,14px);background:var(--t1);color:var(--s1)}';
-/** hooks：{ on() 能不能點, seeInside() 車殼透明, picked() 目前選到的, choose(thing), name(thing), moving(), tapMove(x,y,kind), onlyPart() } */
+/** hooks：{ on() 能不能點, seeInside() 車殼透明, picked() 目前選到的, choose(thing), name(thing), moving(), tapMove(x,y,kind), onlyPart(), targets() 搬的時候可以裝上去的機構 } */
 export function createStageSelect(api, hooks) {
   let viewer = null, off = null, over = null, mouse = null, raf = 0, tag, shown = '';
   function thingAt(x, y) {
@@ -43,8 +43,8 @@ export function createStageSelect(api, hooks) {
   const light = () => document.documentElement.dataset.theme === 'light';
   function paint() {
     const v = api.viewer(); if (!v?.glow) return; const sel = hooks.on() ? hooks.picked() : null, hover = hooks.on() && !hooks.moving() ? over : null, ink = light() ? '#0b6b7a' : '#4fd1e0';
-    const key = JSON.stringify([sel, hover, light(), hooks.onlyPart(), (api.model()?.brackets || []).map(b => b.board || 0).join('')]);
-    if (key !== shown || v !== viewer) { shown = key; v.glow.set([...(sel ? [ruleFor(sel, { color: ink, fill: .34, edge: true })] : []), ...(hover && !sameThing(hover, sel) ? [ruleFor(hover, { color: light() ? '#ffffff' : '#e8f1f8', fill: .26, edge: false })] : [])]); }
+    const aims = hooks.on() && hooks.moving() ? hooks.targets() : [], key = JSON.stringify([sel, hover, aims, light(), hooks.onlyPart(), (api.model()?.brackets || []).map(b => b.board || 0).join('')]);
+    if (key !== shown || v !== viewer) { shown = key; v.glow.set([...(sel ? [ruleFor(sel, { color: ink, fill: .34, edge: true })] : []), ...(hover && !sameThing(hover, sel) ? [ruleFor(hover, { color: light() ? '#ffffff' : '#e8f1f8', fill: .26, edge: false })] : []), ...aims.map(t => ruleFor(t, { color: ink, fill: .16, edge: true }))]); }
     label();
   }
   function label() {

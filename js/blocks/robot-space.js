@@ -1,5 +1,5 @@
 /** 我的機器人的空間資料：把作品裡的各組機構、電控選擇與底盤換成 space.js 的方塊。純資料，無 DOM。
- *  存檔：robot.space = { place:{ 根設計 id 或 board-<板子>：{zone,x,y,turn,auto} }, lock:{cols,rows,wall}, layerMm, built, grow:{cols,rows,key}, drilled:[{part,holes}], boards:[{id,part,x,y,w,h}] }。grow＝組立接不上時加大過的下限。 */
+ *  存檔：robot.space = { place:{ 根設計 id 或 board-<板子>：{zone,x,y,turn,auto,hold} }, lock:{cols,rows,wall}, layerMm, built, grow:{cols,rows,key}, drilled:[{part,holes}], boards:[{id,part,x,y,w,h}] }。grow＝組立接不上時加大過的下限。 */
 import { solidsAt, poses, motorRanges } from './seat-rule.js';
 import { hostPlates } from './my-robot-join.js';
 import { deckCentre, deckFrame, decksOf, wallSeat } from '../blocks3d/mecanum-solids.js';
@@ -9,6 +9,7 @@ import { MODULE_CARDS } from './module-card-data.js';
 import { boardInfo, boardsFor, layoutBoard, turned } from './electronics.js';
 import { boardById } from './board-specs.js';
 import { ON, carry, carryPlace } from './board-carry.js';
+import { keepHolds } from './align.js';
 import { boxChassis, placeItem, planSpace, wristBoxes, CHASSIS_RANGE, FITTED } from './space.js';
 
 const cache = new Map();   // 同一組零件只算一次；零件、尺寸或孔改了就重算
@@ -48,7 +49,7 @@ export function seatedAt(work, id) {
 }
 /** 讀出整台的空間項目。 */
 export function readSpace(work, robot) {
-  const fns = Object.keys(robot.slots), saved = robot.space?.place || {}, items = [], at = (key, zone) => { const p = saved[key] || {}; return { zone: p.zone || zone, ...(Number.isFinite(p.x) && Number.isFinite(p.y) ? { x: p.x, y: p.y } : {}), ...(Number.isFinite(p.z) ? { z: p.z } : {}), ...(Number.isFinite(p.turn) ? { turn: p.turn } : {}), ...(p.stand > 0 ? { stand: p.stand } : {}), ...(p.auto ? { auto: true } : {}) }; };
+  const fns = Object.keys(robot.slots), saved = robot.space?.place || {}, items = [], at = (key, zone) => { const p = saved[key] || {}; return { zone: p.zone || zone, ...(Number.isFinite(p.x) && Number.isFinite(p.y) ? { x: p.x, y: p.y } : {}), ...(Number.isFinite(p.z) ? { z: p.z } : {}), ...(Number.isFinite(p.turn) ? { turn: p.turn } : {}), ...(p.stand > 0 ? { stand: p.stand } : {}), ...(p.hold ? { hold: p.hold } : {}), ...(p.auto ? { auto: true } : {}) }; };
   const chassis = groupsOf(work.modules, robot, 'chassis')[0] || null, need = { chassis: 0, motors: 0, servos: 0 }, skipped = [];
   const ch = chassis && chassisSpace(work, chassis.ids), base = chassis && liveCard(work, chassis.ids, { zone: 'chassis' });
   if (base) { need.chassis = base.motors; need.servos += base.servos; }
@@ -105,11 +106,11 @@ export function planRobot(work, robot, read = readSpace(work, robot)) {
     if (least && !lock && (!good(plan) || ch.cabin.height < base.layerMm) && (ch.cabin.height < base.layerMm || good(least) || !plan.ok || least.ok && least.issues.length < plan.issues.length)) plan = least;
   }
   const same = ch.spec && plan.spec && ['cols', 'rows', 'wall'].every(k => ch.spec[k] === plan.spec[k]);
-  if (plan) plan.carried = read.carried || [];
+  if (plan) { plan = keepHolds(plan, limit); plan.carried = read.carried || []; }   // 記住的對齊：車體變大或對象搬走後跟著走
   return { ...read, plan, least, resize: ch.resizable && !same ? { from: ch.spec, to: plan.spec } : null };
 }
 /** 把算好的位置寫回存檔格式：自動排的標 auto，下次有需要才會移動。 */
 export function placeOf(plan, saved = {}) {
-  return Object.fromEntries([...(plan.carried || []).map(i => [i.key, carryPlace(i)]), ...plan.items.map(i => { const old = saved[i.key], own = old && !old.auto && Number.isFinite(old.x); return [i.key, { zone: i.zone, ...(i.fitted || i.on ? {} : { x: i.x, y: i.y, ...(Number.isFinite(i.z) ? { z: i.z } : {}), ...(Number.isFinite(i.turn) ? { turn: i.turn } : {}), ...(i.stand ? { stand: i.stand } : {}), ...(own ? {} : { auto: true }) }) }]; })]);
+  return Object.fromEntries([...(plan.carried || []).map(i => [i.key, carryPlace(i)]), ...plan.items.map(i => { const old = saved[i.key], own = old && !old.auto && Number.isFinite(old.x); return [i.key, { zone: i.zone, ...(i.fitted || i.on ? {} : { x: i.x, y: i.y, ...(Number.isFinite(i.z) ? { z: i.z } : {}), ...(Number.isFinite(i.turn) ? { turn: i.turn } : {}), ...(i.stand ? { stand: i.stand } : {}), ...(i.hold ? { hold: i.hold } : {}), ...(own ? {} : { auto: true }) }) }]; })]);
 }
 export { boxChassis, placeItem, MODULE_CARDS, functionById };

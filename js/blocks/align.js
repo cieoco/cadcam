@@ -5,7 +5,7 @@ import { turned } from './electronics.js';
 
 const P = 8, r1 = v => Math.round(v * 10) / 10, wall = i => /^side/.test(i.zone);
 /** 項目相對自己中心的範圍：{ x:[lo,hi], y:[lo,hi] } 或立板的 { x, z }。 */
-function extent(i, ch, items) {
+export function extent(i, ch, items) {
   if (wall(i)) { const t = turned(i.board, i.turn); return { x: [-t.w / 2, t.w / 2], z: [-t.h / 2, t.h / 2] }; }
   const s = placeItem({ ...i, x: 0, y: 0 }, ch, items).seat; return s ? { x: [s.lo[0], s.hi[0]], y: [s.lo[1], s.hi[1]] } : null;
 }
@@ -51,6 +51,12 @@ export function alignTo(plan, key, axis, how) {
 }
 // ---- 在 3D 點邊線或實體（pick-align.js） ----
 const short = i => i.label.replace(/（.*）/, '');
+/** 車體本身的面：橫板或頂板、兩側立板、中間的開口（車艙）。 */
+export function homesOf(ch) {
+  const put = (key, label, range, flat) => ({ key, label, range, flat }), a = (ch.cabin.length || ch.A) / 2, b = ch.cabin.width / 2, side = ch.B / 2 - (ch.wallMm || 0), room = put('room-cabin', ch.decks ? '中間開口' : '車艙', { x: [-a, a], y: [-b, b] }, ['z', ch.cabin.z0]);
+  if (!ch.decks) return [put('plate-top', '頂板', { x: [-ch.A / 2, ch.A / 2], y: [-side, side] }, ['z', ch.deckZ]), room];
+  return [...ch.decks.map(d => put(`plate-${d.id}`, d.x > 0 ? '前橫板' : '後橫板', { x: [d.x - 43, d.x + 43], y: [d.y - 104.1, d.y + 104.1] }, ['z', ch.deckZ])), ...[1, -1].map(s => put(s > 0 ? 'wall-L' : 'wall-R', s > 0 ? '左立板' : '右立板', { x: [-80, 80], z: [21, 100] }, ['y', s * 107.5])), room];
+}
 /** 可以點的矩形：每個能移的項目，以及車體的板與開口。range：各方向 [低, 高]（和項目座標相同）；flat＝第三個方向與它離地（或離中線）的位置。 */
 export function rectsOf(plan) {
   const { ch, items } = plan, z0 = ch.cabin.z0, put = (key, label, range, flat, more = {}) => ({ key, label, range, flat, ...more }), out = [];
@@ -58,17 +64,17 @@ export function rectsOf(plan) {
     const e = extent(i, ch, items); if (!e) continue; const range = Object.fromEntries(axesOf(i).map(a => [a, e[a].map(v => r1(v + i[a]))])), up = i.board ? i.board.standMm || 8 : 3;
     out.push(put(i.key, short(i), range, wall(i) ? ['y', (i.zone === 'sideL' ? 1 : -1) * (107.5 + up)] : ['z', i.zone === 'cabin' ? z0 + (!i.uno ? up : i.key === 'board-drive' ? 28 : i.stand || 15) : ch.deckZ + up + (i.board?.tray ? 3 : 0)], { item: true, zone: i.zone }));
   }
-  if (ch.decks) {
-    ch.decks.forEach(d => out.push(put(`plate-${d.id}`, d.x > 0 ? '前橫板' : '後橫板', { x: [d.x - 43, d.x + 43], y: [d.y - 104.1, d.y + 104.1] }, ['z', ch.deckZ])));
-    for (const s of [1, -1]) out.push(put(s > 0 ? 'wall-L' : 'wall-R', s > 0 ? '左立板' : '右立板', { x: [-80, 80], z: [21, 100] }, ['y', s * 107.5]));
-  } else out.push(put('plate-top', '頂板', { x: [-ch.A / 2, ch.A / 2], y: [-(ch.B / 2 - (ch.wallMm || 0)), ch.B / 2 - (ch.wallMm || 0)] }, ['z', ch.deckZ]));
-  if (items.some(i => i.board && i.zone === 'cabin')) { const a = (ch.cabin.length || ch.A) / 2, b = ch.cabin.width / 2; out.push(put('room-cabin', ch.decks ? '中間開口' : '車艙', { x: [-a, a], y: [-b, b] }, ['z', z0])); }
-  return out;
+  return [...out, ...homesOf(ch).filter(r => r.key !== 'room-cabin' || items.some(i => i.board && i.zone === 'cabin'))];
+}
+/** 項目所在的那片板或開口。 */
+function homeOf(plan, i, me) {
+  const x = (me.range.x[0] + me.range.x[1]) / 2, mid = r => Math.abs((r.range.x[0] + r.range.x[1]) / 2 - x);
+  return wall(i) ? i.zone === 'sideL' ? 'wall-L' : 'wall-R' : i.zone === 'cabin' ? 'room-cabin' : homesOf(plan.ch).filter(r => /^plate-/.test(r.key)).sort((p, q) => mid(p) - mid(q))[0]?.key;
 }
 /** 移 key 時可以對齊的矩形：其他項目，加上它自己所在的那片板或開口；別處的板不列，線才不會太多。 */
 export function goalsOf(plan, key) {
   const all = rectsOf(plan), me = all.find(r => r.key === key), i = plan.items.find(q => q.key === key); if (!me) return [];
-  const x = (me.range.x[0] + me.range.x[1]) / 2, mid = r => Math.abs((r.range.x[0] + r.range.x[1]) / 2 - x), home = wall(i) ? i.zone === 'sideL' ? 'wall-L' : 'wall-R' : i.zone === 'cabin' ? 'room-cabin' : all.filter(r => /^plate-/.test(r.key)).sort((p, q) => mid(p) - mid(q))[0]?.key;
+  const home = homeOf(plan, i, me);
   return all.filter(r => r !== me && (r.item || r.key === home));
 }
 const SIDE = { x: { lo: '後緣', mid: '前後中心', hi: '前緣' }, y: { lo: '右緣', mid: '左右中心', hi: '左緣' }, z: { lo: '下緣', mid: '高低中心', hi: '上緣' } };
@@ -102,4 +108,40 @@ export function snapPoint(plan, key, point, near = 6) {
     const hit = list.filter(q => Math.abs(q.at - point[axis]) <= near).sort((a, b) => Math.abs(a.at - point[axis]) - Math.abs(b.at - point[axis]))[0]; if (hit) { const e = extent(me, plan.ch, plan.items)[axis]; out[axis] = hit.at; out.lines.push({ axis, at: r1(hit.at + (hit.how === 'lo' ? e[0] : hit.how === 'hi' ? e[1] : (e[0] + e[1]) / 2)), text: hit.text }); }
   }
   return out;
+}
+// ---- 記住接在誰身上：place[key].hold = { 方向: '自己的邊|對方|對方的邊' }，邊是 lo／mid／hi ----
+export const holdText = (side, to, at) => `${side}|${to}|${at}`;
+const holdOf = t => { const [side, to, at] = String(t).split('|'), ok = v => ['lo', 'mid', 'hi'].includes(v); return ok(side) && ok(at) && to ? { side, to, at } : null; };
+/** 對齊按鈕按下去要記的關係；離目標太遠（被擋住）就不記。 */
+export function holdFrom(plan, key, axis, how, r) {
+  const i = plan.items.find(q => q.key === key), me = rectsOf(plan).find(q => q.key === key); if (r.why || r.off > P || !me) return null; how = r.how || how;
+  return ['lo', 'mid', 'hi'].includes(how) ? { axis, side: how, to: homeOf(plan, i, me), at: how } : { axis, side: 'mid', to: how, at: 'mid' };
+}
+/** 換了位置後還成立的關係：有移動的那個方向就放開。 */
+export const keptHold = (now, patch) => { const left = Object.entries(now?.hold || {}).filter(([a]) => patch[a] === undefined || Math.abs(patch[a] - now[a]) < 0.06); return left.length ? { hold: Object.fromEntries(left) } : {}; };
+/** 記一條關係；會繞回自己的那一條放開，才不會互相追。place 直接改。 */
+export function addHold(place, key, { axis, side, to, at }) {
+  for (let k = to, n = 0; k && n < 40; n++) { const t = holdOf(place[k]?.hold?.[axis]); if (t?.to === key) { const { [axis]: _, ...rest } = place[k].hold; if (Object.keys(rest).length) place[k].hold = rest; else delete place[k].hold; break; } k = t?.to; }
+  place[key] = { ...place[key], hold: { ...place[key].hold, [axis]: holdText(side, to, at) } };
+}
+/** 對象換了編號（換一個機構）：關係跟著改。 */
+export function renameHolds(place, from, to) { for (const q of Object.values(place)) for (const [a, t] of Object.entries(q?.hold || {})) { const h = holdOf(t); if (h?.to === from) q.hold = { ...q.hold, [a]: holdText(h.side, to, h.at) }; } return place; }
+/** 目前記著的關係，寫成人看得懂的話。 */
+export function tellHolds(plan, key) {
+  const i = plan.items.find(q => q.key === key), all = rectsOf(plan); return Object.entries(i?.hold || {}).flatMap(([axis, t]) => { const h = holdOf(t), r = h && all.find(q => q.key === h.to); return r ? [{ axis, text: `${SIDE[axis][h.side]} ↔「${r.label}」${SIDE[axis][h.at]}`, why: i.heldWhy?.[axis] || '' }] : []; });
+}
+/** 依記住的關係把項目排回去（車體變大、對象搬走之後）。對象先排、跟的人後排；做不到的留在原地並說明。 */
+export function keepHolds(plan, limit = null) {
+  if (!plan.items.some(i => i.hold)) return plan; let cur = { ...plan, items: plan.items.map(({ heldWhy, ...i }) => i) }; const todo = new Set(cur.items.filter(i => i.hold).map(i => i.key)); let moved = false;
+  const settle = key => {
+    if (!todo.delete(key)) return; const start = cur.items.find(i => i.key === key), left = {}, why = {}; for (const t of Object.values(start.hold)) { const h = holdOf(t); if (h) settle(h.to); }
+    for (const [axis, t] of Object.entries(start.hold)) {
+      const h = holdOf(t), me = cur.items.find(i => i.key === key), line = h && linesOf(rectsOf(cur).find(r => r.key === h.to) || { range: {} }).find(l => l.axis === axis && l.side === h.at); if (!line || !canAlign(me) || !axesOf(me).includes(axis)) continue;   // 對象不在了、或換到別的面：放開
+      left[axis] = t; const r = alignLine(cur, key, h.side, line); if (r.why) { why[axis] = r.why; continue; } if (!r.moved) continue;
+      cur = { ...cur, items: cur.items.map(({ uno, wall: w, noWall, ...i }) => i.key === key ? { ...i, ...r.patch } : { ...i, ...(uno ? { uno } : {}), ...(w ? { wall: w } : {}), ...(noWall ? { noWall } : {}) }) }; moved = true;
+    }
+    cur = { ...cur, items: cur.items.map(({ hold, ...i }) => i.key !== key ? hold ? { ...i, hold } : i : { ...i, ...(Object.keys(left).length ? { hold: left } : {}), ...(Object.keys(why).length ? { heldWhy: why } : {}) }) };
+  };
+  for (const key of [...todo]) settle(key); if (!moved) return cur;
+  const items = autoPlace(cur.ch, cur.items.map(({ auto, ...i }) => i)).map((i, n) => cur.items[n].auto ? { ...i, auto: true } : i); return { ...cur, items, ...checkSpace(cur.ch, items, limit) };
 }

@@ -402,6 +402,8 @@
     "test/board-face.mjs",
     "test/prop-check.mjs",
     "test/align.mjs",
+    "test/places.mjs",
+    "test/holds.mjs",
     "test/board-carry.mjs",
     "test/parallel-arm.mjs",
     "test/parallel-arm-box.mjs",
