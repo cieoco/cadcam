@@ -12,7 +12,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   await page.goto(base+'/blocks.html');await page.waitForTimeout(2000);
   if(mobile)await hit('[data-tab=build]');
   for(const id of ['tote','organizer'])assert.equal(await page.locator(`.part-palette [data-command=${id}]`).count(),0,'盒櫃不在零件工具箱裡：'+id);
-  await hit(':is([data-tab=project],[data-command-menu=project]>summary):visible');await hit('[data-command=ballCar]:visible');
+  await hit(':is([data-tab=project],[data-command-menu=project]>summary):visible');await hit('[data-fold=works]>summary:visible');await hit('[data-command=ballCar]:visible');
   await page.waitForFunction(()=>document.querySelector('.car-confirm')&&!document.querySelector('.car-confirm').disabled);
   await hit('.car-confirm');await page.locator('dialog.car-maker').waitFor({state:'detached'});
   const bar=page.locator('.machine-summary');await bar.waitFor();

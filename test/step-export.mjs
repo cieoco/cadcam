@@ -113,7 +113,7 @@ ok((()=>{try{stepFromParts([{...plate,outline:[{x:0,y:0},{x:1,y:0}]}]);return fa
 // ---------- 介面：專案 → 匯出 STEP，用到才載入 ----------
 {
   const c=COMMANDS.find(x=>x.id==='exportStep');
-  ok(c&&c.group==='project'&&/STEP/.test(c.label),'專案分類有「匯出 STEP」');
+  ok(c&&c.group==='out'&&/STEP/.test(c.label),'專案分類有「匯出 STEP」');
   ok(!startupSize().paths.includes('js/blocks/step-export.js'),'STEP 程式不在啟動載入');
 }
 console.log(`step-export: ${pass} passed`);

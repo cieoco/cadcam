@@ -8,7 +8,7 @@ const add=COMMANDS.filter(c=>c.group==='add');
 const order={parts:'plate,bar,lshape,arms,disk',join:'pin,anchor,rail',power:'motor,servo,syringe,linear',drive:'gearPair,rackPinion,chain,wheel',modules:''};
 for(const [sec,ids] of Object.entries(order))ok(add.filter(c=>c.section===sec).map(c=>c.id).join()===ids,`分類 ${sec} 的項目與順序正確`);
 ok(Object.values(order).every(v=>v.split(',').length<=5),'每頁最多 5 個，不用捲動');
-ok(['myRobot','ballCar','props'].every(id=>COMMANDS.find(c=>c.id===id)?.group==='project'),'整車與道具不是零件，放在「專案」');
+ok(['myRobot','ballCar','props'].every(id=>COMMANDS.find(c=>c.id===id)?.group==='works'),'整車與道具不是零件，放在「專案」');
 // 道具與收納：七種盒櫃都還在，比賽道具排前面。
 {const src=readFileSync(new URL('../js/blocks/prop-picker.js',import.meta.url),'utf8'),kinds=[...src.matchAll(/\['(\w+)','[^']+','[^']+'\]/g)].map(m=>m[1]);
  ok(kinds.join()==='tote,bin,organizer,stack,cabinet,rack,napkin'&&src.indexOf('比賽道具')<src.indexOf('日常收納'),'七種盒櫃作品都選得到');}

@@ -15,7 +15,7 @@ const url=(process.env.TEST_URL||'http://127.0.0.1:8196')+'/blocks.html?gripperP
    await page.goto(url);
    
    await page.locator('[data-command=props]').first().waitFor({state:'attached'});
-   await click(':is([data-tab=project],[data-command-menu=project]>summary):visible');await click('[data-command=props]:visible');
+   await click(':is([data-tab=project],[data-command-menu=project]>summary):visible');await click('[data-fold=works]>summary:visible');await click('[data-command=props]:visible');
    await click('[data-prop=organizer]');await click('dialog.shell-maker [data-inner]');
    await page.locator('.box-confirm:enabled').waitFor();
    assert.equal(await page.locator('[data-joint-kind]').inputValue(),'finger');

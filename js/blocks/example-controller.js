@@ -85,7 +85,7 @@ export function createExampleController({ applySnapshot, insertModule, notify, c
     renderLessonCard(null);
   }
 
-  // 範例清單（專案 → 範例…）：目錄資料只在需要時載入；桌機與手機同一份。
+  // 範例清單（專案 → 作品與範例 → 範例…）：目錄資料只在需要時載入；桌機與手機同一份。
   async function populate() {
     const list = document.getElementById('exampleList');
     if (!list) return;

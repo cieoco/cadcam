@@ -17,7 +17,7 @@ const shots=process.env.SHOT_DIR;
    const enter=async()=>{
     
     await page.locator('[data-command=props]').first().waitFor({state:'attached'});
-    await hit(':is([data-tab=project],[data-command-menu=project]>summary):visible');await hit('[data-command=props]:visible');
+    await hit(':is([data-tab=project],[data-command-menu=project]>summary):visible');await hit('[data-fold=works]>summary:visible');await hit('[data-command=props]:visible');
     await hit('[data-prop=organizer]');await ready();
    };
    const drag=async(key,dx,dy)=>{const h=d.locator(`[data-dimension-handle="${key}"] circle`).first();await h.scrollIntoViewIfNeeded();const b=await h.boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y+dy,{steps:5});await page.mouse.up();await ready();};
@@ -55,7 +55,7 @@ const shots=process.env.SHOT_DIR;
    const n=tab.locator('dialog.shell-maker'),tap=l=>(typeof l==='string'?tab.locator(l).first():l)[mobile?'tap':'click'](),ok=()=>n.locator('.shell-confirm:enabled').waitFor();
    await tab.goto(base);await tab.waitForTimeout(1500);
    await tab.locator('[data-command=props]').first().waitFor({state:'attached'});
-   await tap(':is([data-tab=project],[data-command-menu=project]>summary):visible');await tap('[data-command=props]:visible');await tap('[data-prop=organizer]');await ok();
+   await tap(':is([data-tab=project],[data-command-menu=project]>summary):visible');await tap('[data-fold=works]>summary:visible');await tap('[data-command=props]:visible');await tap('[data-prop=organizer]');await ok();
    await tap(n.locator('[data-iso-face=top]'));await n.getByText(/左右容易歪斜/).waitFor();assert.equal(await n.locator('.shell-confirm').isDisabled(),true);
    await tap(n.locator('[data-iso-face=top]'));await ok();
    await tap(n.locator('[data-iso-face=right]'));await n.getByText(/左面、右面與底面要承接其他板/).waitFor();

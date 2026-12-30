@@ -5,7 +5,7 @@ import {actuatorMountSettings} from './fabrication-profile.js';
 /**
  * blocks / step-export
  *
- * 專案 → 匯出 STEP：把板件（2D 外形＋孔＋挖空＋板厚）寫成 ISO 10303-21（AP214 AUTOMOTIVE_DESIGN）B-rep 實體，
+ * 專案 → 輸出 → 匯出 STEP：把板件（2D 外形＋孔＋挖空＋板厚）寫成 ISO 10303-21（AP214 AUTOMOTIVE_DESIGN）B-rep 實體，
  * 給 Solid Edge、Fusion 360 這類 CAD 開啟。自己寫的小寫入器，不用 WASM／CAD 核心；用到才動態載入，不在啟動載入圖內。
  *
  * 一片板 ＝ 一個 PRODUCT ＝ 一個以上的 MANIFOLD_SOLID_BREP（外形有多個分離島時每島一個實體）：
@@ -469,7 +469,7 @@ export async function stepFromWork(work,opts={}) {
 }
 
 /**
- * 專案 → 匯出 STEP 的按鈕動作（app.js 用到才載入）：S＝共享狀態、design＝是否設計模式、motorAngles＝各馬達目前角、notify＝畫面提示。
+ * 專案 → 輸出 → 匯出 STEP 的按鈕動作（app.js 用到才載入）：S＝共享狀態、design＝是否設計模式、motorAngles＝各馬達目前角、notify＝畫面提示。
  * 設計＝目前焦點的設計；組立＝整個組立的目前姿態。下載「<作品名>.step」並提示片數與未匯出的東西。
  */
 function selectStepParts(design){

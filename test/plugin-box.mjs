@@ -17,7 +17,7 @@ ok(!s.paths.some(p=>p.startsWith('js/plugins/box-maker/')&&!['box-contract.js','
 ok(s.paths.includes('js/plugins/registry.js')||s.lazyEntries.includes('js/plugins/registry.js'),'外掛清單本身很小，可在啟動時列出');
 const html=readFileSync(new URL('../blocks.html',import.meta.url),'utf8');
 const {COMMANDS}=await import('../js/blocks/ui-commands.js');   // 盒櫃改由「專案 → 道具與收納…」進入
-ok(/data-add-sections/.test(html)&&COMMANDS.some(c=>c.id==='props'&&c.group==='project'&&c.run==='window.blocks.openProps'),'盒櫃是外掛，入口在「專案 → 道具與收納…」（2026-12-29）');
+ok(/data-add-sections/.test(html)&&COMMANDS.some(c=>c.id==='props'&&c.group==='works'&&c.run==='window.blocks.openProps'),'盒櫃是外掛，入口在「專案 → 道具與收納…」（2026-12-29）');
 const ui=readFileSync(new URL('../js/blocks/prop-picker.js',import.meta.url),'utf8');
 ok((ui.match(/'organizer'/g)||[]).length===1,'整理盒只有一個新增入口，舊盒體沿用同一工具');
 console.log(`plugin-box: ${pass} passed`);

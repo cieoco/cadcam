@@ -68,7 +68,7 @@
   <ol class="steps">
     <li>切到組立，選 M5 播放數秒後暫停，觀察夾爪離地高度與傾斜角度。這一輪先保持夾爪開口。</li>
     <li>再選 M6 播放後暫停，觀察兩片夾指的同步開合，確認升降臂停留原姿態。</li>
-    <li>專案 → 製作設定與零件輸出，展開桿件、CNC 加工，以及外購五金的設定，核對板厚、刀具和實測尺寸。</li>
+    <li>專案 → 輸出 → 製作設定與零件輸出，展開桿件、CNC 加工，以及外購五金的設定，核對板厚、刀具和實測尺寸。</li>
     <li>點「匯出 SVG」，檢查輸出範圍與零件清單。本範例預覽顯示預設刀徑 3.175 mm 大於 TT 固定孔 Ø3 mm 與 MG995 舵盤螺絲孔 Ø2.2 mm，需選擇合適鑽頭；教師核對尺寸、孔位、齒形、配合與干涉後，再確認輸出。</li>
     <li>另存 JSON。若試改加工參數，先記下原值，只改一項，再復原並核對。</li>
   </ol>
@@ -81,7 +81,7 @@
     <figure><a class="figure-expand" href="assets/teaching/v2/projects/gripper-fabrication-mobile.png" target="_blank" rel="noopener" aria-label="另開放大操作截圖"><img loading="lazy" src="assets/teaching/v2/projects/gripper-fabrication-mobile.png" alt="手機製作設定畫面"></a><figcaption>手機製作設定</figcaption></figure>
   </div>
   <h3>整理製作資料</h3>
-  <ul><li>SVG／DXF 是二維板件輪廓、孔與槽；SVG 預覽為本段實際錄影。DXF 供 CAD／CAM 工作流程使用。</li><li>製作設定中的「轉接座 STL」是特定 3D 列印轉接座檔，須核對接合件尺寸後使用。</li><li>專案 → 製作包提供板件、五金與組裝清單。馬達、舵機、輪子、軸承及螺絲等外購件依清單核對型號、數量及實際尺寸。</li></ul>
+  <ul><li>SVG／DXF 是二維板件輪廓、孔與槽；SVG 預覽為本段實際錄影。DXF 供 CAD／CAM 工作流程使用。</li><li>製作設定中的「轉接座 STL」是特定 3D 列印轉接座檔，須核對接合件尺寸後使用。</li><li>專案 → 輸出 → 製作包提供板件、五金與組裝清單。馬達、舵機、輪子、軸承及螺絲等外購件依清單核對型號、數量及實際尺寸。</li></ul>
   <p class="note"><strong>反思與製作界限</strong> 夾爪會隨臂傾斜，選擇合適的取物角度。材料強度、軸承配合、加工切縫、舵機扭矩、夾持力、整車行駛及全行程碰撞仍需核對。SVG／DXF 輸出是加工準備資料。</p>
 <details><summary>延伸挑戰：從零組成雙側支撐升降夾爪</summary><p>左軸座板 64×96 mm、兩角固定，MG995 帶 16 齒輸入輪及 32 齒升降輪（模數 2）。160 mm 升降臂端點接軸心、第 3 孔接偏心孔。夾爪座板 72×56 mm，16 齒主動輪和 16 齒從動輪（模數 2.5），讓兩片夾指對稱開合。</p><p>左右軸座相距 32 mm，先將右軸座和補強板鎖固，再在組立台「接上第二支點」。用金屬角碼將夾爪接到臂端。分別播放升降及夾爪，確認雙側支承和角碼都仍在，逐步核對全行程空間。</p><p>本挑戰以前一章底盤尺寸為起點，細節與已知限制見 <a href="https://github.com/cieoco/cadcam/blob/main/docs/SDD-EXAMPLE-REBUILD.md#03-雙側支撐升降臂接夾爪" target="_blank" rel="noopener">雙側支撐升降臂驗收規格</a>。</p></details>
 </section>

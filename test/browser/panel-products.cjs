@@ -40,7 +40,7 @@ const widths=(process.env.WIDTHS||'1366,390').split(',').map(Number);
     async function addCommand(){
      await design();
      
-     await tap(':is([data-tab=project],[data-command-menu=project]>summary):visible');await tap('[data-command=props]:visible');
+     await tap(':is([data-tab=project],[data-command-menu=project]>summary):visible');if(!await page.locator('[data-fold=works][open]:visible').count())await tap('[data-fold=works]>summary:visible');await tap('[data-command=props]:visible');
      await tap('[data-prop=organizer]');await tap('dialog.shell-maker [data-inner]');
      await page.locator('dialog.box-maker').waitFor();
     }
@@ -257,7 +257,7 @@ const widths=(process.env.WIDTHS||'1366,390').split(',').map(Number);
     for(const [id,count] of [['stackable-organizer',12],['panel-drawer-cabinet',15],['panel-modular-tool-rack',10],['napkin-holder',5],['two-ear-tote',5],['slope-front-bin',5]]){
      const s=await session(),{page}=s;
      await s.tap(page.locator('summary:visible, button:visible').filter({hasText:/^\W*專案/}).first());await s.wait(300);
-     await s.tap(page.locator('button:visible').filter({hasText:'範例…'}).first());
+     if(!await page.locator('[data-fold=works][open]:visible').count())await s.tap('[data-fold=works]>summary:visible');await s.tap(page.locator('button:visible').filter({hasText:'範例…'}).first());
      const card=page.locator(`#examplesDialog [data-example-id="${id}"]`);await card.scrollIntoViewIfNeeded();await s.tap(card);
      const entry=page.locator('dialog.example-entry-dialog');await entry.waitFor();
      assert(!(await entry.innerText()).includes('。。'),'no doubled period');

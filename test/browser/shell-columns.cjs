@@ -14,7 +14,7 @@ const base=(process.env.TEST_URL||'http://127.0.0.1:8196')+'/blocks.html',shots=
    const parts=(i,n)=>d.locator(`[data-layer="${i}"] select`).nth(1).selectOption(String(n));
    const drag=async(key,dx)=>{const h=d.locator(`[data-dimension-handle="${key}"] circle`).first();await h.scrollIntoViewIfNeeded();const b=await h.boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y,{steps:6});await page.mouse.up();await page.waitForTimeout(400);};
    await page.goto(base);await page.waitForTimeout(1500);await page.locator('[data-command=props]').first().waitFor({state:'attached'});
-   await hit(':is([data-tab=project],[data-command-menu=project]>summary):visible');await hit('[data-command=props]:visible');await hit('[data-prop=organizer]');await ready();
+   await hit(':is([data-tab=project],[data-command-menu=project]>summary):visible');await hit('[data-fold=works]>summary:visible');await hit('[data-command=props]:visible');await hit('[data-prop=organizer]');await ready();
    await d.locator('[data-shell=widthMm]').fill('300');await d.locator('[data-shell=depthMm]').fill('150');await ready();
    // 下層分兩格：左抽屜、右開放
    await parts(1,2);await d.getByText(/16 片板/).waitFor();await ready();assert.equal(await wide(1,1),145.5);

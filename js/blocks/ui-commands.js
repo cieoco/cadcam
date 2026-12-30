@@ -1,7 +1,7 @@
-// 電腦與手機共用的指令清單（純資料）；run＝'window.blocks.函式' 或 '#元素id'；modes＝只在該模式出現。
+// 共用指令清單；run＝'window.blocks.函式' 或 '#元素id'；modes＝只在該模式出現。
 export const COMMAND_GROUPS = [
   { id: 'add', label: '新增' }, { id: 'edit', label: '調整' }, { id: 'view', label: '視圖' },
-  { id: 'project', label: '專案' }, { id: 'help', label: '說明' }
+  { id: 'project', label: '專案' }, { id: 'works', label: '作品與範例' }, { id: 'out', label: '輸出' }, { id: 'help', label: '說明' }
 ];
 // 畫零件的工具箱：四頁，每頁最多 5 個，不用捲動；「加入模組」收在最下面。整車與道具（盒櫃）不是零件，放「專案」。教學頁寫有這些分類名稱，改名要一起改。
 export const ADD_SECTIONS = [
@@ -27,20 +27,20 @@ export const COMMANDS = [
   { id: 'view3d', group: 'view', label: '3D', tip: '目前設計的立體檢查（唯讀）', run: 'window.blocks.toggle3D', modes: ['design'] },
   { id: 'rulers', group: 'view', label: '尺規', tip: '顯示完整尺規（關閉時只留比例尺）', run: 'window.blocks.toggleRulers', modes: ['design'] },
   { id: 'dimension', group: 'view', label: '量尺', tip: '量兩點距離、離地高度、水平距離或移動量，並顯示全行程最小／最大', run: 'window.blocks.startDimension', modes: ['design'] },
-  { id: 'myRobot', group: 'project', label: '我的機器人', tip: '回到四步工作台；還沒有就從空白開始', run: 'window.blocks.openRobot' },
-  { id: 'ballCar', group: 'project', label: '撿球車', tip: '填球徑與最大外形，自動組成整車', run: 'window.blocks.openBoxMaker', args: ['ballCar'] },
-  { id: 'props', group: 'project', label: '道具與收納…', tip: '比賽道具與日常收納：籃子、斜口盒、櫃子、堆疊盒…', run: 'window.blocks.openProps' },
-  { id: 'theme', group: 'project', label: '深色／淺色', tip: '切換深色或淺色畫面；投影時用淺色較清楚', run: 'window.blocks.toggleTheme' },
-  { id: 'designList', group: 'project', label: '設計清單', run: 'window.blocks.openDesignList', modes: ['bench'] },
-  { id: 'save', group: 'project', label: '存檔', tip: '儲存整份作品（所有設計與組立接合）', run: 'window.blocks.saveFile' },
-  { id: 'open', group: 'project', label: '開啟', tip: '開啟作品（替換目前作品）', run: 'window.blocks.openFile' },
-  { id: 'examples', group: 'project', label: '範例…', tip: '選擇機構範例（可載入或加入模組）', run: 'window.blocks.openExamples' },
+  { id: 'save', group: 'project', label: '存檔', tip: '儲存整份作品', run: 'window.blocks.saveFile' },
+  { id: 'open', group: 'project', label: '開啟', tip: '開啟並替換目前作品', run: 'window.blocks.openFile' },
   { id: 'share', group: 'project', label: '分享', tip: '複製分享連結', run: 'window.blocks.share' },
-  { id: 'fabrication', group: 'project', label: '製作設定與零件輸出', run: 'window.blocks.openFabrication' },
-  { id: 'exportVideo', group: 'project', label: 'MP4 動畫（10 秒）', run: 'window.blocks.exportVideo' },
-  { id: 'buildPack', group: 'project', label: '製作包', tip: '板件清單＋五金清單＋組裝步驟（可列印）', run: 'window.blocks.downloadBuildPack' },
-  { id: 'exportStep', group: 'project', label: '匯出 STEP', tip: '匯出板件與選配零件，CAD 可開', run: 'window.blocks.exportStep' },
+  { id: 'theme', group: 'project', label: '深色／淺色', tip: '切換深色或淺色畫面；投影時用淺色較清楚', run: 'window.blocks.toggleTheme' },
   { id: 'clearAll', group: 'project', label: '清空全部', danger: true, tip: '清空目前全部零件', run: 'window.blocks.confirmClearAll' },
+  { id: 'myRobot', group: 'works', label: '我的機器人', tip: '回到四步工作台；還沒有就從空白開始', run: 'window.blocks.openRobot' },
+  { id: 'ballCar', group: 'works', label: '撿球車', tip: '填球徑與最大外形，自動組成整車', run: 'window.blocks.openBoxMaker', args: ['ballCar'] },
+  { id: 'props', group: 'works', label: '道具與收納…', tip: '比賽道具與日常收納：籃子、斜口盒、櫃子、堆疊盒…', run: 'window.blocks.openProps' },
+  { id: 'examples', group: 'works', label: '範例…', tip: '選擇機構範例（可載入或加入模組）', run: 'window.blocks.openExamples' },
+  { id: 'designList', group: 'works', label: '設計清單', run: 'window.blocks.openDesignList', modes: ['bench'] },
+  { id: 'buildPack', group: 'out', label: '製作包', tip: '板件清單＋五金清單＋組裝步驟（可列印）', run: 'window.blocks.downloadBuildPack' },
+  { id: 'fabrication', group: 'out', label: '製作設定與零件輸出', run: 'window.blocks.openFabrication' },
+  { id: 'exportStep', group: 'out', label: '匯出 STEP', tip: '匯出板件與選配零件，CAD 可開', run: 'window.blocks.exportStep' },
+  { id: 'exportVideo', group: 'out', label: 'MP4 動畫（10 秒）', run: 'window.blocks.exportVideo' },
   { id: 'guide', group: 'help', label: '設計引導', run: 'window.blocks.openGuide', modes: ['design'] },
   { id: 'help', group: 'help', label: '操作說明', run: 'window.blocks.openHelp' },
   { id: 'startGallery', group: 'help', label: '功能範例', tip: '開始畫面：從空白、雨刷、齒輪、針筒、組立挑一個開始', run: 'window.blocks.openStartGallery' },

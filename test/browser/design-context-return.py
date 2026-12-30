@@ -122,7 +122,8 @@ def download_side_plate(page, phone, activate, format):
             activate(page.locator('.mobile-tab[data-tab=project]'))
     else:
         project = page.locator('[data-command-menu=project]')
-        activate(project.locator('summary'))
+        activate(project.locator('summary').first)
+    activate(project.locator('[data-fold=out] > summary'))
     activate(project.locator('[data-command=fabrication]'))
     activate(fabrication.get_by_role('button', name=f'匯出 {format}', exact=True))
     dialog = page.get_by_role('dialog', name='匯出範圍與零件清單')

@@ -81,7 +81,7 @@ const shots=process.env.SHOT_DIR;
    await tab.goto(base);await tab.waitForTimeout(1500);
    
    await tab.locator('[data-command=props]').first().waitFor({state:'attached'});
-   await tap(':is([data-tab=project],[data-command-menu=project]>summary):visible');await tap('[data-command=props]:visible');await tap('[data-prop=organizer]');await tap('dialog.shell-maker [data-inner]');
+   await tap(':is([data-tab=project],[data-command-menu=project]>summary):visible');await tap('[data-fold=works]>summary:visible');await tap('[data-command=props]:visible');await tap('[data-prop=organizer]');await tap('dialog.shell-maker [data-inner]');
    await tap('dialog.box-maker [data-cabinet]');
    const d=tab.locator('dialog.cabinet-maker'),ready=()=>d.locator('.cabinet-confirm:enabled').waitFor();
    await ready();await d.getByText(/櫃外 寬 134 × 深 90 × 高 121 mm/).waitFor();

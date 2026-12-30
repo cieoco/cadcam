@@ -328,7 +328,7 @@ add(`${MEDIA}/slider-length.webp`, 'teaching-slider.html', async s => {
 });
 add(`${MEDIA}/slider-check.png`, 'teaching-slider.html', async s => {
   await sliderLength(s); await s.done(); await s.fit(); await s.tab('project');
-  await s.cmd('fabrication'); await s.text('檢查 80 mm 推送器'); await s.settle(800);
+  await s.p.locator('.mobile-panel [data-fold="out"] > summary').click(); await s.cmd('fabrication'); await s.text('檢查 80 mm 推送器'); await s.settle(800);
 });
 
 // 第五單元（teaching-gripper.html）：齒輪夾爪聯集
@@ -515,7 +515,7 @@ async function sliderProject(s) {
   await s.open('slider-crank'); await s.fit(); await s.playTo(81); await s.tab('project');
 }
 add(`${MEDIA}/export-project.webp`, 'teaching.html', async s => {
-  await sliderProject(s); await s.mark('.mobile-tab[data-tab="project"]', '.mobile-panel [data-command="exportVideo"]');
+  await sliderProject(s); await s.p.locator('.mobile-panel [data-fold="out"] > summary').click(); await s.settle(300); await s.mark('.mobile-tab[data-tab="project"]', '.mobile-panel [data-fold="out"] > summary', '.mobile-panel [data-command="exportVideo"]');
 });
 add(`${MEDIA}/export-download.webp`, 'teaching.html', async s => {
   await sliderProject(s); await s.cmd('exportVideo');

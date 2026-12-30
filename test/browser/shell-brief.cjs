@@ -13,7 +13,7 @@ const origin=process.env.TEST_URL||'http://127.0.0.1:8196',shots=process.env.SHO
    const read=async t=>{await d.locator('[data-brief]').fill(t);await hit(d.locator('[data-read]'));},value=k=>d.locator(`[data-shell=${k}]`).inputValue();
    await page.goto(origin+'/blocks.html');await page.waitForTimeout(1500);page.on('request',r=>{if(!r.url().startsWith(origin)&&!/^(data|blob):/.test(r.url()))outside.push(r.url());});
    await page.locator('[data-command=props]').first().waitFor({state:'attached'});
-   await hit(':is([data-tab=project],[data-command-menu=project]>summary):visible');await hit('[data-command=props]:visible');await hit('[data-prop=organizer]');await ready();
+   await hit(':is([data-tab=project],[data-command-menu=project]>summary):visible');await hit('[data-fold=works]>summary:visible');await hit('[data-command=props]:visible');await hit('[data-prop=organizer]');await ready();
    // 一句話
    await read('寬 30 深 20 高 36，三個抽屜，前面打開');await d.getByText(/22 片板，外形 300 × 200 × 360 mm/).waitFor();await ready();
    assert.match(await note.innerText(),/讀到：外寬 300 mm.*替您假設：.*公分/);

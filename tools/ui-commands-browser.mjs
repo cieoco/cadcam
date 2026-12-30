@@ -155,7 +155,8 @@ for (const [layout, viewport] of Object.entries(LAYOUTS)) {
   await page.waitForFunction(() => window.blocks?.setMode && document.querySelector('.controls [data-command]'));
   const label = layout === 'desktop' ? '電腦' : '手機';
   const trigger = async id => {   // 用該版面的入口點擊指令
-    const g = groupOf[id];
+    let g = groupOf[id];
+    if (g === 'works' || g === 'out') { await page.evaluate(f => document.querySelectorAll(`[data-fold=${f}]`).forEach(d => { d.open = true; }), g); g = 'project'; }
     if (g === 'add') await expandSections(page);
     if (layout === 'desktop') {
       if (g === 'project' || g === 'help') { await page.click(`header [data-command-menu="${g}"] > summary`); await page.click(`header [data-command-menu="${g}"] [data-command="${id}"]`); }
@@ -165,7 +166,7 @@ for (const [layout, viewport] of Object.entries(LAYOUTS)) {
   };
   const open = sel => page.evaluate(s => !!document.querySelector(s)?.open, sel);
   const closeAll = () => page.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
-  await trigger('examples'); ok(await open('#examplesDialog') && await page.locator('#exampleList .example-btn').count() > 10, `${label}：專案 → 範例… 打開同一份範例清單`); await closeAll();
+  await trigger('examples'); ok(await open('#examplesDialog') && await page.locator('#exampleList .example-btn').count() > 10, `${label}：專案 → 作品與範例 → 範例… 打開同一份範例清單`); await closeAll();
   await trigger('help'); ok(await open('#helpDialog'), `${label}：說明 → 操作說明`); await closeAll();
   await trigger('startGallery'); await page.waitForSelector('dialog.start-gallery[open]'); ok(await open('dialog.start-gallery') && await page.locator('dialog.start-gallery .sg-card').count() >= 6, `${label}：說明 → 功能範例 打開開始畫面`); await closeAll(); await page.evaluate(() => document.querySelector('dialog.start-gallery')?.remove());
   await trigger('guide'); ok(await open('#designGuide') && (await page.textContent('#guideTitle')).length > 0, `${label}：說明 → 設計引導`); await trigger('guide'); ok(!await open('#designGuide'), `${label}：再按一次收起設計引導`);

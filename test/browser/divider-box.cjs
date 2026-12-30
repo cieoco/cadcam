@@ -21,7 +21,7 @@ const shots=process.env.SHOT_DIR;
    await page.goto(url);
    
    await page.locator('[data-command=props]').first().waitFor({state:'attached'});
-   await click(':is([data-tab=project],[data-command-menu=project]>summary):visible');await click('[data-command=props]:visible');
+   await click(':is([data-tab=project],[data-command-menu=project]>summary):visible');await click('[data-fold=works]>summary:visible');await click('[data-command=props]:visible');
    await click('[data-prop=organizer]');await click('dialog.shell-maker [data-inner]');
    await ready();
    await click('[data-divider]');
@@ -106,7 +106,7 @@ const shots=process.env.SHOT_DIR;
    const gallery=tab.locator('dialog[open]');if(await gallery.count())await tab.keyboard.press('Escape');
    
    await tab.locator('[data-command=props]').first().waitFor({state:'attached'});
-   await tap(':is([data-tab=project],[data-command-menu=project]>summary):visible');await tap('[data-command=props]:visible');await tap('[data-prop=organizer]');await tap('dialog.shell-maker [data-inner]');
+   await tap(':is([data-tab=project],[data-command-menu=project]>summary):visible');await tap('[data-fold=works]>summary:visible');await tap('[data-command=props]:visible');await tap('[data-prop=organizer]');await tap('dialog.shell-maker [data-inner]');
    await tab.locator('.box-confirm:enabled').waitFor();await tap('[data-divider]');
    await tab.locator('.box-confirm:enabled').waitFor();await tap('.box-confirm');
    await tab.locator('dialog.box-maker').waitFor({state:'detached'});await tab.waitForTimeout(2500);
@@ -116,7 +116,7 @@ const shots=process.env.SHOT_DIR;
    // 重新讀回後開啟盒體編輯，隔板仍勾選；取消勾選回到五片
    
    await tab.locator('[data-command=props]').first().waitFor({state:'attached'});
-   await tap(':is([data-tab=project],[data-command-menu=project]>summary):visible');await tap('[data-command=props]:visible');await tap('[data-prop=organizer]');await tap('dialog.shell-maker [data-inner]');
+   await tap(':is([data-tab=project],[data-command-menu=project]>summary):visible');await tap('[data-fold=works]>summary:visible');await tap('[data-command=props]:visible');await tap('[data-prop=organizer]');await tap('dialog.shell-maker [data-inner]');
    await tab.locator('.box-confirm:enabled').waitFor();
    const options=await tab.locator('select[aria-label="編輯盒體"] option').count();
    assert.equal(options,2,'reloaded box is editable');
