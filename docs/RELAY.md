@@ -31,7 +31,7 @@
 | T1 | 量到同一個位置 | 自動接力試跑：顯示「同一個位置」 | 完成（Claude 施工、Codex 審查） |
 | S1–S3 | 速度包 2026.12.31.5 | 沒動到的機構不再重算；見 [SPEED-PACK.md](SPEED-PACK.md) | 完成（Claude） |
 | D1 | 自己設計機構：修通流程 2027.01.01.1 | 空白 → 板 → 桿 → 插銷 → 底座 → 舵機 → 裝上車 → 重開，桌機與手機照提示走得完；`test/browser/own-mechanism.cjs`、`test/own-design.mjs` | 完成（Claude） |
-| D2 | 直接在車上設計 | 設計稿已畫，等使用者同意才動手 | 等確認 |
+| D2 | 直接在車上設計 | 使用者 2027-01-01 同意設計稿；從孔拉桿、點孔裝舵機都在 3D 裡完成 | 施工中（Claude，雲端） |
 
 ## 自動接力的工作（程式讀這一段）
 
@@ -39,31 +39,124 @@
 
 ~~~ai-relay-v1
 {
- "batch": "trial1",
+ "batch": "parts1",
  "packages": [
   {
-   "id": "T1",
-   "goal": "量距離時，兩次點到同一個位置（相距不到 0.05 mm）要顯示「同一個位置」，不要顯示「兩點距離 0 mm」",
+   "id": "B1",
+   "goal": "把兩支過時的瀏覽器測試更新到現在的操作流程：preview-edit 與 syringe-inline",
    "accept": [
-    "measure() 算出的距離小於 0.05 mm 時，how 是「同一個位置」",
-    "tellMeasure() 對這種結果只回傳「同一個位置」，不帶數字與 mm；其他結果的文字完全不變",
-    "test/measure.mjs 新增檢查：同一點量兩次得到「同一個位置」，以及相距 0.1 mm 時仍顯示數字",
-    "沿用現有寫法與註解，不改其他函式"
+    "啟動瀏覽器的寫法和 test/browser/hotkeys.cjs 相同（有 CHROMIUM 環境變數用內附瀏覽器，否則 channel: 'msedge'），網址一律用 TEST_URL，不再寫死 Chrome 路徑、埠號或磁碟路徑",
+    "操作步驟對照目前的 blocks.html 與 js/blocks/ 更新；原本在檢查的行為（預覽中選零件、改尺寸、復原、沒有網頁錯誤）要保留，不能為了通過而刪掉檢查",
+    "手機寬度 390 與桌機寬度都要測",
+    "只改測試；如果發現程式真的有錯，不要改程式，在測試裡用註解寫清楚並保留會失敗的檢查"
    ],
    "files": [
-    "js/blocks/measure.js",
-    "test/measure.mjs"
+    "test/browser/preview-edit.cjs",
+    "test/browser/syringe-inline.cjs"
    ],
    "tests": [
-    "measure"
+    "browser:preview-edit",
+    "browser:syringe-inline"
    ],
-   "status": "done"
+   "status": "pending"
+  },
+  {
+   "id": "B2",
+   "goal": "把兩支過時的瀏覽器測試更新到現在的操作流程：servo-output-plate 與 motor-plates",
+   "accept": [
+    "啟動瀏覽器的寫法和 test/browser/hotkeys.cjs 相同，網址一律用 TEST_URL，不再寫死 Chrome 路徑、埠號或磁碟路徑",
+    "操作步驟對照目前的 blocks.html 與 js/blocks/ 更新；原本檢查的行為（輸出孔數、固定孔不能點、播放後位置、沒有網頁錯誤）要保留，不能為了通過而刪掉檢查",
+    "手機寬度 390 與桌機寬度都要測",
+    "只改測試；如果發現程式真的有錯，不要改程式，在測試裡用註解寫清楚並保留會失敗的檢查"
+   ],
+   "files": [
+    "test/browser/servo-output-plate.cjs",
+    "test/browser/motor-plates.cjs"
+   ],
+   "tests": [
+    "browser:servo-output-plate",
+    "browser:motor-plates"
+   ],
+   "status": "pending"
+  },
+  {
+   "id": "B3",
+   "goal": "整車資訊加上翻車檢查：機構動到各種姿勢時，重心還在不在輪子圍起來的範圍內",
+   "accept": [
+    "新檔 js/blocks/tip-check.js 是純資料、沒有 DOM。supportOf(model, comps) 由輪子（wheelWidthMm 有值的零件）最低點與輪寬兩端算出俯視的凸多邊形；tipOf(polygon, point) 回傳重心到最近一邊的距離（mm），在外面是負值，並指出是車頭、車尾、左邊還是右邊",
+    "worstTip(work) 用 js/blocks/seat-rule.js 現有的 motorRanges、solidsAt 對每顆會動的機構馬達取最小、0、最大三個角度，組合最多 27 個，回傳餘量最小的那個姿勢；車輪馬達不算",
+    "js/blocks/machine-summary-ui.js 的展開內容加一行：餘量大於等於 10 mm 寫「機構動到最遠時，重心離輪子外緣還有 N mm」，0 到 10 mm 加「很接近，容易翻」，負值寫「會往車頭翻，超出 N mm」並用現有的 over 樣式",
+    "有零件沒有重量資料、沒有輪子或輪子不到三個接地點時，寫明缺什麼、不給結論，不可以當成安全",
+    "用到才以動態 import 載入，不增加啟動檔案；播放中不重算，姿勢停下後才算，作品沒變就用上次的結果",
+    "test/machine-summary.mjs 新增檢查：手算得出的方形輪距與偏心重心、超出時為負值與方向、重量不明時沒有結論、examples/ball-intake-car.json 有結果"
+   ],
+   "files": [
+    "js/blocks/tip-check.js",
+    "js/blocks/machine-summary-ui.js",
+    "test/machine-summary.mjs"
+   ],
+   "tests": [
+    "machine-summary"
+   ],
+   "status": "pending"
+  },
+  {
+   "id": "B4",
+   "goal": "再開放一種夾爪整組改尺寸：立座雙齒輪夾爪（geared-dual-gripper）",
+   "accept": [
+    "先讀 docs/SDD-MODULE-RESIZE.md，照「新增一種機構」的步驟做；配方搬到 js/blocks/machines/geared-dual-gripper.js 成為可帶參數的函式，recipes/geared-dual-gripper.mjs 改成用預設值呼叫它，產生的 examples/geared-dual-gripper.json 不能改變",
+    "開放爪長（8 mm 一格）與張開角度兩個參數；範圍由全行程不互撞、切得出來決定，不要自己猜",
+    "KNOBS 加上 read、facts、lift、broken，寫法比照同檔案的 compact-crab-claw；說明文字用學生看得懂的話",
+    "不要改 js/blocks/stage-ui.js；開放按鈕（RESIZABLE）由 Claude 最後接上",
+    "test/module-resize-more.mjs 新增檢查：範圍的四個角落、讀得回原尺寸、改了再改回去和原來相同、逐件改過的不覆蓋、裝車後不互撞"
+   ],
+   "files": [
+    "js/blocks/machines/geared-dual-gripper.js",
+    "recipes/geared-dual-gripper.mjs",
+    "js/blocks/module-resize.js",
+    "test/module-resize-more.mjs",
+    "docs/SDD-MODULE-RESIZE.md"
+   ],
+   "tests": [
+    "module-resize",
+    "module-resize-more"
+   ],
+   "status": "pending"
+  },
+  {
+   "id": "B5",
+   "goal": "比較版本：把現在的車存成一個版本，之後並排看大小、重量與零件差多少",
+   "accept": [
+    "新檔 js/blocks/version-compare.js 是純資料：factsOf(summary, comps) 取長寬高、重量（有零件沒有重量時標「至少」）、切割片數、馬達數與舵機數；compareFacts(a, b) 回傳每一列的兩個數字與差值，沒有資料的列寫「不知道」而不是 0",
+    "新檔 js/blocks/version-compare-ui.js：視窗列出存過的版本（名稱可改、最多 5 個、可刪）與現在的作品並排，差值用加減號；按「換回這個版本」先問一次，換回後可以按復原。用 js/blocks/my-robot-ui.js 匯出的 shell、el、button 做視窗",
+    "版本連同作品快照存在瀏覽器的 localStorage，讀寫都要 try/catch；存不下時明白告訴使用者沒有存成功",
+    "在 js/blocks/ui-commands.js 的「專案」群組加「比較版本…」，在 js/blocks/app.js 只加一個動態載入的 window.blocks.openVersions，不改其他地方",
+    "手機寬度 390 時表格不能左右捲動，按鈕高度至少 44px",
+    "test/ui-commands.mjs 新增檢查：指令存在；factsOf 與 compareFacts 的數字、不知道的列、相同版本差值為 0"
+   ],
+   "files": [
+    "js/blocks/version-compare.js",
+    "js/blocks/version-compare-ui.js",
+    "js/blocks/ui-commands.js",
+    "js/blocks/app.js",
+    "test/ui-commands.mjs"
+   ],
+   "tests": [
+    "ui-commands",
+    "machine-summary"
+   ],
+   "status": "pending"
   }
  ]
 }
 ~~~
 
 ## 交接紀錄（新的在上面）
+
+### 排程 parts1｜2027-01-01 Claude
+
+- 老師同意「直接在車上設計」，由 Claude 在雲端做（D2，會改 `stage-ui.js`）。上面五包互不重疊，由自動接力（`C:\project\ai-relay\trial.bat`）輪流做、互相審查。
+- 接力進行中，不要手動改這個資料夾。
 
 ### H5｜2026-12-31 Claude
 
