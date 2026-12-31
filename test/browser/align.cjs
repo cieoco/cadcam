@@ -23,7 +23,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   await choose('主控 R2');await tap(card().locator('[data-align="up/lo"]'));await idle();assert.match(await said('主控 R2'),/離立板 5\.4 mm/);
   await choose('底盤板 DRIVE');await tap(drive.getByRole('button',{name:/回預設/}));await idle();assert.equal((await stand())[1],-6);
   await choose('主控 R2');await tap(card().locator('[data-align="x/hi"]'));await idle();assert.match(await said('主控 R2'),/離邊 3 mm/);
-  const sel=card('主控 R2').locator('.sg-align-with select'),v=(await sel.locator('option').evaluateAll(l=>l.map(o=>[o.value,o.textContent]))).find(o=>/前後對齊「底盤板 DRIVE」/.test(o[1]))[0];await sel.selectOption(v);await idle();assert.match(await said('主控 R2'),/和「底盤板 DRIVE」前後對齊/);assert.equal((await place('board-r2')).x,12.1);
+await card('主控 R2').locator('[data-key="base/x"]').selectOption('mid|board-drive|mid');await p.waitForTimeout(600);await card('主控 R2').locator('[data-key="dist/x"]').fill('0');await card('主控 R2').locator('[data-key="dist/x"]').blur();await idle();assert.match(await said('主控 R2'),/前後中心離「底盤板 DRIVE」前後中心/);assert.equal((await place('board-r2')).x,12.1);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   if(!mobile){   // 組立的機構、排空間視窗與拖曳輔助線
    await p.evaluate(()=>localStorage.clear());await p.goto('about:blank');await p.goto(base+'/blocks.html');await p.locator('#stagePanel .sg-go').waitFor();await hit('#stagePanel .sg-go');await hit('[data-module=four-wheel-box-chassis]');await idle();

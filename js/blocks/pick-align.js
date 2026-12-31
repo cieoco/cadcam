@@ -7,7 +7,7 @@ import { owners, groupsOf } from './my-robot.js';
 import { forwardOf, postureFor, seatFrame } from './module-card.js';
 import { basePlate } from './seat-rule.js';
 import { deckFrame } from '../blocks3d/mecanum-solids.js';
-import { alignLine, axesOf, canAlign, goalsOf, linesOf, rectsOf, sideName, tellLine } from './align.js';
+import { alignLine, axesOf, canAlign, goalsOf, linesOf, gapTo, rectsOf, sideName, tellLine } from './align.js';
 import { facesOf, homeFace, itemOf, landOn, tellLand, WAYS } from './places.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -118,8 +118,19 @@ export function createPickAlign(api, hooks) {
   /** 先畫面、再一面一面算放不放得下，畫面才不會卡住。 */
   function scan() { clearTimeout(timer); timer = setTimeout(() => { const plan = first && hooks.ready(), f = plan && !hooks.busy() && faces.find(q => !open.has(q.id)); if (!f) return; const c = f.rect && Object.fromEntries(Object.entries(f.rect.range).map(([a, [lo, hi]]) => [a, (lo + hi) / 2])); open.set(f.id, !landOn(plan, first.key, f, c, hooks.replan, first.turn).why); draw(); hooks.lit(); scan(); }, 16); }
   // ---- 畫線與預覽 ----
+  /** 沒在搬的時候：畫出選到的項目離基準多遠。 */
+  function dims() {
+    const key = !hooks.on() && !hooks.busy() && hooks.dims(), plan = key && hooks.ready(), i = plan && plan.items.find(q => q.key === key); if (!i?.hold) return; const host = svg.getBoundingClientRect(), ink = hooks.ink();
+    const put = (tag, attrs, text) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (text) n.textContent = text; svg.append(n); }, draw1 = (q, attrs) => q && put('path', { d: `M${q.map(p => `${p.x - host.left} ${p.y - host.top}`).join('L')}`, fill: 'none', 'stroke-linecap': 'round', ...attrs });
+    for (const [axis, t] of Object.entries(i.hold)) {
+      const g = gapTo(plan, key, axis, t); if (!g) continue; const { line, own } = g, other = Object.keys(own.rect.range).find(a => a !== axis), mid = (own.rect.range[other][0] + own.rect.range[other][1]) / 2;
+      draw1(toScreen(plan, line.rect, ends(line.rect, axis, line.value)), { stroke: ink.guide, 'stroke-width': 3, 'stroke-dasharray': '9 5', 'data-base': axis }); draw1(toScreen(plan, own.rect, ends(own.rect, axis, own.value)), { stroke: ink.pick, 'stroke-width': 4 });
+      const q = toScreen(plan, own.rect, [{ [axis]: own.value, [other]: mid }, { [axis]: line.value, [other]: mid }]); if (!q) continue; draw1(q, { stroke: ink.target, 'stroke-width': 2 });
+      put('text', { x: (q[0].x + q[1].x) / 2 - host.left + 8, y: (q[0].y + q[1].y) / 2 - host.top - 8, fill: ink.target, stroke: ink.halo, 'stroke-width': 4, 'paint-order': 'stroke', 'font-size': 15, 'font-weight': 700, 'data-gap': axis }, `${Math.abs(g.shown)} mm`);
+    }
+  }
   function draw() {
-    if (!svg) return; svg.replaceChildren(); const plan = hooks.on() && hooks.ready(); if (!plan || hooks.busy()) return;
+    if (!svg) return; svg.replaceChildren(); if (!first && !hooks.on()) { dims(); return; } const plan = hooks.on() && hooks.ready(); if (!plan || hooks.busy()) return;
     const host = svg.getBoundingClientRect(), ink = hooks.ink(), path = (rect, list, attrs, close) => { const q = toScreen(plan, rect, list); if (!q) return; const n = document.createElementNS(NS, 'path'); n.setAttribute('d', `M${q.map(p => `${p.x - host.left} ${p.y - host.top}`).join('L')}${close ? 'Z' : ''}`); for (const [k, v] of Object.entries({ fill: 'none', 'stroke-linecap': 'round', ...attrs })) n.setAttribute(k, v); svg.append(n); };
     const line = (l, attrs) => path(l.rect, ends(l.rect, l.axis, l.value), attrs), rects = rectsOf(plan), me = first && rects.find(r => r.key === first.key); api.viewer()?.glow?.ghost?.(null);
     for (const f of faces) if (f.rect && open.get(f.id)) path(f.rect, ring(f.rect), { stroke: ink.pick, 'stroke-width': 1.5, 'stroke-opacity': .8, fill: ink.pick, 'fill-opacity': over?.face === f ? .26 : .15, 'data-face': f.id }, true);
@@ -151,7 +162,7 @@ export function createPickAlign(api, hooks) {
     build(); const plan = hooks.plan(); if (!plan) { if (plan === false) { reset(); hooks.done(); return; } wait = key; waitAsk = propose; first = over = null; tell('正在量位置…'); stopBtn.hidden = false; return; }
     wait = null; const item = itemOf(plan, key); faces = item ? facesOf(plan, key) : []; open.clear();
     if (propose && item && !item.alone) { first = { key, axis: null, side: null }; first.base = over = { home: true, face: null, held: true }; speak(plan); draw(); scan(); hooks.lit(); return; }
-    if (!faces.length && !canAlign(item)) { first = { key }; reset(item?.alone ? `「${item.label}」${item.alone}。先放在旁邊。` : item?.fitted ? '它貼著車頭，位置跟著車體算，不能另外搬。' : '它現在沒有別的位置可以放；要換位置請用「精確調整」。', true); return; }
+    if (!faces.length && !canAlign(item)) { first = { key }; reset(item?.alone ? `「${item.label}」${item.alone}。先放在旁邊。` : item?.fitted ? '它貼著車頭，位置跟著車體算，不能另外搬。' : '它現在沒有別的位置可以放；要換位置請用「更多調整」。', true); return; }
     first = { key, axis: null, side: null }; ask(); draw(); scan();
   }
   function commit(hit) {
@@ -170,8 +181,8 @@ export function createPickAlign(api, hooks) {
   return {
     /** 每次畫面更新後呼叫：接上目前的 3D、該收的收起來。 */
     sync() {
-      const v = api.viewer(); if (v && v !== viewer) { build(); off?.(); viewer = v; off = v.subscribeProjection(() => { if (first || over) draw(); }); }
-      if (!svg) return; const on = hooks.on(); svg.style.display = on ? '' : 'none'; if (!on) { if (first || wait) reset(); return; }
+      const v = api.viewer(); if (v && v !== viewer) { build(); off?.(); viewer = v; off = v.subscribeProjection(() => { if (first || over || svg?.childElementCount) draw(); }); }
+      if (!svg) return; const on = hooks.on(); svg.style.display = on || hooks.dims() ? '' : 'none'; if (!on) { if (first || wait) reset(); else draw(); return; }
       if (wait && !hooks.busy() && hooks.ready()) { begin(wait, waitAsk); return; }
       if (first && hooks.ready() && !itemOf(hooks.ready(), first.key)) reset(); if (!hooks.busy()) draw();
     },

@@ -2,7 +2,7 @@
 import { check, report } from './_harness.mjs';
 import { startRobot } from './_robot-rig.mjs';
 import { planRobot, placeOf } from '../js/blocks/robot-space.js';
-import { addHold, alignLine, holdFrom, alignTo, keptHold, linesOf, rectsOf, renameHolds, tellHolds } from '../js/blocks/align.js';
+import { addHold, alignLine, holdFrom, alignTo, keptHold, linesOf, basesOf, gapTo, setGap, stepGap, holdOf, rectsOf, renameHolds, tellHolds } from '../js/blocks/align.js';
 import { DECK_KIT } from '../js/blocks/electronics.js';
 
 const rect = (p, k) => rectsOf(p).find(r => r.key === k), line = (p, k, a, s) => linesOf(rect(p, k)).find(l => l.axis === a && l.side === s), item = (p, k) => p.items.find(i => i.key === k);
@@ -26,4 +26,14 @@ check('換一個機構後，跟著它的板子改跟新的', renameHolds({ k: { 
 const gone = at({ [r2]: wall(0, { hold: { x: 'mid|board-x|mid' } }) }); check('對象不在了：關係自動清掉，位置不變', !item(gone, r2).hold && !tellHolds(gone, r2).length);
 const crowd = at({ [bat]: { zone: 'sideR', x: 4.5, y: 0, z: item(m, bat).z, turn: item(m, bat).turn, hold: { x: 'lo|wall-R|hi' } } }), held = item(crowd, bat); check('反例：對過去放不下，留在原地並說原因', !!held.heldWhy?.x && held.x === 4.5 && !!held.hold && tellHolds(crowd, bat)[0].why.length > 3, JSON.stringify(held.heldWhy));
 check('對齊按鈕也記：貼邊記邊、和別人對齊記對方；被擋住就不記', holdFrom(m, r2, 'x', 'lo', alignTo(m, r2, 'x', 'lo'))?.to === 'wall-L' && holdFrom(m, r2, 'x', bat, { off: 0 })?.to === bat && holdFrom(m, r2, 'x', 'lo', { off: 30 }) === null);
+// 先選基準，再訂距離
+const g0 = gapTo(big, arm, 'x', 'hi|plate-top|hi'); check('離前緣的距離：往內為正，寫得出方向', g0.shown >= 0 && (g0.shown === 0 || g0.way === '往後'), JSON.stringify([g0.raw, g0.shown, g0.way]));
+const far = setGap(big, arm, 'x', 'hi|plate-top|hi', g0.shown + 24); check('訂距離：真的離前緣那麼遠，並記住', far.moved && Math.abs(far.got - g0.shown - 24) < 0.06 && far.hold.off === -(g0.shown + 24) && /前緣離「頂板」前緣往後 \d+ mm/.test(far.text), JSON.stringify(far));
+const near = setGap(big, arm, 'x', 'hi|plate-top|hi', g0.shown + 21); check('對不到孔：放最近的，兩個數字都說', near.off > 0 && /要 .+ mm，這是最近能固定的位置/.test(near.text), near.text);
+const set = structuredClone(box.robot); set.space.place = placeOf(big, set.space.place); set.space.place[arm] = { ...set.space.place[arm], ...far.patch }; addHold(set.space.place, arm, far.hold); set.space = JSON.parse(JSON.stringify(set.space)); const s1 = planRobot(box.work, set).plan; set.space.lock.cols += 4; const s2 = planRobot(box.work, set).plan, gap = q => gapTo(q, arm, 'x', 'hi|plate-top|hi').shown;
+check('車體再加長 32 mm：離前緣的距離不變', Math.abs(gap(s1) - far.got) < 0.06 && Math.abs(gap(s2) - far.got) < 4.05 && item(s2, arm).x > item(s1, arm).x, JSON.stringify([far.got, gap(s1), gap(s2)]));
+const up1 = stepGap(big, arm, 'x', 'hi|plate-top|hi', 1); check('加一格：往內 8 mm；頂到就說不行', Math.abs(up1.got - g0.shown - 8) < 0.06 && !!stepGap(big, arm, 'y', 'hi|plate-top|hi', -1).text, JSON.stringify([up1.got, g0.shown]));
+const list = basesOf(m, r2, 'x').map(q => q.text); check('基準清單：自己那片板的兩邊與中心，和別的板的中心、前面、後面', list.slice(0, 3).join() === '「左立板」前緣,「左立板」前後中心,「左立板」後緣' && list.includes('放在「3 串完整版 A17」前面') && list.every((t, n) => n === list.indexOf(t)), list.join());
+check('反例：基準不在了要重新選', gapTo(m, r2, 'x', 'mid|board-x|mid') === null && /重新選/.test(setGap(m, r2, 'x', 'mid|board-x|mid', 0).why) && holdOf('mid|a|mid|-8').off === -8 && holdOf('mid|a|mid').off === 0);
+const uno = item(m, 'board-drive'), stay = at({ 'board-drive': { zone: 'cabin', auto: true, hold: { y: `mid|room-cabin|mid|${gapTo(m, 'board-drive', 'y', 'mid|room-cabin|mid').raw}` } } }); check('只選基準、沒改距離：板子不動，繼續用原有的 4 孔', uno.uno && item(stay, 'board-drive').uno === true && Math.abs(item(stay, 'board-drive').y - uno.y) < 0.06, JSON.stringify([uno.y, item(stay, 'board-drive').y, item(stay, 'board-drive').uno]));
 report('holds');
