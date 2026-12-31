@@ -13,7 +13,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   const at=id=>p.evaluate(id=>{const b=(window.__model3d?.()||{brackets:[]}).brackets.find(q=>q.board===id);return b?.center||null;},id);
   await p.goto(base+'/blocks.html');await p.locator('#stagePanel .sg-go').waitFor();await hit('#stagePanel .sg-go');await hit('[data-module=mecanum-chassis]');await idle();
   await p.evaluate(()=>window.blocks.stage(1));await p.waitForTimeout(600);await hit('.sg-add summary');await hit('[data-add=arm]');await p.waitForTimeout(500);await hit('#stagePanel [data-module=geared-lift-arm]');await idle();
-  await p.evaluate(()=>window.blocks.stage(2,'electronics'));await p.waitForTimeout(800);await hit('[data-kit=three]');await idle();
+  await p.evaluate(()=>window.blocks.stage(2,'electronics'));await p.waitForTimeout(800);await hit('[data-kit=three]');await hit('[data-act=boards]');await idle();
   const board=async id=>{await hit(`.sg-row[data-board=${id}] button`);await p.waitForTimeout(300);if(!await p.locator('.sg-fine').evaluate(d=>d.open))await hit('.sg-fine summary');await p.waitForTimeout(300);};await board('blockly');const zone=p.locator('[data-key="zone/board-blockly"]');await zone.waitFor();assert.ok((await zone.locator('option').allInnerTexts()).some(t=>/手臂/.test(t)),'位置可以選手臂');
   await zone.selectOption('on:arm');await idle();let b=await read('blockly');assert.deepEqual([b.own,b.on],['arm','on'],'鎖在手臂自己的板上');
   await p.locator('[data-carried=blockly]').scrollIntoViewIfNeeded();assert.match(await p.locator('[data-carried=blockly]').innerText(),/一起走/);await shot('arm');

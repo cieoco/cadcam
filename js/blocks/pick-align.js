@@ -188,6 +188,7 @@ export function createPickAlign(api, hooks) {
       if (wait && !hooks.busy() && hooks.ready()) { begin(wait, waitAsk); return; }
       if (first && hooks.ready() && !itemOf(hooks.ready(), first.key)) reset(); if (!hooks.busy()) draw();
     },
+    /** 車體座標的點 → 畫面座標。 */ flat: (plan, list) => toFlat(plan, list),
     begin, tap, confirm, /** 正在看的位置：把零件從現在的地方搬過去的矩陣；沒有就是 null。 */ shift: () => shift, /** 有東西可以按「放這裡」。 */ ready: () => !!first && (over?.held ? !bar.classList.contains('bad') : canBase()), /** 能帶板子的機構：搬的時候也亮起來。 */ hosts: () => first ? faces.filter(f => f.host && open.get(f.id)).map(f => f.host.key) : [], clear() { if (last && !first && !wait) tell(''); },
     reset
   };

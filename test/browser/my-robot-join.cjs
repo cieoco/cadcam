@@ -25,7 +25,7 @@ const CARS=[
   for(const [i,[fn,id]] of car.picks.entries()){await open(fn);const n=(await state()).undo;await hit(`#stagePanel [data-module=${id}]`);await idle();const t=await state();assert.equal(t.undo,n+1,'裝一個機構只佔一次復原');if(i)assert.ok(t.on[fn],'加了就裝上 '+fn);}
   let s=await state();
   // 電控：點控制板就放進車體，車體自動加長
-  await open('electronics');const undo=(await state()).undo;await hit(`[data-kit=${car.kit}]`);await idle();s=await state();
+  await open('electronics');const undo=(await state()).undo;await hit(`[data-kit=${car.kit}]`);await hit('[data-act=boards]');await idle();s=await state();
   assert.equal(s.undo,undo+1,'一次復原');assert.ok(car.picks.slice(1).every(([f])=>s.on[f]),'全部接上 '+JSON.stringify(s.on));assert.ok(s.robot.space.built);if(s.robot.electronics.battery!==car.battery){await hit(`[data-battery=${car.battery}]`);await idle();s=await state();}await shot('elec');assert.ok(await page.locator('.board-tag').count()>=2,'看得到控制板與電池');await step(3);await page.waitForTimeout(500);assert.ok(!/還沒裝上|放不下/.test(await page.locator('.sg-list').innerText()));
   await page.waitForTimeout(1200);await shot('robot');const summary=await page.locator('.machine-summary summary').innerText();assert.ok(!/還沒接上|超出/.test(summary),summary);assert.match(summary,/至少 \d+ g/);
   // 復原、重做

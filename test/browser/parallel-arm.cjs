@@ -15,7 +15,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   await add('arm','swap-tool-arm');await add('gripper','fused-gear-gripper');
   await p.evaluate(()=>window.blocks.stage(2,'arm'));await p.waitForTimeout(600);assert.match(await p.locator('#stagePanel .sg-card').first().innerText(),/平行連桿舉臂/,'排在第一個');await shot('pick');
   await hit('#stagePanel [data-module=parallel-arm]');await idle();const r=await read();assert.deepEqual([r.arm,r.n,r.zone,r.on,r.claw],['平行連桿舉臂',1,'front',true,true],JSON.stringify(r));await shot('on');
-  await p.evaluate(()=>window.blocks.stage(2,'electronics'));await p.waitForTimeout(800);await hit('[data-kit=three]');await idle();await hit('.sg-row[data-board=blockly] button');await hit('.sg-fine summary');await p.locator('[data-key="zone/board-blockly"]').selectOption('on:arm');await idle();assert.equal((await read()).blockly,'on');
+  await p.evaluate(()=>window.blocks.stage(2,'electronics'));await p.waitForTimeout(800);await hit('[data-kit=three]');await hit('[data-act=boards]');await idle();await hit('.sg-row[data-board=blockly] button');await hit('.sg-fine summary');await p.locator('[data-key="zone/board-blockly"]').selectOption('on:arm');await idle();assert.equal((await read()).blockly,'on');
   await p.evaluate(()=>window.blocks.stage(3));await p.waitForTimeout(1500);const go=p.locator('#stagePanel button',{hasText:'模擬'}).first();mobile?await go.tap():await go.click();await p.locator('#stagePanel',{hasText:/個姿勢/}).waitFor();assert.match(await p.locator('#stagePanel').innerText(),/沒有互撞/);await shot('sim');
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);console.log('PASS',width);await p.close();
  }

@@ -12,7 +12,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   await p.goto(base+'/blocks.html');await p.locator('#stagePanel .sg-go').waitFor();await hit('#stagePanel .sg-go');await hit(`[data-module=${chassis}]`);await idle();
   if(!mobile){await hit('#stageNav [data-step="1"]');await hit('.sg-add summary');await hit('[data-add=arm]');await p.waitForTimeout(400);await hit('#stagePanel [data-module=swap-tool-arm]');await idle();}   // 有手臂才需要 Blockly 板
   await p.evaluate(()=>window.blocks.stage(2,'electronics'));await p.waitForTimeout(800);
-  for(const t of [mobile?'三板':'二板',battery]){const c=p.locator('#stagePanel .sg-card',{hasText:t}).first();mobile?await c.tap():await c.click();await idle();}
+  for(const t of [mobile?'三板':'二板',battery]){const c=p.locator('#stagePanel .sg-card',{hasText:t}).first();mobile?await c.tap():await c.click();if(/板$/.test(t))await hit('[data-act=boards]');await idle();}
   assert.ok(await p.locator('.sg-card image').count()>=8,'卡片是真的板圖');await p.waitForTimeout(1200);await shot('all');
   const pose=()=>p.evaluate(async()=>{const {S}=await import('/js/blocks/state.js');return S.topo.robot.space.boards.map(b=>b.id);});
   const placed=await pose(),open=ids.filter(id=>placed.includes(id));assert.ok(open.length>=2,'板子都放進車體：'+placed.join());

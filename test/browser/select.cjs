@@ -12,7 +12,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   await p.goto(base+'/blocks.html');await p.locator('#stagePanel .sg-go').waitFor();assert.match(await p.locator('.sg-sel').innerText(),/選好機構/);
   await hit('#stagePanel .sg-go');await hit('[data-module=mecanum-chassis]');await idle();
   await step(1);await hit('.sg-add summary');await hit('[data-add=arm]');await p.waitForTimeout(400);await hit('#stagePanel [data-module=parallel-arm]');await idle();
-  await p.evaluate(()=>window.blocks.stage(2,'electronics'));await p.waitForTimeout(800);await hit('[data-kit=three]');await idle();
+  await p.evaluate(()=>window.blocks.stage(2,'electronics'));await p.waitForTimeout(800);await hit('[data-kit=three]');await hit('[data-act=boards]');await idle();
   assert.ok(await p.evaluate(()=>[...document.querySelectorAll('#stagePanel :is(button,input,select,summary)')].filter(e=>e.offsetParent).length)<=26,'電控一次不擺太多控制項');
   // 清單：每一步都只選取，不跳頁；四個動作同名同順序
   const before=await undo();
