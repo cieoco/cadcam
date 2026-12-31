@@ -16,6 +16,8 @@ for (const [a, b] of [[hole([30, 8, 0]), edge([0, 0, 3], [100, 0, 3], [70, 0, 3]
 r = measure(hole([0, 0, 10]), face([40, 40, 52], [0, 0, 1])); check('孔中心到面', near(r.mm, 42) && r.how === '孔中心到面');
 r = measure(edge([0, 0, 0], [50, 0, 0], [10, 0, 0]), face([0, 0, 25], [0, 0, 1])); check('平行的邊到面', near(r.mm, 25) && r.how === '邊到面');
 check('文字取一位小數並列出三個方向', tellMeasure({ how: '孔距', mm: 40.04 }) === '孔距 40 mm' && tellParts({ parts: { x: 24, y: 32.06, z: 0 } }) === '前後 24・左右 32.1・高低 0');
+r = measure(hole([5, 7, 0]), hole([5, 7, 0])); check('同一位置量兩次只說「同一個位置」', r.how === '同一個位置' && r.mm < .05 && tellMeasure(r) === '同一個位置', JSON.stringify(r));
+r = measure(hole([0, 0, 0]), hole([.1, 0, 10])); check('相距 0.1 mm 仍顯示數字', near(r.mm, .1) && tellMeasure(r) === '孔距（中心到中心） 0.1 mm', JSON.stringify(r));
 {
   const rig = await startRobot({ chassis: 'four-wheel-box-chassis' }); await rig.build(); const parts = solidsAt(rig.work, {}).model.materialParts, named = n => parts.filter(p => rig.work.comps.find(c => c.id === p.partId)?.name.startsWith(n)), [low, high] = named('雙層車架水平板').sort((a, b) => a.pose.matrix[14] - b.pose.matrix[14]), fl = featuresOf(low), fh = featuresOf(high);
   check('兩片水平板：中心高相差 42 mm', near(high.pose.matrix[14] - low.pose.matrix[14], 42));

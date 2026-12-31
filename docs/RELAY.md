@@ -46,9 +46,14 @@
     "test/measure.mjs 新增檢查：同一點量兩次得到「同一個位置」，以及相距 0.1 mm 時仍顯示數字",
     "沿用現有寫法與註解，不改其他函式"
    ],
-   "files": ["js/blocks/measure.js", "test/measure.mjs"],
-   "tests": ["measure"],
-   "status": "pending"
+   "files": [
+    "js/blocks/measure.js",
+    "test/measure.mjs"
+   ],
+   "tests": [
+    "measure"
+   ],
+   "status": "done"
   }
  ]
 }

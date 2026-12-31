@@ -21,8 +21,8 @@ export function measure(a, b) {
   else if (pair === 'face,face' && along(a.n, b.n)) flat(a.n, '兩面距離');
   else if (pair === 'edge,face') { const f = a.kind === 'face' ? a : b, e = f === a ? b : a; if (across(f.n, dir(e))) flat(f.n, '邊到面'); }
   else if (pair === 'face,hole') { const f = a.kind === 'face' ? a : b; flat(f.n, '孔中心到面'); }
-  const v = sub(to, from); return { mm: len(v), how, from, to, parts: { x: Math.abs(v[0]), y: Math.abs(v[1]), z: Math.abs(v[2]) } };
+  const v = sub(to, from), mm = len(v); if (mm < .05) how = '同一個位置'; return { mm, how, from, to, parts: { x: Math.abs(v[0]), y: Math.abs(v[1]), z: Math.abs(v[2]) } };
 }
 const f1 = v => String(Math.round(v * 10) / 10);
-export const tellMeasure = r => `${r.how} ${f1(r.mm)} mm`;
+export const tellMeasure = r => r.how === '同一個位置' ? r.how : `${r.how} ${f1(r.mm)} mm`;
 export const tellParts = r => `前後 ${f1(r.parts.x)}・左右 ${f1(r.parts.y)}・高低 ${f1(r.parts.z)}`;
