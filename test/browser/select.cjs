@@ -16,7 +16,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   assert.ok(await p.evaluate(()=>[...document.querySelectorAll('#stagePanel :is(button,input,select,summary)')].filter(e=>e.offsetParent).length)<=26,'電控一次不擺太多控制項');
   // 清單：每一步都只選取，不跳頁；四個動作同名同順序
   const before=await undo();
-  for(const n of ['1','2','3','4'])for(const fn of ['chassis','arm','electronics']){await step(n);await p.waitForTimeout(250);await hit(`.sg-row[data-fn=${fn}] button`);await p.waitForTimeout(250);assert.equal(await at(),n,`第 ${n} 步點 ${fn} 不跳頁`);assert.equal(await name(),{chassis:'車體',arm:'手臂',electronics:'電控'}[fn]);assert.deepEqual(await p.locator('.sg-acts button').evaluateAll(l=>l.map(b=>b.dataset.act)),['swap','move','edit','drop']);}
+  for(const n of ['1','2','3','4'])for(const fn of ['chassis','arm','electronics']){await step(n);await p.waitForTimeout(250);await hit(`.sg-row[data-fn=${fn}] button`);await p.waitForTimeout(250);assert.equal(await at(),n,`第 ${n} 步點 ${fn} 不跳頁`);assert.equal(await name(),{chassis:'車體',arm:'手臂',electronics:'電控'}[fn]);assert.deepEqual(await p.locator('.sg-acts button').evaluateAll(l=>l.map(b=>b.dataset.act)),['swap','move','edit','drop','see']);}
   // 換步驟，選的還在
   await hit('.sg-row[data-fn=arm] button');await step(3);await p.waitForTimeout(1500);assert.equal(await name(),'手臂');assert.equal(await undo(),before,'選取不進復原');
   // 3D：掃出手臂、車體、板子；點空白取消

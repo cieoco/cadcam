@@ -65,7 +65,7 @@ body.robot-stage[data-mode=bench][data-stage="3"]:not(.stage-manual) #simBar:not
 
 // 每個功能一個顏色：清單的方塊與 3D 共用。[板面, 邊線]
 export const FN_COLORS = { chassis: ['#5a80b4', '#8fc0ff'], intake: ['#3f93a8', '#8fd6e8'], lift: ['#b0644f', '#ff9d83'], arm: ['#c4863a', '#ffb858'], gripper: ['#36a27a', '#5fe3ab'], shooter: ['#b8577d', '#ff9dc2'], storage: ['#8c8a3a', '#dede7a'], aim: ['#5f74c4', '#a9b8ff'], electronics: ['#7d62b8', '#c6a6ff'], '': ['#8795a3', '#c3ced9'] };
-const ACT_ICONS = { swap: 'M4 8h13l-3-3M20 16H7l3 3', move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', edit: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', drop: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13' };
+const ACT_ICONS = { swap: 'M4 8h13l-3-3M20 16H7l3 3', move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', edit: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', drop: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13', see: 'M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6', all: 'M4 12a8 8 0 1 0 3-6M4 4v5h5' };
 const LIMITS = [['lengthMm', '長'], ['widthMm', '寬'], ['heightMm', '高']], STEPS = ['規劃', '機構', '組立', '製作'];
 const LAST = 'blocks.stage';   // 上次停在哪一步；只影響重開後的畫面，不存進作品
 const light = () => document.documentElement.dataset.theme === 'light', colorOf = fn => FN_COLORS[fn || ''][light() ? 0 : 1];
@@ -74,7 +74,7 @@ const f1 = v => Number(Number(v).toFixed(1)), $ = id => document.getElementById(
 export function createStage(app) {
   // 裝不上的原因留在面板上，不只閃一下。
   const api = { ...app, notify: (text, ms) => { app.notify(text, ms); note = /先放在旁邊：/.test(text) ? text : ''; sig = ''; }, propose: (root, step) => propose(root, step) };
-  let stage = 0, fn = 'chassis', adding = false, sel = null, focus = '', fine = false, moving = false, list = 'cut', manual = false, sig = '', plan = null, planKey = '', note = '', hint = '', lastSize = null, unproject = null, face = '', said = null, seen = false, fresh = true, panel, body, foot, card, nav, strip;
+  const clear = new Set(); let stage = 0, fn = 'chassis', adding = false, sel = null, focus = '', fine = false, moving = false, list = 'cut', manual = false, sig = '', plan = null, planKey = '', note = '', hint = '', lastSize = null, unproject = null, face = '', said = null, seen = false, fresh = true, panel, body, foot, card, nav, strip;
   const sim = createSimulation(api, () => { sig = ''; sync(); }), light0 = {}, props = createProps(api, () => { const first = !framed; sig = ''; sync(); if (first && props.ready()) { framed = true; setTimeout(() => api.viewer()?.fitTo(null, { fill: .62, insetBottom: 70 }), 60); } }); let framed = false;
 
   function build() {
@@ -151,7 +151,7 @@ export function createStage(app) {
   }
   // ---- 改尺寸（docs/SDD-MODULE-RESIZE.md）----
   let sizer = null, sizeTool = null, edited = null, knob = { key: null, info: null };
-  const RESIZABLE = new Set(['parallel-arm']);   // 已開放整組改尺寸的機構；其餘仍進設計頁逐件改
+  const RESIZABLE = new Set(['parallel-arm', 'compact-parallel-claw', 'compact-crab-claw', 'rack-parallel-gripper', 'scissor-lift']);   // 已開放整組改尺寸的機構；其餘仍進設計頁逐件改
   const resizable = g => !!g && g.ids.some(id => RESIZABLE.has(sourceEntry(S.modules.find(m => m.id === id))?.id)), shapeOf = g => JSON.stringify([S.comps.filter(c => g.ids.includes(c.moduleId)), Object.entries(S.topo.params).filter(([k]) => S.comps.some(c => g.ids.includes(c.moduleId) && Object.values(c).includes(k)))]);
   const stopSize = () => { if (sizer) { sizer = null; sizeTool.close(); } };
   const editParts = async g => { stopSize(); edited = { root: g.root, fn: sel?.fn, shape: shapeOf(g), on: !!S.modules.find(m => m.id === g.root)?.mount }; await window.blocks.setMode('design'); window.blocks.setDesignFocus(g.root); };
@@ -170,7 +170,7 @@ export function createStage(app) {
   function backFromParts() { const was = edited; edited = null; const g = was && groups(was.fn || '').find(q => q.root === was.root); if (g && was.on && shapeOf(g) !== was.shape) { note = ''; setTimeout(() => runAssembly(box(), api, S.topo.robot, { again: [g.root] })); } }
   /** 左下角固定的卡片：選到誰、裝在哪裡、同樣的四個動作。不能用的變灰，並說明原因。 */
   function selCard() {
-    if (!sel) { card.replaceChildren(el('p', 'sg-none', S.comps.length ? '點一個零件，3D 或清單都可以。這裡會出現能對它做的事。' : '選好機構後，點它就能搬、改或換掉。')); return; }
+    if (!sel) { const back = clear.size ? [button('全部恢復不透明', () => see(null), 'sg-dash')] : []; if (back[0]) back[0].dataset.act = 'all'; card.replaceChildren(el('p', 'sg-none', S.comps.length ? '點一個零件，3D 或清單都可以。這裡會出現能對它做的事。' : '選好機構後，點它就能搬、改或換掉。'), ...back); return; }
     const f = functionById(sel.fn), g = groupIn(sel), b = sel.board, name = thingName(sel), chassis = sel.fn === 'chassis', elec = sel.fn === 'electronics', empty = !b && (elec ? !wired() : !g), mec = wheelMotors(S.comps) > 0, on = b ? seatName(`board-${b}`) : g && !chassis ? S.modules.find(m => m.id === g.root)?.mount ? seatName(g.root) || '車上' : '' : '';
     const kind = b ? /^battery/.test(b) ? '電池模組' : '控制板' : elec ? kitName() || '還沒選控制板和電池' : g ? g.name : '還沒選機構', state = empty ? '' : chassis ? '整台車的底座' : elec && !b ? '' : on ? `裝在${on}` : '還沒裝上';
     const e = S.topo.robot.electronics, q = need(), blockly = b && /^blockly/.test(b), now = blockly ? blocklyCount(e, q) : 0, last = blockly && b === (now > 1 ? `blockly-${now}` : 'blockly'), keepOne = q.motors > 0 || q.servos > 0 || q.chassis > 4, carried = !!b && S.topo.robot.space?.place?.[`board-${b}`]?.zone === 'on';
@@ -180,6 +180,9 @@ export function createStage(app) {
     const m = act('move', asking ? '先放旁邊' : moving ? '取消搬動' : '搬', moving ? () => stopMove() : !empty && (b || g && on && !chassis && f) ? startMove : null); m.setAttribute('aria-pressed', String(moving));
     act('edit', '改尺寸', empty ? null : elec ? b ? null : () => space(api) : chassis ? mec ? null : () => space(api) : sizer ? () => { stopSize(); redo(); } : resizable(g) ? () => startSize(g) : () => editParts(g)).setAttribute('aria-pressed', String(!!sizer));
     act('drop', '拿掉', b ? blockly ? last && !(now <= 1 && keepOne) ? () => setBlockly(now - 1) : null : /^battery/.test(b) ? () => putBoards({ battery: null }) : null : elec ? wired() ? () => dropBoards(api) : 'electronics' in S.topo.robot.slots ? () => save({ ...S.topo.robot, slots: Object.fromEntries(Object.entries(S.topo.robot.slots).filter(([k]) => k !== 'electronics')), electronics: undefined }) : null : g ? f ? () => dropGroup(f, g, api) : null : chassis ? null : () => dropSlot(sel.fn));
+    const veil = b || elec ? 'chassis' : sel.fn || '', gone = clear.has(veil);   // 選到板子時，擋住它的是車體
+    act('see', `${b || elec ? '車體' : ''}${gone ? '恢復' : '變透明'}`, empty || stage === 4 || xray() ? null : () => see(veil), `${gone ? '恢復' : '變透明'}：${b || elec ? '車體' : name}`).setAttribute('aria-pressed', String(gone));
+    if (clear.size > (gone ? 1 : 0)) act('all', '全部恢復', () => see(null), '全部恢復不透明');
     const out = [el('div', 'sg-cue', '選到的'), el('h3', '', name), el('small', 'sg-where', [kind, state].filter(Boolean).join('・'))]; if (sel.part && stage === 4) { const c = pieces().find(p => p.id === sel.part); if (c) out.push(el('small', 'sg-where', `這一片：${c.name}（${f1(c.mm)} mm）`)); }
     out.push(acts); if (why) out.push(el('small', 'sg-why', why)); const key = b ? `board-${b}` : g?.root; if (key) out.push(...holdRows(key)); if (!b && g) out.push(...knobRows(g)); if (sizer && sizeTool.node()) { card.replaceChildren(...out, sizeTool.node()); return; }
     if (!f) out.push(button('手動接合…', () => { sim.stop(); manual = true; redo(); }, 'sg-dash'));
@@ -329,7 +332,7 @@ export function createStage(app) {
   });
   const free3D = () => S.mode === 'bench' && !!S.topo.robot && !manual && !face && !sim.state()[0] && !!stage;
   const select = createStageSelect(api, {
-    on: () => S.mode === 'bench' && !!S.topo.robot && !manual && !!stage && !isWorking(), seeInside: () => xray(), picked: () => sel, choose: t => choose1(t), moving: () => moving, targets: () => pick.hosts().map(root => ({ fn: owners(S.modules, S.topo.robot).get(root), root })), tapMove: (x, y, kind) => pick.tap(x, y, kind),
+    on: () => S.mode === 'bench' && !!S.topo.robot && !manual && !!stage && !isWorking(), seeInside: () => xray(), clear: t => !t.board && stage !== 4 && clear.has(t.fn || ''), picked: () => sel, choose: t => choose1(t), moving: () => moving, targets: () => pick.hosts().map(root => ({ fn: owners(S.modules, S.topo.robot).get(root), root })), tapMove: (x, y, kind) => pick.tap(x, y, kind),
     onlyPart: () => stage === 4, quiet: () => sim.state()[0] || !!face || sel?.board && xray() && stage === 2, name: t => thingName(t, true)
   });
   function startMove() { const key = sel.board ? `board-${sel.board}` : sel.root || groups(sel.fn)[0]?.root; sim.stop(); face = ''; said = null; const x = xray(); moving = true; if (x !== xray()) { seen = xray(); api.redraw3D(); } redo(); pick.begin(key); }
@@ -486,6 +489,8 @@ export function createStage(app) {
   }
 
   // ---- 3D ----
+  /** 使用者自己切換的透明：以功能（車體、手臂…）為單位，只影響畫面，不存進作品，也不算一步復原。null＝全部恢復。 */
+  function see(key) { if (key === null) clear.clear(); else if (!clear.delete(key)) clear.add(key); api.redraw3D(); redo(); }
   const xray = () => (stage === 2 && fn === 'electronics' || moving && !!sel?.board) && !!S.topo.robot.electronics && !!S.topo.robot.space?.built;
   /** 功能色只是分組用，調淡一點；青色留給「選到的」。 */
   const mute = hex => { const v = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), g = v.reduce((a, b) => a + b) / 3; return `#${v.map(c => Math.round(c * .55 + g * .45 * (light() ? 1.1 : .9)).toString(16).padStart(2, '0')).join('')}`; };
@@ -493,10 +498,10 @@ export function createStage(app) {
   function dress(scene) {
     if (!S.topo.robot || manual || !stage || !scene?.materialParts) return;
     props.dress(scene, stage === 1 || stage === 3, { paint: light() ? { ball: '#e07a1f', basket: '#c9a46a', line: '#7a5c2e', text: '#4d5f70' } : { ball: '#ff9a3c', basket: '#c9a46a', line: '#ffce85', text: '#ffce85' } });
-    const own = owners(S.modules, S.topo.robot), byId = new Map(S.comps.map(c => [c.id, c])), x = xray();
+    const own = owners(S.modules, S.topo.robot), byId = new Map(S.comps.map(c => [c.id, c])), inside = xray(); for (const k of clear) if (!groups(k || null).length) clear.delete(k);
     scene.materialParts = scene.materialParts.map(p => {
       const c = byId.get(p.partId) || byId.get(String(p.partId).split('/')[0]), mod = c?.moduleId || p.moduleId || /Mod\d+/.exec(p.pickKey || '')?.[0]; if (!c && !/frame/.test(p.pickKey || '') || c?.wheelWidthMm !== undefined) return p;
-      const [fill, edge] = FN_COLORS[own.get(mod) || ''], ink = light() ? '#22303d' : edge;
+      const x = inside || clear.has(own.get(mod) || ''), [fill, edge] = FN_COLORS[own.get(mod) || ''], ink = light() ? '#22303d' : edge;
       if (stage === 4) return { ...p, color: light() ? '#aeb9c4' : '#485664', edge: light() ? '#5d6c7a' : '#6f8294' };
       return x ? { ...p, color: `${fill}`.replace(/.$/, d => d === '0' ? '1' : '0'), edge, xray: true } : { ...p, color: mute(fill), edge: light() ? ink : mute(ink) };
     });

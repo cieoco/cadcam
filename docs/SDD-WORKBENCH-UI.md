@@ -92,4 +92,6 @@
 **還沒做**：選「電控」套組時仍是整組直接裝上，裝好後可逐塊「搬」；換車體時已確認的機構照原關係裝回。
 **程式與驗收**：`js/blocks/places.js`（目的地）、`align.js`（對齊與關係）、`pick-align.js`（點選與預覽）；`test/places.mjs`、`test/holds.mjs`、`test/browser/{move,pick-align}.cjs`。
 
+**變透明（2026.12.31.3，使用者 2026-12-31 同意）**：卡片上的「變透明／恢復」，以功能（車體、手臂…）為單位；選到板子或電控時，對象是車體。只改板片的材質，馬達、輪子與螺絲照常顯示；透明的不擋點選。只存在這次開啟的畫面，不寫入作品、不算一步復原。電控那一步仍自動透明。驗收 `test/browser/see.cjs`。
+
 **程式**：`js/blocks/stage-select.js` 認出點到誰並畫名稱，`js/blocks3d/part-glow.js` 亮起（不改材質、不重建場景），`stage-ui.js` 的 `items()` 是共用清單、`selCard()` 是卡片，`pick-align.js` 只在搬的時候作用。驗收 `test/browser/select.cjs`。

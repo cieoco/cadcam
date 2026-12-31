@@ -1,0 +1,40 @@
+// 整組改尺寸：三種夾爪與剪刀升降（docs/SDD-MODULE-RESIZE.md）。算式要和立體模型一致，裝得回去，逐件改過不覆蓋。
+import { check, report } from './_harness.mjs';
+import { startRobot } from './_robot-rig.mjs';
+import { KNOBS, knobsOf, resizeModule, valuesOf } from '../js/blocks/module-resize.js';
+import { buildRecipe } from '../js/blocks/work-builder.js';
+
+const CASES = [
+  ['compact-parallel-claw', 'gripper', { link: 64, tip: 64 }, '40,56', [{ link: 5, tip: 5 }, { link: 9, tip: 5 }, { link: 5, tip: 9 }, { link: 9, tip: 9 }]],
+  ['compact-crab-claw', 'gripper', { arm: 88, open: 45 }, '72,30', [{ arm: 8, open: 10 }, { arm: 8, open: 60 }, { arm: 15, open: 10 }, { arm: 15, open: 60 }]],
+  ['rack-parallel-gripper', 'gripper', { open: 80, finger: 96 }, '101,80', [{ finger: 8, open: 11 }, { finger: 8, open: 60 }, { finger: 16, open: 11 }, { finger: 16, open: 60 }]],
+  ['scissor-lift', 'lift', { layers: 3, arm: 128 }, '2,96', [{ arm: 11, layers: 1 }, { arm: 11, layers: 3 }, { arm: 19, layers: 1 }, { arm: 19, layers: 3 }]]
+];
+/** 輪廓點換成世界座標。 */
+const world = (p, q, h) => { const m = p.pose.matrix; return [0, 1, 2].map(i => m[i] * q.x + m[4 + i] * q.y + m[8 + i] * h + m[12 + i]); };
+for (const [id, fn, mm, was, corners] of CASES) {
+  const k = KNOBS[id];
+  for (const v of corners) { const r = await buildRecipe({ recipe: k.recipe(v) }), f = k.fields.map(q => q.of(v[q.id])); check(`${id} 範圍的角落 ${f.join('／')}：在範圍內、動得了、全行程不互撞、切得出來`, k.fields.every((q, i) => f[i] >= q.min && f[i] <= q.max && !((f[i] - q.min) % q.step)) && r.ok && r.check.dof.mobility === 1 && r.check.motion.motors[0].ok && r.check.machining.ok && r.check.material.status === 'pass', r.message || JSON.stringify([f, r.check?.material?.status])); }
+  for (const f of k.fields) { let ok = true; for (let v = f.min; v <= f.max; v += f.step) if (f.of(f.to(v)) !== v) ok = false; check(`${id} ${f.label}：畫面上的每個數字換過去再換回來都一樣`, ok); }
+  const rig = await startRobot({ chassis: 'four-wheel-box-chassis', ...(fn === 'gripper' ? { arm: 'parallel-arm' } : {}), [fn]: id }); await rig.build(); const g = rig.group(fn), info = await knobsOf(rig.work, rig.robot, g), before = JSON.stringify([rig.work, rig.robot]);
+  check(`${id}：剛引用時讀得到尺寸，和範例相同`, info && !info.edited && !info.changed.length && !info.broken && info.fields.map(f => f.value).join() === was, JSON.stringify(info));
+  const r = await resizeModule(rig.work, rig.robot, g, id, valuesOf(id, mm)); check(`${id}：改完裝得回車上，輸入不變`, r.ok && JSON.stringify([rig.work, rig.robot]) === before, r.reason); if (!r.ok) continue;
+  rig.work = r.work; rig.robot = r.robot; const g2 = rig.group(fn), now = await knobsOf(rig.work, rig.robot, g2);
+  check(`${id}：讀得回新尺寸、名稱照舊、不互撞`, !now.edited && !now.broken && now.fields.every(f => f.value === mm[f.id]) && g2.name === g.name && !!rig.work.modules.find(m => m.id === g2.root).mount && await rig.clash(rig.reopen()) === '', JSON.stringify(now.fields));
+  const back = await resizeModule(rig.work, rig.robot, g2, id, now.base); check(`${id}：回得到原尺寸`, back.ok && !(await knobsOf(back.work, back.robot, { root: back.root, ids: back.robot.slots[fn] })).changed.length, back.reason);
+  // 把左右（或其中一支）改成不一樣長：要警告，也不能整組重算
+  const odd = structuredClone(rig.work), c = odd.comps.find(q => g2.ids.includes(q.moduleId) && /左側 138|左側平行從動桿|^左夾指|剪刀臂 A/.test(q.name)); if (c.standardBlank.arms) c.standardBlank.arms[0].holes++; else if (c.lenParam) odd.params[c.lenParam] += 8; else { const p = odd.params[c.gParam] > odd.params[c.r1Param] ? c.gParam : c.r1Param; odd.params[p] += 8; }
+  const bad = await knobsOf(odd, rig.robot, g2), no = await resizeModule(odd, rig.robot, g2, id, k.base); check(`反例 ${id}：逐件改成不一樣長會警告，也不整組覆蓋`, /不一樣長|不等長/.test(bad.broken) && bad.edited && !no.ok && /逐件改過/.test(no.reason), JSON.stringify([bad.broken, bad.edited]));
+}
+// 畫面上寫的數字＝立體模型量到的
+{
+  const { rackGripperGap } = await import('../js/blocks/machines/rack-parallel-gripper.js'), { crabClawGap } = await import('../js/blocks/machines/compact-crab-claw.js'), { parallelClawGap } = await import('../js/blocks/machines/compact-parallel-claw.js'), { scissorHeights } = await import('../js/blocks/machines/scissor-lift.js');
+  const { solidsAt, templateWork } = await import('../js/blocks/seat-rule.js'), { template } = await import('../js/blocks/robot-assemble.js');
+  const pointsOf = async (id, v, angle) => { const rec = KNOBS[id].recipe(v), { t } = await template(`check-${id}-${JSON.stringify(v)}`, { ...rec, assembly: [{ place: Object.keys(rec.designs)[0], as: 'M', plane: 'xy' }] }), w = templateWork(t), motor = w.comps.find(c => c.motorMount).motorMount.motor, s = solidsAt(w, { [motor]: angle }); return name => { const c = w.comps.find(q => q.name.startsWith(name)), p = s.model.materialParts.find(q => q.partId === c.id); return p.geometry.outlines[0].map(q => world(p, q, 0)); }; };
+  const near = (a, b) => Math.abs(a - b) < 1;
+  for (const [v, a] of [[{ arm: 11, open: 30 }, -30], [{ arm: 14, open: 30 }, -30], [{ arm: 14, open: 50 }, 12]]) { const at = await pointsOf('compact-crab-claw', v, a), tip = n => { const list = at(n), far = Math.max(...list.map(q => q[0])); return list.filter(q => q[0] > far - 12).map(q => q[1]); }, l = Math.max(...tip('左側 138°')), r = Math.min(...tip('右側 138°')); check(`蟹爪 ${JSON.stringify(v)} 在 ${a}°：開口算式和模型相差不到 1 mm`, near(r - l, crabClawGap(v, a)), `${(r - l).toFixed(2)} ${crabClawGap(v, a).toFixed(2)}`); }
+  for (const [v, a] of [[{ link: 5, tip: 7 }, -32], [{ link: 9, tip: 9 }, -32], [{ link: 8, tip: 6 }, 20]]) { const at = await pointsOf('compact-parallel-claw', v, a), l = Math.max(...at('左側單體').map(q => q[1])), r = Math.min(...at('右側單體').map(q => q[1])); check(`平行夾爪 ${JSON.stringify(v)} 在 ${a}°：開口算式和模型相差不到 1 mm`, near(r - l, parallelClawGap(v, a)), `${(r - l).toFixed(2)} ${parallelClawGap(v, a).toFixed(2)}`); }
+  for (const a of [-60, 35]) { const at = await pointsOf('rack-parallel-gripper', { finger: 13, open: 35 }, a), tipOf = pts => { const top = Math.max(...pts.map(q => q[1])); return pts.filter(q => q[1] > top - 20).map(q => q[0]); }, r = Math.min(...tipOf(at('右夾指'))), l = Math.max(...tipOf(at('左夾指'))); check(`齒條夾爪在 ${a}°：開口算式和模型相差不到 1 mm`, near(r - l, rackGripperGap(a)), `${(r - l).toFixed(2)} ${rackGripperGap(a).toFixed(2)}`); }
+  for (const v of [{ arm: 13, layers: 2 }, { arm: 17, layers: 3 }]) { const tops = []; for (const a of [-65, 65]) { const at = await pointsOf('scissor-lift', v, a), id = v.layers === 1 ? '下層' : '上層', all = at(`${id}剪刀臂 A`), top = Math.max(...all.map(q => q[1])), other = Math.max(...at(`${id}剪刀臂 B`).map(q => q[1])); tops.push(top - 40); check(`剪刀 ${JSON.stringify(v)} 在 ${a}°：頂端兩邊一樣高`, Math.abs(top - other) < .01); } const h = scissorHeights(v); check(`剪刀 ${JSON.stringify(v)}：升高多少和模型一致`, near(Math.abs(tops[0] - tops[1]), h.high - h.low), `${Math.abs(tops[0] - tops[1]).toFixed(2)} ${(h.high - h.low).toFixed(2)}`); }
+}
+report('module-resize-more');

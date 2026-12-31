@@ -13,16 +13,25 @@
 | 機構 | 參數 | 範圍（mm，一格 8） |
 |---|---|---|
 | 平行連桿舉臂 | 臂長、轉軸高度（離座板下緣） | 88–184、104–152 |
+| 齒條平行夾爪 | 張開寬度、指長（從齒輪中心量） | 60–101（一格 1）、64–128 |
+| 平行內折夾爪 | 連桿長、指尖長 | 40–72、40–72 |
+| 雙齒輪蟹爪 | 爪臂長（齒輪中心到彎折）、張開角度 | 48–104、10–60°（一格 5） |
+| 雙層剪刀升降台 | 層數、桿長 | 1–3 層、80–144（一格 16） |
 
-重量比例只用「同一顆舵機，力矩不變」換算，連桿自重、晃動與強度未算，未實測。
+- 齒條夾爪的張開寬度用舵機角度達成，上限 60°：再大，導銷會撞到長槽末端。
+- 平行內折夾爪與蟹爪的張開寬度由連桿或爪臂決定，卡片上直接寫出來；閉合角度由配方算，夾到剩 2–7 mm 就停。平行內折夾爪的指尖太短、連桿太長時夾不緊，「夾到最小」會變大。
+- 剪刀的曲柄、拉桿不變；桿長加長時固定軸往外移，底板跟著變長。中間那孔是交叉軸，所以桿長一次加 16 mm。
+
+重量比例只用「同一顆舵機，力矩不變」換算，連桿自重、晃動與強度未算，未實測。夾力用指尖到轉軸的距離換算；剪刀用全行程中升得最快（最吃力）的那一度換算。
 
 ## 程式
 - `js/blocks/module-resize.js`：`KNOBS`（參數、讀回、原理檢查）、`knobsOf`、`preview`、`resizeModule`。
 - `js/blocks/module-resize-ui.js`：卡片裡的表單與預覽。`stage-ui.js` 的 `RESIZABLE` 決定哪些機構走這裡。
-- 配方 `js/blocks/machines/parallel-arm.js`；`recipes/parallel-arm.mjs` 用預設值。
+- 配方 `js/blocks/machines/{parallel-arm,compact-parallel-claw,compact-crab-claw,rack-parallel-gripper,scissor-lift}.js`；`recipes/` 同名檔用預設值，範例 JSON 不變。
 - 判斷「逐件改過」時，裝車鑽的固定孔、讓開馬達停用的孔與孔的順序不算修改；因此在這組上另外指定加工的空孔，整組改尺寸後會回到配方的樣子。
 
 ## 新增一種機構
-配方改成可帶參數的函式 → 在 `KNOBS` 加參數、`read`、`lift`、`broken` → 加進 `RESIZABLE` → 在 `test/module-resize.mjs` 驗證範圍的四個角落。
+配方改成可帶參數的函式 → 在 `KNOBS` 加參數、`read`、`facts`、`lift`、`broken` → 加進 `RESIZABLE` → 在 `test/module-resize.mjs` 驗證範圍的四個角落。
 
-驗收：`test/module-resize.mjs`、`test/browser/resize.cjs`。下一批：夾爪（張開寬度、指長）、剪刀升降（層數、桿長）。
+驗收：`test/module-resize.mjs`、`test/module-resize-more.mjs`（開口與高度算式和立體模型核對）、`test/browser/{resize,resize-more}.cjs`。
+尚未開放（仍逐件修改）：積木夾爪、一體齒輪小夾爪、雙爪夾、立座雙齒輪夾爪，以及齒條升降。
