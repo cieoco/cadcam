@@ -406,6 +406,7 @@
     "test/holds.mjs",
     "test/facing.mjs",
     "test/module-resize.mjs",
+    "test/measure.mjs",
     "test/module-resize-more.mjs",
     "test/board-carry.mjs",
     "test/parallel-arm.mjs",

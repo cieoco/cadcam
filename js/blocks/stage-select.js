@@ -55,14 +55,14 @@ export function createStageSelect(api, hooks) {
     const r = host.getBoundingClientRect(); tag.textContent = hooks.name(sel); tag.style.left = `${q.x - r.left}px`; tag.style.top = `${Math.max(30, q.y - r.top - 8)}px`;
   }
   function hover() {
-    raf = 0; const next = mouse && hooks.on() && !hooks.moving() ? thingAt(...mouse) : null, host = document.getElementById('view3d');
-    if (!hooks.moving()) host.style.cursor = next ? 'pointer' : ''; over = next; paint();
+    raf = 0; const next = mouse && hooks.on() && !hooks.moving() && !hooks.measuring() ? thingAt(...mouse) : null, host = document.getElementById('view3d');
+    if (!hooks.moving() && !hooks.measuring()) host.style.cursor = next ? 'pointer' : ''; over = next; paint();
   }
   // 不等第二下才選取。只配對滑鼠的兩次有效點擊，觸控保留原手勢。
   let last = null;
   function tap(x, y, kind) {
     const prev = last; last = null;
-    if (!hooks.on()) return false; if (hooks.moving()) return hooks.tapMove(x, y, kind);
+    if (!hooks.on()) return false; if (hooks.tapMeasure(x, y, kind)) return true; if (hooks.moving()) return hooks.tapMove(x, y, kind);
     const t = thingAt(x, y); if (kind !== 'mouse') over = null; if (!t && !hooks.picked()) return false; const now = performance.now();
     const mouse = t && kind === 'mouse' && (t.part || t.board);
     const edit = mouse && prev && hooks.picked() === prev.t && sameThing(t, prev.t) &&
@@ -82,6 +82,8 @@ export function createStageSelect(api, hooks) {
   }
   return {
     sync() { const v = api.viewer(); if (v && v !== viewer) { if (!viewer) listen(); off?.(); shown = ''; paint(); viewer = v; v.onTap = tap; off = v.subscribeProjection(label); } if (over && !stillThere(over)) over = null; paint(); },
+    /** 右鍵選單：這一點是哪個零件。 */
+    thingAt,
     /** 清單的一列被滑過：3D 也亮。 */
     point(t) { over = t; mouse = null; paint(); }
   };

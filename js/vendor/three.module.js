@@ -11955,7 +11955,8 @@ function checkGeometryIntersection( object, material, raycaster, ray, uv, uv1, n
 
 			intersection.normal = Triangle.getInterpolation( _intersectionPoint, _vA$1, _vB$1, _vC$1, _normalA, _normalB, _normalC, new Vector3() );
 
-			if ( intersection.normal.dot( ray.direction ) > 0 ) {
+			// cadcam 修補：面積為零的三角形算不出法向（null），原版會在這裡中斷整次點選
+			if ( intersection.normal !== null && intersection.normal.dot( ray.direction ) > 0 ) {
 
 				intersection.normal.multiplyScalar( - 1 );
 

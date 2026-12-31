@@ -96,4 +96,10 @@
 
 **鍵盤與縮放（2026.12.31.4）**：Ctrl+Z／Ctrl+Y（或 Ctrl+Shift+Z）、Delete、F、Esc，見 `js/blocks/hotkeys.js`。只觸發既有按鈕與指令；計算中、視窗開著或正在打字時不動作。滾輪與雙指朝游標／指尖縮放。驗收 `test/browser/hotkeys.cjs`。
 
+**點兩下（2026.12.31.4，Codex）**：滑鼠在同一片零件連點兩下＝按卡片上的「改尺寸」；單擊不等待，觸控與筆不套用。驗收 `test/browser/select.cjs`。
+
+**右鍵選單（2026.12.31.4）**：`js/blocks/stage-menu.js`。項目、文字與能不能按都照抄「選到的」卡片，按下去就是按卡片，不另外判斷。右鍵移動超過 5 px 是平移，不開選單。空白處只有「量距離」「看全部」。
+
+**量距離（2026.12.31.4）**：算式在 `js/blocks/measure.js`，點選與畫線在 `measure-ui.js`。先吸附孔中心，其次是 6 mm 以上的直邊，最後是面；被擋住的不算，變透明的零件跳過。平行的量垂直距離，其他量點到的兩點並寫明。量的是立體模型的理論尺寸，不是實物；馬達、輪子與控制板只能量面。開始時分離檢視歸零；零件動過就清掉。不改作品、不進復原。驗收 `test/measure.mjs`、`test/browser/menu-measure.cjs`。
+
 **程式**：`js/blocks/stage-select.js` 認出點到誰並畫名稱，`js/blocks3d/part-glow.js` 亮起（不改材質、不重建場景），`stage-ui.js` 的 `items()` 是共用清單、`selCard()` 是卡片，`pick-align.js` 只在搬的時候作用。驗收 `test/browser/select.cjs`。

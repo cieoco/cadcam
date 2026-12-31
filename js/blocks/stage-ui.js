@@ -14,6 +14,8 @@ import { BATTERIES, DECK_KIT, ELECTRONICS_DEFAULTS, batteryFor, blocklyCount, bl
 import { el, button, nameOf, save, space, addSlot, dropSlot, drawOwn, addMechanism, dropGroup, dropBoards, runAssembly, runResize, isWorking, chassisIn } from './my-robot-ui.js';
 import { icon } from './icons.js';
 import { createHotkeys } from './hotkeys.js';
+import { createMeasure } from './measure-ui.js';
+import { createStageMenu } from './stage-menu.js';
 import { faceImage, facing } from '../blocks3d/board-face.js';
 import { createProps } from './stage-props.js';
 import { GRIP_MAX } from './prop-check.js';
@@ -333,6 +335,7 @@ export function createStage(app) {
     ink: () => light() ? { pick: '#0b6b7a', target: '#22303d', guide: '#0b6b7a', bad: '#c4312b', halo: '#ffffff' } : { pick: '#4fd1e0', target: '#ffffff', guide: '#4fd1e0', bad: '#ff5a52', halo: '#11181f' }
   });
   const free3D = () => S.mode === 'bench' && !!S.topo.robot && !manual && !face && !sim.state()[0] && !!stage;
+  const ruler = createMeasure(api, { ready: () => free3D() && !moving && !isWorking() && !!api.viewer(), changed: () => redo(), ink: () => light() ? { pick: '#0b6b7a', target: '#22303d', guide: '#5d6c7a', halo: '#ffffff' } : { pick: '#4fd1e0', target: '#ffffff', guide: '#9fb0bf', halo: '#11181f' } });
   const canPick = () => S.mode === 'bench' && !!S.topo.robot && !manual && !!stage && !isWorking();
   const select = createStageSelect(api, {
     edit: () => {
@@ -344,10 +347,13 @@ export function createStage(app) {
       message.setAttribute('role', 'status');
       card.querySelector('.sg-acts').after(message);
     },
-    on: canPick, seeInside: () => xray(), clear: t => !t.board && stage !== 4 && clear.has(t.fn || ''), picked: () => sel, choose: t => choose1(t), moving: () => moving, targets: () => pick.hosts().map(root => ({ fn: owners(S.modules, S.topo.robot).get(root), root })), tapMove: (x, y, kind) => pick.tap(x, y, kind),
+    on: canPick, seeInside: () => xray(), clear: t => !t.board && stage !== 4 && clear.has(t.fn || ''), picked: () => sel, choose: t => choose1(t), moving: () => moving, targets: () => pick.hosts().map(root => ({ fn: owners(S.modules, S.topo.robot).get(root), root })), tapMove: (x, y, kind) => pick.tap(x, y, kind), measuring: () => ruler.on(), tapMeasure: (x, y, kind) => ruler.tap(x, y, kind),
     onlyPart: () => stage === 4, quiet: () => sim.state()[0] || !!face || sel?.board && xray() && stage === 2, name: t => thingName(t, true)
   });
-  createHotkeys({ on: canPick, busy: () => isWorking(), moving: () => moving, fit: () => api.viewer()?.setViewPreset('fit') });
+  createHotkeys({ on: canPick, busy: () => isWorking(), moving: () => moving || ruler.on(), fit: () => api.viewer()?.setViewPreset('fit'), measure: () => ruler.toggle() });
+  createStageMenu({ on: () => canPick() && !moving && !ruler.on(), thingAt: (x, y) => select.thingAt(x, y), choose: t => choose1(t), title: () => sel ? thingName(sel) : '', acts: () => [...card.querySelectorAll('.sg-acts button')],
+    more: () => [...(free3D() ? [{ id: 'measure', text: '量距離', keys: 'M', run: () => ruler.start() }] : []), { id: 'fit', text: '看全部', keys: 'F', run: () => api.viewer()?.setViewPreset('fit') }] });
+  const tape = button('量距離', () => ruler.toggle()); tape.id = 'measureBtn'; tape.title = '點兩個孔、邊或面，看相距多少（快捷鍵 M）';
   function startMove() { const key = sel.board ? `board-${sel.board}` : sel.root || groups(sel.fn)[0]?.root; sim.stop(); face = ''; said = null; const x = xray(); moving = true; if (x !== xray()) { seen = xray(); api.redraw3D(); } redo(); pick.begin(key); }
   /** 上下：銅柱多高。最短的叫「貼底板」（立板上是貼立板）；焊腳要留空，所以不是 0。 */
   function heightRow(i) {
@@ -556,7 +562,7 @@ export function createStage(app) {
 
   /** 每次重畫後呼叫；內容沒變就不動 DOM。 */
   function sync() {
-    const on = !!S.topo.robot; document.body.classList.toggle('robot-stage', on); if (!on) { sim.stop(); stage = 0; manual = false; sig = ''; overlay(); return; }
+    const on = !!S.topo.robot; document.body.classList.toggle('robot-stage', on); if (!on) { sim.stop(); ruler.stop(); tape.hidden = true; stage = 0; manual = false; sig = ''; overlay(); return; }
     build(); if (!stage) {
       stage = !chassisIn() ? 1 : todo() ? 2 : 3; if (fresh && chassisIn()) try { const [n, f] = (localStorage.getItem(LAST) || '').split('/'); if (n > 0 && n < 5) { stage = Number(n); if (f in S.topo.robot.slots) fn = f; } } catch { /* 照進度開 */ } fresh = false; setTimeout(() => api.redraw3D()); }
     if (api.busy()) manual = true;   // 接合預覽只在手動接合的面板確認
@@ -565,7 +571,7 @@ export function createStage(app) {
     if (edited && S.mode === 'bench') backFromParts();
     const key = JSON.stringify([!!sizer, sizer && sizeTool.ready(), !!sizer && !!sizeTool.node(), knob.info, stage, fn, adding, sel, fine, moving, said, list, manual, note, S.mode, S.designFocus, light(), S.topo.robot, S.topo.projectName, S.topo.sizeLimit, S.modules.map(m => [m.id, m.name, m.source, m.mount?.to]), S.comps.length, lastSize, planKey === workSig() && !!plan, sim.state()]);
     sim.sync(stage === 3 && !manual && S.mode === 'bench' ? tracks() : []);
-    if (key !== sig) { sig = key; render(); } overlay(); pick.sync(); select.sync();
+    if (key !== sig) { sig = key; render(); } overlay(); pick.sync(); select.sync(); ruler.sync(); tape.hidden = !free3D() || moving; tape.setAttribute('aria-pressed', String(ruler.on())); if (!tape.isConnected) document.getElementById('view3d').append(tape);
   }
   /** 模擬列的軌道：輪子一組，其他馬達各一條。 */
   function tracks() { const all = motors(), wheels = all.filter(m => m.fn === 'chassis' && !m.servo); return [...(wheels.length ? [{ ids: wheels.map(m => m.id), label: '輪子', spin: true, color: colorOf('chassis') }] : []), ...all.filter(m => !wheels.includes(m)).map(m => ({ ids: [m.id], label: `M${m.id} ${m.fn ? nameOf(functionById(m.fn)) : ''}`, color: colorOf(m.fn) }))]; }

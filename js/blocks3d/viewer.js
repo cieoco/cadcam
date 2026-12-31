@@ -1342,6 +1342,18 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
     return all;
   }
 
+  /** 射線由近到遠碰到的實體表面（世界座標的點與法向）；量測用，不含線條與背面。 */
+  function hitsAt(clientX, clientY) {
+    const rect = renderer.domElement.getBoundingClientRect(), out = [], seen = new Set(), nm = new THREE.Matrix3();
+    pointer.set((clientX - rect.left) / rect.width * 2 - 1, -(clientY - rect.top) / rect.height * 2 + 1); dynamic.updateMatrixWorld(true); camera.updateMatrixWorld(true); raycaster.setFromCamera(pointer, camera);
+    for (const hit of raycaster.intersectObjects(dynamic.children, true)) {
+      let o = hit.object; while (o && o !== dynamic && o.userData.pickKey === undefined) o = o.parent;
+      if (!o || o.userData.pickKey === undefined || !hit.face || seen.has(o.userData.pickKey)) continue; seen.add(o.userData.pickKey);
+      const n = hit.face.normal.clone().applyNormalMatrix(nm.getNormalMatrix(hit.object.matrixWorld)).normalize(); out.push({ key: o.userData.pickKey, partId: o.userData.partId, p: hit.point.toArray(), n: n.toArray(), d: hit.distance });
+    }
+    return out;
+  }
+
   let surfaceOverlay = null;
   function highlightSurface(hit) {
     if (surfaceOverlay) { scene.remove(surfaceOverlay); surfaceOverlay.geometry.dispose(); surfaceOverlay.material.dispose(); surfaceOverlay = null; }
@@ -1865,7 +1877,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
     stackControls, update, resize, dispose, start, stop, showAll, fitTo, getCameraPose, setCameraPose, setViewPreset, setExplode, getExtents, set onRebuilt(fn) { onRebuilt = fn; }, get viewUp() { return viewUp; }, viewFill, releaseFit() { fitHeld = false; }, setMarkers, setPreviewGhost, setHighlight, setCollisionLocations, project, projectPoints, subscribeProjection, tiltView, pickSurface, highlightSurface, setSurfacePickFocus:key=>surfacePickFocus.set(key),
     updatePlacementPreview, clearPlacementPreview, pickPlacementSurface, pickPlacementSurfaces, placementPreviewBounds,
     set onPick(fn) { onPick=fn; },
-    set onTap(fn) { onTap=fn; }, partsAt: (x, y) => pickAt(x, y, []), glow,
+    set onTap(fn) { onTap=fn; }, partsAt: (x, y) => pickAt(x, y, []), hitsAt, glow,
     setPickEnabled(on) { pickEnabled = !!on; tap=null; },
     get canvas() { return renderer.domElement; },
     get interacting() { return interacting; },
