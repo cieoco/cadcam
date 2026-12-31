@@ -481,9 +481,12 @@ export function startStandardBlank(options,hooks={}){
   // 改拿積木時結束未完成的馬達安裝，點畫布才不會放出馬達。
   document.getElementById('motorInstallation')?.close();S.placingMotor=false;S.pickBars=null;svg.style.cursor='';
   exitDrawPolygon();startDrawPolygon();blankHooks=hooks;
-  const origin=View.worldFromScreen(W*.4,H*.35);
+  const origin=View.worldFromScreen(W*.4,H*.35),L=options.lengthMm,h=options.heightMm||0;
+  // 不疊在現有零件上：同一個孔位重疊會分不出要點哪一件。
+  const seen=Object.values(displayPointCoords()),clash=seen.some(p=>p.x>origin.x-24&&p.x<origin.x+L+24&&p.y>origin.y-24&&p.y<origin.y+h+24);
+  if(clash){origin.y=Math.min(...seen.map(p=>p.y))-h-32;origin.x=Math.min(...seen.map(p=>p.x));}
   S.standardBlankDraft={...options,origin};blankHooks.changed?.(S.standardBlankDraft);
-  if(!S.comps.length)View.fit({minX:origin.x-20,maxX:origin.x+options.lengthMm+20,minY:origin.y-20,maxY:origin.y+(options.heightMm || 0)+20},visibleUserRect(svg));
+  if(clash||!S.comps.length)View.fit({minX:Math.min(origin.x,...seen.map(p=>p.x))-20,maxX:Math.max(origin.x+L,...seen.map(p=>p.x))+20,minY:origin.y-20,maxY:Math.max(origin.y+h,...seen.map(p=>p.y))+20},visibleUserRect(svg));
   setBanner('點畫布放置；拖本體或尺寸把手，放開即新增，放錯可復原');draw();
 }
 export function updateStandardBlank(options){if(!S.standardBlankDraft)return;S.standardBlankDraft={...S.standardBlankDraft,...options};draw();}

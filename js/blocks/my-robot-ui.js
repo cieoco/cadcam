@@ -1,4 +1,5 @@
 /** 我的機器人的畫面：設定視窗、替一個功能挑機構，以及組立清單依功能分組。用到才載入。 */
+import { sheetMode, setSheet } from './mobile-workspace.js';
 import { S } from './state.js';
 import { FUNCTIONS, functionById, owners, groupsOf, assign, setFunctions, guessRobot, sourceEntry } from './my-robot.js';
 import { resolveFocus } from './design-focus.js';
@@ -57,6 +58,7 @@ export async function drawOwn(f, api) {
   await window.blocks.setMode('design'); window.blocks.newDesign();
   Object.assign(S.topo, { robot: assign(S.topo.robot, f.id, ['#root']), rootDesignName: f.label, assemblyMembers: [...new Set([...S.topo.assemblyMembers || [], '#root'])] });
   window.blocks.scheduleAutosave(); window.blocks.draw();
+  if (sheetMode()) { window.blocks.setMobilePanel('build'); setSheet('half'); }   // 手機：打開下方面板，先看到第一步
 }
 /** 放入一個現成機構：這一格只有一組就換掉它，有車體就立刻裝上；全部合成一次復原。 */
 export async function addMechanism(f, entry, api, box) {

@@ -408,6 +408,7 @@
     "test/module-resize.mjs",
     "test/measure.mjs",
     "test/unit-cache.mjs",
+    "test/own-design.mjs",
     "test/module-resize-more.mjs",
     "test/board-carry.mjs",
     "test/parallel-arm.mjs",

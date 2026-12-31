@@ -7,7 +7,9 @@ import {sheetMode,setSheet} from './mobile-workspace.js';
 import {confirmEditorKey} from './editor-confirm-key.js';
 
 SHEET.make=makeSheet;
-export function openStandardBlank(kind,{start,update,confirm,cancel}){
+/** big：自己設計要裝到車上的機構，第一片板先給裝得上馬達、立得起來的大小。 */
+export function openStandardBlank(kind,{start,update,confirm,cancel,big=false}){
+ const [cols,rows]=big&&kind==='plate'?[11,7]:[kind==='bar'?8:6,4];
  if(kind==='arms')return import('./arm-blank-ui.js').then(m=>m.openArmBlank({start,update,confirm,cancel}));
  let panel=document.getElementById('standardBlankPanel');
  if(!panel){panel=document.createElement('section');panel.id='standardBlankPanel';document.querySelector('.creation-sections').before(panel);}
@@ -19,12 +21,12 @@ export function openStandardBlank(kind,{start,update,confirm,cancel}){
   if(map===fields){input.min=min;input.max=BLANK_SPAN_LIMIT/8+1;input.step=1;input.dataset.blankField=key;}else{input.step='any';input.dataset.blankMm=key;}
   label.append(input);map[key]=input;parent.append(label);
  };
- row(panel,fields,'columns',kind==='l'?'橫臂孔數':'長向孔數',kind==='bar'?8:6);
- if(kind!=='bar')row(panel,fields,'rows',kind==='l'?'直臂孔數':'寬向孔數',4);
+ row(panel,fields,'columns',kind==='l'?'橫臂孔數':'長向孔數',cols);
+ if(kind!=='bar')row(panel,fields,'rows',kind==='l'?'直臂孔數':'寬向孔數',rows);
  if(kind==='l')row(panel,fields,'armRows','臂寬孔列數',1,1);
  if(kind==='bar'){const two=document.createElement('button');two.type='button';two.className='tool-btn';two.dataset.blankTwoHole='';two.textContent='點兩孔放置';two.title='依序點兩個孔（或從孔拉到空白處），孔數依距離決定；放好後用插銷連接';two.onclick=()=>{cancel();if(sheetMode())setSheet('collapsed');window.blocks.startDrawStandardBar();};panel.append(two);}
  const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='特殊毫米尺寸';details.append(summary);panel.append(details);
- for(const[key,text,value]of[['originX','位置 X mm',0],['originY','位置 Y mm',0],['lengthMm','長向孔距 mm',kind==='bar'?56:40],...(kind!=='bar'?[['heightMm','直向孔距 mm',24]]:[]),...(kind==='l'?[['armWidthMm','臂寬 mm',13]]:[])])row(details,exact,key,text,value);
+ for(const[key,text,value]of[['originX','位置 X mm',0],['originY','位置 Y mm',0],['lengthMm','長向孔距 mm',(cols-1)*8],...(kind!=='bar'?[['heightMm','直向孔距 mm',(rows-1)*8]]:[]),...(kind==='l'?[['armWidthMm','臂寬 mm',13]]:[])])row(details,exact,key,text,value);
  const plain=document.createElement('input');plain.type='checkbox';
  if(kind==='plate'){
   const label=document.createElement('label');label.append(plain,'無孔自由板');panel.insertBefore(label,fields.columns.parentElement);
@@ -44,7 +46,7 @@ export function openStandardBlank(kind,{start,update,confirm,cancel}){
  const status=document.createElement('p');status.setAttribute('role','status');panel.append(status);
  const actions=document.createElement('footer');panel.append(actions);
  const button=(text,click)=>{const b=document.createElement('button');b.type='button';b.className='tool-btn';b.textContent=text;b.onclick=click;actions.append(b);return b;};
- const add=button('放到畫布',()=>{if(add.disabled)return;if(sheetMode())setSheet('collapsed');status.textContent='點畫布放置；拖本體或尺寸把手，放開即新增。';});add.dataset.blankPlace='';add.classList.add('primary');
+ const add=button('放到畫布',()=>{if(add.disabled)return;if(!sheetMode())return confirm();setSheet('collapsed');status.textContent='點畫布放置；拖本體或尺寸把手，放開即新增。';});add.dataset.blankPlace='';add.classList.add('primary');
  button('取消',cancel);
  const number=n=>n.value.trim()===''?NaN:Number(n.value);
  const options=()=>({kind,sheet:plain.checked,...Object.fromEntries(Object.entries(exact).filter(([k])=>!k.startsWith('origin')).map(([k,n])=>[k,number(n)])),origin:{x:number(exact.originX),y:number(exact.originY)}});

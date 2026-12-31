@@ -29,7 +29,7 @@ export function openArmBlank({start,update,confirm,cancel}){
  const status=el('p');status.setAttribute('role','status');panel.append(status);
  const actions=el('footer');panel.append(actions);
  const button=(text,click)=>{const b=el('button',{type:'button',className:'tool-btn',textContent:text,onclick:click});actions.append(b);return b;};
- const add=button('放到畫布',()=>{if(add.disabled)return;if(sheetMode())setSheet('collapsed');status.textContent='點畫布放置；拖本體，放開即新增。';});add.dataset.blankPlace='';add.classList.add('primary');
+ const add=button('放到畫布',()=>{if(add.disabled)return;if(!sheetMode())return confirm();setSheet('collapsed');status.textContent='點畫布放置；拖本體，放開即新增。';});add.dataset.blankPlace='';add.classList.add('primary');
  button('取消',cancel);
  const options=()=>panelOptions(state,origin);
  function report(){

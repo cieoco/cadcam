@@ -78,7 +78,8 @@ function summary() {
   if (shown(range)) return {text: `${txt($('workRangeValue'))} · ${txt($('workRangeDetail'))}`};
   const task = $('exampleLessonCard');
   if (shown(task) && task.classList.contains('workflow-active')) return {text: txt(task.querySelector('.lesson-card-title:not([style*="none"])')) || '任務'};
-  return {text: TAB_HINT[document.body.dataset.mobilePanel || 'build']};
+  const tab = document.body.dataset.mobilePanel || 'build', next = tab === 'build' && !$('creationNow')?.hidden && txt($('creationTitle'));
+  return {text: next ? `下一步：${next}` : TAB_HINT[tab]};
 }
 let queued = 0;
 function refresh() {

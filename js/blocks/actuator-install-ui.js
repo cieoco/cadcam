@@ -4,7 +4,7 @@ import {makeStandardBlank,isOutputBlank,isStandardBar} from './standard-blank.js
 import {inspectLinkExport,inspectPlateExport} from './exporters.js';
 import {deriveMotorMounts} from './build-plan-core.js';
 import {pointDisplayName} from './display-labels.js';
-import {actuatorChoices,actuatorHostPoints,actuatorPoint,planMotorInstallation,quickMotorChoices} from './actuator-installation.js';
+import {actuatorChoices,actuatorHostPoints,actuatorPoint,fixedPlate,planMotorInstallation,quickMotorChoices} from './actuator-installation.js';
 import {signedNumberInput,showNumber,readNumber} from './numeric-input.js';
 import {motorCarrierFrame,resolveMotorOrientation} from './motor-orientation.js';
 import {sheetMode,setSheet,visibleUserRect} from './mobile-workspace.js';
@@ -160,14 +160,14 @@ export function openMotorInstallation({stage=document.getElementById('stageSvg')
       else if(c.type==='triangle'&&c.standardBlank){const mounts=deriveMotorMounts(cs).filter(m=>m.frameBody===c.id).map(m=>({...m,settings:actuatorMountSettings(base.fabrication,m.kind)})),g=inspectPlateExport(c,['p1','p2','p3'].map(k=>world(c[k])),{...base.fabrication?.export,drive:base.fabrication?.drive},mounts);for(const ring of g.outlines)draw('path',{d:'M '+ring.map(p=>`${p.x} ${-p.y}`).join(' L ')+' Z',fill:'#dcecf0',stroke:color,'data-actuator-part':c.id});for(const cut of g.cutouts)draw('path',{d:'M '+cut.points.map(p=>`${p.x} ${-p.y}`).join(' L ')+' Z',fill:'white',stroke:color});for(const h of g.holes)draw('circle',{cx:h.x,cy:-h.y,r:h.r,fill:'white',stroke:color});}
       else continue;
       const available=c.type==='gear'?[{key:'p1',...c.p1}]:actuatorHostPoints(c).filter(p=>!(c.standardBlank?.mountHoles || []).some(h=>h.id===p.id)||p.id===oldCenter||p.key===request.hostEnd);
-      for(const entry of available){const k=entry.key,p=pts[entry.id] || entry;if(!(k==='p1'&&isOutputBlank(c)&&c.isInput&&c.ttOutput==='shaft'&&(c.motorType || 'tt')==='tt'))draw('circle',{cx:p.x,cy:-p.y,r:5,fill:'white',stroke:color,'stroke-width':2});
+      for(const entry of available){const k=entry.key,p=pts[entry.id] || entry;if(!(k==='p1'&&isOutputBlank(c)&&c.isInput&&c.ttOutput==='shaft'&&(c.motorType || 'tt')==='tt'))draw('circle',{cx:p.x,cy:-p.y,r:c.standardBlank?1.6:5,fill:'white',stroke:color,'stroke-width':c.standardBlank?.5:2});   // 格孔照實際大小，板子才看得到
         if(c.id===request.hostId||c.id===request.outputId)draw('circle',{cx:p.x,cy:-p.y,r:12,fill:'transparent','data-actuator-end':k,'data-owner':c.id});}
     }
     if(!old||old.type==='motor'){
       const radius=22*(maxX-minX)/Math.max(240,svg.getBoundingClientRect().width);
       for(const id of new Set(candidates.map(c=>c.nodeId))){
         const c=base.comps.find(c=>['p1','p2'].some(k=>c[k]?.id===id)),p=world(c?.p1?.id===id?c.p1:c?.p2);if(!p)continue;
-        draw('circle',{cx:p.x,cy:-p.y,r:7,fill:id===selectedNode?'#e88d27':'white',stroke:'#0e7490','stroke-width':2});
+        draw('circle',{cx:p.x,cy:-p.y,r:7/View.getScale(),fill:id===selectedNode?'#e88d27':'white',stroke:'#0e7490','stroke-width':2/View.getScale()});
         const hit=draw('circle',{cx:p.x,cy:-p.y,r:Math.max(12,radius),fill:'transparent','data-quick-node':id,role:'button',tabindex:0,'aria-label':`在${pointDisplayName(base.comps,id)}安裝馬達`});
         hit.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseNode(id);}};
       }
@@ -186,6 +186,16 @@ export function openMotorInstallation({stage=document.getElementById('stageSvg')
     request.outputId='';request.hostId='';
     if(options.length===1)Object.assign(request,options[0]);
     update();
+  }
+  /** 點到已經接好的轉軸：建議外殼固定在不動的那片、帶動會轉的那根，等使用者確認。孔槽放不下就換個方向。 */
+  function suggestAt(p){
+    const near=candidates.map(c=>{const o=base.comps.find(o=>o.id===c.outputId),q=o&&actuatorPoint(o,c.outputEnd,points);return {c,d:q?Math.hypot(q.x-p.x,q.y-p.y):1e9};}).sort((a,b)=>a.d-b.d)[0];
+    if(!near||near.d*View.getScale()>14||near.d>6)return false;
+    chooseNode(near.c.nodeId);
+    const still=c=>{const h=base.comps.find(h=>h.id===c.hostId);return !h?0:fixedPlate(h,base.comps)?3:[h.p1,h.p2].every(q=>q?.type==='fixed')?2:h.type==='triangle'?1:0;};
+    const best=candidates.filter(c=>c.nodeId===selectedNode).sort((a,b)=>still(b)-still(a))[0],turn={reversed:request.reversed,angleDeg:request.angleDeg};
+    for(const t of [turn,{reversed:!turn.reversed,angleDeg:0},{reversed:false,angleDeg:90},{reversed:false,angleDeg:-90}]){Object.assign(request,best,t);const r=planMotorInstallation(base,request,points,motion);if(r.ok&&!r.mountIssue)break;Object.assign(request,turn);}
+    update();return true;
   }
   svg.onpointerdown=e=>{
     if(placing&&!old){
@@ -210,7 +220,7 @@ export function openMotorInstallation({stage=document.getElementById('stageSvg')
     else if(endKey&&owner===request.outputId){request.outputEnd=endKey;update();}
   };
   svg.onpointermove=e=>{if(placementDrag?.id===e.pointerId){placeAt(e);return;}if(!rotation||rotation.id!==e.pointerId)return;const q=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse()),a=Math.atan2(-q.y-rotation.at.y,q.x-rotation.at.x)-rotation.start;request.angleDeg=rotation.angle+Math.atan2(Math.sin(a),Math.cos(a))*180/Math.PI;update();};
-  svg.onpointerup=e=>{if(placementDrag?.id===e.pointerId){placeAt(e);placementDrag=null;try{svg.releasePointerCapture(e.pointerId);}catch(_){}submit();return;}if(rotation?.id===e.pointerId){rotation=null;update();}};
+  svg.onpointerup=e=>{if(placementDrag?.id===e.pointerId){placeAt(e);placementDrag=null;try{svg.releasePointerCapture(e.pointerId);}catch(_){}if(!suggestAt(placement))submit();return;}if(rotation?.id===e.pointerId){rotation=null;update();}};
   svg.onpointercancel=()=>{cancelPlacement();if(rotation){request.angleDeg=rotation.angle;rotation=null;update();}};
   svg.onlostpointercapture=cancelPlacement;
   async function showScene(token){
@@ -231,7 +241,7 @@ export function openMotorInstallation({stage=document.getElementById('stageSvg')
     title.textContent=`${request.type==='mg995'?'舵機':request.type==='n20'?'N20 減速馬達':'馬達'}安裝`;
     if(document.activeElement!==bodyAngle)showNumber(bodyAngle,request.angleDeg);
     host.value=request.hostId;output.value=request.outputId;hostLocations();location.value=request.hostEnd;end.value=request.outputEnd;orientation.value=request.orientation;
-    quickSummary.textContent=placing?(!old?'點畫布放馬達軸心，拖曳放開即新增；之後可再接輸出桿。':placement?'已放軸心，可直接儲存馬達；也可點另一端建立輸出桿。':'點畫布放馬達軸心，或輸入座標與孔距。'):request.outputId?`帶動「${label(base.comps.find(c=>c.id===request.outputId))}」・${pointDisplayName(base.comps,selectedNode)||'所選軸心'}；${request.hostId==='world'?'外殼固定在圖面基準（會固定此孔）':`外殼固定在「${label(base.comps.find(c=>c.id===request.hostId))}」`}。`
+    quickSummary.textContent=placing?(!old?'點會轉的那個軸，或點板上的孔。':placement?'已放軸心，可直接儲存馬達；也可點另一端建立輸出桿。':'點畫布放馬達軸心，或輸入座標與孔距。'):request.outputId?`帶動「${label(base.comps.find(c=>c.id===request.outputId))}」・${pointDisplayName(base.comps,selectedNode)||'所選軸心'}；${request.hostId==='world'?'外殼固定在圖面基準（會固定此孔）':`外殼固定在「${label(base.comps.find(c=>c.id===request.hostId))}」`}。`
       :old?.type==='motor'?'尚未連接輸出；點圖上的桿孔，或在連接設定選零件。':old?'已預覽解除輸出；儲存後保留馬達與輸出零件，可再接回。':selectedNode?'這個孔連接了多個零件，請選要帶動的零件與承載方式。':candidates.length?'點圖上的孔，選馬達軸心。':'可先放馬達，再畫輸出桿。';
     quickChoices.replaceChildren();
     const options=candidates.filter(c=>c.nodeId===selectedNode);

@@ -11,8 +11,7 @@ import {tabNutPartGeometry} from './tab-nut-plan.js';
 import {syringeShapes} from './syringe-shape.js';
 import {planSyringeAttachmentResize} from '../core/syringe.js';
 import {assemblySyringeShapes} from '../blocks3d/syringe-scene.js';
-import {createSyringeUI} from './syringe-ui.js';
-let hydraulic=null;
+let hydraulic=null,hydraulicLoading=null;   // 針筒介面：作品有針筒或要加針筒時才載入
 let dimUI = null;   // 量尺介面（懶載入）
 import {assemblyWork,designIds,assemblyFamily,changeAssemblyMembership,normalizeAssemblyMembers} from './assembly-membership.js';
 import {faceCandidateModel} from './face-candidate.js';
@@ -382,16 +381,16 @@ const exampleController = createExampleController({
   isMobile: () => mobilePrompt(), showBuildPanel: () => setMobilePanel('build', {expandTools:false}),
   onLesson: setPractice
 });
-const creationPalette=createCreationPalette({cancel:()=>{Tools.exitDrawLink();Tools.exitDrawTriangle();Tools.exitDrawPolygon();cancelMotorMode();draw();},frame:()=>setGuideFrame(),play:()=>togglePlay()});
+const creationPalette=createCreationPalette({cancel:()=>{Tools.exitDrawLink();Tools.exitDrawTriangle();Tools.exitDrawPolygon();cancelMotorMode();draw();},frame:id=>setGuideFrame(id),play:()=>togglePlay()});
 const designGuide=createDesignGuide({frame:setGuideFrame,next:stage=>{
   if(stage==='frame'){setGuideFrame();return;}
   if(stage==='try'){togglePlay();return;}
   setMobilePanel('build');document.getElementById('creationTools').open=true;
   showAddTab(stage==='draw'?'parts':'power');
 }});
-function setGuideFrame(){
-  const comps=viewComps(),nodeId=S.selectedNodeId;
-  const result=guideFrameCandidate(comps,{nodeId,componentId:S.selectedLinkId||S.selectedTriangleId,positions:displayCoords()});
+function setGuideFrame(part){
+  const comps=viewComps(),nodeId=part?null:S.selectedNodeId;
+  const result=guideFrameCandidate(comps,{nodeId,componentId:part||S.selectedLinkId||S.selectedTriangleId,positions:displayCoords()});
   if(!result.ok){transient(result.message);return;}
   pause();pushUndo();
   const replacements=new Map(result.comps.map(c=>[c.id,c]));
@@ -1369,7 +1368,7 @@ const bench = createBench({
   getViewer: () => viewer3D, is3DActive: () => view3DActive, set3D, push3D: () => push3D(),
   // H1：組立 → 設計：焦點換成組立台選的模組（沒有就維持原本的分頁）。
   enterDesign: changed => { validateViewPlane(); reconcileMotorState(); saveFocus(); if (changed) fitView(); else draw(); },
-  enterBench: async () => { pause();mateTool.reset();ensureRootDesign();await ensureDesignShelf();reconcileMotorState(); if(hydraulic?.active())draw(); },
+  enterBench: async () => { pause();document.getElementById('motorInstallation')?.close();mateTool.reset();ensureRootDesign();await ensureDesignShelf();reconcileMotorState(); if(hydraulic?.active())draw(); },
   // B6：即時干涉用——目前作品的檢查參數（含各馬達行程），以及全行程時間軸點擊後把全部馬達設到指定角度。
   interferenceArgs: () => {
     const settings = { ...Settings.exportSettings(), drive: S.fabrication?.drive || FABRICATION_DEFAULTS.drive };
@@ -1400,7 +1399,7 @@ function selectModuleTarget(comp) {
   else if (type === 'gear') selectGear(id);
   else if (type === 'slider') selectSlider(id);
   else if (type === 'pulley' && kind === 'sprocket') selectSprocket(id);
-  else if (type === 'syringe') hydraulic.open(comp);
+  else if (type === 'syringe') loadSyringeUI().then(h=>h.open(comp));
 }
 
 // 隱性機架：所有 grounded 接點（fixed / motor / linear）視為同一個固定底座（機架）。
@@ -1743,9 +1742,14 @@ function solveFrame() {
   return { pts, sol };
 }
 
+/** 使用者指的是哪一件：選到的零件，或選到的孔只屬於一件時的那一件。 */
+function pickedPart(){
+  const own=new Set(S.selectedNodeId&&Model.pointRefs(viewComps(),S.selectedNodeId).map(r=>r.comp.id));
+  return S.selectedTriangleId||S.selectedLinkId||(own.size===1?[...own][0]:'');
+}
 function syncPalette() {
   const el=document.getElementById('mechanismStatus');
-  creationPalette.sync({key:S.designFocus || ROOT_TAB,parts:viewComps().filter(c=>!['anchor','motor'].includes(c.type)),driven:hasDriveSource(),ready:el?.dataset.state==='ready',status:el?.textContent||'',playing:!!document.getElementById('playBtn')?.classList.contains('playing'),
+  creationPalette.sync({key:S.designFocus || ROOT_TAB,parts:viewComps().filter(c=>!['anchor','motor'].includes(c.type)),pick:pickedPart(),swing:['arm','gripper','aim','lift','storage'].some(f=>S.topo.robot?.slots?.[f]?.includes(S.designFocus||ROOT_TAB)),driven:hasDriveSource(),ready:el?.dataset.state==='ready'||el?.dataset.chip==='verify',status:el?.textContent||'',playing:!!document.getElementById('playBtn')?.classList.contains('playing'),
     drawing:!!(S.drawingLink||S.drawingTriangle||S.drawingPolygon),quiet:!!practice.id||S.mode!=='design'||viewComps().some(c=>c.boxPanel)});
 }
 
@@ -2274,6 +2278,7 @@ function drawNow() {
   Tools.drawTrianglePreview(); // 三點桿模式：疊在最上層的三角預覽
   Tools.drawPolygonPreview();  // 多邊形板模式：疊在最上層的預覽
   chainEditor?.drawPreview();  // 鏈輪放置模式：第一個鏈輪與對齊後的第二個鏈輪預覽
+  if(!hydraulic&&S.comps.some(c=>c.type==='syringe'))loadSyringeUI();
   hydraulic?.render(allPts,sol?.isValid===true);
   drawMemberSweep(trajectoryData);
   drawTraceTrajectory(visibleTraces); // Trace stays visible over plate faces; hit testing remains on the holes.
@@ -3610,7 +3615,7 @@ async function init() {
   else if (S.topo.robot && (!S.comps.length || Object.values(S.topo.robot.slots).some(v => v.length))) bench.setMode('bench');
 }
 
-window.blocks = { inspectPin:at=>loadPinUI().then(m=>m.inspectPin(at)), startPin:()=>loadPinUI().then(m=>m.startPin()), startDrawStandardBar:()=>Tools.startDrawStandardBar(), pushUndo, pause, rebuild, scheduleAutosave, openStandardBlank:kind=>import('./standard-blank-ui.js').then(m=>m.openStandardBlank(kind,{start:Tools.startStandardBlank,update:Tools.updateStandardBlank,confirm:Tools.confirmStandardBlank,cancel:Tools.cancelStandardBlank})), selectModuleTarget, draw, startChainDrive, changeSprocketTeeth, setSprocketTeeth, alignChain, nudgeChain, deleteSprocketDrive, setSelectedMotorType, openAssemblySequence, openDesignList, checkSliderTask, exportVideo, setViewPlane, setDesignFocus: id => setDesignFocus(id), newDesign, designTabs: () => designTabs(S.comps, S.modules, focusOpts()), setMode: bench.setMode, benchSelect: bench.select, benchPickPort: bench.pickPort, benchCommit: bench.commit, benchCancel: bench.cancel, benchAdjust: bench.adjust, benchShowAll: bench.setShowAll, benchDebug: bench.debug, mateWizardDebug: bench.mateWizardDebug, benchLiveCheck: bench.liveCheck, benchTimeline: bench.runTimeline, benchJump: bench.jumpTo, placeMotor, openMotorChoice, pickMotorType, pickLinkTool, setMobilePanel, changeServoAngle, changeStroke, flipSlider, toggleSliderBase, convertLinkToSlider: Tools.convertLinkToSlider, changeSliderBodyLen, changeSliderCarrierLen, changeSliderRailOffset, changeSliderTravelStart, changeSliderTravelEnd, changeNodePos, addAnchor, addGearPair, addRackPinion, toggleRackOrientation, changeGearModule, changeGearTeeth, changeGearPinRadius, changeGearPinHoleDiameter, changeRackLength, changeRackBodyHeight, changeRackSlotLength, changeRackSlotWidth, applyRackStops, clearRackStops: gearEditor.clearRackStops, addLink, startDrawLink: Tools.startDrawLink, startDrawDisk: Tools.startDrawDisk, startDrawRail: Tools.startDrawRail, startDrawPolygon: Tools.startDrawPolygon, startDrawTriangle: () => Tools.startDrawTriangle('triangle'), startDrawJaw: () => Tools.startDrawTriangle('jaw'), clearAll, confirmClearAll, togglePlay, toggleMotorDirection, setLen, changeLen, setTriSide, setTriangleShapeMode, addTriangleOutlinePoint, selectLink, setNodeRole, removeNodeMotor, toggleTracePoint, toggleMeasurementReference, toggleGroundPositionLock, configureMotorMount, setMotorWorldMount, setMotorOrientation, toggleMotorReverse, deleteSelectedPart, releaseGearMesh, bringPart, toggle3D, fitView, undo: undoStep, redo: redoStep, saveFile, exportStep: () => import('./step-export.js').then(m => m.exportStepFile({ S, design: inDesign(), motorAngles: motorAnglesNow(), notify: transient })), setExportSetting: Settings.setExportSetting, setTtMountSetting: Settings.setTtMountSetting, setMg995MountSetting: Settings.setMg995MountSetting, setCncSetting: Settings.setCncSetting, setDriveSetting: Settings.setDriveSetting, setJointSetting: Settings.setJointSetting, exportLinksSvg, exportLinksDxf, downloadBuildPack, downloadAdapterStl, openFile, share, loadExample, requestExample };
+window.blocks = { inspectPin:at=>loadPinUI().then(m=>m.inspectPin(at)), startPin:()=>loadPinUI().then(m=>m.startPin()), startDrawStandardBar:()=>Tools.startDrawStandardBar(), pushUndo, pause, rebuild, scheduleAutosave, openStandardBlank:kind=>import('./standard-blank-ui.js').then(m=>m.openStandardBlank(kind,{big:!!S.topo.robot&&!viewComps().length,start:Tools.startStandardBlank,update:Tools.updateStandardBlank,confirm:Tools.confirmStandardBlank,cancel:Tools.cancelStandardBlank})), selectModuleTarget, draw, startChainDrive, changeSprocketTeeth, setSprocketTeeth, alignChain, nudgeChain, deleteSprocketDrive, setSelectedMotorType, openAssemblySequence, openDesignList, checkSliderTask, exportVideo, setViewPlane, setDesignFocus: id => setDesignFocus(id), newDesign, designTabs: () => designTabs(S.comps, S.modules, focusOpts()), setMode: bench.setMode, benchSelect: bench.select, benchPickPort: bench.pickPort, benchCommit: bench.commit, benchCancel: bench.cancel, benchAdjust: bench.adjust, benchShowAll: bench.setShowAll, benchDebug: bench.debug, mateWizardDebug: bench.mateWizardDebug, benchLiveCheck: bench.liveCheck, benchTimeline: bench.runTimeline, benchJump: bench.jumpTo, placeMotor, openMotorChoice, pickMotorType, pickLinkTool, setMobilePanel, changeServoAngle, changeStroke, flipSlider, toggleSliderBase, convertLinkToSlider: Tools.convertLinkToSlider, changeSliderBodyLen, changeSliderCarrierLen, changeSliderRailOffset, changeSliderTravelStart, changeSliderTravelEnd, changeNodePos, addAnchor, addGearPair, addRackPinion, toggleRackOrientation, changeGearModule, changeGearTeeth, changeGearPinRadius, changeGearPinHoleDiameter, changeRackLength, changeRackBodyHeight, changeRackSlotLength, changeRackSlotWidth, applyRackStops, clearRackStops: gearEditor.clearRackStops, addLink, startDrawLink: Tools.startDrawLink, startDrawDisk: Tools.startDrawDisk, startDrawRail: Tools.startDrawRail, startDrawPolygon: Tools.startDrawPolygon, startDrawTriangle: () => Tools.startDrawTriangle('triangle'), startDrawJaw: () => Tools.startDrawTriangle('jaw'), clearAll, confirmClearAll, togglePlay, toggleMotorDirection, setLen, changeLen, setTriSide, setTriangleShapeMode, addTriangleOutlinePoint, selectLink, setNodeRole, removeNodeMotor, toggleTracePoint, toggleMeasurementReference, toggleGroundPositionLock, configureMotorMount, setMotorWorldMount, setMotorOrientation, toggleMotorReverse, deleteSelectedPart, releaseGearMesh, bringPart, toggle3D, fitView, undo: undoStep, redo: redoStep, saveFile, exportStep: () => import('./step-export.js').then(m => m.exportStepFile({ S, design: inDesign(), motorAngles: motorAnglesNow(), notify: transient })), setExportSetting: Settings.setExportSetting, setTtMountSetting: Settings.setTtMountSetting, setMg995MountSetting: Settings.setMg995MountSetting, setCncSetting: Settings.setCncSetting, setDriveSetting: Settings.setDriveSetting, setJointSetting: Settings.setJointSetting, exportLinksSvg, exportLinksDxf, downloadBuildPack, downloadAdapterStl, openFile, share, loadExample, requestExample };
 window.blocks.changeFrameGround = changeFrameGround;
 window.blocks.setFrameSize = setFrameSize;
 for(const name of ['startFrameHole','setFrameHole','removeFrameHole'])window.blocks[name]=(...args)=>frameAction(name,...args);
@@ -3651,9 +3656,9 @@ if (gripperPilotSession) window.blocks.gripperPilot = {
   snapshot: () => Store.toSnapshot(S.comps, S.topo, S.counter, motorSnapshotState()),
   reopen: snapshot => { const norm = Store.normalizeSnapshot(snapshot); if (!norm) throw Error('作品格式無效'); applySnapshot(norm, { source: 'gripper-pilot' }); },
 };
-hydraulic=createSyringeUI({warnMotion:issue=>showMotionWarning(issue.message,issue),clearSelection:clearSelectionAndEditors,showEditor:openMobileEditPanel,is3D:()=>view3DActive,capture:()=>{viewer3D.renderNow();return viewer3D.canvas;},svg,comps:viewComps,points:()=>lastFullPts,seed:pts=>{lastSolved={...pts};prevSolved={...pts};},pushUndo,pause,rebuild,draw,save:scheduleAutosave,notify:transient,applyFabrication:Settings.applyFabricationProfile,setFrame:setMemberAsFrame,
+function loadSyringeUI(){return hydraulicLoading??=import('./syringe-ui.js').then(m=>{hydraulic=m.createSyringeUI({warnMotion:issue=>showMotionWarning(issue.message,issue),clearSelection:clearSelectionAndEditors,showEditor:openMobileEditPanel,is3D:()=>view3DActive,capture:()=>{viewer3D.renderNow();return viewer3D.canvas;},svg,comps:viewComps,points:()=>lastFullPts,seed:pts=>{lastSolved={...pts};prevSolved={...pts};},pushUndo,pause,rebuild,draw,save:scheduleAutosave,notify:transient,applyFabrication:Settings.applyFabricationProfile,setFrame:setMemberAsFrame,
   playing:on=>{playbackActive=on;const b=document.getElementById('playBtn');b.classList.toggle('playing',on);b.textContent=on?'⏸':'▶';}
-});
+});draw();return hydraulic;},e=>{hydraulicLoading=null;transient('針筒介面載入失敗，請再試一次。');throw e;});}
 // 量尺（js/blocks/dimension-ui.js）：第一次用到才載入，不佔啟動大小。
 let dimLoading = null;
 function loadDimUI() {
@@ -3668,8 +3673,8 @@ function loadDimUI() {
 }
 window.blocks.startDimension = async pointId => (await loadDimUI()).start(typeof pointId === 'string' ? pointId : undefined);
 window.blocks.startDimensionFromNode = () => window.blocks.startDimension(S.selectedNodeId || undefined);
-window.blocks.addSyringe=hydraulic.add;
-window.blocks.addFixedSyringe=hydraulic.addFixed;
+window.blocks.addSyringe=(...a)=>loadSyringeUI().then(h=>h.add(...a));
+window.blocks.addFixedSyringe=(...a)=>loadSyringeUI().then(h=>h.addFixed(...a));
 // AI 提案面板（ai-review-ui.js，只由本機橋接插入）用的接頭。
 let aiPreview=false;
 window.blocks.host={ready:init(),is3D:()=>view3DActive,set3D,norm:Store.normalizeSnapshot,load:normalizeIncomingSnapshotAsync,

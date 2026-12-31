@@ -37,7 +37,7 @@ function visibleClient(svg) {
   return r.height ? {x: s.left, y: s.top, width: r.width, height: r.height} : null;
 }
 export function visibleUserRect(svg) {   // 同上，換成 svg 座標（給 View.fit）
-  const r = visibleClient(svg), m = svg.getScreenCTM();
+  const r = visibleClient(svg), m = svg.getScreenCTM?.();
   if (!r || !m) return null;
   const i = m.inverse(), p = new DOMPoint(r.x, r.y).matrixTransform(i), q = new DOMPoint(r.x + r.width, r.y + r.height).matrixTransform(i);
   return {x: p.x, y: p.y, width: q.x - p.x, height: q.y - p.y};

@@ -82,7 +82,9 @@ for(const touchTargets of [false,true]){
  const [target,hole]=zoomSvg.children,large=Number(hole.getAttribute('r')),hitRadius=target.getAttribute('r');
  scale=1;zoomUpdates[0]({H:{x:8,y:0}});
  check(`孔徑隨縮放同比變小（${touchTargets?'手機':'桌機'}）`,Math.abs(large/Number(hole.getAttribute('r'))-4)<1e-9&&hole.getAttribute('data-hole-diameter-mm')==='3.2'&&Math.abs(Number(hole.style.strokeWidth)-.32)<1e-9);
- check('透明命中區保持尺寸且可選同孔',target.getAttribute('r')===hitRadius&&target.getAttribute('fill')==='transparent'&&hole.getAttribute('data-unused')==='');
+ // 2027-01-01：電腦上格孔很密時縮小命中區，孔與孔之間要點得到整片板；放大後仍是 9 px，手機維持大觸控區。
+ const hitNow=Number(target.getAttribute('r'));
+ check(`透明命中區${touchTargets?'保持尺寸':'不超過孔距的三成'}且可選同孔`,(touchTargets?target.getAttribute('r')===hitRadius:Number(hitRadius)===9&&Math.abs(hitNow-2.4)<1e-9)&&target.getAttribute('fill')==='transparent'&&hole.getAttribute('data-unused')==='');
  target.listeners.get('pointerdown')({});check('縮小後仍選到原孔',picked==='H');
 }
 report('mechanism-layer-render');

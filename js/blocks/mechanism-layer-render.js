@@ -174,7 +174,9 @@ export function renderNodes({ points, svg, groundIds, motorCenterIds, camCenterI
       if (touchHit) {
         const ctm = svg.getScreenCTM?.(), screenScale = ctm ? Math.hypot(ctm.a, ctm.b) : 1;
         touchHit.setAttribute('cx', p.x); touchHit.setAttribute('cy', p.y);
-        touchHit.setAttribute('r', (touchTargets ? 24 : 9) / (screenScale || 1));
+        // 沒用到的格孔不能把整片板蓋滿：孔很密時縮小命中區，孔與孔之間才點得到板子。
+        const q = unusedIds.has(id) && !touchTargets && project({ x: point.x + 8, y: point.y });
+        touchHit.setAttribute('r', q ? Math.min(9 / (screenScale || 1), .3 * Math.hypot(q.x - p.x, q.y - p.y)) : (touchTargets ? 24 : 9) / (screenScale || 1));
       }
     };
     update(points); registerUpdate(update);
