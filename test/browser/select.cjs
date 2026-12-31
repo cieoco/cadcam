@@ -23,6 +23,15 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   await hit('.sg-row[data-fn=chassis] button');const v=await p.locator('#view3d').boundingBox(),top=mobile?104:70,seen={};
   for(let j=0;j<14&&!(seen['手臂']&&seen['車體']&&seen['']);j++)for(let i=0;i<16;i++){const x=v.x+v.width*(.12+.05*i),y=v.y+top+(v.height-top-(mobile?66:110))*j/13;const k=await p.evaluate(async([x,y])=>{const e=document.elementFromPoint(x,y);return e?.tagName==='CANVAS';},[x,y]);if(!k)continue;await point(x,y);const t=await name();if(t&&!seen[t])seen[t]=[x,y];if(!t)seen['']=[x,y];if(seen['手臂']&&seen['車體']&&seen[''])break;}
   assert.ok(seen['手臂']&&seen['車體'],'3D 點得到手臂與車體：'+Object.keys(seen));assert.equal(await at(),'3');
+  // H2：桌機連點同一片才編輯；手機仍只選取。
+  const twice=async ([x,y])=>{if(mobile){await p.touchscreen.tap(x,y);await p.touchscreen.tap(x,y);}else await p.mouse.dblclick(x,y);};
+  await point(...seen['']);
+  await twice(seen['車體']);
+  if(!mobile)await p.locator('.sg-why').filter({hasText:'底盤尺寸固定'}).waitFor({timeout:4000});
+  await twice(seen['手臂']);
+  if(!mobile){await p.locator('.sz-field input').first().waitFor({timeout:5000});await hit('.sg-acts [data-act=edit]');}
+  else {await p.waitForTimeout(500);assert.equal(await p.locator('.sz-field').count(),0);}
+  assert.equal(await undo(),before);
   await point(...seen['手臂']);assert.equal(await name(),'手臂');assert.equal(await p.locator('.sg-row[data-fn=arm] button').getAttribute('aria-pressed'),'true','清單跟著亮');await shot('picked');
   if(!mobile){await p.mouse.move(...seen['車體']);await p.waitForTimeout(400);assert.equal(await p.locator('#pickTag.over').innerText(),'車體','滑過看得到名稱');await p.mouse.move(...seen['手臂']);await p.keyboard.press('Escape');await p.waitForTimeout(300);assert.equal(await name(),'','Esc 取消');await point(...seen['手臂']);}
   // 搬：亮出能對齊的線；取消不改作品

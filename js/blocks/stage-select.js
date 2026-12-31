@@ -58,13 +58,25 @@ export function createStageSelect(api, hooks) {
     raf = 0; const next = mouse && hooks.on() && !hooks.moving() ? thingAt(...mouse) : null, host = document.getElementById('view3d');
     if (!hooks.moving()) host.style.cursor = next ? 'pointer' : ''; over = next; paint();
   }
+  // 不等第二下才選取。只配對滑鼠的兩次有效點擊，觸控保留原手勢。
+  let last = null;
   function tap(x, y, kind) {
+    const prev = last; last = null;
     if (!hooks.on()) return false; if (hooks.moving()) return hooks.tapMove(x, y, kind);
-    const t = thingAt(x, y); if (kind !== 'mouse') over = null; if (!t && !hooks.picked()) return false; hooks.choose(t); return true;
+    const t = thingAt(x, y); if (kind !== 'mouse') over = null; if (!t && !hooks.picked()) return false; const now = performance.now();
+    const mouse = t && kind === 'mouse' && (t.part || t.board);
+    const edit = mouse && prev && hooks.picked() === prev.t && sameThing(t, prev.t) &&
+      t.part === prev.t.part && now - prev.time <= 400 && Math.hypot(x - prev.x, y - prev.y) <= 5;
+    hooks.choose(t);
+    if (edit) hooks.edit();
+    else if (mouse) last = { t, x, y, time: now };
+    return true;
   }
   function listen() {
     const host = document.getElementById('view3d');
-    host.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; if (e.buttons) { if (over) { over = mouse = null; paint(); } return; } mouse = [e.clientX, e.clientY]; raf ||= requestAnimationFrame(hover); });
+    host.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0) last = null; });
+    host.addEventListener('wheel', () => { last = null; }, { passive: true });
+    host.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; if (e.buttons) { if (last && Math.hypot(e.clientX-last.x,e.clientY-last.y)>5) last=null; if (over) { over = mouse = null; paint(); } return; } mouse = [e.clientX, e.clientY]; raf ||= requestAnimationFrame(hover); });
     host.addEventListener('pointerleave', () => { mouse = null; if (over) { over = null; paint(); } });
     document.addEventListener('keydown', e => { if (e.key !== 'Escape' || !hooks.on() || hooks.moving() || !hooks.picked() || document.querySelector('dialog[open]') || e.target.closest?.('input,select,textarea')) return; hooks.choose(null); });
   }

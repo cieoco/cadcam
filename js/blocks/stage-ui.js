@@ -335,6 +335,15 @@ export function createStage(app) {
   const free3D = () => S.mode === 'bench' && !!S.topo.robot && !manual && !face && !sim.state()[0] && !!stage;
   const canPick = () => S.mode === 'bench' && !!S.topo.robot && !manual && !!stage && !isWorking();
   const select = createStageSelect(api, {
+    edit: () => {
+      const button = card.querySelector('[data-act="edit"]');
+      if (!button || button.getAttribute('aria-pressed') === 'true') return;
+      if (!button.disabled) { button.click(); return; }
+      const why = sel.board ? '這是固定規格的電控零件，不能改尺寸。' : sel.fn === 'chassis' ? '這台底盤尺寸固定，不能改尺寸。' : '請先選好機構再改尺寸。';
+      const message = el('small', 'sg-why', why);
+      message.setAttribute('role', 'status');
+      card.querySelector('.sg-acts').after(message);
+    },
     on: canPick, seeInside: () => xray(), clear: t => !t.board && stage !== 4 && clear.has(t.fn || ''), picked: () => sel, choose: t => choose1(t), moving: () => moving, targets: () => pick.hosts().map(root => ({ fn: owners(S.modules, S.topo.robot).get(root), root })), tapMove: (x, y, kind) => pick.tap(x, y, kind),
     onlyPart: () => stage === 4, quiet: () => sim.state()[0] || !!face || sel?.board && xray() && stage === 2, name: t => thingName(t, true)
   });
