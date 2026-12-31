@@ -4,7 +4,7 @@ import { solidsAt, poses, motorRanges } from './seat-rule.js';
 import { hostPlates } from './my-robot-join.js';
 import { deckCentre, deckFrame, decksOf, wallSeat } from '../blocks3d/mecanum-solids.js';
 import { FUNCTIONS, functionById, groupsOf, sourceEntry } from './my-robot.js';
-import { cardOf, defaultZone, seatFrame, growBox, cannotMount, OWN_UPRIGHT, tooLow, hangsFrom, turnBox, turnCard } from './module-card.js';
+import { cardOf, defaultZone, seatFrame, growBox, cannotMount, OWN_UPRIGHT, OWN_FLAT, tooLow, hangsFrom, turnBox, turnCard } from './module-card.js';
 import { MODULE_CARDS } from './module-card-data.js';
 import { boardInfo, boardsFor, layoutBoard, turned } from './electronics.js';
 import { boardById } from './board-specs.js';
@@ -56,7 +56,7 @@ export function readSpace(work, robot) {
   for (const f of FUNCTIONS) if (f.id !== 'chassis') for (const g of groupsOf(work.modules, robot, f.id)) {
     if (/^tray-/.test(work.modules.find(m => m.id === g.root)?.source || '')) continue;   // 轉接托板跟著它的板子，不另外排
     if (saved[g.root]?.wait) { waiting.push(g.root); continue; }   // 還在等使用者確認位置：先不排
-    const host = work.modules.find(m => m.id === g.root)?.mount?.to?.module, now = chassis?.ids.includes(host) ? seatedAt(work, g.root) : null, entry = g.ids.map(id => sourceEntry(work.modules.find(m => m.id === id))).find(Boolean), spot = { ...at(g.root, defaultZone(f.id, fns, entry?.id) || 'deck'), ...(now && !saved[g.root] ? { ...now, auto: true } : {}) }, own = work.modules.find(m => m.id === g.root)?.source === SEAT_SOURCE, moduleId = entry?.id || (!own && spot.zone !== 'wrist' && tooLow(liveCard(work, g.ids, { moduleId: '', zone: spot.zone })) ? OWN_UPRIGHT : '');
+    const host = work.modules.find(m => m.id === g.root)?.mount?.to?.module, now = chassis?.ids.includes(host) ? seatedAt(work, g.root) : null, entry = g.ids.map(id => sourceEntry(work.modules.find(m => m.id === id))).find(Boolean), spot = { ...at(g.root, defaultZone(f.id, fns, entry?.id) || 'deck'), ...(now && !saved[g.root] ? { ...now, auto: true } : {}) }, own = work.modules.find(m => m.id === g.root)?.source === SEAT_SOURCE, made = g.ids.map(id => work.modules.find(m => m.id === id)?.source).find(q => q === OWN_UPRIGHT || q === OWN_FLAT), moduleId = entry?.id || (made ? made === OWN_UPRIGHT && spot.zone !== 'wrist' ? made : '' : !own && spot.zone !== 'wrist' && tooLow(liveCard(work, g.ids, { moduleId: '', zone: spot.zone })) ? OWN_UPRIGHT : '');
     if (spot.zone === 'wrist') delete spot.turn; const card = turnCard(liveCard(work, g.ids, { moduleId: own ? '' : moduleId, zone: spot.zone }), spot.turn); if (!card) { skipped.push(g.name); continue; }
     need.motors += card.motors; need.servos += card.servos;
     items.push({ key: g.root, ids: g.ids, fn: f.id, label: g.name, moduleId, card, ...(own ? { seated: true } : {}), ...spot, ...(ch?.resizable && isFitted(work, g, moduleId) ? { fitted: true } : {}), ...(ch?.decks && moduleId === FITTED ? { alone: '要夾在「外包側板底盤」的兩片側板之間；這台底盤請改用「收放滾輪進料」' } : cannotMount(moduleId, spot.zone) ? { alone: cannotMount(moduleId, spot.zone) } : {}) });

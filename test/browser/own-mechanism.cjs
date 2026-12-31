@@ -14,7 +14,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   const tap=async p=>{if(mobile)await page.touchscreen.tap(p.x,p.y);else{await page.mouse.move(p.x,p.y);await page.mouse.click(p.x,p.y);}await page.waitForTimeout(700);};
   await page.goto(base+'/blocks.html');await page.locator('#stagePanel .sg-go').waitFor();await hit('#stagePanel .sg-go');await hit('[data-module=four-wheel-box-chassis]');await idle();await place(page);await idle();
   await hit('#stageNav [data-step="1"]');await hit('.sg-add summary');await hit('[data-add=arm]');await page.waitForTimeout(400);
-  await page.getByRole('button',{name:'＋ 自己畫一個'}).click();await page.waitForFunction(()=>document.body.dataset.mode!=='bench');await page.waitForTimeout(800);
+  await page.getByRole('button',{name:'在平面圖裡畫'}).click();await page.waitForFunction(()=>document.body.dataset.mode!=='bench');await page.waitForTimeout(800);
   // 放板、放桿：按「放到畫布」就放好；第二件不疊在第一件上
   for(const n of [1,2]){await act();if(mobile){await hit('[data-blank-place]');await page.waitForTimeout(400);const q=await page.evaluate(async()=>{const {S}=await import('/js/blocks/state.js'),V=await import('/js/blocks/view.js'),o=S.standardBlankDraft.origin,m=document.querySelector('#stageSvg').getScreenCTM(),p=new DOMPoint(V.TX(o.x+4),V.TY(o.y)).matrixTransform(m);return {x:p.x,y:p.y};});await tap(q);}else await hit('[data-blank-place]');await page.waitForTimeout(600);assert.equal((await parts()).length,n,'放好第 '+n+' 件');}
   let [plate,bar]=await parts();assert.equal(plate.type,'triangle');assert.ok(!bar.ends.some(e=>[...plate.ends,...plate.holes].some(h=>Math.hypot(h.wx-e.wx,h.wy-e.wy)<4)),'桿子沒有疊在板子的孔上');

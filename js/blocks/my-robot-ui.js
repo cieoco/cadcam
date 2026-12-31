@@ -36,7 +36,7 @@ export function shell(title) {
 }
 /** 寫入作品：一次復原。 */
 export function save(robot, more = {}) { window.blocks.pushUndo(); Object.assign(S.topo, more, { robot }); refresh(); }
-function refresh() { window.blocks.rebuild(); window.blocks.draw(); window.blocks.scheduleAutosave(); if (S.mode === 'bench') window.blocks.benchSelect(null); }
+export function refresh() { window.blocks.rebuild(); window.blocks.draw(); window.blocks.scheduleAutosave(); if (S.mode === 'bench') window.blocks.benchSelect(null); }
 
 /** 還沒有機器人就從空白開始；已有的回到工作台，fn 有值就停在那個功能的「機構」。 */
 export async function openRobot(fn, api) {
@@ -113,8 +113,8 @@ export async function busy({ dialog: d, foot, close }, api, label, run, done = n
   if (!text) { refresh(); return; }
   close(); await window.blocks.setMode('bench'); refresh(); window.blocks.fitView(); api.notify(text, 8000);
 }
-const workNow = () => ({ comps: S.comps, modules: S.modules, params: S.topo.params, fabrication: S.fabrication, counter: S.counter, sizeLimit: S.topo.sizeLimit, assemblyMembers: S.topo.assemblyMembers });
-function apply(work, robot) {
+export const workNow = () => ({ comps: S.comps, modules: S.modules, params: S.topo.params, fabrication: S.fabrication, counter: S.counter, sizeLimit: S.topo.sizeLimit, assemblyMembers: S.topo.assemblyMembers });
+export function apply(work, robot) {
   S.comps = work.comps; S.modules = work.modules; S.counter = work.counter; S.topo.params = work.params; S.topo.assemblyMembers = work.assemblyMembers; S.topo.robot = robot;
   S.designFocus = resolveFocus(S.comps, S.modules, S.designFocus);
 }

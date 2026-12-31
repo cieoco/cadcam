@@ -163,13 +163,14 @@ function nearby(solids, mine) {
   return new Set(solids.filter(p => { const b = boxes.get(p); return mine.has(p.moduleId) || !p.moduleId || own.some(o => { const a = boxes.get(o); return [0, 1, 2].every(i => a.lo[i] - 1 < b.hi[i] && b.lo[i] - 1 < a.hi[i]); }); }));
 }
 /** 承接側與新裝側的馬達各自取樣、交叉檢查；回傳第一個問題，沒有則為空字串。 */
-export async function motionIssue(work, mine, tick = () => {}) {
+export async function motionIssue(work, mine, tick = () => {}, dense = 0) {   // dense：自己這一組每隔幾度看一次；會轉整圈的桿子只看兩個角度不夠
   const own = motorRanges(work.comps.filter(c => mine.has(c.moduleId))), rest = motorRanges(work.comps.filter(c => !mine.has(c.moduleId)));
   // 承接側自己的零件彼此早已查過；只查新裝的零件、它們的五金，以及和它們有關的組合。
   // 承接側馬達的編號是「motor:孔 id」，用孔 id 完全比對。
   const known = new Set([...work.modules.filter(m => !mine.has(m.id)).map(m => m.id), ...work.comps.filter(c => !mine.has(c.moduleId)).flatMap(c => [c.p1, c.p2, c.p3, ...(c.holes || [])].filter(Boolean).map(h => `motor:${h.id}`))]), focus = p => !known.has(p.moduleId);
   const grid = r => r.size ? (still(r) ? [0] : [0, 1, 2]).map(i => Object.fromEntries([...r].map(([m, v]) => { const s = spread(v); return [m, s[Math.min(i, s.length - 1)]]; }))) : [{}];
-  for (const a of grid(rest)) for (const b of grid(own)) {
+  const span = Math.max(0, ...[...own.values()].map(([lo, hi]) => hi - lo)), steps = dense && span ? Math.ceil(span / dense) : 0, mineAt = steps ? Array.from({ length: steps + 1 }, (_, i) => Object.fromEntries([...own].map(([m, [lo, hi]]) => [m, lo + (hi - lo) * i / steps]))) : grid(own);
+  for (const a of grid(rest)) for (const b of mineAt) {
     await tick();
     const at = solidsAt(work, { ...a, ...b }); if (!at) return '有姿態解不出來';
     const lost = (at.model.geometryDiagnostics || []).find(d => ['axle_invalid', 'tab_nut_invalid', 'face_fastener_invalid'].includes(d.code)); if (lost) return lost.reason;
@@ -229,7 +230,8 @@ export async function joinBySeat(source, { hostPart, template, aim = {}, replace
   if (why && aim.at) { const far = findSeats(hostMap, childMap, { ...aim, at: null }).sort((a, b) => Math.hypot(a.x - aim.at.x, a.y - aim.at.y) - Math.hypot(b.x - aim.at.x, b.y - aim.at.y))[0]; if (far) why = `選定位置附近沒有四個共同空孔；最近的在前後 ${far.x}、左右 ${far.y} mm，請在「排空間」改位置`; }
   const same = twins(work, host);
   // 底面只有螺絲、螺帽凸出時先用剛好夠高的隔柱；凸出更多（馬達）就只能伸出板外，由互撞檢查決定。
-  const gaps = lift ? [lift] : lowest > 0 && lowest <= RULE.gapsMm.at(-1) ? RULE.gapsMm.filter(g => g >= lowest) : [0];
+  const heights = root0?.source === 'own-flat' ? [...RULE.gapsMm, 12, 15, 20] : RULE.gapsMm;   // 自己設計的平放板：插銷的螺絲會露出 10.5 mm
+  const gaps = lift ? [lift] : lowest > 0 && lowest <= heights.at(-1) ? heights.filter(g => g >= lowest) : [0];
   for (const seat of seats.slice(0, tries)) for (const gap of gaps.slice(0, 1)) {
     const hs = seat.bolts.map(b => b.host), cs = seat.bolts.map(b => b.child), l = { a: cs[0][0] - cc[0], b: (hang ? -1 : 1) * (cs[0][1] - cc[1]) }, r = turn(l, seat.quarterTurns), shift = hs[0][1] - hc[1] - r.b;
     const next = { ...work, params, counter: made.counter, modules: [...work.modules, ...mods], comps: [...work.comps.map(c => same.has(c.id) && !c.boxPanel ? drill(c, hs) : c), ...made.comps.map(c => c.id === plate.id ? drill(c, cs) : c)], ...(work.assemblyMembers ? { assemblyMembers: [...work.assemblyMembers, ...mine] } : {}) };

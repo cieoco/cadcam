@@ -17,7 +17,7 @@ export const hangsFrom = (armId, clawId) => LOW_ARM.has(armId) && postureFor(cla
 export const defaultZone = (fn, fns = [], moduleId = '') => LOW_ARM.has(moduleId) ? 'front' : fn === 'gripper' ? (fns.includes('arm') ? 'wrist' : 'front') : ZONE_OF[fn] || null;
 /** 底盤板面上要直立（下緣立在板上）的機構；其餘平放。座板背後有馬達，平放會撞到承接板。 */
 /** 自己設計的機構沒有目錄資料：平放時底下凸出太多（座板背後有馬達），就當成要直立的。 */
-export const OWN_UPRIGHT = 'own:upright', tooLow = card => !!card && card.rest.lo[2] < -RULE.gapsMm.at(-1);
+export const OWN_UPRIGHT = 'own-upright', OWN_FLAT = 'own-flat', tooLow = card => !!card && card.rest.lo[2] < -RULE.gapsMm.at(-1);
 const UPRIGHT = new Set([OWN_UPRIGHT, 'scissor-lift', 'vex-iq-linq-scoop-lift', 'geared-lift-arm', 'vex-iq-armbot-sixbar-arm', 'rack-parallel-gripper', 'block-gear-gripper', 'fused-gear-gripper', 'vex-v5-dual-jaw-claw', 'compact-parallel-claw', 'compact-crab-claw', 'vex-iq-fling-catapult-arm', 'vex-iq-vrex-walking-leg', 'crank-slider-pusher', 'block-servo-sweeper', 'roller-frame']);
 /** 不適合裝在小底盤上的機構與原因；畫面直接說明，不去硬接。 */
 export const STANDALONE = Object.freeze({ 'roller-frame': '本身已是整機大小（304 × 190 × 156 mm），背板與底板已用榫槽互鎖，沒有空的下緣可以再立在底盤上，請當獨立機台使用' });

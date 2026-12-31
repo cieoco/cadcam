@@ -1,0 +1,46 @@
+/** 直接在車上設計：立板 → 從孔拉桿 → 加末端板 → 裝舵機 → 回頭改 → 復原 → 重開；桌機用滑鼠拖，手機用手指點。全程不離開 3D。 */
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const assert = require('node:assert/strict'), fs = require('node:fs');
+const base = process.env.TEST_URL || 'http://127.0.0.1:8000', dir = process.env.SHOT_DIR || 'output/own-in-car';
+(async () => {
+  fs.mkdirSync(dir, { recursive: true }); const b = await chromium.launch(process.env.CHROMIUM ? { args: ['--use-gl=swiftshader'] } : { channel: 'msedge' });
+  try { for (const width of [1320, 390]) {
+    const phone = width < 500, p = await (await b.newContext({ viewport: { width, height: phone ? 844 : 900 }, isMobile: phone, hasTouch: phone })).newPage(), errors = []; p.setDefaultTimeout(90000); p.on('pageerror', e => errors.push(e.message));
+    const S = f => p.evaluate(`(async()=>{const {S}=await import('/js/blocks/state.js');const own=S.modules.find(m=>/^own-/.test(m.source||''));const mine=S.comps.filter(c=>c.moduleId===own?.id);return (${f})(S,own,mine);})()`), head = () => p.locator('#stagePanel h2').textContent(), go = p.locator('#stagePanel .sg-go'), title = t => p.waitForFunction(t => document.querySelector('#stagePanel h2')?.textContent.includes(t), t);
+    const idle = async () => { await p.waitForFunction(async () => !(await import('/js/blocks/my-robot-ui.js')).isWorking()); await p.waitForTimeout(500); }, spot = q => p.evaluate(q => { const s = document.getElementById('ownLines').getBoundingClientRect(), n = document.querySelector(`#ownLines ${q}`); return n && [s.left + +n.getAttribute('cx'), s.top + +n.getAttribute('cy')]; }, q), tap = ([x, y]) => phone ? p.touchscreen.tap(x, y) : p.mouse.click(x, y), shot = n => p.screenshot({ path: `${dir}/${n}-${width}.png` });
+    const drag = async ([x, y], [u, v]) => { await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move((x + u) / 2, (y + v) / 2, { steps: 4 }); await p.mouse.move(u, v, { steps: 4 }); await p.mouse.up(); };
+    const goText = t => p.waitForFunction(t => document.querySelector('#stagePanel .sg-go')?.textContent.includes(t), t), holeId = (u, v, n = 0) => S(`(S,o,m)=>m[${n}].holes.find(h=>h.u===${u}&&(h.v||0)===${v}).id`);
+    await p.goto(`${base}/blocks.html`); await p.waitForFunction(() => window.blocks); await p.evaluate(() => window.blocks.openRobot()); await p.waitForSelector('#stagePanel');
+    await p.evaluate(async () => (await import('/js/blocks/my-robot-ui.js')).addSlot('arm')); await p.evaluate(() => window.blocks.stage(2, 'chassis')); await p.locator('.sg-card').first().click(); await idle();
+
+    // 1 立板：先看、改大小、再放
+    await p.evaluate(() => window.blocks.stage(2, 'arm')); await p.locator('[data-act=own]').click(); await goText('放這裡'); await p.waitForTimeout(700); await shot('1-plate'); assert.equal(await p.locator('#ownLines [data-knob]').count(), 2, '建議的位置上有兩個把手');
+    if (!phone) { const k = await spot('[data-knob=rows]'); await drag(k, [k[0], k[1] - 14]); await p.waitForTimeout(400); assert.ok(await S('(S,o,m)=>S.topo.params[m[0].r1Param]') > 48, '往上拖，板子變高'); } else { await p.locator('[data-key="own/rows"]').fill('8'); await p.locator('[data-key="own/rows"]').press('Enter'); await p.waitForTimeout(400); assert.equal(await S('(S,o,m)=>S.topo.params[m[0].r1Param]'), 56); }
+    const rows = await S('(S,o,m)=>S.topo.params[m[0].r1Param]/8+1'), undo0 = await S('S=>S.undoStack.length'); await goText('放這裡'); await go.click(); await title('拉出桿子'); await idle(); await p.waitForTimeout(1200);
+    assert.ok(await S('(S,o)=>!!o.mount'), '板子裝在車上'); assert.equal(await S('S=>S.undoStack.length'), undo0, '放入和裝上是同一步'); assert.equal(await p.evaluate(() => document.body.dataset.mode), 'bench', '沒有離開 3D');
+
+    // 2 從孔拉桿
+    const from = await spot(`[data-hole="${await holeId(56, 40)}"]`); if (!phone) await drag(from, [from[0] + 230, from[1] + 30]); else { await tap(from); await title('桿子多長'); await p.locator('[data-key="own/holes"]').fill('12'); await p.locator('[data-key="own/holes"]').press('Enter'); await shot('2-bar'); await go.click(); }
+    await title('改「桿子」'); await idle(); assert.ok(await S('(S,o,m)=>m.length===2&&m[1].p1.id===m[0].holes.find(h=>h.u===56&&h.v===40).id'), '桿子用插銷接在那個孔'); await shot('2-bar-done');
+    await p.locator('[data-key="own/len"]').fill('14'); await p.locator('[data-key="own/len"]').press('Enter'); await p.waitForTimeout(400); await idle(); assert.equal(await S('(S,o,m)=>S.topo.params[m[1].lenParam]'), 104, '數字改長度');
+
+    // 3 末端板
+    await p.locator('[data-tool=plate]').click(); await title('點桿子上的一個孔'); await p.waitForTimeout(500); await tap(await spot(`[data-hole="${await S('(S,o,m)=>m[1].p2.id')}"]`)); await goText('放好板子'); await shot('3-end'); await go.click(); await title('改「末端板」'); await idle(); assert.equal(await S('(S,o,m)=>m.length'), 3);
+
+    // 4 舵機：先看建議，再確認
+    await p.locator('[data-tool=mg995]').click(); await title('點一個插銷'); const pin = await S('(S,o,m)=>m[1].p1.id'); await p.waitForTimeout(400); await tap(await spot(`[data-node="${pin}"]`)); await goText('確認裝舵機'); await p.waitForTimeout(400); assert.equal(await S('(S,o,m)=>m.some(c=>c.motorMount)'), false, '還沒確認，作品沒變'); await shot('4-servo');
+    assert.ok(await p.locator('#ownLines [data-knob=swing]').count(), '角度有把手'); await go.click(); await title('改「舵機」'); await idle(); assert.deepEqual(await S('(S,o,m)=>[m[1].servoStart,m[1].servoEnd,m[1].motorMount.face]'), [0, 90, 'back']); await shot('5-done');
+    assert.deepEqual(await p.locator('#ownSteps button').evaluateAll(l => l.map(q => q.firstChild.textContent)), ['底板', '桿子', '末端板', '插銷', '插銷', '舵機']);
+
+    // 5 回頭改、擋下會撞的、復原
+    await p.locator('[data-key="own/to"]').fill('45'); await p.locator('[data-key="own/to"]').press('Enter'); await p.waitForTimeout(400); await idle(); assert.equal(await S('(S,o,m)=>m[1].servoEnd'), 45);
+    await p.locator('[data-key="own/from"]').fill('-120'); await p.locator('[data-key="own/from"]').press('Enter'); await p.waitForTimeout(400); await idle(); assert.match(await p.locator('.sg-note.bad').textContent(), /沒有改：.*會撞到/); assert.equal(await S('(S,o,m)=>m[1].servoStart'), 0, '會撞就不改');
+    await p.evaluate(() => window.blocks.undo()); await p.waitForTimeout(600); assert.equal(await S('(S,o,m)=>m[1].servoEnd'), 90, '一次復原');
+    await p.locator('#ownSteps button').first().click(); await title('改「底板」'); await p.locator('[data-key="own/cols"]').fill('13'); await p.locator('[data-key="own/cols"]').press('Enter'); await p.waitForTimeout(500); await idle(); assert.deepEqual(await S('(S,o,m)=>[S.topo.params[m[0].gParam],S.topo.params[m[0].r1Param]/8+1,!!o.mount,m.length]'), [96, rows, true, 3], '改底板會重新裝好');
+
+    // 6 試動、結束、重開
+    await goText('試動看看'); await go.click(); await goText('停止模擬'); await p.waitForTimeout(1500); await go.click(); await p.waitForTimeout(500); assert.equal(await p.locator('.sg-note.bad').count(), 0, '模擬沒有互撞');
+    await p.waitForTimeout(1500); await p.reload(); await p.waitForFunction(() => window.blocks); await p.waitForTimeout(1500); await p.evaluate(() => window.blocks.stage?.(2, 'arm')); await p.waitForTimeout(1500); assert.deepEqual(await S('(S,o,m)=>[m.length,!!o.mount,m[1].servoEnd]'), [3, true, 90], '重開還在');
+    await p.locator('#stagePanel').getByRole('button', { name: '繼續設計這個機構' }).click(); await title('做好了'); await shot('6-again'); assert.deepEqual(errors, []); console.log(`PASS own-in-car ${width}`); await p.context().close();
+  } } finally { await b.close(); }
+})().catch(e => { console.error(e); process.exit(1); });

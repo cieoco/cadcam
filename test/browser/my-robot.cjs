@@ -41,7 +41,7 @@ const base=process.env.TEST_URL||'http://127.0.0.1:8000',shots=process.env.SHOT_
   await step(3);await page.getByRole('button',{name:'手動接合…'}).click();await page.locator('.robot-head').waitFor();await hit('.robot-fn[data-fn=chassis] button');const rows=page.locator('.robot-group:not([hidden]) .mate-tree-row:not([hidden])');assert.ok(await rows.count()>1,'展開看得到板件');
   await shot('open');await rows.nth(1).click();await page.waitForTimeout(500);assert.equal(await page.locator('.mate-tree-row.selected').isVisible(),true,'選取的板件看得到');await hit('.robot-head button');await page.waitForTimeout(400);assert.match(await now(),/放不放得下/);
   // 自己畫：畫一根桿，畫好就在那一格
-  await add('arm');await page.getByRole('button',{name:'＋ 自己畫一個'}).click();await page.waitForFunction(()=>document.body.dataset.mode!=='bench');assert.match(await page.locator('#stageDraw').innerText(),/手臂/);
+  await add('arm');await page.getByRole('button',{name:'在平面圖裡畫'}).click();await page.waitForFunction(()=>document.body.dataset.mode!=='bench');assert.match(await page.locator('#stageDraw').innerText(),/手臂/);
   await page.evaluate(()=>window.blocks.addLink());await page.waitForTimeout(500);await shot('draw');await hit('#stageDraw .sg-go');await page.waitForFunction(()=>document.body.dataset.mode==='bench');await idle();
   s=await state();assert.equal(s.robot.slots.arm.length,1);assert.notEqual(s.robot.slots.arm[0],'#root');
   // 重開保留；拿掉一組可以復原

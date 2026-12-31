@@ -14,7 +14,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const CSS = '#pickLines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;overflow:hidden}#pickBar{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:10px;max-width:min(560px,calc(100% - 340px));padding:6px 6px 6px 14px;background:var(--s2);border:1px solid var(--ac);border-radius:var(--r);color:var(--t1);font-size:15px;line-height:1.45}#pickBar[hidden]{display:none}#pickBar.bad{border-color:var(--bd)}#pickBar .go{background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:700}#pickBar button[hidden]{display:none}#pickBar button{min-height:44px;padding:0 14px;font:inherit;border:1px solid var(--l2);border-radius:var(--r);background:var(--s1);color:var(--t1);cursor:pointer;flex:none}@media(max-width:640px){#pickBar{top:auto;bottom:8px;left:8px;right:8px;transform:none;max-width:none;font-size:14px}}';
 /** hooks：{ on() 正在搬, done() 搬完或取消, plan() 排好的配置（還沒算好回 null）, deck() 承接板的零件 id, busy(), move(key, patch, text, hold) 換位置, hold(key, hold, text) 只記關係, carry(key, spot, text) 裝到機構上, replan(places) 換位置後重算, ink() 顏色 } */
 export function createPickAlign(api, hooks) {
-  let svg, bar, text, goBtn, spinBtn, stopBtn, faces = [], open = new Map(), timer = 0, first = null, over = null, wait = null, waitAsk = false, viewer = null, off = null, raf = 0, mouse = null, last = '', memo = new Map(), memoPlan = null;
+  let svg, bar, text, goBtn, spinBtn, stopBtn, faces = [], open = new Map(), timer = 0, first = null, over = null, wait = null, waitAsk = false, viewer = null, off = null, raf = 0, mouse = null, last = '', memo = new Map(), memoPlan = null, shift = null;
   function build() {
     if (svg) return; document.head.append(Object.assign(el('style', '', CSS), { id: 'pickCss' })); const host = document.getElementById('view3d');
     svg = document.createElementNS(NS, 'svg'); svg.id = 'pickLines'; svg.setAttribute('aria-hidden', 'true'); bar = Object.assign(el('div'), { id: 'pickBar', hidden: true }); text = el('span'); text.setAttribute('role', 'status'); goBtn = button('放這裡', () => confirm(), 'go'); spinBtn = button('轉 90°', () => spin()); spinBtn.className = 'spin'; stopBtn = button('取消', () => reset(), 'stop'); bar.append(text, goBtn, spinBtn, stopBtn); host.append(svg, bar);
@@ -130,7 +130,7 @@ export function createPickAlign(api, hooks) {
     }
   }
   function draw() {
-    if (!svg) return; svg.replaceChildren(); if (!first && !hooks.on()) { dims(); return; } const plan = hooks.on() && hooks.ready(); if (!plan || hooks.busy()) return;
+    shift = null; if (!svg) return; svg.replaceChildren(); if (!first && !hooks.on()) { dims(); return; } const plan = hooks.on() && hooks.ready(); if (!plan || hooks.busy()) return;
     const host = svg.getBoundingClientRect(), ink = hooks.ink(), path = (rect, list, attrs, close) => { const q = toScreen(plan, rect, list); if (!q) return; const n = document.createElementNS(NS, 'path'); n.setAttribute('d', `M${q.map(p => `${p.x - host.left} ${p.y - host.top}`).join('L')}${close ? 'Z' : ''}`); for (const [k, v] of Object.entries({ fill: 'none', 'stroke-linecap': 'round', ...attrs })) n.setAttribute(k, v); svg.append(n); };
     const line = (l, attrs) => path(l.rect, ends(l.rect, l.axis, l.value), attrs), rects = rectsOf(plan), me = first && rects.find(r => r.key === first.key); api.viewer()?.glow?.ghost?.(null);
     for (const f of faces) if (f.rect && open.get(f.id)) path(f.rect, ring(f.rect), { stroke: ink.pick, 'stroke-width': 1.5, 'stroke-opacity': .8, fill: ink.pick, 'fill-opacity': over?.face === f ? .26 : .15, 'data-face': f.id }, true);
@@ -152,6 +152,7 @@ export function createPickAlign(api, hooks) {
     const ids = new Set(i.ids), comps = S.comps.filter(c => ids.has(c.moduleId)), plate = basePlate(comps, S.modules.filter(m => ids.has(m.id))), part = plate && api.model()?.materialParts?.find(p => p.partId === plate.id), f = frame(plan); if (!part || !f || !api.viewer().glow?.ghost) return;
     const a = seatFrame(part, plate, S.topo.params, { posture: i.seated ? 'flat' : postureFor(i.moduleId, i.zone), forward: i.seated ? { a: 1, b: 0 } : forwardOf(i.moduleId) }), arr = p => [p.x, p.y, p.z], o = arr(f({ x: i.x, y: i.y, z: plan.ch.deckZ + (i.lift || i.card.gapMm || 0) })), ray = (x, y, z) => arr(f({ x: i.x + x, y: i.y + y, z: plan.ch.deckZ + (i.lift || i.card.gapMm || 0) + z })).map((v, k) => v - o[k]), q = (i.turn || 0) * Math.PI / 2, X = ray(Math.cos(q), Math.sin(q), 0), Y = ray(-Math.sin(q), Math.cos(q), 0), Z = ray(0, 0, 1);
     const R = [0, 1, 2].map(r => [0, 1, 2].map(c => X[r] * a.x[c] + Y[r] * a.y[c] + Z[r] * a.z[c])), t = o.map((v, r) => v - R[r][0] * a.o[0] - R[r][1] * a.o[1] - R[r][2] * a.o[2]);
+    shift = [R[0][0], R[1][0], R[2][0], 0, R[0][1], R[1][1], R[2][1], 0, R[0][2], R[1][2], R[2][2], 0, ...t, 1];
     const of = new Map(comps.map(c => [c.id, 1])); api.viewer().glow.ghost((k, id) => of.has(id) || of.has(String(id || '').split('/')[0]) || ids.has(/Mod\d+/.exec(k)?.[0]), [R[0][0], R[1][0], R[2][0], 0, R[0][1], R[1][1], R[2][1], 0, R[0][2], R[1][2], R[2][2], 0, ...t, 1], color);
   }
   // ---- 點 ----
@@ -187,7 +188,7 @@ export function createPickAlign(api, hooks) {
       if (wait && !hooks.busy() && hooks.ready()) { begin(wait, waitAsk); return; }
       if (first && hooks.ready() && !itemOf(hooks.ready(), first.key)) reset(); if (!hooks.busy()) draw();
     },
-    begin, tap, confirm, /** 有東西可以按「放這裡」。 */ ready: () => !!first && (over?.held ? !bar.classList.contains('bad') : canBase()), /** 能帶板子的機構：搬的時候也亮起來。 */ hosts: () => first ? faces.filter(f => f.host && open.get(f.id)).map(f => f.host.key) : [], clear() { if (last && !first && !wait) tell(''); },
+    begin, tap, confirm, /** 正在看的位置：把零件從現在的地方搬過去的矩陣；沒有就是 null。 */ shift: () => shift, /** 有東西可以按「放這裡」。 */ ready: () => !!first && (over?.held ? !bar.classList.contains('bad') : canBase()), /** 能帶板子的機構：搬的時候也亮起來。 */ hosts: () => first ? faces.filter(f => f.host && open.get(f.id)).map(f => f.host.key) : [], clear() { if (last && !first && !wait) tell(''); },
     reset
   };
 }

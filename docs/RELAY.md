@@ -31,7 +31,7 @@
 | T1 | 量到同一個位置 | 自動接力試跑：顯示「同一個位置」 | 完成（Claude 施工、Codex 審查） |
 | S1–S3 | 速度包 2026.12.31.5 | 沒動到的機構不再重算；見 [SPEED-PACK.md](SPEED-PACK.md) | 完成（Claude） |
 | D1 | 自己設計機構：修通流程 2027.01.01.1 | 空白 → 板 → 桿 → 插銷 → 底座 → 舵機 → 裝上車 → 重開，桌機與手機照提示走得完；`test/browser/own-mechanism.cjs`、`test/own-design.mjs` | 完成（Claude） |
-| D2 | 直接在車上設計 | 使用者 2027-01-01 同意設計稿；從孔拉桿、點孔裝舵機都在 3D 裡完成 | 施工中（Claude，雲端） |
+| D2 | 直接在車上設計 2027.01.01.2 | 立板 → 從孔拉桿 → 末端板 → 舵機 → 回頭改 → 試動，全程在 3D；桌機與手機；見 [SDD-OWN-IN-CAR.md](SDD-OWN-IN-CAR.md) | 完成（Claude） |
 
 ## 自動接力的工作（程式讀這一段）
 
@@ -152,6 +152,13 @@
 ~~~
 
 ## 交接紀錄（新的在上面）
+
+### D2｜2027-01-01 Claude
+
+- 新檔 `js/blocks/own-ops.js`（計算）、`own-ui.js`（畫面）；`stage-ui.js` 只接起來。測試 `test/own-in-car.mjs`、`test/browser/own-in-car.cjs`（1320、390）。
+- 順帶改了共用的 `seat-rule.js`：`motionIssue` 多一個選用參數，只有自己設計的機構用；`own-flat` 的隔柱可到 20 mm。其他機構的結果不變。
+- 全套 449／449；瀏覽器 own-in-car、own-mechanism、my-robot、select、move、hotkeys、menu-measure、pick-align 通過。
+- 沒測：實機手機、真實滑鼠手感。齒輪、滑軌、針筒還是到平面圖加。
 
 ### 排程 parts1｜2027-01-01 Claude
 
