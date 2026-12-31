@@ -77,7 +77,7 @@
     "browser:servo-output-plate",
     "browser:motor-plates"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "B3",
