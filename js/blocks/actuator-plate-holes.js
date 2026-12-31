@@ -30,7 +30,7 @@ function bracketFeatures(source,comps,fabrication){
  return out;
 }
 // Used = another part or module mentions the hole id, or a syringe end sits on it (geometric occupied() stays below).
-const usedPoint=(comps,modules,owner,h,params)=>idCounts(comps.filter(c=>c!==owner),modules).has(h.id)||comps.some(c=>c.type==='syringe'&&['a','b'].some(k=>{const r=c[k],p=r?.componentId===owner.id&&attachmentPoint(r,comps,params),q=holeWorld(owner,h);return p&&Math.hypot(p.x-q.x,p.y-q.y)<.001;}));
+const usedPoint=(comps,modules,owner,h,params,seen={})=>(seen.ids||=idCounts(comps.filter(c=>c!==owner),modules)).has(h.id)||comps.some(c=>c.type==='syringe'&&['a','b'].some(k=>{const r=c[k],p=r?.componentId===owner.id&&attachmentPoint(r,comps,params),q=holeWorld(owner,h);return p&&Math.hypot(p.x-q.x,p.y-q.y)<.001;}));
 // Assembly may retain motor-only fabrication issues, never used/fixed/drilled-hole conflicts.
 // The default strict result remains the manufacturing gate; issues are derived, not saved.
 export function planActuatorPlateHoles(source,{assembly=false}={}){
@@ -69,7 +69,7 @@ export function planActuatorPlateHoles(source,{assembly=false}={}){
   const occupied=(p,r)=>features.some(f=>f.holes.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<r+q.r+1-1e-6)||f.cutouts.some(c=>inside(p,c.points)||edge(p,c.points)<r+1-1e-6));
   if(comps.some(c=>c.type==='syringe'&&!clamps.includes(c)&&['a','b'].some(k=>{const r=c[k],p=r?.componentId===host.id&&attachmentPoint(r,comps,source.params);return p&&occupied(p,1.6);})))return {ok:false,message:'馬達安裝特徵占用既有針筒接合位置，請換位置。'};
   for(const k of pointKeysFor(host))if(host[k]&&!centers.has(host[k].id)&&!clampNodes.some(h=>Math.hypot(h.x-host[k].x,h.y-host[k].y)<.001)&&!pool.some(h=>h.manufactured&&Math.hypot(holeWorld(host,h).x-host[k].x,holeWorld(host,h).y-host[k].y)<.001)&&occupied(host[k],1.6))return {ok:false,message:'安裝特徵占用板材主孔，請改用較大座板或另一個軸心孔。'};
-  const used=h=>usedPoint(comps,physicalModules,host,h,source.params);
+  const seen={},used=h=>usedPoint(comps,physicalModules,host,h,source.params,seen);
   const available=[],parked=[];
   for(const h of pool){const world=holeWorld(host,h);if(h.manufactured){available.push(h);continue;}if(occupied(world,(h.diameter || 3.2)/2)){if(!centers.has(h.id)&&(h.manufactured||h.type==='fixed'||used(h)))return {ok:false,message:h.manufactured?'新孔與已鑽孔重疊或留邊不足，請換位置或換板。':'安裝特徵會占用已固定或已連接的格孔，請先解除或換位置。'};parked.push(h);}else available.push(h);}
   host.holes=available;if(parked.length)host.standardBlank.mountHoles=parked;else delete host.standardBlank.mountHoles;
@@ -81,7 +81,7 @@ export function planActuatorPlateHoles(source,{assembly=false}={}){
   const direct=(out.motorType || 'tt')==='tt'&&out.ttOutput==='shaft',cuts=g.cutouts.filter(c=>c.layer==='TT_SHAFT_FLAT');
   const screws=special.filter(h=>/^(MG995_HORN|TT_HUB|N20_HUB)_SCREW$/.test(h.layer)).length;if(active&&!direct&&screws<2)return {ok:false,message:'輸出板至少需要2顆有效軸接頭固定螺絲，請調整板寬或孔規格。'};
   const occupied=(p,r)=>special.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<r+q.r+1-1e-6)||cuts.some(c=>inside(p,c.points)||edge(p,c.points)<r+1-1e-6);
-  const available=[],parked=[],used=h=>usedPoint(comps,physicalModules,out,h,source.params);
+  const available=[],parked=[],seen={},used=h=>usedPoint(comps,physicalModules,out,h,source.params,seen);
   if(comps.some(c=>c.type==='syringe'&&['a','b'].some(k=>c[k]?.componentId===out.id&&occupied({x:c[k].u,y:c[k].v},1.6))))return {ok:false,message:'軸接頭孔會占用針筒接合位置，請換接法。'};
   for(const h of pool){if(occupied({x:h.u,y:h.v},(h.diameter || 3.2)/2)){if(h.manufactured||h.type==='fixed'||used(h))return {ok:false,message:'軸接頭孔會占用已固定或已連接格孔，請先解除或換接法。'};parked.push(h);}else available.push(h);}
   out.holes=available;if(parked.length)out.standardBlank.mountHoles=parked;else delete out.standardBlank.mountHoles;
@@ -100,7 +100,7 @@ export function planActuatorPlateHoles(source,{assembly=false}={}){
   for(const h of special)if(!inside(h,ring)||edge(h,ring)<h.r+1-1e-6)return {ok:false,message:'軸接頭固定孔超出板材或留邊不足1 mm，請加大板材或移入軸心。'};
   for(const c of cuts)if(c.points.some(p=>!inside(p,ring)||edge(p,ring)<1-1e-6))return {ok:false,message:'輸出板扁軸孔超出板材或留邊不足1 mm，請加大板材或移入軸心。'};
   const occupied=(p,r)=>special.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<r+q.r+1-1e-6)||cuts.some(c=>inside(p,c.points)||edge(p,c.points)<r+1-1e-6);
-  const centerId=out.motorMount?.center,available=[],parked=[],used=h=>usedPoint(comps,physicalModules,out,h,source.params);
+  const centerId=out.motorMount?.center,available=[],parked=[],seen={},used=h=>usedPoint(comps,physicalModules,out,h,source.params,seen);
   for(const k of pointKeysFor(out))if(out[k]&&out[k].id!==centerId&&occupied(out[k],1.6))return {ok:false,message:'軸接頭孔占用板材主孔，請加大板材或換軸心孔。'};
   for(const h of pool){const w=holeWorld(out,h);if(occupied(w,(h.diameter || 3.2)/2)){if(h.id!==centerId&&(h.manufactured||h.type==='fixed'||used(h)))return {ok:false,message:'軸接頭孔會占用已固定或已連接格孔，請先解除或換位置。'};parked.push(h);}else available.push(h);}
   out.holes=available;if(parked.length)out.standardBlank.mountHoles=parked;else delete out.standardBlank.mountHoles;

@@ -40,7 +40,7 @@ export function mountFacePlacement(comps, modules, childId, { hostId, outputId, 
   }
 
   try {
-    const input = structuredClone({comps:list,modules:modList,params:isRecord(params) ? params : {}});
+    const input = {comps:list,modules:modList,params:isRecord(params) ? params : {}};   // 只讀；編譯端會自己留副本
     const asm = compileAssembly(input.comps, input.modules, { params: input.params });
     const solved = solveAssembly(asm, { thetaDeg: 0, motorAngles: {} });
     if (!solved || !solved.isValid || !solved.perModule || !solved.perModule[hostId]?.isValid) return fail('宿主在參考姿態無法求解。');

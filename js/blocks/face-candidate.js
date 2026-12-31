@@ -52,7 +52,7 @@ export function buildFaceCandidate(source,{childId,hostEndpoint,childEndpoint,se
  const mounted=mountFacePlacement(work.comps,work.modules,childId,{hostId:host.moduleId,outputId:host.outputId,frameEdge:hostEndpoint?.frame?.edge ?? hostEndpoint?.frameEdge,face},work.params);
  if(!mounted.ok)return failed('mount_invalid',mounted.reason,sourceRevision);
  work.modules=work.modules.map(m=>m.id===childId?{...m,mount:mounted.mount}:m);
- const prepared=prepareConnectionWork(work.comps,work.modules,work.topo,{stockMm,exportSettings});work.modules=prepared.modules;work.params=work.topo.params;
+ const prepared=prepareConnectionWork(work.comps,work.modules,work.topo,{stockMm,exportSettings,reuse:true});work.modules=prepared.modules;work.params=work.topo.params;
  const mod=work.modules.find(m=>m.id===childId);
  const tabPlans=selection.fastener?tabNutPlans(work.comps,work.modules,work.params,{stockMm,exportSettings:{...exportSettings,drive:work.fabrication?.drive},fabrication:work.fabrication}).filter(p=>p.moduleId===childId):[],tabNut=tabPlans[0],badTab=tabPlans.find(p=>!p.ok);
  if(tabNut)tabNut.contactResults=tabPlans.map(p=>({ok:p.ok,reason:p.reason,connectionId:p.connectionId,hostPart:p.host?.compId,childPart:p.child?.compId,omittedHoles:p.omittedHoles}));
@@ -99,7 +99,7 @@ function prepareCandidate(candidate,pose){
  work.topo ||= {params:work.params || {}};
  work.stockMm ||= Number(work.fabrication?.cnc?.stockThicknessMm) || FABRICATION_DEFAULTS.cnc.stockThicknessMm;
  work.exportSettings ||= work.fabrication?.export || {};work.joint ||= work.fabrication?.joint || FABRICATION_DEFAULTS.joint;
- work.topo.params.theta=pose.theta || 0;const prepared=prepareConnectionWork(work.comps,work.modules,work.topo,{stockMm:work.stockMm,exportSettings:work.exportSettings});work.modules=prepared.modules;work.params=work.topo.params;
+ work.topo.params.theta=pose.theta || 0;const prepared=prepareConnectionWork(work.comps,work.modules,work.topo,{stockMm:work.stockMm,exportSettings:work.exportSettings,reuse:true});work.modules=prepared.modules;work.params=work.topo.params;
  return {all,work,prepared,asm:compileAssembly(work.comps,work.modules,work.topo)};
 }
 export async function validateFaceCandidate(candidate,pose={},compute,sceneInput){

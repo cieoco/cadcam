@@ -9,6 +9,7 @@
 ## 入口與開發規範
 
 - [RELAY.md](RELAY.md) — 接力單：Codex 與 Claude 共用，施工前先讀
+- [SPEED-PACK.md](SPEED-PACK.md) — 速度包：做法、不能踩的線與量測
 - [rules.md](../.agent/rules.md) — AI Coding Rules for this Project
 - [how_to_add_complex_mechanism.md](../.agent/workflows/how_to_add_complex_mechanism.md) — 新增複雜機構開發指南
 - [AGENTS.md](../AGENTS.md) — AGENTS.md

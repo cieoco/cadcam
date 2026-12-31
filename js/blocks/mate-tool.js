@@ -9,7 +9,6 @@
  * 版面都在「畫面 px」算：每個目標有 44 px 的隱形點擊區，任兩個目標至少相距 SEP px。
  */
 import { S } from './state.js';
-import { openConnectionEditor } from './connection-editor.js?v=20261007_facecolor';
 import * as View from './view.js';
 import { mateOverlay, ARROW_GAP_PX, ARROW_LEN_PX } from './mates-view.js';
 import { effectiveMates, suggestMates, setAttach, addReceive, removeReceive, renameReceive } from './mates.js';
@@ -289,9 +288,12 @@ export function createMateTool(deps) {
     return out;
   }
   const btn = $('mateToolBtn'), adoptBtn = $('mateAdopt');
-  $('facePartsBtn')?.addEventListener('click', () => {
-    const mod = focusModule(); if (!mod) return;
+  $('facePartsBtn')?.addEventListener('click', async () => {
+    if (!focusModule()) return;
     pause();
+    const { openConnectionEditor } = await import('./connection-editor.js?v=20261007_facecolor').catch(() => ({}));   // 按了才載入
+    const mod = focusModule(); if (!mod) return;
+    if (!openConnectionEditor) { transient('接合面視窗載入失敗，請重新整理後再試。'); return; }
     openConnectionEditor({ mod, comps: S.comps, params: S.topo.params, settings: S.fabrication?.export || {},
       commit: changed => {
         pushUndo(); S.modules = S.modules.map(m => m.id === mod.id ? changed : m);

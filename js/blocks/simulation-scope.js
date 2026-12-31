@@ -16,7 +16,7 @@ export function createSimulationScope({comps,modules,topo,compiled,assembly,mode
     comps:local,
     moving,
     compiled:isolated||partial||loose?compileTopology(moving,topo,new Set()):compiled,
-    assembly:isolated?null:partial||loose?(active.modules.length?compileAssembly(moving,active.modules,topo):null):assembly,
+    assembly:isolated?null:partial||loose?(active.modules.length?compileAssembly(moving,active.modules,topo,{live:true}):null):assembly,
     // 整份範例的任務契約不可套用在單一子設計；局部仍走一般求解與行程檢查。
     wholeWork:!isolated&&!partial,
     modules:isolated?modules.filter(m=>m.id===designFocus).map(m=>({...m,mount:undefined})):active.modules
