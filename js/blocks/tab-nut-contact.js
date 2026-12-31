@@ -44,20 +44,20 @@ export function actualTabContact(host,child,face){
  const candidates=[...find(host,child,face,false),...find(child,host,inverseTabFace(face),true)];
  return candidates.length===1?candidates[0]:null;
 }
-export function omittableGridHoles(surface,comps,modules,params){
+export function omittableGridHoles(surface,comps,modules,params,shared={}){
  const c=comps.find(c=>c.id===surface.compId);if(!c?.standardBlank)return new Set();
  const special=new Set((c.standardBlank.mountHoles||[]).map(h=>h.id));
  // Identity maps describe a copy; they are not physical uses of every grid hole.
- const physicalModules=modules.map(({designInstance,...m})=>m),use=idCounts(comps,physicalModules);
+ const physicalModules=shared.modules||=modules.map(({designInstance,...m})=>m),use=shared.use||=idCounts(comps,physicalModules);   // shared：同一次規劃只數一次
  return new Set((c.holes||[]).filter(h=>/_H\d+_\d+(?:_|$)/.test(h.id)&&!h.manufactured&&(h.u%8===0||c.standardBlank.kind==='plate'&&h.u===params[c.gParam])&&(h.v%8===0||c.standardBlank.kind==='plate'&&h.v===params[c.r1Param])&&h.diameter===3.2&&!special.has(h.id)&&!isHoleUsed(c,h,comps,{modules:physicalModules,params,use})).map(h=>h.id));
 }
 const near=(h,r,web)=>inside(h,r)||r.some((a,i)=>segmentDistance(h,a,r[(i+1)%r.length])<(h.r||h.diameterMm/2)+web-1e-6);
 /** Grid-hole suppression is derived machining data, not removal of editable points. */
-export function planActualTabContact({host,child,face,connectionId,settings,comps,modules,params}){
+export function planActualTabContact({host,child,face,connectionId,settings,comps,modules,params,shared={}}){
  const contact=actualTabContact(host,child,face);
  if(!contact)return {ok:false,reason:'目前兩板沒有唯一的直邊與板面垂直接觸；保留位置，請先調整定位。',connectionId};
  const surfaces={host:contact.host,child:contact.child},eligible={};
- for(const role of ['host','child'])eligible[role]=omittableGridHoles(surfaces[role],comps,modules,params);
+ for(const role of ['host','child'])eligible[role]=omittableGridHoles(surfaces[role],comps,modules,params,shared);
  const trimmed=role=>({...surfaces[role],holes:surfaces[role].holes.filter(h=>!eligible[role].has(h.id))});
  const plan=planTabNutGeometry({host:trimmed('host'),child:trimmed('child'),face:contact.face,settings,connectionId});
  if(!plan.ok)return {...plan,...surfaces};

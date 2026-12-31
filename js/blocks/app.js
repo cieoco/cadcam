@@ -1446,7 +1446,7 @@ function rebuild({save=true}={}) {
   }
   if(prepared.warnings.length)transient(prepared.warnings[0]);
   // 雙軌：求解改讀這份，繪製仍讀 S.compiled；沒有模組時維持 null，求解走原本的 S.compiled（不重複編譯）。
-  S.assembly = S.modules.length ? compileAssembly(S.comps, S.modules, S.topo) : null;
+  S.assembly = S.modules.length ? compileAssembly(S.comps, S.modules, S.topo, { live: true }) : null;
   lastSolved = {};               // 拓撲變了：丟掉舊解，避免拿到不相干的種子
   prevSolved = {};
   geomVersion++;                 // 結構/參數變了：讓軌跡快取失效（getTrajectoryData 重算）

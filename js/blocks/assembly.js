@@ -18,6 +18,7 @@ import { adapterChildHoles, jointKindOf } from './orthogonal-joint.js';   // D2�
 import { assemblyRoles, machineComps } from './assembly-roles.js';   // M5a：底座／機器／未安裝（純函式，不回頭引用本檔）
 import {readConnectionHost} from './connection-descriptor.js';
 import {frameStockOf} from './frame-stock.js';
+import { cachedCompile, cachedSolve, seedIds } from './unit-cache.js';
 
 const D2R = Math.PI / 180;
 const IDENTITY_POSE = { x: 0, y: 0, a: 0 };
@@ -57,7 +58,7 @@ function sortModulesByMountOrder(modules) {
   return result;
 }
 
-export function compileAssembly(comps, modules, topo) {
+export function compileAssembly(comps, modules, topo, { live = false } = {}) {
   const allComps = Array.isArray(comps) ? comps : [];
   const modList = Array.isArray(modules) ? modules : [];
   if (!modList.length) {
@@ -65,7 +66,7 @@ export function compileAssembly(comps, modules, topo) {
     return { single, units: [], params: single.params, tracePoint: topo?.tracePoint };
   }
   const compileUnit = (unitComps) => unitComps.length
-    ? compileTopology(unitComps, { ...topo, params: { ...(topo?.params || {}) } }, new Set())
+    ? cachedCompile(unitComps, topo, compileTopology, { live })
     : null;
   const rootComps = allComps.filter(c => !c.moduleId);
   const rootCompiled = compileUnit(rootComps);
@@ -340,17 +341,17 @@ export function solveAssembly(asm, params) {
     }
     let unitParams = params;
     if (params && params._prevPoints) {
-      const local = {};
-      for (const id in params._prevPoints) {
+      const local = {}, still = ref === now;
+      for (const id of seedIds(unit.compiled)) {   // 只換算這個模組自己會用到的點
         const p = params._prevPoints[id];
-        if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) local[id] = inverseTransformPoint(p, ref, now);
+        if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) local[id] = still ? { x: p.x, y: p.y } : inverseTransformPoint(p, ref, now);
       }
       unitParams = { ...params, _prevPoints: local };
     }
-    const sol = solveTopology(unit.compiled, unitParams);
+    const sol = cachedSolve(unit.compiled, unitParams, solveTopology);
     for (const id in sol.points) {
       const p = sol.points[id];
-      points[id] = (p && Number.isFinite(p.x) && Number.isFinite(p.y)) ? transformPoint(p, ref, now) : p;
+      points[id] = (p && Number.isFinite(p.x) && Number.isFinite(p.y)) ? ref === now ? { x: p.x, y: p.y } : transformPoint(p, ref, now) : p;
     }
     perModule[unit.id] = { isValid: !!sol.isValid, isUnderconstrained: !!sol.isUnderconstrained, unresolvedPointIds: sol.unresolvedPointIds || [], errorReason: sol.errorReason, reason: sol.isValid ? 'ok' : 'solve-invalid' };
   }

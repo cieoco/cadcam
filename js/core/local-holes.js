@@ -2,6 +2,8 @@
 export const localHoles=c=>['bar','triangle','gear'].includes(c?.type)?(c.holes || []).filter(h=>Number.isFinite(h.u)&&Number.isFinite(h.v)):[];
 export const holeSide=c=>c.standardBlank&&c.p3&&((c.p2.x-c.p1.x)*(c.p3.y-c.p1.y)-(c.p2.y-c.p1.y)*(c.p3.x-c.p1.x))<0?-1:1;
 export function holeWorld(c,h){const a=c.p1,b=c.p2,v=h.v*holeSide(c),L=Math.hypot(b.x-a.x,b.y-a.y);if(!L)return {x:a.x,y:a.y};const ux=(b.x-a.x)/L,uy=(b.y-a.y)/L;return {x:a.x+h.u*ux-v*uy,y:a.y+h.u*uy+v*ux};}
+/** 同一個零件的多個孔一次算完；與 holeWorld 同一條算式。 */
+export function holeWorlder(c){const a=c.p1,b=c.p2,side=holeSide(c),L=Math.hypot(b.x-a.x,b.y-a.y);if(!L)return()=>({x:a.x,y:a.y});const ux=(b.x-a.x)/L,uy=(b.y-a.y)/L;return h=>{const v=h.v*side;return {x:a.x+h.u*ux-v*uy,y:a.y+h.u*uy+v*ux};};}
 // 齒條孔：u 沿齒條軸、v 沿法向，與求解器同式；端孔（endA／endB）要齒條長度 L，沒給就退回原點。
 export function rackHoleWorld(c,h,L){
  const a=(Number(c.axisDeg)||0)*Math.PI/180,x=Number(c.p1?.x)||0,y=Number(c.p1?.y)||0,end={endA:-.5,endB:.5}[h.role];

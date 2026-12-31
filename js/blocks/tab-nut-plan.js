@@ -1,6 +1,6 @@
 /** Adapter from persisted connections to the shared laser geometry plan. */
 import {buildMountSurfaces,findMountSurface} from './mount-surfaces.js';
-import {planTabNutGeometry,ringDistance} from './tab-nut-geometry.js';
+import {planTabNutGeometry,ringNear} from './tab-nut-geometry.js';
 import {isFixedMountPart} from './part-types.js';
 import {readConnectionDescriptor} from './connection-descriptor.js';
 import {planActualTabContact,actualTabContact,relativeTabFace} from './tab-nut-contact.js';
@@ -19,10 +19,20 @@ function rawPlan(comps,modules,params,mod,opts,over={}){
   const surfaces=(moduleId,partId)=>buildMountSurfaces({comps,modules,params,moduleId,partId,exportSettings:opts.exportSettings||{},fabrication:opts.fabrication,thicknessMm:opts.stockMm||3,drilling:true}).surfaces||[];
   const host=findMountSurface(surfaces(d.host.moduleId),mod.mount.to),child=over.child||surfaces(mod.id,d.child.partId).find(s=>s.compId===d.child.partId);
   if(!host||!child)return fail('找不到實際接合板件。');
-  const plan=mod.mount.face.selection.fastener.contactMode==='actual'?planActualTabContact({host,child,face:mod.mount.face,connectionId:over.id||d.id,settings:mod.mount.face.selection.fastener,comps,modules,params}):{...planTabNutGeometry({host,child,face:mod.mount.face,connectionId:over.id||d.id}),host,child};
+  const plan=mod.mount.face.selection.fastener.contactMode==='actual'?planActualTabContact({host,child,face:mod.mount.face,connectionId:over.id||d.id,settings:mod.mount.face.selection.fastener,comps,modules,params,shared:opts.shared}):{...planTabNutGeometry({host,child,face:mod.mount.face,connectionId:over.id||d.id}),host,child};
   return {...plan,moduleId:mod.id};
 }
+/** 同一份作品內，清單的每一列、即時檢查和輸出都會問一次；內容沒變就沿用。呼叫端會改結果，所以每次給新的一份。 */
+const known=new Map();
 export function tabNutPlans(comps,modules,params,opts={}){
+  if(!hasTabNut(modules)&&!comps.some(c=>c.boxPanel))return [];
+  const key=JSON.stringify([comps,modules,params,opts.exportSettings,opts.fabrication,opts.stockMm]);
+  let plans=known.get(key);if(plans)known.delete(key);else plans=computePlans(comps,modules,params,opts);
+  known.set(key,plans);if(known.size>8)known.delete(known.keys().next().value);
+  return structuredClone(plans);
+}
+function computePlans(comps,modules,params,opts){
+  opts={...opts,shared:{}};
   const plans=modules.map(m=>rawPlan(comps,modules,params,m,opts)).filter(Boolean);
   // Additional physical contacts do not become extra kinematic parents. Each is
   // explicitly selected in this connection's preview and retains its own sizes.
@@ -39,7 +49,7 @@ export function tabNutPlans(comps,modules,params,opts={}){
       if(!host||!actualTabContact(host,child,face))continue;
       const peer=requested.find(p=>p.moduleId===c.moduleId&&p.partId===c.id),m=modules.find(m=>m.id===c.moduleId),siblings=modules.filter(x=>x.name===m?.name),label=(m?.name||c.moduleId)+(siblings.length>1?' '+(siblings.indexOf(m)+1):'');
       primary.contactTargets.push({moduleId:c.moduleId,partId:c.id,label,selected:!!peer});found.add(c.moduleId+'/'+c.id);
-      if(peer)plans.push({...planActualTabContact({host,child,face,connectionId:`connection:${mod.id}/peer:${c.id}`,settings:peer.settings,comps,modules,params}),moduleId:mod.id,peer:{moduleId:c.moduleId,partId:c.id}});
+      if(peer)plans.push({...planActualTabContact({host,child,face,connectionId:`connection:${mod.id}/peer:${c.id}`,settings:peer.settings,comps,modules,params,shared:opts.shared}),moduleId:mod.id,peer:{moduleId:c.moduleId,partId:c.id}});
     }
     for(const peer of requested)if(!found.has(peer.moduleId+'/'+peer.partId))plans.push({ok:false,moduleId:mod.id,connectionId:`connection:${mod.id}/peer:${peer.partId}`,reason:'額外榫接板件已不存在或不再貼合；請取消該處榫接或修改定位。'});
   }
@@ -50,7 +60,7 @@ export function tabNutPlans(comps,modules,params,opts={}){
   }
   for(let i=0;i<plans.length;i++)for(let j=i+1;j<plans.length;j++){
     const a=plans[i],b=plans[j];if(!a.ok||!b.ok)continue;
-    for(const ak of ['host','child'])for(const bk of ['host','child'])if(a[ak].compId===b[bk].compId&&a.features[ak].some(r=>b.features[bk].some(s=>ringDistance(r,s)<Math.max(a.settings.minWebMm,b.settings.minWebMm)))){
+    for(const ak of ['host','child'])for(const bk of ['host','child'])if(a[ak].compId===b[bk].compId&&a.features[ak].some(r=>b.features[bk].some(s=>ringNear(r,s,Math.max(a.settings.minWebMm,b.settings.minWebMm))))){
       a.ok=b.ok=false;a.reason=b.reason='榫槽與另一筆接合太近；請移動接合位置。';
     }
     // One owner per edge of a child plate.
@@ -63,7 +73,7 @@ export function appendTabNutFeatures(extras,comps,modules,params,opts={}){
   for(const plan of plans){
     if(plan.ok)for(const role of ['host','child']){
       const id=plan[role].compId,oldHoles=[...(extras.linkHoles[id]||[]),...(extras.plateHoles[id]||[])];
-      if(oldHoles.some(h=>(plan.features[role]||[]).some(r=>ringDistance(r,Array.from({length:24},(_,i)=>({x:h.x+((h.diameterMm||3.2)/2+.02)*Math.cos(i*Math.PI/12),y:h.y+((h.diameterMm||3.2)/2+.02)*Math.sin(i*Math.PI/12)})))<plan.settings.minWebMm))){plan.ok=false;plan.reason='角碼／轉接孔與榫槽太近，請保留材料強度所需的間距。';}
+      if(oldHoles.some(h=>(plan.features[role]||[]).some(r=>ringNear(r,Array.from({length:24},(_,i)=>({x:h.x+((h.diameterMm||3.2)/2+.02)*Math.cos(i*Math.PI/12),y:h.y+((h.diameterMm||3.2)/2+.02)*Math.sin(i*Math.PI/12)})),plan.settings.minWebMm)))){plan.ok=false;plan.reason='角碼／轉接孔與榫槽太近，請保留材料強度所需的間距。';}
     }
     if(!plan.ok){(extras.diagnostics||=[]).push({status:'fail',code:'tab_nut_invalid',moduleId:plan.moduleId,reason:plan.reason});continue;}
     for(const role of ['host','child']){
