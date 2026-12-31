@@ -410,6 +410,7 @@
     "test/unit-cache.mjs",
     "test/own-design.mjs",
     "test/own-in-car.mjs",
+    "test/load-check.mjs",
     "test/module-resize-more.mjs",
     "test/board-carry.mjs",
     "test/parallel-arm.mjs",

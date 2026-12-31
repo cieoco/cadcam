@@ -7,6 +7,7 @@ import { BUILTIN_MODULES } from './builtin-module-list.js';
 import { moduleSpecMeta } from './module-spec-meta.js';
 import { normalizeProjectName } from './project-name.js';
 import { overLimit } from './machine-summary.js';
+import { createLoad } from './load-ui.js';
 import { OWN_FLAT, OWN_UPRIGHT, ZONES, wheelMotors } from './module-card.js';
 import { boardType, KITS } from './board-specs.js';
 import { layersOf, lowGap, MAX_STAND, minStand, ownBoard, standOf, SOLIDS, stackParts, UNO_OUTLINE } from './board-stack.js';
@@ -64,6 +65,7 @@ body.robot-stage[data-mode=bench]:not(.stage-manual) .mobile-tabs,body.robot-sta
 body.robot-stage[data-mode=bench]:not(.stage-manual) #view3d{left:0!important;bottom:58%!important}body.robot-stage[data-mode=bench]:not(.stage-manual) #stagePanel{top:42%;width:auto;right:0;border-right:0;border-top:1px solid var(--l1)}.sg-top{padding:8px 14px}.sg-top h2{font-size:17px}.sg-body{padding:10px 14px}.sg-foot{order:9;border-bottom:0;padding:6px 14px calc(8px + env(safe-area-inset-bottom))}.sg-foot footer{margin-top:0}.sg-top p{display:none}.sg-sel{min-height:0;padding:8px 14px}.sg-sel .sg-cue{display:none}.sg-sel h3{font-size:16px}.sg-acts{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}#stagePanel .sg-acts button{flex-direction:column;justify-content:center;gap:2px;padding:4px 2px;font-size:13px}
 .sg-list{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;scrollbar-width:none}.sg-list>.sg-row{flex:none;margin:0}.sg-list .sg-item small:not(.warn){display:none}.sg-list .sg-item b{max-width:none}
 body.robot-stage[data-mode=bench][data-stage="3"]:not(.stage-manual) #simBar:not([hidden]){left:8px;right:8px;bottom:calc(58% + 8px);min-height:44px}#simBar .sim-go{min-width:76px}.sim-bar{display:none}.sim-out{display:none}.sim-tracks{flex:1}#stageDraw{flex-wrap:wrap;gap:6px 12px!important}#stageDraw p{font-size:14px}}
+@media(max-width:899px){.sg-sel:not(:has(.sg-fine[open])) .sg-holds{display:none}}
 @media(max-width:899px) and (max-height:500px){body.robot-stage[data-mode=bench]:not(.stage-manual) #view3d{right:50%!important;bottom:0!important}body.robot-stage[data-mode=bench]:not(.stage-manual) #stagePanel{top:0;left:50%;right:0}body.robot-stage[data-mode=bench][data-stage="3"]:not(.stage-manual) #simBar:not([hidden]){right:calc(50% + 8px);bottom:8px}}`;
 
 // 每個功能一個顏色：清單的方塊與 3D 共用。[板面, 邊線]
@@ -316,6 +318,7 @@ export function createStage(app) {
     const spin = button('轉 90°', () => move(i.key, { turn: ((i.turn || 0) + 1) % 4 })), home = button('回預設', () => move(i.key, { reset: true })); spin.setAttribute('aria-label', `${name}轉 90°`); home.setAttribute('aria-label', `${name}回預設位置`); two.append(spin, home); box1.append(three); const line = alignBox(i); if (line) box1.append(line); if (i.uno) box1.append(el('small', 'sg-stack', '現在用車體原有的 4 孔，不用鑽；移動後要新鑽孔。')); box1.append(two); if (mec) box1.append(el('small', 'sg-stack', '高低從立板最下緣量起；能用原有的孔就用，不行才找能新鑽的位置。')); return box1;
   }
 
+  const loads = createLoad({ redo: () => { if (stage === 3) redo(); }, number, say, commit: v => save({ ...S.topo.robot, props: v }) });
   // ---- 3 組立 ----
   const workNow = () => ({ comps: S.comps, modules: S.modules, params: S.topo.params, fabrication: S.fabrication, counter: S.counter, sizeLimit: S.topo.sizeLimit, assemblyMembers: S.topo.assemblyMembers });
   const workSig = () => JSON.stringify([asking?.root, asking && [S.modules.find(m => m.id === asking.root)?.source, shapeOf({ ids: [asking.root] })], S.modules.map(m => [m.id, m.mount]), S.topo.robot, S.topo.sizeLimit, S.comps.length, S.fabrication]);
@@ -461,7 +464,7 @@ export function createStage(app) {
     for (const t of over()) body.append(say('bad', `${t}。把機構往車尾移、換小一點的，或改最大尺寸。`));
     const r0 = sim.result(); if (r0) body.append(r0.hits.length ? say('bad', `模擬時撞到：${r0.hits.slice(0, 3).map(h => h.text).join('；')}`) : say('ok', `模擬 ${r0.samples} 個姿勢，沒有互撞。`));
     if (note) body.append(say('bad', note));
-    props.result(body, say, true);
+    props.result(body, say, true); loads.panel(body);
     body.append(button('手動接合…', () => { sim.stop(); manual = true; redo(); }, 'sg-dash'));
     return ['看放不放得下、會不會撞', '點一個機構或板子就能搬；按「模擬」看它動。'];
   }
