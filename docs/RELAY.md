@@ -58,7 +58,7 @@
     "browser:preview-edit",
     "browser:syringe-inline"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "B2",
