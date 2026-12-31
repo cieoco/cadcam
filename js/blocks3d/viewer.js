@@ -296,7 +296,7 @@ function openBeltPoints(c1, r1, c2, r2) {
   ];
 }
 
-export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRenderer({antialias:true}),controlsFactory=(camera,canvas)=>new OrbitControls(camera,canvas)}={}) {
+export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRenderer({antialias:true}),controlsFactory=(camera,canvas)=>Object.assign(new OrbitControls(camera,canvas),{zoomToCursor:true})}={}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#0f1420');
 

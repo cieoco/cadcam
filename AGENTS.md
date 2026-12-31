@@ -64,6 +64,10 @@ This file provides guidance to Codex (Codex.ai/code) when working with code in t
   - 涉及開孔判定（`used-holes.js`）或馬達停放格孔（`standardBlank.mountHoles`）時，必須同步核對 2D 畫布（`app.js` `orthoExtrasNow`、`render-scene.js`）、3D 預覽（`scene-model.js`、`part-pose.js`、`hole-display.js`）、支撐與關聯檢查（`support-validation.js`、`relations.js`）及 SVG／DXF 匯出（`part-geometry.js`、`exporters.js`），確認所有管線一致。
   - 2-DOF 以上多軸機構除單軸掃描外，須補做跨軸組合姿態（例如 `M1 × M2` 格點）的 3D 材料干涉檢查，並在瀏覽器近距檢視各板角落開孔、實體緊固件與未檢查項目數。
 
+## 兩位助手接力（2026-12-31 使用者指示）
+
+Codex 與 Claude 輪流在同一份本機程式碼施工。**改任何檔案前先讀 [接力單](docs/RELAY.md)**：確認沒有人在施工、寫上自己的名字、一次只做一包，通過測試就在本機 commit 並更新接力單。不 push、不換分支、不用會丟掉修改的 git 指令。
+
 ## 執行與測試
 
 - **本地驗收後才發布（2026-11-15 使用者修正，取代先前持續發布授權）：** 完成修正並通過適用測試與 UI 驗收後，可以先 commit；由使用者在本地測試，明確確認本批工作告一段落、可以 push 後，才推送。未確認前不 push、不合併到遠端主線或觸發發布。只提交本次工作的檔案，不夾帶無關變更；回報本地提交與待驗收項目。獲准推送後另行確認部署狀態，不將 push 成功當成已上線。

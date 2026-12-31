@@ -94,4 +94,6 @@
 
 **變透明（2026.12.31.3，使用者 2026-12-31 同意）**：卡片上的「變透明／恢復」，以功能（車體、手臂…）為單位；選到板子或電控時，對象是車體。只改板片的材質，馬達、輪子與螺絲照常顯示；透明的不擋點選。只存在這次開啟的畫面，不寫入作品、不算一步復原。電控那一步仍自動透明。驗收 `test/browser/see.cjs`。
 
+**鍵盤與縮放（2026.12.31.4）**：Ctrl+Z／Ctrl+Y（或 Ctrl+Shift+Z）、Delete、F、Esc，見 `js/blocks/hotkeys.js`。只觸發既有按鈕與指令；計算中、視窗開著或正在打字時不動作。滾輪與雙指朝游標／指尖縮放。驗收 `test/browser/hotkeys.cjs`。
+
 **程式**：`js/blocks/stage-select.js` 認出點到誰並畫名稱，`js/blocks3d/part-glow.js` 亮起（不改材質、不重建場景），`stage-ui.js` 的 `items()` 是共用清單、`selCard()` 是卡片，`pick-align.js` 只在搬的時候作用。驗收 `test/browser/select.cjs`。

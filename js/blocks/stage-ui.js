@@ -13,6 +13,7 @@ import { layersOf, lowGap, MAX_STAND, minStand, ownBoard, standOf, SOLIDS, stack
 import { BATTERIES, DECK_KIT, ELECTRONICS_DEFAULTS, batteryFor, blocklyCount, blocklyMax, boardInfo, boardsFor, checkOutputs, powerNotes, unmeasured, wiringNotes } from './electronics.js';
 import { el, button, nameOf, save, space, addSlot, dropSlot, drawOwn, addMechanism, dropGroup, dropBoards, runAssembly, runResize, isWorking, chassisIn } from './my-robot-ui.js';
 import { icon } from './icons.js';
+import { createHotkeys } from './hotkeys.js';
 import { faceImage, facing } from '../blocks3d/board-face.js';
 import { createProps } from './stage-props.js';
 import { GRIP_MAX } from './prop-check.js';
@@ -180,6 +181,7 @@ export function createStage(app) {
     const m = act('move', asking ? '先放旁邊' : moving ? '取消搬動' : '搬', moving ? () => stopMove() : !empty && (b || g && on && !chassis && f) ? startMove : null); m.setAttribute('aria-pressed', String(moving));
     act('edit', '改尺寸', empty ? null : elec ? b ? null : () => space(api) : chassis ? mec ? null : () => space(api) : sizer ? () => { stopSize(); redo(); } : resizable(g) ? () => startSize(g) : () => editParts(g)).setAttribute('aria-pressed', String(!!sizer));
     act('drop', '拿掉', b ? blockly ? last && !(now <= 1 && keepOne) ? () => setBlockly(now - 1) : null : /^battery/.test(b) ? () => putBoards({ battery: null }) : null : elec ? wired() ? () => dropBoards(api) : 'electronics' in S.topo.robot.slots ? () => save({ ...S.topo.robot, slots: Object.fromEntries(Object.entries(S.topo.robot.slots).filter(([k]) => k !== 'electronics')), electronics: undefined }) : null : g ? f ? () => dropGroup(f, g, api) : null : chassis ? null : () => dropSlot(sel.fn));
+    acts.lastChild.title = '快捷鍵：Delete';
     const veil = b || elec ? 'chassis' : sel.fn || '', gone = clear.has(veil);   // 選到板子時，擋住它的是車體
     act('see', `${b || elec ? '車體' : ''}${gone ? '恢復' : '變透明'}`, empty || stage === 4 || xray() ? null : () => see(veil), `${gone ? '恢復' : '變透明'}：${b || elec ? '車體' : name}`).setAttribute('aria-pressed', String(gone));
     if (clear.size > (gone ? 1 : 0)) act('all', '全部恢復', () => see(null), '全部恢復不透明');
@@ -331,10 +333,12 @@ export function createStage(app) {
     ink: () => light() ? { pick: '#0b6b7a', target: '#22303d', guide: '#0b6b7a', bad: '#c4312b', halo: '#ffffff' } : { pick: '#4fd1e0', target: '#ffffff', guide: '#4fd1e0', bad: '#ff5a52', halo: '#11181f' }
   });
   const free3D = () => S.mode === 'bench' && !!S.topo.robot && !manual && !face && !sim.state()[0] && !!stage;
+  const canPick = () => S.mode === 'bench' && !!S.topo.robot && !manual && !!stage && !isWorking();
   const select = createStageSelect(api, {
-    on: () => S.mode === 'bench' && !!S.topo.robot && !manual && !!stage && !isWorking(), seeInside: () => xray(), clear: t => !t.board && stage !== 4 && clear.has(t.fn || ''), picked: () => sel, choose: t => choose1(t), moving: () => moving, targets: () => pick.hosts().map(root => ({ fn: owners(S.modules, S.topo.robot).get(root), root })), tapMove: (x, y, kind) => pick.tap(x, y, kind),
+    on: canPick, seeInside: () => xray(), clear: t => !t.board && stage !== 4 && clear.has(t.fn || ''), picked: () => sel, choose: t => choose1(t), moving: () => moving, targets: () => pick.hosts().map(root => ({ fn: owners(S.modules, S.topo.robot).get(root), root })), tapMove: (x, y, kind) => pick.tap(x, y, kind),
     onlyPart: () => stage === 4, quiet: () => sim.state()[0] || !!face || sel?.board && xray() && stage === 2, name: t => thingName(t, true)
   });
+  createHotkeys({ on: canPick, busy: () => isWorking(), moving: () => moving, fit: () => api.viewer()?.setViewPreset('fit') });
   function startMove() { const key = sel.board ? `board-${sel.board}` : sel.root || groups(sel.fn)[0]?.root; sim.stop(); face = ''; said = null; const x = xray(); moving = true; if (x !== xray()) { seen = xray(); api.redraw3D(); } redo(); pick.begin(key); }
   /** 上下：銅柱多高。最短的叫「貼底板」（立板上是貼立板）；焊腳要留空，所以不是 0。 */
   function heightRow(i) {
