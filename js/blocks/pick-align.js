@@ -183,6 +183,7 @@ export function createPickAlign(api, hooks) {
     sync() {
       const v = api.viewer(); if (v && v !== viewer) { build(); off?.(); viewer = v; off = v.subscribeProjection(() => { if (first || over || svg?.childElementCount) draw(); }); }
       if (!svg) return; const on = hooks.on(); svg.style.display = on || hooks.dims() ? '' : 'none'; if (!on) { if (first || wait) reset(); else draw(); return; }
+      if ((wait || first) && !hooks.busy() && !hooks.ready()) hooks.plan();   // 量到一半作品又變了：重新量，不然會一直等
       if (wait && !hooks.busy() && hooks.ready()) { begin(wait, waitAsk); return; }
       if (first && hooks.ready() && !itemOf(hooks.ready(), first.key)) reset(); if (!hooks.busy()) draw();
     },

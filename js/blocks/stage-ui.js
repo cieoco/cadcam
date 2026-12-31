@@ -376,10 +376,12 @@ export function createStage(app) {
     wrap.append(...saidLine(i.key));   // 結果寫在這張卡片裡，不用捲回最上面看
     return wrap;
   }
+  /** 只改了關係、位置沒動：不用重新量，直接改手上的配置，畫面才不會閃。 */
+  function sameSeats(key) { const i = plan?.plan?.items.find(q => q.key === key), hold = S.topo.robot.space?.place?.[key]?.hold; if (!i) return; if (hold) i.hold = { ...hold }; else delete i.hold; delete i.heldWhy; planKey = workSig(); }
   /** 位置本來就對，只記住關係。 */
-  function holdOnly(key, hold, text) { const robot = structuredClone(S.topo.robot), place = JSON.parse(JSON.stringify(plan.placeOf(plan.plan, robot.space?.place))); addHold(place, key, hold); said = { key, text }; save({ ...robot, space: { ...robot.space, place } }); redo(); }
+  function holdOnly(key, hold, text) { const robot = structuredClone(S.topo.robot), place = JSON.parse(JSON.stringify(plan.placeOf(plan.plan, robot.space?.place))); addHold(place, key, hold); said = { key, text }; const others = JSON.stringify(Object.entries(place).filter(([k]) => k !== key).map(([, q]) => q.hold)) === JSON.stringify(Object.entries(plan.placeOf(plan.plan, robot.space?.place)).filter(([k]) => k !== key).map(([, q]) => q.hold)), old = plan; save({ ...robot, space: { ...robot.space, place } }); if (others) { plan = old; sameSeats(key); } redo(); }
   /** 放開一條關係；位置不變。 */
-  function letGo(key, axis) { const robot = structuredClone(S.topo.robot), q = robot.space.place[key]; if (q?.hold) { delete q.hold[axis]; if (!Object.keys(q.hold).length) delete q.hold; } said = { key, text: '已放開，位置不變。' }; save(robot); redo(); }
+  function letGo(key, axis) { const robot = structuredClone(S.topo.robot), q = robot.space.place[key]; if (q?.hold) { delete q.hold[axis]; if (!Object.keys(q.hold).length) delete q.hold; } said = { key, text: '已放開，位置不變。' }; const old = plan; save(robot); plan = old; sameSeats(key); redo(); }
   /** 位置：每個方向先選基準，再訂離基準多少 mm。沒選基準前不能填距離。 */
   function holdRows(key) {
     if (moving || sizer || !S.topo.robot.space?.built) return []; const p = readPlan()?.plan; if (!p) return plan ? [] : [el('small', 'sg-head', '正在量位置…')]; const i = p.items.find(q => q.key === key); if (!canAlign(i)) return [];
