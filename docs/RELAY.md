@@ -83,7 +83,7 @@
     "mech-read",
     "mech-text"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "L3",
