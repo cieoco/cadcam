@@ -1,0 +1,171 @@
+import { readConnectionDescriptor } from '../connection-descriptor.js';
+import { motorFacts, toMotorParts } from '../motor-part.js';
+import { pinPairs } from '../pin-ops.js';
+import { pointKeysFor } from '../part-types.js';
+import { holeSide } from '../../core/local-holes.js';
+
+const labels = { plate:'板', bar:'桿', gear:'齒輪', rack:'齒條', slide:'滑軌', wheel:'輪子', syringe:'針筒', custom:'自訂' };
+const distance = (p,q) => Math.hypot(q?.x-p?.x, q?.y-p?.y);
+const grid = mm => Math.abs(mm/8-Math.round(mm/8)) < 1e-5;
+const count = mm => grid(mm) ? Math.round(mm/8)+1 : undefined;
+
+function shape(c, params) {
+  const blank = c.standardBlank?.kind;
+  if (c.type === 'bar' && c.wheelWidthMm != null) return { kind:'wheel' };
+  if (c.type === 'bar' && blank === 'bar')
+    return { kind:'bar', holes:count(params[c.lenParam] ?? distance(c.p1,c.p2)) };
+  if (c.type === 'triangle' && blank === 'plate')
+    return { kind:'plate', cols:count(params[c.gParam] ?? distance(c.p1,c.p2)),
+      rows:count(params[c.r1Param] ?? distance(c.p1,c.p3)) };
+  if (c.type === 'triangle' && ['l','arms'].includes(blank)) return { kind:'plate' };
+  if (c.type === 'gear') return { kind:'gear', teeth:c.teeth };
+  if (c.type === 'slider') return { kind:'slide' };
+  if (['rack','syringe'].includes(c.type)) return { kind:c.type };
+  if (['bar','triangle'].includes(c.type)) return { kind:'custom' };
+  return null;
+}
+
+// 使用零件局部座標，避免把旋轉後的世界座標當成孔格。
+function position(part, u, v) {
+  if (![u,v].every(Number.isFinite)) return null;
+  if (grid(u) && grid(v)) {
+    if (part.kind === 'bar' && count(v) === 1) return count(u);
+    if (part.cols) return [count(u),count(v)];
+    if (part.kind === 'gear') return [Math.round(u/8),Math.round(v/8)];
+  }
+  return [u,v].map(n => Number(n.toFixed(5))+'mm');
+}
+
+function points(c, part) {
+  const out = new Map();
+  const a = c.p1, b = c.p2, len = distance(a,b);
+  for (const k of pointKeysFor(c)) {
+    const p = c[k];
+    if (!p?.id) continue;
+    let at = null;
+    if (p === a) at = position(part,0,0);
+    else if (len && a) {
+      const x = p.x-a.x, y = p.y-a.y, dx = b.x-a.x, dy = b.y-a.y;
+      at = position(part,(x*dx+y*dy)/len,(y*dx-x*dy)*holeSide(c)/len);
+    }
+    out.set(p.id,at);
+  }
+  for (const h of [...c.holes || [], ...c.standardBlank?.mountHoles || []])
+    if (h.id) out.set(h.id,position(part,h.u,h.v));
+  return out;
+}
+
+export function describe(work) {
+  const { comps = [], modules = [], params = {} } = work;
+  const parts = [], motors = [], relations = [], unknown = [];
+  const issue = (id,why) => unknown.push({id,why});
+  const bodies = new Map(), holes = new Map(), names = new Set();
+  for (const c of comps) {
+    if (c.type === 'motor') continue;
+    const info = shape(c,params);
+    if (!info) { issue(c.id,'無法描述此零件類型'); continue; }
+    const base = c.name?.trim() || labels[info.kind];
+    let name = base;
+    for (let i=1; names.has(name); i++) name = base+i;
+    names.add(name);
+    const part = { id:c.id, name, ...info, group:c.moduleId ?? null };
+    parts.push(part);
+    bodies.set(c.id,part);
+    holes.set(c.id,points(c,part));
+  }
+  const owners = point => parts.filter(p => holes.get(p.id).has(point));
+  const at = (id,point) => holes.get(id)?.get(point) ?? null;
+  const valid = (a,b) => bodies.has(a) && bodies.has(b) && a !== b;
+  const links = (r,a,b) => (r.a === a && r.b === b) || (r.a === b && r.b === a);
+  const converted = toMotorParts({comps,modules,params});
+  for (const c of converted.comps) {
+    if (c.type === 'motor' && (!c.p1?.id || c.motor == null)) issue(c.id,'馬達缺少軸心或編號');
+  }
+  for (const f of motorFacts({comps:converted.comps.filter(c => c.p1?.id)})) {
+    const id = 'M'+f.motor.replace(/^M/, '');
+    const candidates = owners(f.centerId).filter(p => p.id !== f.bodyId);
+    const host = f.carrierId ?? f.frameBodyId ?? (candidates.length === 1 ? candidates[0].id : null);
+    const on = bodies.has(host) ? { part:host, at:at(host,f.centerId) } : null;
+    if (host && on?.at == null) issue(f.id,'找不到馬達安裝孔');
+    if (!f.type) issue(f.id,'無法辨識馬達型號');
+    if (!host && candidates.length > 1) issue(f.id,'無法判定馬達安裝在哪個零件');
+    if (f.bodyId && !bodies.has(f.bodyId)) issue(f.id,'找不到馬達輸出件');
+    const range = f.servo && [f.servo.start,f.servo.end];
+    motors.push({ id, type:f.type, range:range?.every(Number.isFinite) ? range : null,
+      on, drives:bodies.has(f.bodyId) ? f.bodyId : null });
+  }
+  motors.sort((a,b) => Number(a.id.slice(1))-Number(b.id.slice(1)));
+  for (const c of converted.comps) {
+    if (c.motorMount && c.type !== 'motor') issue(c.id,'無法確認馬達軸心與輸出件');
+  }
+
+  // pinPairs 與接合描述只查 holes，暫時合併停放孔，不改存檔。
+  const joined = comps.map(c => c.standardBlank?.mountHoles?.length
+    ? {...c, holes:[...c.holes || [], ...c.standardBlank.mountHoles]} : c);
+  // 依零件順序逐對彙整，孔移到 mountHoles 不會改變關係順序。
+  for (let i=0; i<parts.length; i++) for (let j=i+1; j<parts.length; j++) {
+    const a = parts[i].id, b = parts[j].id;
+    const shared = [...holes.get(a).keys()].filter(p => holes.get(b).has(p));
+    if (!shared.length) continue;
+    const point = shared[0];
+    const slide = comps.find(c => (c.id === a || c.id === b) && c.type === 'slider'
+      && shared.some(p => p !== c.p3?.id));
+    if (slide) {
+      relations.push({kind:'slide',a:slide.id,b:slide.id === a ? b : a});
+    } else if (shared.length > 1) {
+      relations.push({kind:'fixed',a,b,by:'shared-holes'});
+    } else {
+      const pair = pinPairs({comps:joined},point).find(p => p.ownerId === a && p.otherId === b);
+      const where = {a:at(a,point),b:at(b,point)};
+      if (pair?.locked) relations.push({kind:'fixed',a,b,at:where,by:'pin'});
+      else if (!motors.some(m => m.on && links({a:m.on.part,b:m.drives},a,b)))
+        relations.push({kind:'pivot',a,b,at:where});
+    }
+  }
+
+  for (const c of comps) {
+    const a = c.id;
+    for (const lock of c.pinLocks || []) {
+      if (!holes.get(a)?.has(lock.at) || !holes.get(lock.with)?.has(lock.at))
+        issue(a,'插銷鎖固找不到共用孔');
+    }
+    const b = c.type === 'rack' ? c.pinion : c.mesh;
+    if (b) {
+      if (!valid(a,b) || bodies.get(b).kind !== 'gear') issue(a,'找不到咬合齒輪');
+      else if (!relations.some(r => r.kind === 'mesh' && links(r,a,b))) relations.push({kind:'mesh',a,b});
+    }
+    const guides = new Set();
+    for (const pin of c.framePins || []) {
+      const hosts = owners(pin).filter(p => p.id !== a);
+      if (!hosts.length) issue(a,'找不到齒條導槽的固定孔');
+      for (const host of hosts) guides.add(host.id);
+    }
+    for (const host of guides) relations.push({kind:'slide',a,b:host});
+    if (c.type === 'syringe') {
+      for (const [ref,kind] of [[c.a,c.mountMode === 'fixed-axis' ? 'fixed' : 'pivot'],[c.b,'push']]) {
+        const target = ref?.componentId;
+        if (!valid(a,target)) { issue(a,'找不到針筒接點零件'); continue; }
+        relations.push({kind,a,b:target,at:{a:null,b:position(bodies.get(target),ref.u,ref.v)}});
+      }
+    }
+  }
+
+  for (const m of modules) {
+    if (!m.mount) continue;
+    const d = readConnectionDescriptor({comps:joined,modules,childId:m.id});
+    const endpoint = e => {
+      if (bodies.has(e?.partId)) return e.partId;
+      const found = owners(e?.pointId).filter(p => p.group === e?.moduleId);
+      return found.length === 1 ? found[0].id : null;
+    };
+    const a = endpoint(d.child), b = endpoint(d.host);
+    if (!valid(a,b) || !d.ok) { issue(m.id,'無法確認模組接合的兩端或姿態'); continue; }
+    const s = d.placement?.selection;
+    const axles = s?.axles || [];
+    const by = d.fastener?.kind === 'tab-nut-m3' ? 'tab-nut' : d.fastener ? 'screw'
+      : axles.length ? 'axle' : s?.pin ? 'pin' : 'face';
+    const free = s?.pin?.locked === false || (axles.length === 1 && !axles[0].locked);
+    relations.push({kind:free ? 'pivot' : 'fixed',a,b,by});
+  }
+  return {parts,motors,relations,unknown};
+}

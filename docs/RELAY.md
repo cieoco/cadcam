@@ -58,7 +58,7 @@
    "tests": [
     "mech-read"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "L2",
