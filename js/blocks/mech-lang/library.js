@@ -23,9 +23,13 @@ function frameHoles(model, id) {
   return holes.filter(Array.isArray);
 }
 
-async function mount(work, robot, fn, built) {
+function template(built) {
   const { comps, params, modules } = built;
-  const added = insert(work, { ...modules[0], kind: 'blocks-module', v: 1, source: OWN_UPRIGHT, comps, params });
+  return { ...modules[0], kind: 'blocks-module', v: 1, source: OWN_UPRIGHT, comps, params };
+}
+
+async function mount(work, robot, fn, built) {
+  const added = insert(work, template(built));
   const [id] = added.ids;
   const placed = await assembleRobot(added.work, assign(robot, fn, added.ids));
   if (!placed) return fail('找不到可承接立板的底盤。');
@@ -46,7 +50,7 @@ async function mount(work, robot, fn, built) {
 }
 
 /** 從文字建立單一機構的裝車候選。保留原行程與零件間的相對孔距。 */
-export async function putLibrary(work, robot, fn, text) {
+export async function putLibrary(work, robot, fn, text, { preview = false } = {}) {
   const parsed = parse(text);
   if (!parsed.ok) return fail(`第 ${parsed.line} 行：${parsed.reason}`);
   if (!robot?.slots?.chassis?.length) return fail('請先放入底盤。');
@@ -66,7 +70,8 @@ export async function putLibrary(work, robot, fn, text) {
   const card = cardOf(original.work, undefined, { moduleId: OWN_UPRIGHT });
   if (!card) return fail('無法算出立板與活動零件的行程範圍。');
   const first = await mount(work, robot, fn, original.work);
-  if (first.ok) return first;
+  // 選單只取試裝通過的未接合模板，讓既有放置流程決定最後位置。
+  if (first.ok) return preview ? { ok: true, template: template(original.work) } : first;
 
   // 行程低於板底時補足落差，另試留兩排避開接合五金。
   const extra = Math.ceil(Math.max(0, -card.active.lo[2]) / P) + 2;
@@ -79,5 +84,7 @@ export async function putLibrary(work, robot, fn, text) {
   if (!raised.ok) return fail(`${need}，但${raised.reason}`);
   const next = await mount(work, robot, fn, raised.work);
   if (!next.ok) return fail(`${first.reason}。${need}，試裝後仍無法固定：${next.reason}`);
-  return { ...next, size, said: [`${base.name}從下緣加高 ${extra * P} mm，改為 ${size.cols}×${size.rows} 孔。`, ...next.said] };
+  const notice = `${base.name}從下緣加高 ${extra * P} mm，改為 ${size.cols}×${size.rows} 孔。`;
+  if (preview) return { ok: true, template: template(raised.work), notice };
+  return { ...next, size, said: [notice, ...next.said] };
 }

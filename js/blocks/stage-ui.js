@@ -12,6 +12,7 @@ import { OWN_FLAT, OWN_UPRIGHT, ZONES, wheelMotors } from './module-card.js';
 import { boardType, KITS } from './board-specs.js';
 import { layersOf, lowGap, MAX_STAND, minStand, ownBoard, standOf, SOLIDS, stackParts, UNO_OUTLINE } from './board-stack.js';
 import { BATTERIES, DECK_KIT, ELECTRONICS_DEFAULTS, batteryFor, blocklyCount, blocklyMax, boardInfo, boardsFor, checkOutputs, powerNotes, unmeasured, wiringNotes } from './electronics.js';
+import { libraryFor } from './mech-lang/library-list.js';
 import { el, button, nameOf, save, space, addSlot, dropSlot, drawOwn, addMechanism, dropGroup, dropBoards, runAssembly, runResize, isWorking, chassisIn } from './my-robot-ui.js';
 import { icon } from './icons.js';
 import { createHotkeys } from './hotkeys.js';
@@ -241,10 +242,20 @@ export function createStage(app) {
       const entry = BUILTIN_MODULES.find(m => m.id === id), b = button('', () => addMechanism(f, entry, api, box()), 'sg-card'), t = el('span'), img = Object.assign(el('img'), { src: `media/modules/${id}.webp`, alt: '', loading: 'lazy', width: 480, height: 300 });
       b.dataset.module = id; b.style.setProperty('--c', colorOf(f.id)); b.setAttribute('aria-pressed', String(mine.some(g => g.name === entry.name))); t.append(el('b', '', entry.name), el('small', '', moduleSpecMeta(id)?.catalogHint || entry.description)); const ballMm = S.topo.robot.props?.ballMm; if (ballMm > 0 && GRIP_MAX[id]) t.append(el('small', GRIP_MAX[id] >= ballMm ? 'ok' : 'bad', `可夾到 ${GRIP_MAX[id]} mm${GRIP_MAX[id] >= ballMm ? '' : `，夾不住 ${ballMm} mm 的球`}`)); b.append(img, t); grid.append(b);
     }
+    for (const entry of libraryFor(f.id)) {
+      const b = button('', () => addMechanism(f, entry, api, box()), 'sg-card'), t = el('span');
+      b.dataset.library = entry.file;
+      b.style.setProperty('--c', colorOf(f.id));
+      b.style.minHeight = '44px';
+      b.setAttribute('aria-pressed', String(mine.some(g => g.name === entry.name)));
+      t.style.overflowWrap = 'anywhere';
+      t.append(el('b', '', entry.name), el('small', '', '難度 ' + entry.level), el('small', '', entry.principle));
+      b.append(t); grid.append(b);
+    }
     if (note) body.append(say('bad', note));
     const go3D = mine.find(isOwnGroup); if (go3D) body.append(button('繼續設計這個機構', () => openOwn(go3D.root), 'sg-dash')); body.append(grid);
     if (f.id === 'chassis') body.append(button('＋ 自己畫一個', () => drawOwn(f, api), 'sg-dash')); else { const two = el('div', 'sg-two'), b = button('＋ 自己設計', () => startOwn(f), 'sg-dash'); b.dataset.act = 'own'; two.append(b, button('在平面圖裡畫', () => drawOwn(f, api), 'sg-dash')); body.append(two); }
-    return [`替「${nameOf(f)}」選一個機構`, !f.modules.length ? '還沒有現成的，可以自己畫。' : mine.length === 1 ? '點別的就直接換掉，其他功能不變。' : mine.length ? '這一格有好幾組，再點會多加一組。' : chassisIn() || f.id === 'chassis' ? '點一下就裝到車上。' : '先放著，選了車體就會裝上。'];
+    return [`替「${nameOf(f)}」選一個機構`, !grid.childElementCount ? '還沒有現成的，可以自己畫。' : mine.length === 1 ? '點別的就直接換掉，其他功能不變。' : mine.length ? '這一格有好幾組，再點會多加一組。' : f.id === 'chassis' ? '點一下選車體。' : chassisIn() ? '先看建議位置，再按「放這裡」。' : '建議先選車體。'];
   }
   /** 選套組：整組板子一起裝上；還沒選電池就連配好的電池一起，已經選過的不換。 */
   // 選控制板：先看建議的位置，按確認才裝（docs/SDD-WORKBENCH-UI.md）

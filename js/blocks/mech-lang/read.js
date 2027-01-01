@@ -4,7 +4,7 @@ import { pinPairs } from '../pin-ops.js';
 import { pointKeysFor } from '../part-types.js';
 import { holeSide } from '../../core/local-holes.js';
 
-const labels = { plate:'板', bar:'桿', gear:'齒輪', rack:'齒條', slide:'滑軌', wheel:'輪子', roller:'滾輪', syringe:'針筒', custom:'自訂' };
+const labels = { plate:'板', bar:'桿', gear:'齒輪', sprocket:'鏈輪', rack:'齒條', slide:'滑軌', wheel:'輪子', roller:'滾輪', syringe:'針筒', custom:'自訂' };
 const distance = (p,q) => Math.hypot(q?.x-p?.x, q?.y-p?.y);
 const grid = mm => Math.abs(mm/8-Math.round(mm/8)) < 1e-5;
 const count = mm => grid(mm) ? Math.round(mm/8)+1 : undefined;
@@ -59,6 +59,7 @@ function shape(c, params) {
     return { kind:'plate', cols:count(params[c.gParam] ?? distance(c.p1,c.p2)),
       rows:count(params[c.r1Param] ?? distance(c.p1,c.p3)) };
   if (c.type === 'triangle' && ['l','arms'].includes(blank)) return { kind:'plate' };
+  if (c.type==='pulley' && c.kind==='sprocket') return {kind:'sprocket',teeth:c.teeth};
   if (c.type === 'gear') return { kind:'gear', teeth:c.teeth };
   if (c.type === 'slider') return { kind:'slide' };
   if (['rack','syringe'].includes(c.type)) return { kind:c.type };
@@ -72,7 +73,7 @@ function position(part, u, v) {
   if (grid(u) && grid(v)) {
     if (part.kind === 'bar' && count(v) === 1) return count(u);
     if (part.cols) return [count(u),count(v)];
-    if (part.kind === 'gear') return [Math.round(u/8),Math.round(v/8)];
+    if (['gear','sprocket'].includes(part.kind)) return [Math.round(u/8),Math.round(v/8)];
   }
   return [u,v].map(n => Number(n.toFixed(5))+'mm');
 }
@@ -133,7 +134,7 @@ export function describe(work) {
   const issue = (id,why) => unknown.push({id,why});
   const bodies = new Map(), holes = new Map();
   for (const c of comps) {
-    if (c.type === 'motor') continue;
+    if (c.type === 'motor' || c.type==='belt' && c.kind==='chain') continue;
     const info = shape(c,params);
     if (!info) { issue(c.id,'無法描述此零件類型'); continue; }
     const name = shortName(c.name,info.kind);
@@ -206,6 +207,12 @@ export function describe(work) {
   }
 
   for (const c of comps) {
+    if (c.type==='belt' && c.kind==='chain') {
+      const {driven:a,driver:b,links}=c;
+      if (!valid(a,b) || [a,b].some(id=>bodies.get(id).kind!=='sprocket')) issue(c.id,'鏈條需要兩顆不同的鏈輪');
+      else relations.push({kind:'chain',a,b,links});
+      continue;
+    }
     const a = c.id;
     for (const lock of c.pinLocks || []) {
       if (!holes.get(a)?.has(lock.at) || !holes.get(lock.with)?.has(lock.at))

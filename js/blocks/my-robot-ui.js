@@ -60,6 +60,27 @@ export async function drawOwn(f, api) {
   window.blocks.scheduleAutosave(); window.blocks.draw();
   if (sheetMode()) { window.blocks.setMobilePanel('build'); setSheet('half'); }   // 手機：打開下方面板，先看到第一步
 }
+async function libraryCandidate(entry, swap) {
+  let text;
+  try {
+    const response = await fetch(new URL('../../library/' + encodeURIComponent(entry.file), import.meta.url));
+    if (!response.ok) throw Error(response.status);
+    text = await response.text();
+  } catch {
+    return { ok: false, reason: `讀不到「${entry.name}」的文字檔，請稍後再試。` };
+  }
+  const { putLibrary } = await import('./mech-lang/library.js');
+  let work = workNow(), robot = S.topo.robot;
+  if (swap) {
+    // 試裝先騰出舊位置，成功後才交給 setIn 正式替換。
+    const { removeGroup } = await import('./my-robot-join.js');
+    const removed = removeGroup(work, swap.ids);
+    if (!removed) return { ok: false, reason: '請先拆開與其他設計的接合。' };
+    work = removed.work;
+    robot = assign(robot, null, swap.ids);
+  }
+  return putLibrary(work, robot, entry.fn, text, { preview: true });
+}
 /** 放入一個現成機構：這一格只有一組就換掉它，有車體就立刻裝上；全部合成一次復原。 */
 export async function addMechanism(f, entry, api, box) {
   if (working) return;
@@ -67,9 +88,20 @@ export async function addMechanism(f, entry, api, box) {
   const had = new Set(S.modules.map(m => m.id)), members = S.topo.assemblyMembers, before = S.undoStack.length;
   let ask = '';   // 要先問放哪裡的那一組
   await busy(box, api, `正在放入「${entry.name}」…`, async tick => {
-    if (await api.insert(entry.id) === false) return false;
+    let notice = '';
+    if (entry.file) {
+      const candidate = await libraryCandidate(entry, swap);
+      if (!candidate.ok) { api.notify(candidate.reason, 8000); return false; }
+      const { insert } = await import('./robot-assemble.js');
+      const added = insert(workNow(), { ...candidate.template, name: entry.name });
+      window.blocks.pushUndo();
+      apply(added.work, S.topo.robot);
+      notice = candidate.notice || '';
+    } else if (await api.insert(entry.id) === false) return false;
     const ids = S.modules.filter(m => !had.has(m.id)).map(m => m.id);
-    S.topo.assemblyMembers = members; S.topo.robot = assign(S.topo.robot, f.id, ids);
+    // 每組只登記根模組，子模組由 owners 沿安裝關係歸入同一格。搬移與組立仍使用整組 ids。
+    const roots = S.modules.filter(m => ids.includes(m.id) && !ids.includes(m.mount?.to?.module)).map(m => m.id);
+    S.topo.assemblyMembers = members; S.topo.robot = assign(S.topo.robot, f.id, roots);
     let text = await setIn(f.id, ids, swap?.ids);
     // 有車體就立刻裝上；中途按「先放旁邊」只略過接合，機構還是放進來。
     const others = FUNCTIONS.some(k => k.id !== 'chassis' && groupsOf(S.modules, S.topo.robot, k.id).length);
@@ -82,7 +114,7 @@ export async function addMechanism(f, entry, api, box) {
       if (r?.reason) text = r.reason; else if (r) { apply(r.work, r.robot); text = r.said.join(''); } else text = '這個車體沒有水平的標準板可以承接，機構先放在旁邊，請換一個車體。';
     } catch (e) { if (e !== SKIP) throw e; text = '先放在旁邊，之後在「組立」按「裝上」。'; }
     S.undoStack.splice(before + 1);   // 加入、換掉與接合合成一次復原
-    return `${nameOf(f)}${swap ? '換成' : '放入'}「${entry.name}」。${text}`;
+    return `${nameOf(f)}${swap ? '換成' : '放入'}「${entry.name}」。${notice}${text}`;
   }, api.propose && f.id !== 'chassis' && chassisIn() ? null : '先放旁邊');
   if (ask) api.propose(ask, S.undoStack.length);
 }

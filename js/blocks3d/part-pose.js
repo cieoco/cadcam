@@ -1,5 +1,8 @@
 import {attachTabNutHardware} from './tab-nut-hardware.js';
 import {mecanumBodies} from './mecanum-solids.js';
+import {chainContour} from '../blocks/chain-path.js';
+import {sprocketOutline} from '../blocks/transmission-geometry.js';
+import {CHAIN_25} from '../core/chain-drive.js';
 /** Scene structure supplies heights; catalog supplies material. No shape reconstruction. */
 import { IDENTITY_4, multiply4 } from './orthogonal-3d.js';
 import {assemblyRoles} from '../blocks/assembly-roles.js';
@@ -15,8 +18,7 @@ export function attachPartMaterials(model,catalog,{comps=[],modules=[],params={}
   const fixedIds=new Set(comps.flatMap(c=>[c.p1,c.p2,c.p3].filter(p=>p&&['fixed','motor'].includes(p.type)).map(p=>p.id)));
   const usedElsewhere=(owner,id)=>comps.some(o=>o!==owner&&(['p1','p2','p3','m1','m2'].some(k=>o[k]?.id===id)||(o.holes||[]).some(h=>h?.id===id)||(o.standardBlank?.mountHoles||[]).some(h=>h?.id===id)||o.motorMount?.center===id));
   const boxReferences=new Set(comps.flatMap(c=>c.boxPanel?[c.p1.id,c.p2.id]:c.wheelWidthMm!==undefined?[c.p2.id]:c.type==='gear'&&c.standardBlank?.kind==='gear'?[c.p2,...(c.holes||[])].filter(p=>p?.id&&!usedElsewhere(c,p.id)).map(p=>p.id):c.type==='triangle'&&c.standardBlank?.kind==='plate'?['p1','p2','p3'].map(k=>c[k]).filter(p=>p?.id&&!p.physicalMotor&&c.motorMount?.center!==p.id&&!usedElsewhere(c,p.id)).map(p=>p.id):[]));
-  const add=(id,localMatrix,parent,pickKey,color)=>{
-    const geometry=catalog.parts[id];
+  const add=(id,localMatrix,parent,pickKey,color,geometry=catalog.parts[id])=>{
     if(!geometry||!localMatrix||!localMatrix.every(Number.isFinite)){diagnostics.push({status:'not_supported',code:'material_pose_or_geometry_missing',sourceIds:[id],pickKey});return false;}
     const comp=comps.find(c=>c.id===id),fixed=isDisk(comp)&&fixedIds.has(comp.p1.id)&&fixedIds.has(comp.p2.id);
     materialParts.push({...(comp?.boxPanel?.chassisDeck?{chassisDeck:comp.boxPanel.chassisDeck}:{}),partId:id,moduleId:geometry.moduleId,pickKey,geometry,pose:{partId:id,matrix:multiply4(parent,localMatrix)},color:comp?.wheelWidthMm!==undefined?'#374151':color,
@@ -51,8 +53,33 @@ export function attachPartMaterials(model,catalog,{comps=[],modules=[],params={}
       return add(id,geometry&&moduleFramePose(geometry,modules,comps,points,p.z),parent,`${prefix}modframe:${p.moduleId}`,p.color || '#8799aa')?{...p,materialPartId:id}:p;
     });
     const racks=(scene.racks || []).map(r=>add(r.id,poseMatrix(r.ref,r.axisDeg*Math.PI/180,r.z),parent,`${prefix}rack:${r.id}`,r.color)?{...r,materialPartId:r.id}:r);
-    for(const key of ['rails','carriages','cams','pulleys','belts','motors','pins','grounds'])for(const [i,p] of (scene[key] || []).entries())diagnostics.push({status:'not_supported',code:'material_representation_not_supported',kind:key,sourceIds:[p.id || `${prefix}${key}:${i}`]});
-    return {...scene,frame,sticks,plates,gears,modulePlates,racks};
+    // 外購件只在場景建立實體，不寫入切割目錄。
+    const purchased=(p,key,matrix,shape)=>{
+      const geometry={partId:p.id,kind:p.kind,moduleId:comps.find(c=>c.id===(p.sourceId??p.id))?.moduleId ?? null,
+        sourceIds:[p.sourceId??p.id],thicknessMm:p.thickness,holes:[],cutouts:[],...shape};
+      return add(p.id,matrix,parent,prefix+key+':'+p.id,p.color,geometry)?{...p,materialPartId:p.id}:p;
+    };
+    const pulleys=(scene.pulleys || []).map(p=>{
+      if(p.kind!=='sprocket'||!(p.teeth>=3))return p;
+      return purchased(p,'pulley',poseMatrix(p.center,p.angle,p.z),{
+        outlines:[sprocketOutline(p.teeth)],holes:[{x:0,y:0,r:3.4*1.05}]});
+    });
+    const belts=(scene.belts || []).map(b=>{
+      if(b.kind!=='chain')return b;
+      const {driver:a,driven:d}=b,dx=d.center.x-a.center.x,dy=d.center.y-a.center.y;
+      const start={x:0,y:0},end={x:Math.hypot(dx,dy),y:0};
+      const contour=offset=>chainContour(start,a.radius+offset,end,d.radius+offset);
+      const half=CHAIN_25.plateHeight/2,outer=contour(half),inner=contour(-half);
+      if(!outer.length||!inner.length)return b;
+      return purchased(b,'belt',poseMatrix(a.center,Math.atan2(dy,dx),b.z),{
+        outlines:[outer],cutouts:[{points:inner}],sprocketIds:[a.id,d.id]});
+    });
+    const result={...scene,frame,sticks,plates,gears,modulePlates,racks,pulleys,belts};
+    for(const key of ['rails','carriages','cams','pulleys','belts','motors','pins','grounds'])for(const [i,p] of (result[key] || []).entries()){
+      if(p.materialPartId)continue;
+      diagnostics.push({status:'not_supported',code:'material_representation_not_supported',kind:key,sourceIds:[p.id || `${prefix}${key}:${i}`]});
+    }
+    return result;
   };
   const main=visit(model,IDENTITY_4);
   main.orthogonal=(model.orthogonal || []).map(child=>{

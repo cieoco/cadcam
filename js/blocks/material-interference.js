@@ -143,7 +143,8 @@ function prepared(p){
  let outer,inner;
  return {part:p,get outer(){return outer ||= l.outer.map(s=>prism(s,m));},get inner(){return inner ||= l.inner.map(s=>prism(s,m));},box};
 }
-const hardware=p=>['bracket-wing','screw','screw-head','nut','washer','pin','motor-body','servo-body-envelope','motor-horn'].includes(p.geometry.kind);
+const hardware=p=>['bracket-wing','screw','screw-head','nut','washer','pin','motor-body','servo-body-envelope','motor-horn','sprocket','chain'].includes(p.geometry.kind);
+const chainMesh=(a,b)=>a.geometry.kind==='chain'&&b.geometry.kind==='sprocket'&&a.geometry.sprocketIds?.includes(b.partId);
 const pairedId=p=>p.holePairId || p.geometry.holePairId;
 function namedShaft(a,b){
  const screw=['screw','pin'].includes(a.geometry.kind)?a:['screw','pin'].includes(b.geometry.kind)?b:null,stock=screw===a?b:a;
@@ -183,6 +184,7 @@ export function checkMaterialInterference({materialParts=[],collisionParts=[],ge
   if(pairFilter){if(findings.length)break;if(!pairFilter(pa)&&!pairFilter(pb))continue;}
   if(pa.moduleId===pb.moduleId&&!hardware(pa)&&!hardware(pb))continue; // Existing in-plane checker remains responsible.
   const row={pairId:[pa.partId,pb.partId].sort().join('|'),partIds:[pa.partId,pb.partId],pickKeys:[pa.pickKey,pb.pickKey]};
+  if(chainMesh(pa,pb)||chainMesh(pb,pa)){pairs.push({...row,status:'pass',reason:'chain_sprocket_mesh'});continue;}
   if((pa.geometry.kind.startsWith('screw')&&pb.geometry.kind.startsWith('screw')&&pairedId(pa)&&pairedId(pa)===pairedId(pb)&&pa.partId.replace(/\/head$/,'')===pb.partId.replace(/\/head$/,''))||legitimateBend(pa,pb)){pairs.push({...row,status:'pass',reason:'same_hardware_legal_contact'});continue;}
   const named=namedShaft(pa,pb);if(named){const result={...row,...named};pairs.push(result);if(result.status==='fail')findings.push(result);continue;}
   if(!boxOverlap(a.box,b.box)){pairs.push({...row,status:'pass',reason:'disjoint_material_bounds'});continue;}

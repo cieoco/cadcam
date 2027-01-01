@@ -67,7 +67,7 @@
     "my-robot",
     "browser:mech-menu"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "R2",
@@ -96,7 +96,7 @@
     "chain-ui",
     "material-interference"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "R3",
@@ -122,7 +122,7 @@
     "mech-build",
     "mech-check"
    ],
-   "status": "pending"
+   "status": "done"
   }
  ]
 }
