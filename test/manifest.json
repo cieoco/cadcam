@@ -25,6 +25,10 @@
       "path": "test/_seat-grippers.mjs"
     },
     {
+      "reason": "機構描述語言的測試資料，由 mech-read、mech-text、mech-check 匯入",
+      "path": "test/_mech-works.mjs"
+    },
+    {
       "reason": "共用的組車輔助，由 robot-assemble.mjs 匯入",
       "path": "test/_robot-rig.mjs"
     },

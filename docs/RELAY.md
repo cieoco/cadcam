@@ -58,7 +58,7 @@
    "tests": [
     "mech-read"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "L2",
@@ -83,7 +83,7 @@
     "mech-read",
     "mech-text"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "L3",
@@ -104,7 +104,7 @@
     "mech-read",
     "mech-check"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "L4",
@@ -131,7 +131,7 @@
     "mech-check",
     "browser:mech-text"
    ],
-   "status": "pending"
+   "status": "done"
   }
  ]
 }

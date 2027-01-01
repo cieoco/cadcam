@@ -29,6 +29,7 @@ export const COMMANDS = [
   { id: 'dimension', group: 'view', label: '量尺', tip: '量兩點距離、離地高度、水平距離或移動量，並顯示全行程最小／最大', run: 'window.blocks.startDimension', modes: ['design'] },
   { id: 'save', group: 'project', label: '存檔', tip: '儲存整份作品', run: 'window.blocks.saveFile' },
   { id: 'open', group: 'project', label: '開啟', tip: '開啟並替換目前作品', run: 'window.blocks.openFile' },
+  { id: 'mech', group: 'project', label: '機構說明…', tip: '查看零件與連接關係', run: 'window.blocks.openMech' },
   { id: 'versions', group: 'project', label: '比較版本…', tip: '保存、比較或換回整份作品', run: 'window.blocks.openVersions' },
   { id: 'share', group: 'project', label: '分享', tip: '複製分享連結', run: 'window.blocks.share' },
   { id: 'theme', group: 'project', label: '深色／淺色', tip: '切換深色或淺色畫面；投影時用淺色較清楚', run: 'window.blocks.toggleTheme' },
