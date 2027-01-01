@@ -13,6 +13,12 @@ import { assign, groupsOf } from './my-robot.js';
 import { release } from './my-robot-join.js';
 import { planResize } from './resize-plan.js';
 import { OWN_FLAT, OWN_UPRIGHT } from './module-card.js';
+import { tagLiftRecipe } from './machines/apriltag-rack-lift.js';
+import { syringeAttachmentHoles } from '../core/syringe.js';
+import { planSyringeInstallation } from './syringe-installation.js';
+import { scanSyringe } from './syringe-operations.js';
+import { syringeClampShape } from './syringe-shape.js';
+import { rackPhaseShift } from './gear-editor.js';
 
 export const P = 8, PLATE = Object.freeze({ cols: 11, rows: 7, least: 3, most: 40 }), BAR = Object.freeze({ least: 2, most: 40 }), END = Object.freeze({ cols: 9, rows: 7 });
 const fail = reason => ({ ok: false, reason }), whole = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
@@ -66,13 +72,13 @@ export function addPlate(work, id, { hostId, holeId, cols = END.cols, rows = END
   return { ok: true, work: next, id: plate.id };
 }
 /** 在有插銷的孔裝馬達：外殼找不會動的那片，帶動會動的那根；轉不進去就換方向。face 可指定裝正面或背面。 */
-export function addMotor(work, id, { nodeId, type = 'mg995', face, start = 0, end = 90, outputId = '' }) {
+export function addMotor(work, id, { nodeId, type = 'mg995', face, start = 0, end = 90, outputId = '', orientation }) {
   const comps = mine(work, id), points = pointsOf(work, id), source = { comps, params: work.params, fabrication: work.fabrication, counter: work.counter, moduleId: id }, stay = c => { const h = comps.find(q => q.id === c.hostId); return !h ? 0 : fixedPlate(h, comps) ? 3 : [h.p1, h.p2].every(q => q?.type === 'fixed') ? 2 : h.type === 'triangle' ? 1 : 0; };
   const list = quickMotorChoices(comps, outputId).filter(c => c.nodeId === nodeId && c.hostId !== 'world').sort((a, b) => stay(b) - stay(a)); if (!list.length) return fail('這個孔還沒有會動的桿子。先從這個孔拉一根桿，再裝馬達。');
   const faces = face ? [face] : work.modules.find(m => m.id === id)?.source === OWN_FLAT ? ['front', 'back'] : ['back', 'front'], used = new Set(motorRanges(work.comps).keys()); let motorId = 1; while (used.has(String(motorId))) motorId++;
   let why = '';
   for (const side of faces) for (const pick of list) for (const turn of [{ reversed: false, angleDeg: 0 }, { reversed: true, angleDeg: 0 }, { reversed: false, angleDeg: 90 }, { reversed: false, angleDeg: -90 }]) {
-    const r = planMotorInstallation(source, { ...pick, ...turn, type, face: side, start, end, motorId: String(motorId), angle: 0 }, points, {});
+    const r = planMotorInstallation(source, { ...pick, ...turn, type, orientation: orientation ?? pick.orientation, face: side, start, end, motorId: String(motorId), angle: 0 }, points, {});
     if (!r.ok || r.mountIssue || !r.simulation.ok) { why ||= r.message || r.mountIssue || r.simulation?.message; continue; }
     const holes = planActuatorPlateHoles({ ...source, comps: r.comps, modules: work.modules }, { assembly: true }); if (!holes.ok) { why ||= holes.message; continue; }
     return { ok: true, work: { ...back(work, id, holes.comps, r.params), ...(r.fabrication ? { fabrication: r.fabrication } : {}) }, motor: r.motor, center: r.center, outputId: pick.outputId, hostId: pick.hostId, face: side };
@@ -83,6 +89,8 @@ const slots = c => [c.p1, c.p2, c.p3, ...(c.holes || []), ...(c.standardBlank?.m
 const MOTOR = ['isInput', 'physicalMotor', 'motorType', 'motorCarrier', 'motorMount', 'phaseOffset', 'servoStart', 'servoEnd'];
 /** 拿掉馬達：桿子與插銷留著，外殼佔用的孔還回來。 */
 export function dropMotor(work, id, motor) {
+  const slide = slidesOf(work, id).find(s => s.motor === String(motor));
+  if (slide) return dropSlide(work, id, slide.id);
   const pair = mirrorsOf(work, id).find(q => q.motor === String(motor));
   if (pair) {
     const off = dropMirror(work, id, pair.bar);
@@ -99,6 +107,17 @@ export function dropMotor(work, id, motor) {
 }
 /** 拿掉一片零件，連同它帶的馬達，以及拿掉之後沒有接在底板上的零件。 */
 export function dropPart(work, id, partId) {
+  const slide = slidesOf(work, id).find(s => s.parts.includes(partId));
+  if (slide) return dropSlide(work, id, slide.id);
+  for (const c of mine(work, id)) if (c.type === 'syringe') {
+    if (partId === c.id) return dropSyringe(work, id, c.id);
+    if ([c.b.componentId, c.outputId].includes(partId)) {
+      const off = dropSyringe(work, id, c.id);
+      if (!off.ok) return off;
+      const r = dropPart(off.work, id, partId);
+      return r.ok ? { ...r, gone: work.comps.length - r.work.comps.length } : r;
+    }
+  }
   const pair = mirrorsOf(work, id).find(q => [q.bar, q.other, q.driver, q.follower].includes(partId));
   if (pair) {
     const off = dropMirror(work, id, pair.bar);
@@ -109,13 +128,24 @@ export function dropPart(work, id, partId) {
   let next = work; const base = mine(work, id)[0]; if (partId === base.id) return fail('底板是整個機構的底，不能單獨拿掉；要重來請拿掉整個機構。');
   for (const g of reductionsOf(work, id)) if ([g.small, g.big, g.bar].includes(partId)) { const r = dropReduction(next, id, g.motor); if (!r.ok) return r; next = r.work; if (partId !== g.bar) return { ok: true, work: next, gone: work.comps.length - next.comps.length }; }
   for (const c of mine(next, id)) if (c.id === partId && c.motorMount || c.motorMount?.frameBody === partId) { const r = dropMotor(next, id, c.motorMount.motor); if (!r.ok) return r; next = r.work; }
-  const left = mine(next, id).filter(c => c.id !== partId), keep = new Set([base.id]); for (let n = -1; n !== keep.size;) { n = keep.size; const ids = new Set(left.filter(c => keep.has(c.id)).flatMap(c => slots(c).map(p => p.id))); for (const c of left) if (slots(c).some(p => ids.has(p.id))) keep.add(c.id); }
+  const left = mine(next, id).filter(c => c.id !== partId), keep = new Set([base.id]);
+  for (let n = -1; n !== keep.size;) {
+    n = keep.size;
+    const ids = new Set(left.filter(c => keep.has(c.id)).flatMap(c => slots(c).map(p => p.id)));
+    for (const c of left) if (slots(c).some(p => ids.has(p.id)) || (c.type === 'rack' && keep.has(c.pinion))) keep.add(c.id);
+  }
   for (const c of left) if (!keep.has(c.id) && c.motorMount) { const r = dropMotor(next, id, c.motorMount.motor); if (r.ok) next = r.work; }
+  for (const c of left) if (c.type === 'syringe') {
+    if (!keep.has(c.b.componentId) || (c.outputId && !keep.has(c.outputId))) return fail('請先拿掉針筒。');
+    keep.add(c.id);
+  }
   const gone = mine(next, id).length - keep.size; next = { ...next, comps: next.comps.filter(c => c.moduleId !== id || keep.has(c.id)) };
   return { ok: true, work: next, gone };
 }
 /** 改板子或桿子的孔數。桿子固定在接著的那一端，板子左右對稱長大、下緣不動。 */
 export function resizePart(work, id, partId, options) {
+  if (slidesOf(work, id).some(s => s.host === partId || s.parts.includes(partId))) return fail('請先拿掉滑軌，再改板子或行程。');
+  if (mine(work, id).some(c => c.type === 'syringe' && [c.a.componentId, c.b.componentId, c.outputId].includes(partId))) return fail('請先拿掉針筒，再改安裝孔所在的零件。');
   const pair = pairOf(work, id, partId);
   if (!pair) return resizeOne(work, id, partId, options);
   if (options.cols < 3) return fail('對開需要離軸 16 mm 的固定孔。');
@@ -191,10 +221,16 @@ export async function safeSwing(work, robot, fn, id, request, tick) {
 }
 /** 做過的步驟：從零件讀回來，不另外存。 */
 export function stepsOf(work, id) {
+  const slides = slidesOf(work, id);
   const comps = mine(work, id), count = new Map(), out = [], holes = (c, k) => Math.round(work.params[c[k]] / P) + 1, no = new Map();
   for (const c of comps) for (const q of new Set(actuatorHostPoints(c).map(p => p.id))) count.set(q, (count.get(q) || 0) + 1);
   const seen = new Set(), label = (c, base) => { const n = (no.get(base) || 0) + 1; no.set(base, n); return n > 1 ? `${base} ${n}` : base; };
   for (const c of comps) {
+    const slide = slides.find(s => s.id === c.id);
+    if (slide || c.type === 'syringe') {
+      out.push({ kind: slide ? 'slide' : 'syringe', id: c.id, name: slide ? '滑軌' : '針筒', size: (slide?.stroke ?? c.spec.stroke) + ' mm' });
+      continue;
+    }
     const plate = c.standardBlank?.kind === 'plate', bar = c.type === 'bar' && c.standardBlank, gear = c.type === 'gear'; if (c.type === 'anchor') continue;
     out.push({ kind: plate ? 'plate' : bar ? 'bar' : gear ? 'gear' : 'part', id: c.id, name: label(c, (c.name || '零件').replace(/（.*）/, '')), size: plate ? `${holes(c, 'gParam')} × ${holes(c, 'r1Param')} 孔` : bar ? `${holes(c, 'lenParam')} 孔` : gear ? `${c.teeth} 齒` : '' });
     for (const q of new Set(actuatorHostPoints(c).map(p => p.id))) if (count.get(q) > 1 && !seen.delete(q)) seen.add(q); else if (count.get(q) > 1) { const p = { id: q }; if (!comps.some(q => q.motorMount?.center === p.id)) out.push({ kind: 'pin', id: p.id, name: '插銷', size: '' }); }
@@ -394,4 +430,141 @@ export function dropMirror(work, id, bar) {
   const next = back(work, id, left);
   for (const c of gone) delete next.params[c.radiusParam || c.lenParam];
   return { ok: true, work: next, gone: gone.length };
+}
+
+// E5：用齒條的 pinion 與兩個共孔找回整組，存檔不需要另存步驟。
+function slidesOf(work, id) {
+  const list = mine(work, id);
+  return list.filter(c => c.type === 'rack').flatMap(r => {
+    const g = list.find(c => c.id === r.pinion);
+    const plate = list.find(c => c.standardBlank?.kind === 'plate' && r.holes?.length === 2 &&
+      r.holes.every(h => slots(c).some(p => p.id === h.id)));
+    if (!plate || !g?.motorMount) return [];
+    return [{ id: r.id, gear: g.id, host: g.motorMount.frameBody, motor: String(g.motorMount.motor),
+      parts: [r.id, g.id, plate.id], stroke: Math.round((g.servoEnd - g.servoStart) * work.params[g.radiusParam] * Math.PI / 180) }];
+  });
+}
+
+export async function addSlide(work, id, { hostId, holeId, stroke = 64, deg = 90 }, tick) {
+  const comps = mine(work, id), host = comps.find(c => c.id === hostId);
+  if (!host || !fixedPlate(host, comps)) return fail('滑軌要裝在固定的標準板上。');
+  if (!whole(stroke / P, 1, 8)) return fail('行程請填 8 到 64 mm 的 8 mm 倍數，舵機轉角限 ±60°。');
+  if (!Number.isFinite(deg) || deg % 90) return fail('雙導銷要對準孔格，請選 90° 的倍數。');
+  const grid = actuatorHostPoints(host).filter(p => !host.standardBlank.mountHoles?.some(h => h.id === p.id));
+  const center = grid.find(p => p.id === holeId || p.key === holeId);
+  const busy = p => !p || comps.some(c => c !== host && (c.framePins?.includes(p.id) || slots(c).some(h => h.id === p.id)));
+  if (busy(center)) return fail('請選底板上空著的舵機軸孔。');
+  const tower = tagLiftRecipe({ stroke }).designs.垂直升降立塔;
+  const [, wheel, rail] = tower.parts, [start, end] = tower.motors[0].servo;
+  const radius = wheel.teeth * wheel.module / 2, a = deg * Math.PI / 180;
+  const x = Math.round(Math.cos(a)), y = Math.round(Math.sin(a));
+  // u 沿滑行方向，v 朝齒輪外側。導銷與滑板都沿用配方的局部孔距。
+  const at = (u, v) => ({ x: center.x + u * x + v * y, y: center.y + u * y - v * x });
+  const pins = rail.framePins.map(({ hole }) => {
+    const pos = at((hole[1] - wheel.hole[1]) * P, (hole[0] - wheel.hole[0]) * P);
+    return grid.find(p => Math.hypot(p.x - pos.x, p.y - pos.y) < 1e-5);
+  });
+  if (pins.some(busy)) return fail('放不下滑軌，軸心側邊 48 mm 需有相距 32 mm 的兩個空導銷孔。');
+  const n = freshId(work), gear = { id: 'Gear' + n, type: 'gear', moduleId: id, name: '滑軌小齒輪', color: wheel.color,
+    p1: { id: center.id, type: 'fixed', ...at(0, 0) }, p2: { id: 'GP' + n, type: 'floating', x: center.x + wheel.pinRadius, y: center.y },
+    radiusParam: 'GR' + n, pinRadius: wheel.pinRadius, teeth: wheel.teeth, module: wheel.module, phase: 0, standardBlank: { kind: 'gear' } };
+  gear.holes = standardGearHoles(gear);
+  const rack = { id: 'Rack' + n, type: 'rack', moduleId: id, name: '滑軌', color: rail.color, pinion: gear.id,
+    p1: { id: 'RK' + n, type: 'floating', ...at(0, radius) }, lenParam: 'RKL' + n, axisDeg: deg, sign: rail.sign,
+    slot: rail.slot, bodyHeight: rail.bodyHeight, endMargin: 12, framePins: pins.map(p => p.id),
+    holes: rail.rackHoles.map(h => ({ ...h, id: h.id + n, type: 'floating' })) };
+  // 加工導槽會隨齒形移相。調整小齒輪零位，把偏移留在兩端各 2 mm 的餘裕內。
+  const shift = rackPhaseShift(rack, gear, { ...wheel, length: rail.length + 2 * rack.endMargin, axisDeg: deg });
+  const phase = (1 - shift) / radius;
+  gear.phase = phase * 180 / Math.PI;
+  gear.p2.x = center.x + gear.pinRadius * Math.cos(phase);
+  gear.p2.y = center.y + gear.pinRadius * Math.sin(phase);
+  const made = makeStandardBlank({ kind: 'plate', columns: 11, rows: 11, n });
+  if (!made.ok) return fail(made.message);
+  const plate = made.comp, first = rack.holes[0];
+  plate.name = '滑板'; plate.moduleId = id;
+  for (const p of [plate.p1, plate.p2, plate.p3]) Object.assign(p, at(first.u + p.y, radius - first.v + p.x - 40));
+  for (const h of rack.holes) plate.holes.find(p => p.u === 40 && p.v === h.u - first.u).id = h.id;
+  const bare = back(work, id, [...comps, gear], { [gear.radiusParam]: radius });
+  const drive = addMotor(bare, id, { nodeId: center.id, outputId: gear.id, face: 'back', orientation: y ? 'vertical' : 'horizontal', start, end });
+  if (!drive.ok) return drive;
+  const mounted = mine(drive.work, id).find(c => c.id === hostId);
+  if (pins.some(p => mounted.standardBlank.mountHoles?.some(h => h.id === p.id))) return fail('導銷和舵機安裝孔重疊。');
+  const next = { ...back(drive.work, id, [...mine(drive.work, id), rack, plate], { ...made.params, [rack.lenParam]: rail.length }), counter: n };
+  for (const angle of [start, 0, end]) {
+    const points = pointsOf(next, id, { [drive.motor]: angle }), travel = radius * angle * Math.PI / 180;
+    for (const p of [plate.p1, plate.p2, plate.p3]) {
+      const q = points[p.id];
+      if (!q || Math.hypot(q.x - p.x - x * travel, q.y - p.y - y * travel) > .001) return fail('滑板兩孔無法跟隨齒條走完整行程。');
+    }
+  }
+  const hit = await motionIssue(next, new Set([id]), tick, 5);
+  if (hit) return fail(hit);
+  return { ok: true, work: next, id: rack.id, rack: rack.id, plate: plate.id, gear: gear.id, motor: drive.motor, start, end, stroke };
+}
+
+export function dropSlide(work, id, key) {
+  const slide = slidesOf(work, id).find(s => s.parts.includes(key) || s.motor === String(key));
+  if (!slide) return fail('找不到這組滑軌。');
+  const parts = mine(work, id).filter(c => slide.parts.includes(c.id)), gear = parts.find(c => c.id === slide.gear);
+  const nodes = new Set(parts.flatMap(c => slots(c).map(p => p.id)));
+  nodes.delete(gear.p1.id);
+  const left = mine(work, id).filter(c => !parts.includes(c));
+  if (work.modules.some(m => m.mount?.to?.module === id && slide.parts.includes(m.mount.face?.hostPart))) return fail('請先拆下滑板承載的機構。');
+  if (left.some(c => slots(c).some(p => nodes.has(p.id)) || slide.parts.includes(c.motorMount?.frameBody) ||
+      slide.parts.includes(c.b?.componentId) || c.mesh === gear.id)) return fail('請先拿掉接在滑板或齒輪上的零件。');
+  const bare = back(work, id, [...left, gear]);
+  const off = dropMotor(bare, id, slide.motor);
+  if (!off.ok) return off;
+  const next = back(off.work, id, mine(off.work, id).filter(c => c.id !== gear.id));
+  for (const c of parts) for (const k of ['radiusParam', 'lenParam', 'gParam', 'r1Param', 'r2Param']) if (c[k]) delete next.params[c[k]];
+  return { ok: true, work: next, gone: parts.length };
+}
+
+export async function addSyringe(work, id, { hostId, holeId, barId, barHoleId }, tick) {
+  const comps = mine(work, id), host = comps.find(c => c.id === hostId), bar = comps.find(c => c.id === barId);
+  if (!host || !fixedPlate(host, comps) || bar?.type !== 'bar' || bar.motorMount) return fail('請選固定板與沒有馬達驅動的活動桿。');
+  const ref = (c, key) => {
+    const p = syringeAttachmentHoles(c, work.params).find(h => h.id === key || h.key === key);
+    return p && { componentId: c.id, u: p.u, v: p.v };
+  };
+  const a = ref(host, holeId), b = ref(bar, barHoleId);
+  if (!a || !b) return fail('找不到固定環或推桿要接的孔。');
+  const points = pointsOf(work, id);
+  const seat = host.holes?.find(h => h.u === a.u && h.v === a.v);
+  if (seat && (seat.manufactured || seat.type === 'fixed' || comps.some(c => c !== host &&
+      (c.framePins?.includes(seat.id) || slots(c).some(p => p.id === seat.id))))) return fail('固定環需要一個空格孔。');
+  let n = freshId(work), why = '';
+  while (work.comps.some(c => c.id === 'Syringe' + n)) n++;
+  const newId = 'Syringe' + n;
+  for (const mountMode of ['pivot', 'fixed-axis']) for (const face of ['front', 'back']) for (const pivotEar of mountMode === 'pivot' ? [1, -1] : [undefined]) {
+    // 單耳與格孔同心，按既有已鑽孔規則合併成一孔，避免拿自身的孔做避讓。
+    const source = { ...work, comps };
+    if (mountMode === 'pivot' && seat) {
+      const diameter = 2 * syringeClampShape('pivot').holeRadius;
+      source.comps = comps.map(c => c !== host ? c : { ...host, holes: host.holes.map(h => h === seat ? { ...h, manufactured: true, diameter } : h) });
+    }
+    const r = planSyringeInstallation(source, { a, b, newId, mountMode, face, pivotEar }, points);
+    if (!r.ok) { why ||= r.message; continue; }
+    const scan = scanSyringe(r.comps, r.params, newId);
+    if (!scan.ok) { why = scan.message; continue; }
+    const next = { ...back(work, id, r.comps, r.params), counter: n };
+    const hit = await motionIssue(next, new Set([id]), tick, 5);
+    if (hit) { why = hit; continue; }
+    return { ok: true, work: next, id: newId, syringe: newId, face, mountMode, stroke: r.syringe.spec.stroke };
+  }
+  return fail(why || '這兩個孔裝不下能走完整行程的針筒。');
+}
+
+export function dropSyringe(work, id, key) {
+  const comps = mine(work, id), c = comps.find(q => q.type === 'syringe' && q.id === key);
+  if (!c) return fail('找不到這支針筒。');
+  const left = structuredClone(comps.filter(q => q !== c));
+  if (c.mountMode === 'pivot') {
+    const host = left.find(q => q.id === c.a.componentId);
+    const seat = host?.holes?.find(h => h.u === c.a.u && h.v === c.a.v && h.manufactured);
+    if (seat) { delete seat.manufactured; seat.diameter = 3.2; }
+  }
+  const r = planActuatorPlateHoles({ ...work, comps: left }, { assembly: true });
+  return r.ok ? { ok: true, work: back(work, id, r.comps), gone: 1 } : fail(r.message);
 }

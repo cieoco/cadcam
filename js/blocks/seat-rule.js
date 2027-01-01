@@ -52,12 +52,31 @@ export function motorRanges(comps) {
   return out;
 }
 const prepared = new WeakMap();   // 同一份作品連續算多個姿態：接合與零件外形只準備一次
+// 預覽中的針筒只有外觀。沿用它的組立姿態，將筒身、固定環及推桿的外接盒交給材料干涉檢查。
+function syringeEnvelopes(s) {
+  const dx = Math.cos(s.angle), dy = Math.sin(s.angle);
+  const box = (name, from, to, half, low, high) => {
+    const matrix = s.matrix.slice(), partId = s.id + '/' + name;
+    for (let i = 0; i < 3; i++) matrix[12 + i] += matrix[8 + i] * (s.z + low);
+    const outline = [[from, -half], [to, -half], [to, half], [from, half]].map(([u, v]) =>
+      ({ x: s.a.x + dx * u - dy * v, y: s.a.y + dy * u + dx * v }));
+    return { partId, pickKey: partId, moduleId: 'syringe:' + s.id, ownerModule: s.moduleId, pose: { matrix },
+      geometry: { kind: 'syringe', outlines: [outline], thicknessMm: high - low, holes: [], cutouts: [] } };
+  };
+  const out = [box('筒身', s.start, s.end, s.r, -s.r, s.r)];
+  const r = s.rodWidth / 2, c = s.clamp;
+  if (s.length > s.end) out.push(box('推桿', s.end, s.length, r, -r, r));
+  if (c) out.push(box('固定環', -c.width / 2, c.width / 2, c.extent,
+    s.mountSide > 0 ? c.baseZ : -c.outerRadius, s.mountSide > 0 ? c.outerRadius : -c.baseZ));
+  return out;
+}
 /** 整件作品在一個姿態的所有實體（含五金與馬達）。work 算過後不可再改內容，要改就給新物件。 */
 export function solidsAt(work, angles) {
   const first = Object.keys(angles)[0] || '1', cache = prepared.get(work) || prepared.set(work, {}).get(work), s = faceCandidateModel({ work: { ...work, activeMotor: first } }, { theta: angles[first] ?? 0, motorAngles: angles }, cache);
   if (!s?.model || s.solveValidity?.valid === false) return null;
   const model = withPivotHardware(s.model), have = new Set((model.collisionParts || []).map(p => p.partId));
-  return { model, solids: [...model.materialParts, ...(model.collisionParts || []), ...motorCollisionParts(model, work.fabrication).filter(p => !have.has(p.partId))] };
+  return { model, solids: [...model.materialParts, ...(model.collisionParts || []), ...motorCollisionParts(model, work.fabrication).filter(p => !have.has(p.partId)),
+    ...(model.syringes || []).filter(s => s.fixed || s.pivot).flatMap(syringeEnvelopes)] };
 }
 const still = ranges => [...ranges.values()].every(([lo, hi]) => lo === hi);
 export const poses = (ranges, n = RULE.samples) => ranges.size ? Array.from({ length: still(ranges) ? 1 : n }, (_, i) => Object.fromEntries([...ranges].map(([m, [lo, hi]]) => [m, lo + (hi - lo) * i / Math.max(1, n - 1)]))) : [{}];
@@ -159,7 +178,7 @@ function nearby(solids, mine) {
     for (const q of p.geometry.outlines.flat()) for (const z of zs) for (let i = 0; i < 3; i++) { const v = m[i] * q.x + m[4 + i] * q.y + m[8 + i] * z + m[12 + i]; if (v < lo[i]) lo[i] = v; if (v > hi[i]) hi[i] = v; }
     return [p, { lo, hi }];
   }));
-  const own = solids.filter(p => mine.has(p.moduleId)); if (!own.length) return new Set(solids);
+  const own = solids.filter(p => mine.has(p.ownerModule ?? p.moduleId)); if (!own.length) return new Set(solids);
   return new Set(solids.filter(p => { const b = boxes.get(p); return mine.has(p.moduleId) || !p.moduleId || own.some(o => { const a = boxes.get(o); return [0, 1, 2].every(i => a.lo[i] - 1 < b.hi[i] && b.lo[i] - 1 < a.hi[i]); }); }));
 }
 /** 承接側與新裝側的馬達各自取樣、交叉檢查；回傳第一個問題，沒有則為空字串。 */
@@ -170,12 +189,30 @@ export async function motionIssue(work, mine, tick = () => {}, dense = 0) {   //
   const known = new Set([...work.modules.filter(m => !mine.has(m.id)).map(m => m.id), ...work.comps.filter(c => !mine.has(c.moduleId)).flatMap(c => [c.p1, c.p2, c.p3, ...(c.holes || [])].filter(Boolean).map(h => `motor:${h.id}`))]), focus = p => !known.has(p.moduleId);
   const grid = r => r.size ? (still(r) ? [0] : [0, 1, 2]).map(i => Object.fromEntries([...r].map(([m, v]) => { const s = spread(v); return [m, s[Math.min(i, s.length - 1)]]; }))) : [{}];
   const span = Math.max(0, ...[...own.values()].map(([lo, hi]) => hi - lo)), steps = dense && span ? Math.ceil(span / dense) : 0, mineAt = steps ? Array.from({ length: steps + 1 }, (_, i) => Object.fromEntries([...own].map(([m, [lo, hi]]) => [m, lo + (hi - lo) * i / steps]))) : grid(own);
-  for (const a of grid(rest)) for (const b of mineAt) {
+  // 伸出量存於零件，不能只換馬達角度或沿用另一伸出量的編譯快取。
+  const pumps = work.comps.filter(c => c.type === 'syringe' && mine.has(c.moduleId) && c.spec?.stroke > 0);
+  const internal = new Set(work.comps.filter(c => mine.has(c.moduleId) && (c.type === 'syringe' ||
+    (c.type === 'rack' && work.comps.some(p => p.moduleId === c.moduleId && p.standardBlank?.kind === 'plate' &&
+      c.holes?.some(h => p.holes?.some(q => q.id === h.id)))))).map(c => c.moduleId));
+  function* strokes() {
+    yield work;
+    for (const pump of pumps) {
+      const count = dense ? Math.ceil(pump.spec.stroke / 0.5) : 2;
+      for (let i = 0; i <= count; i++) {
+        const extension = pump.spec.stroke * i / count;
+        if (extension === pump.extension) continue;
+        yield { ...work, comps: work.comps.map(c => c === pump ? { ...c, extension } : c) };
+      }
+    }
+  }
+  for (const pose of strokes()) for (const a of grid(rest)) for (const b of mineAt) {
     await tick();
-    const at = solidsAt(work, { ...a, ...b }); if (!at) return '有姿態解不出來';
+    const at = solidsAt(pose, { ...a, ...b }); if (!at) return '有姿態解不出來';
     const lost = (at.model.geometryDiagnostics || []).find(d => ['axle_invalid', 'tab_nut_invalid', 'face_fastener_invalid'].includes(d.code)); if (lost) return lost.reason;
     const near = nearby(at.solids, mine), n = at.model.materialParts.length;
-    const hit = checkMaterialInterference({ ...at.model, pairFilter: focus, materialParts: at.model.materialParts.filter(p => near.has(p)), collisionParts: at.solids.slice(n).filter(p => near.has(p)) }).findings[0];
+    // 同一模組的板件預設略過；比照齒條平行夾爪配方，逐片檢查。
+    const materialParts = at.model.materialParts.filter(p => near.has(p)).map(p => internal.has(p.moduleId) ? { ...p, moduleId: p.partId } : p);
+    const hit = checkMaterialInterference({ ...at.model, pairFilter: focus, materialParts, collisionParts: at.solids.slice(n).filter(p => near.has(p)) }).findings[0];
     if (hit) return `互撞：${hit.partIds.map(id => work.comps.find(c => c.id === String(id).split('/')[0])?.name || String(id).split('/')[0]).join('、')}`;
   }
   return '';

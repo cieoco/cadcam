@@ -6,6 +6,8 @@ import { motionIssue, solidsAt } from '../js/blocks/seat-rule.js';
 import { addBar, addMotor, addPlate, addReduction, dropMotor, dropPart, dropReduction, isOwn, joinEnd, resizePart, safeSwing, settle, standOwn, startOwn, stepsOf, turnBar } from '../js/blocks/own-ops.js';
 import { loadCheck } from '../js/blocks/load-check.js';
 import { addMirror, mirrorsOf, dropMirror, pointsOf, reductionsOf } from '../js/blocks/own-ops.js';
+import { addSlide, addSyringe, dropSlide, dropSyringe } from '../js/blocks/own-ops.js';
+import { scanSyringe } from '../js/blocks/syringe-operations.js';
 
 async function begin(fn, opts, chassis = 'four-wheel-box-chassis') {
   const rig = await startRobot({ chassis }); rig.robot = { ...rig.robot, slots: { ...rig.robot.slots, [fn]: [] } };
@@ -119,5 +121,48 @@ if (red.ok) {
     check('對開共用減速大輪，拆除保留減速', combined.driver === reductionsOf(red.work, g.id)[0].big &&
       single.ok && reductionsOf(single.work, g.id).length === 1 && !mirrorsOf(single.work, g.id).length);
   } else check('減速佔位時提示先拆減速', /先拿掉.*減速/.test(combined.reason), combined.reason);
+}
+{
+  const { rig, id, plate, hole, mounted } = await begin('lift', { cols: 13, rows: 20 });
+  const before = JSON.stringify(rig.work), opts = { hostId: plate.id, holeId: hole(32, 112), stroke: 64, deg: 90 };
+  for (const bad of [{ stroke: 63 }, { stroke: 72 }, { holeId: hole(80, 112) }, { deg: 45 }]) {
+    const r = await addSlide(rig.work, id, { ...opts, ...bad });
+    check('行程或導銷不合時說明原因', !r.ok && !!r.reason && JSON.stringify(rig.work) === before, r.reason);
+  }
+  const s = await addSlide(rig.work, id, opts);
+  check('立板加滑軌，保留原作品', s.ok && mounted(rig) && before === JSON.stringify(rig.work), s.reason);
+  if (s.ok) {
+    rig.work = s.work;
+    const reopened = rig.reopen(), tip = s.work.comps.find(c => c.id === s.plate).p1.id;
+    const path = w => Array.from({ length: 17 }, (_, i) => pointsOf(w, id, { [s.motor]: (i - 8) * 4 * 180 / (32 * Math.PI) })[tip]);
+    const p = path(s.work), q = path(reopened);
+    check('滑板沿直線走 64 mm，存檔重開每點相同', p.every((v, i) =>
+      Math.hypot(v.x - p[0].x, v.y - p[0].y - 4 * i) < 1e-4 && Math.hypot(v.x - q[i].x, v.y - q[i].y) < 1e-4));
+    check('滑軌角度與行程相符，裝車取樣無互撞', Math.abs((s.end - s.start) * 32 * Math.PI / 180 - 64) < 1e-6 &&
+      stepsOf(reopened, id).some(c => c.kind === 'slide' && c.size === '64 mm') && !await motionIssue(reopened, new Set([id]), undefined, 5));
+    const off = dropSlide(reopened, id, s.id), part = dropPart(reopened, id, s.gear);
+    check('縮板不拆導銷，拆滑軌或齒輪恢復底板', !resizePart(reopened, id, plate.id, { cols: 5 }).ok &&
+      [off, part].every(r => r.ok && text(r.work, id) === '底板13 × 20 孔' && hole(32, 112, r.work.comps.find(c => c.id === plate.id))));
+  }
+}
+{
+  const { rig, id, plate, hole, mounted } = await begin('arm', { cols: 19, rows: 13 });
+  const bar = addBar(rig.work, id, { hostId: plate.id, holeId: hole(128, 64), holes: 9, deg: 90 });
+  const before = JSON.stringify(bar.work), opts = { hostId: plate.id, holeId: hole(32, 64), barId: bar.id, barHoleId: bar.work.comps.find(c => c.id === bar.id).p2.id };
+  const bad = await addSyringe(bar.work, id, { ...opts, barHoleId: bar.pin });
+  check('推桿接固定軸會拒絕', !bad.ok && !!bad.reason);
+  const s = await addSyringe(bar.work, id, opts);
+  check('立板加針筒，原桿與底板不變', s.ok && mounted(rig) && before === JSON.stringify(bar.work), s.reason);
+  if (s.ok) {
+    rig.work = s.work;
+    const reopened = rig.reopen(), scan = w => scanSyringe(w.comps.filter(c => c.moduleId === id), w.params, s.id);
+    const a = scan(s.work), b = scan(reopened);
+    check('針筒推動桿子，重開後全程角度一致', a.ok && b.ok && a.samples.length === 41 &&
+      Math.abs(a.samples[0].angle - a.samples.at(-1).angle) > 1 && a.samples.every((v, i) => Math.abs(v.angle - b.samples[i].angle) < 1e-5));
+    check('針筒裝車全行程取樣無互撞', stepsOf(reopened, id).some(c => c.kind === 'syringe') && !await motionIssue(reopened, new Set([id]), undefined, 5));
+    const off = dropSyringe(reopened, id, s.id), part = dropPart(reopened, id, bar.id);
+    check('拒絕縮掉接孔，拆針筒恢復桿子，拆桿不留針筒', !resizePart(reopened, id, bar.id, { cols: 3 }).ok &&
+      off.ok && text(off.work, id) === text(bar.work, id) && part.ok && text(part.work, id) === '底板19 × 13 孔');
+  }
 }
 report('own-in-car');

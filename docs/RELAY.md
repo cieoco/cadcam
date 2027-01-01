@@ -153,7 +153,7 @@
     "syringe-installation",
     "load-check"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "E6",
