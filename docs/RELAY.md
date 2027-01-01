@@ -107,7 +107,7 @@
    "tests": [
     "own-in-car"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "E4",

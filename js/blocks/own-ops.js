@@ -83,6 +83,13 @@ const slots = c => [c.p1, c.p2, c.p3, ...(c.holes || []), ...(c.standardBlank?.m
 const MOTOR = ['isInput', 'physicalMotor', 'motorType', 'motorCarrier', 'motorMount', 'phaseOffset', 'servoStart', 'servoEnd'];
 /** 拿掉馬達：桿子與插銷留著，外殼佔用的孔還回來。 */
 export function dropMotor(work, id, motor) {
+  const pair = mirrorsOf(work, id).find(q => q.motor === String(motor));
+  if (pair) {
+    const off = dropMirror(work, id, pair.bar);
+    if (!off.ok) return off;
+    if (!pair.reduced) return dropMotor(off.work, id, motor);
+    return removeReduction(off.work, id, motor, false);
+  }
   const comps = structuredClone(mine(work, id)), out = comps.find(c => String(c.motorMount?.motor) === String(motor)); if (!out) return fail('找不到這顆馬達。');
   const center = out.motorMount.center, still = new Set(comps.filter(c => fixedPlate(c, comps)).flatMap(c => [c.p1.id, c.p2.id]));
   for (const c of comps) { for (const p of slots(c)) if (p.id === center) { delete p.physicalMotor; if (p.type === 'fixed' && !still.has(center)) p.type = 'floating'; } if (c.motorMountPoint === center) { delete c.motorMountPoint; delete c.frameSeparate; } }
@@ -92,8 +99,15 @@ export function dropMotor(work, id, motor) {
 }
 /** 拿掉一片零件，連同它帶的馬達，以及拿掉之後沒有接在底板上的零件。 */
 export function dropPart(work, id, partId) {
+  const pair = mirrorsOf(work, id).find(q => [q.bar, q.other, q.driver, q.follower].includes(partId));
+  if (pair) {
+    const off = dropMirror(work, id, pair.bar);
+    if (!off.ok || (partId !== pair.bar && !(pair.reduced && partId === pair.driver))) return off;
+    const r = dropPart(off.work, id, partId);
+    return r.ok ? { ...r, gone: work.comps.length - r.work.comps.length } : r;
+  }
   let next = work; const base = mine(work, id)[0]; if (partId === base.id) return fail('底板是整個機構的底，不能單獨拿掉；要重來請拿掉整個機構。');
-  for (const g of reductionsOf(work, id)) if ([g.small, g.big, g.bar].includes(partId)) { const r = dropReduction(next, id, g.motor); if (!r.ok) return r; next = r.work; if (partId !== g.bar) return { ok: true, work: next, gone: 2 }; }
+  for (const g of reductionsOf(work, id)) if ([g.small, g.big, g.bar].includes(partId)) { const r = dropReduction(next, id, g.motor); if (!r.ok) return r; next = r.work; if (partId !== g.bar) return { ok: true, work: next, gone: work.comps.length - next.comps.length }; }
   for (const c of mine(next, id)) if (c.id === partId && c.motorMount || c.motorMount?.frameBody === partId) { const r = dropMotor(next, id, c.motorMount.motor); if (!r.ok) return r; next = r.work; }
   const left = mine(next, id).filter(c => c.id !== partId), keep = new Set([base.id]); for (let n = -1; n !== keep.size;) { n = keep.size; const ids = new Set(left.filter(c => keep.has(c.id)).flatMap(c => slots(c).map(p => p.id))); for (const c of left) if (slots(c).some(p => ids.has(p.id))) keep.add(c.id); }
   for (const c of left) if (!keep.has(c.id) && c.motorMount) { const r = dropMotor(next, id, c.motorMount.motor); if (r.ok) next = r.work; }
@@ -101,12 +115,33 @@ export function dropPart(work, id, partId) {
   return { ok: true, work: next, gone };
 }
 /** 改板子或桿子的孔數。桿子固定在接著的那一端，板子左右對稱長大、下緣不動。 */
-export function resizePart(work, id, partId, { cols, rows, down = false }) {   // down：往下加高，上緣不動
+export function resizePart(work, id, partId, options) {
+  const pair = pairOf(work, id, partId);
+  if (!pair) return resizeOne(work, id, partId, options);
+  if (options.cols < 3) return fail('對開需要離軸 16 mm 的固定孔。');
+  let next = work;
+  for (const [key, wheel] of [[pair.bar, pair.driver], [pair.other, pair.follower]]) {
+    // 三孔桿用末端作定位銷。跨過三孔時把銷移到同距離的新孔。
+    const gear = next.comps.find(c => c.id === wheel);
+    const swap = options.cols === 3 || next.params[next.comps.find(c => c.id === key).lenParam] === GEAR_PIN;
+    const bare = swap ? { ...next, comps: next.comps.map(c => c === gear ? { ...c, p2: { ...c.p2, id: wheel + '.P' } } : c) } : next;
+    const r = resizeOne(bare, id, key, options);
+    if (!r.ok) return r;
+    next = r.work;
+    if (swap) {
+      const arm = next.comps.find(c => c.id === key), pin = gearPin(arm, next.params[arm.lenParam]);
+      if (!pin) return fail('對開需要離軸 16 mm 的固定孔。');
+      next = { ...next, comps: next.comps.map(c => c.id === wheel ? { ...c, p2: { ...c.p2, id: pin.id } } : c) };
+    }
+  }
+  return armsClear(next, id, pair) ? { ok: true, work: next } : fail('改長後兩根對開桿會互撞。');
+}
+function resizeOne(work, id, partId, { cols, rows, down = false, left = false }) {
   let next = work; const gear = mine(work, id).find(c => c.type === 'gear' && c.mesh && mine(work, id).some(b => b.id === partId && b.type === 'bar' && slots(b).some(p => p.id === c.p2.id)));
   for (const [axis, n] of [['g', cols], ['r1', rows]]) {
     if (n === undefined) continue; const c = next.comps.find(q => q.id === partId), bar = c.type === 'bar', lim = bar ? BAR : PLATE; if (!whole(n, lim.least, lim.most)) return fail(bar ? `桿子 ${BAR.least}–${BAR.most} 孔。` : `板子每邊 ${PLATE.least}–${PLATE.most} 孔。`);
     if (Math.round(next.params[bar ? c.lenParam : axis === 'g' ? c.gParam : c.r1Param] / P) + 1 === n) continue;
-    const r = planResize({ comps: next.comps, modules: next.modules, params: next.params, fabrication: next.fabrication }, { componentId: partId, id: axis, raw: (n - 1) * P, exact: true, topo: {}, ...(down && axis === 'r1' ? { basis: 'end' } : {}) }); if (!r.ok) return fail(r.message);
+    const r = planResize({ comps: next.comps, modules: next.modules, params: next.params, fabrication: next.fabrication }, { componentId: partId, id: axis, raw: (n - 1) * P, exact: true, topo: {}, ...((axis === 'r1' ? down : left) ? { basis: 'end' } : {}) }); if (!r.ok) return fail(r.message);
     if (gear) { const q = actuatorHostPoints(r.comps.find(c => c.id === partId)), [a, b] = [gear.p1, gear.p2].map(p => q.find(h => h.id === p.id)); if (!a || !b || Math.abs(Math.hypot(a.x - b.x, a.y - b.y) - gear.pinRadius) > 1e-5) return fail('改這個長度會動到齒輪的插銷。先拿掉齒輪減速再改。'); }
     next = { ...next, comps: r.comps, params: r.params, modules: r.modules || next.modules };
   }
@@ -114,6 +149,19 @@ export function resizePart(work, id, partId, { cols, rows, down = false }) {   /
 }
 /** 桿子換方向；只有一個插銷、還沒裝馬達時可以轉。 */
 export function turnBar(work, id, partId, deg) {
+  const pair = pairOf(work, id, partId);
+  if (pair) {
+    if (!Number.isFinite(deg)) return fail('請輸入有效角度。');
+    const list = structuredClone(mine(work, id)), get = key => list.find(c => c.id === key);
+    for (const [arm, wheel] of [[pair.bar, pair.driver], [pair.other, pair.follower]]) {
+      const c = get(arm), gear = get(wheel);
+      if (slots(c).some(p => p.id !== c.p1.id && list.some(t => t !== c && t !== gear && slots(t).some(h => h.id === p.id))))
+        return fail('對開桿還接了其他零件，方向由接點決定。');
+      aimArm(c, gear, work.params[c.lenParam], arm === partId ? deg : 180 - deg);
+    }
+    const next = back(work, id, list);
+    return armsClear(next, id, pair) ? { ok: true, work: next } : fail('這個方向會讓兩根對開桿互撞。');
+  }
   const comps = structuredClone(mine(work, id)), bar = comps.find(c => c.id === partId), used = q => comps.some(c => c !== bar && slots(c).some(p => p.id === q.id)), end = used(bar.p1) ? 'p1' : 'p2', free = end === 'p1' ? 'p2' : 'p1'; if (bar.motorMount || used(bar[free]) || (bar.holes || []).some(used)) return fail('這根桿子已經接了別的零件，方向由接點決定。');
   const at = pointsOf(work, id)[bar[end].id], L = work.params[bar.lenParam], a = deg * Math.PI / 180; Object.assign(bar[end], { x: at.x, y: at.y }); Object.assign(bar[free], { x: at.x + L * Math.cos(a), y: at.y + L * Math.sin(a) });
   return { ok: true, work: back(work, id, comps) };
@@ -151,6 +199,7 @@ export function stepsOf(work, id) {
     out.push({ kind: plate ? 'plate' : bar ? 'bar' : gear ? 'gear' : 'part', id: c.id, name: label(c, (c.name || '零件').replace(/（.*）/, '')), size: plate ? `${holes(c, 'gParam')} × ${holes(c, 'r1Param')} 孔` : bar ? `${holes(c, 'lenParam')} 孔` : gear ? `${c.teeth} 齒` : '' });
     for (const q of new Set(actuatorHostPoints(c).map(p => p.id))) if (count.get(q) > 1 && !seen.delete(q)) seen.add(q); else if (count.get(q) > 1) { const p = { id: q }; if (!comps.some(q => q.motorMount?.center === p.id)) out.push({ kind: 'pin', id: p.id, name: '插銷', size: '' }); }
   }
+  for (const q of mirrorsOf(work, id)) out.push({ kind: 'mirror', id: q.bar, name: '對開', size: q.teeth + ' 齒' });
   const geared = reductionsOf(work, id);   // 有減速時寫桿子轉的角度
   for (const c of comps) if (c.motorMount) out.push({ kind: 'motor', id: String(c.motorMount.motor), part: c.id, name: c.motorType === 'mg995' ? '舵機' : '馬達', size: c.motorType === 'mg995' ? (g => g ? `${g.start}–${g.end}°` : `${c.servoStart}–${c.servoEnd}°`)(geared.find(g => g.small === c.id)) : '' });
   return out;
@@ -200,12 +249,24 @@ function growths(work, base, axle, gap, teeth) {
 const outer = teeth => teeth * MODULE / 2 + MODULE + 1;
 /** 目前有哪些齒輪減速：{ motor, teeth, small, big, bar, start, end }；start、end 是桿子轉的角度。 */
 export function reductionsOf(work, id) {
-  const comps = mine(work, id); return comps.filter(c => c.type === 'gear' && c.motorMount).flatMap(small => { const big = comps.find(c => c.mesh === small.id), bar = big && comps.find(c => c.type === 'bar' && [c.p1.id, c.p2.id].includes(big.p1.id)); if (!bar) return []; const k = -small.teeth / big.teeth, ends = [small.servoStart * k, small.servoEnd * k].map(v => Math.round(v)).sort((a, b) => a - b); return [{ motor: String(small.motorMount.motor), teeth: big.teeth, small: small.id, big: big.id, bar: bar.id, start: ends[0], end: ends[1] }]; });
+  const comps = mine(work, id); return comps.filter(c => c.type === 'gear' && c.motorMount).flatMap(small => { const big = comps.find(c => c.mesh === small.id && c.teeth > small.teeth), bar = big && comps.find(c => c.type === 'bar' && [c.p1.id, c.p2.id].includes(big.p1.id)); if (!bar) return []; const k = -small.teeth / big.teeth, ends = [small.servoStart * k, small.servoEnd * k].map(v => Math.round(v)).sort((a, b) => a - b); return [{ motor: String(small.motorMount.motor), teeth: big.teeth, small: small.id, big: big.id, bar: bar.id, start: ends[0], end: ends[1] }]; });
 }
 /** 拿掉齒輪減速：舵機直接帶動桿子，底板大小不變。 */
 export function dropReduction(work, id, motor) {
+  const pair = mirrorsOf(work, id).find(q => q.reduced && q.motor === String(motor));
+  if (pair) {
+    const off = dropMirror(work, id, pair.bar);
+    return off.ok ? dropReduction(off.work, id, motor) : off;
+  }
+  return removeReduction(work, id, motor, true);
+}
+function removeReduction(work, id, motor, restoreMotor) {
   const g = reductionsOf(work, id).find(q => q.motor === String(motor)); if (!g) return fail('這顆舵機沒有接齒輪減速。'); const comps = mine(work, id), small = comps.find(c => c.id === g.small), big = comps.find(c => c.id === g.big), off = dropMotor(work, id, motor); if (!off.ok) return off;
   const bare = { ...off.work, comps: off.work.comps.filter(c => c.id !== small.id && c.id !== big.id).map(c => c.moduleId !== id ? c : { ...structuredClone(c) }) }; for (const c of mine(bare, id)) if (c !== mine(bare, id)[0]) for (const p of slots(c)) if (p.id === big.p1.id) p.type = 'floating';
+  if (!restoreMotor) {
+    for (const p of bare.comps.find(c => c.moduleId === id).holes) if (p.id === big.p1.id) p.type = 'floating';
+    return { ok: true, work: bare };
+  }
   return addMotor(bare, id, { nodeId: big.p1.id, outputId: g.bar, face: small.motorMount.face, start: g.start, end: g.end });
 }
 /** 桿子的另一端也接到一個孔（閉環，例如平行連桿）；兩孔要已經對齊。 */
@@ -215,3 +276,122 @@ export function joinEnd(work, id, barId, hostId, holeId) {
 }
 /** 換成立起來或平放。 */
 export const standOwn = (work, id, up) => ({ ...work, modules: work.modules.map(m => m.id === id ? { ...m, source: up ? OWN_UPRIGHT : OWN_FLAT } : m) });
+
+/** 等齒數外嚙合，兩側各有一根共用軸心與定位銷的桿。減速時共用大輪。 */
+export function mirrorsOf(work, id) {
+  const list = mine(work, id), gears = list.filter(c => c.type === 'gear');
+  const arm = g => list.find(c => c.type === 'bar' && c.p1.id === g.p1.id && slots(c).some(p => p.id === g.p2.id));
+  const pairs = [];
+  for (const b of gears) {
+    const a = gears.find(g => g.id === b.mesh && g.teeth === b.teeth);
+    if (!a) continue;
+    const bar = arm(a), other = arm(b), root = a.mesh ? gears.find(g => g.id === a.mesh) : a;
+    if (bar && other && root?.motorMount) pairs.push({ bar: bar.id, other: other.id, driver: a.id, follower: b.id,
+      motor: String(root.motorMount.motor), teeth: a.teeth, reduced: !!a.mesh });
+  }
+  return pairs;
+}
+const pairOf = (work, id, part) => mirrorsOf(work, id).find(q => q.bar === part || q.other === part);
+const gearPin = (bar, length) => length === GEAR_PIN ? bar.p2 : bar.holes.find(h => h.u === GEAR_PIN && !h.v);
+function aimArm(bar, gear, length, deg) {
+  const t = deg * Math.PI / 180, at = r => ({ x: gear.p1.x + r * Math.cos(t), y: gear.p1.y + r * Math.sin(t) });
+  Object.assign(bar.p1, at(0)); Object.assign(bar.p2, at(length));
+  Object.assign(gear.p2, at(GEAR_PIN)); gear.phase = deg;
+}
+// 對稱桿跨過中線就會相撞。檢查整段角度內最靠近中線的位置，包含水平極值。
+function armsClear(work, id, pair) {
+  const list = mine(work, id), get = key => list.find(c => c.id === key);
+  const a = get(pair.driver), b = get(pair.follower), motor = a.mesh ? get(a.mesh) : a;
+  const k = a.mesh ? -motor.teeth / a.teeth : 1, dx = b.p1.x - a.p1.x;
+  const [lo, hi] = [motor.servoStart, motor.servoEnd].map(v => a.phase + v * k + (dx < 0 ? 180 : 0)).sort((x, y) => x - y);
+  const reach = Math.ceil(lo / 360) * 360 <= hi ? 1 : Math.max(0, ...[lo, hi].map(v => Math.cos(v * Math.PI / 180)));
+  return Math.abs(dx) - 2 * work.params[get(pair.bar).lenParam] * reach >= 13;
+}
+
+export async function addMirror(work, id, { bar, grow = true }, tick = () => {}) {
+  const list = mine(work, id), base = list[0], source = list.find(c => c.id === bar);
+  if (pairOf(work, id, bar)) return fail('這根桿子已經有對開。');
+  const reduction = reductionsOf(work, id).find(q => q.bar === bar);
+  const motor = reduction ? list.find(c => c.id === reduction.small) : source;
+  if (source?.type !== 'bar' || source.standardBlank?.kind !== 'bar' || motor?.motorType !== 'mg995' || motor.motorMount?.frameBody !== base.id)
+    return fail('請先用底板上的舵機帶動標準桿子。');
+  const big = reduction && list.find(c => c.id === reduction.big), axle = big?.p1.id ?? motor.motorMount.center;
+  const length = work.params[source.lenParam], origin = actuatorHostPoints(base).find(p => p.id === axle);
+  if (source.p1.id !== axle || !origin) return fail('對開需要從底板的轉軸孔拉出桿子。');
+  if (!gearPin(source, length)) return fail('桿子太短，對開需要離軸 16 mm 的固定孔。');
+  const cols = work.params[base.gParam] / P + 1, rows = work.params[base.r1Param] / P + 1;
+  const u = origin.u ?? (origin.key === 'p2' ? (cols - 1) * P : 0), v = origin.v ?? (origin.key === 'p3' ? (rows - 1) * P : 0);
+  const flat = work.modules.some(m => m.id === id && m.source === OWN_FLAT);
+  let why = '';
+  for (const teeth of big ? [big.teeth] : TEETH) {
+    const gap = teeth * MODULE, down = flat ? 0 : Math.max(0, Math.ceil((outer(teeth) - v - 6.5) / P));
+    const sides = [-1, 1].map(side => ({ side, extra: Math.max(0, (gap - (side < 0 ? u : (cols - 1) * P - u)) / P) })).sort((a, b) => a.extra - b.extra);
+    for (const { side, extra } of sides) {
+      const size = extra || down ? { cols: cols + extra, rows: rows + down, down } : null;
+      if (size && (!grow || size.cols > PLATE.most || size.rows > PLATE.most)) continue;
+      const changed = size ? resizePart(work, id, base.id, { ...size, down: !!down, left: side < 0 }) : { ok: true, work };
+      if (!changed.ok) { why ||= changed.reason; continue; }
+      const bed = changed.work, comps = structuredClone(mine(bed, id)), plate = comps[0], first = comps.find(c => c.id === bar);
+      const grid = actuatorHostPoints(plate), o = grid.find(p => p.id === axle);
+      if (!o) continue;
+      const h = grid.find(p => Math.abs(p.x - o.x - side * gap) < 1e-5 && Math.abs(p.y - o.y) < 1e-5);
+      if (!h || !plate.holes.some(p => p.id === h.id) || comps.slice(1).some(c => slots(c).some(p => p.id === h.id))) continue;
+      const n = freshId(bed), made = makeStandardBlank({ kind: 'bar', columns: length / P + 1, n, origin: h });
+      if (!made.ok) return fail(made.message);
+      const other = made.comp, params = { ...bed.params, ...made.params };
+      other.moduleId = id; other.name = '對開桿'; other.p1.id = h.id;
+      const wheel = (arm, at, num) => {
+        const key = 'Gear' + num, radiusParam = 'GR' + num;
+        params[radiusParam] = gap / 2;
+        return { id: key, type: 'gear', moduleId: id, name: '對開齒輪', color: '#3b82f6',
+          p1: { id: at.id, x: at.x, y: at.y, type: 'fixed' }, p2: { id: gearPin(arm, length).id, type: 'floating' },
+          teeth, module: MODULE, radiusParam, pinRadius: GEAR_PIN, standardBlank: { kind: 'gear' },
+          holes: standardGearHoles({ id: key, teeth, module: MODULE }) };
+      };
+      const a = big ? comps.find(c => c.id === big.id) : wheel(first, o, n + 1), b = wheel(other, h, n + 2);
+      if (!big) {
+        a.p1.physicalMotor = String(motor.motorMount.motor);
+        Object.assign(a, { motorType: motor.motorType, servoStart: motor.servoStart, servoEnd: motor.servoEnd,
+          motorMount: { ...motor.motorMount, outputBody: a.id } });
+        for (const key of MOTOR) delete first[key];
+        first.isInput = false; delete first.p1.physicalMotor;
+        aimArm(first, a, length, motor.phaseOffset ?? 0);
+        comps.push(a);
+      }
+      b.mesh = a.id; aimArm(other, b, length, 180 - a.phase);
+      comps.push(other, b);
+      for (const c of comps) for (const p of slots(c)) if (p.id === axle || p.id === h.id) p.type = 'fixed';
+      const holes = planActuatorPlateHoles({ comps, params, modules: bed.modules, fabrication: bed.fabrication }, { assembly: true });
+      if (!holes.ok || holes.issues?.length) { why ||= holes.message || holes.issues?.[0]?.message; continue; }
+      const next = { ...back(bed, id, holes.comps, params), counter: n + 2, ...(holes.fabrication ? { fabrication: holes.fabrication } : {}) };
+      const pair = pairOf(next, id, bar);
+      if (!pair || !armsClear(next, id, pair)) { why ||= '兩根桿子在舵機行程內會互撞。'; continue; }
+      // 加大後舊榫槽位置已失效，先單獨掃描機構，裝車由 settle 重做。
+      const scan = size ? { ...next, comps: mine(next, id), modules: next.modules.filter(m => m.id === id).map(m => dropKeys(m, ['mount'])), assemblyMembers: [id] } : next;
+      const hit = await motionIssue(scan, new Set([id]), tick, 10);
+      if (hit) { why ||= hit; continue; }
+      return { ok: true, work: next, ...pair, size, redo: !!size };
+    }
+  }
+  return fail((why || '底板同高的空格孔放不下對開齒輪。') + (big ? '請先拿掉齒輪減速。' : ''));
+}
+
+export function dropMirror(work, id, bar) {
+  const q = pairOf(work, id, bar);
+  if (!q) return fail('這根桿子沒有對開。');
+  const comps = structuredClone(mine(work, id)), get = key => comps.find(c => c.id === key);
+  const a = get(q.driver), b = get(q.follower), first = get(q.bar), other = get(q.other);
+  const gone = [other, b];
+  if (!q.reduced) {
+    gone.push(a);
+    Object.assign(first, { isInput: true, physicalMotor: q.motor, phaseOffset: a.phase, motorType: a.motorType,
+      servoStart: a.servoStart, servoEnd: a.servoEnd, motorMount: { ...a.motorMount, outputBody: first.id } });
+    first.p1.physicalMotor = q.motor;
+  }
+  const left = comps.filter(c => !gone.includes(c));
+  if (left.some(c => slots(c).some(p => slots(other).some(t => t.id !== b.p1.id && t.id === p.id)))) return fail('請先拿掉接在對開桿上的零件。');
+  for (const p of slots(comps[0])) if (p.id === b.p1.id || (!q.reduced && p.id === a.p1.id && p.u != null)) p.type = 'floating';
+  const next = back(work, id, left);
+  for (const c of gone) delete next.params[c.radiusParam || c.lenParam];
+  return { ok: true, work: next, gone: gone.length };
+}

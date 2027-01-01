@@ -5,6 +5,7 @@ import { actuatorHostPoints } from '../js/blocks/actuator-installation.js';
 import { motionIssue, solidsAt } from '../js/blocks/seat-rule.js';
 import { addBar, addMotor, addPlate, addReduction, dropMotor, dropPart, dropReduction, isOwn, joinEnd, resizePart, safeSwing, settle, standOwn, startOwn, stepsOf, turnBar } from '../js/blocks/own-ops.js';
 import { loadCheck } from '../js/blocks/load-check.js';
+import { addMirror, mirrorsOf, dropMirror, pointsOf, reductionsOf } from '../js/blocks/own-ops.js';
 
 async function begin(fn, opts, chassis = 'four-wheel-box-chassis') {
   const rig = await startRobot({ chassis }); rig.robot = { ...rig.robot, slots: { ...rig.robot.slots, [fn]: [] } };
@@ -77,4 +78,46 @@ for (const teeth of [16, 20, 24, 28, 32, 36]) {
 }
 const tight = await addReduction(servo.work, a.id, { motor: servo.motor, teeth: 24, grow: false }), grown = await addReduction(servo.work, a.id, { motor: servo.motor, teeth: 24 }), back2 = grown.ok ? await settle(grown.work, servo.robot, 'arm', a.id, { redo: true }) : {};
 check('底板太小：不加大就說明原因；加大後裝得下', !tight.ok && tight.reason.length > 6 && grown.ok && !!grown.size && !back2.hit, [tight.reason, JSON.stringify(grown.size), grown.reason, back2.hit].join('｜')); check('反例：沒有舵機的桿子、不能用的齒數', !(await addReduction(bar.work, a.id, { motor: '9', teeth: 24 })).ok && !(await addReduction(servo.work, a.id, { motor: servo.motor, teeth: 18 })).ok);
+// E3：原桿朝右，對開桿在左。從求解後的端點量角，避免只核對齒數或初始相位。
+const mirror = await addMirror(gs.work, g.id, { bar: gb.id });
+check('對開選第一組可用齒輪，不改原作品', mirror.ok && mirror.teeth === 16 && JSON.stringify(gs.work) === beforeGear, mirror.reason);
+if (mirror.ok) {
+  const { work, other, motor } = mirror, part = (w, key) => w.comps.find(c => c.id === key);
+  const symmetric = (w, angle, initial, length) => {
+    const points = pointsOf(w, g.id, { [motor]: angle });
+    const [a, b] = [gb.id, other].map(key => {
+      const arm = part(w, key), p = points[arm.p1.id], q = points[arm.p2.id];
+      return { x: p.x, y: p.y, dx: q.x - p.x, dy: q.y - p.y };
+    });
+    const t = (initial + angle) * Math.PI / 180;
+    return Math.abs(a.x - b.x - 64) < 1e-5 && Math.abs(a.y - b.y) < 1e-5 &&
+      Math.hypot(a.dx + b.dx, a.dy - b.dy) < 1e-5 &&
+      Math.hypot(a.dx - length * Math.cos(t), a.dy - length * Math.sin(t)) < 1e-5;
+  };
+  check('對開兩桿等角反轉，步驟只有一次對開', [0, 30, 60, 90].every(v => symmetric(work, v, 0, 104))
+    && stepsOf(work, g.id).filter(s => s.kind === 'mirror').length === 1 && !reductionsOf(work, g.id).length);
+  const hit = await motionIssue(work, new Set([g.id]), () => {}, 5);
+  check('對開全行程每 5 度檢查材料干涉', !hit, hit);
+  const longer = resizePart(work, g.id, other, { cols: 16 });
+  const rotated = longer.ok && turnBar(longer.work, g.id, gb.id, 5);
+  check('改從動桿長度及主動桿方向，兩側同步', rotated.ok && symmetric(rotated.work, 30, 5, 120), longer.reason || rotated.reason);
+  g.rig.work = work; g.rig.robot = gs.robot;
+  const saved = g.rig.reopen();
+  check('重開仍能辨識並求解對開', mirrorsOf(saved, g.id)[0]?.other === other && symmetric(saved, 45, 0, 104));
+  const off = dropMirror(saved, g.id, gb.id), removed = dropPart(work, g.id, other), stopped = dropMotor(work, g.id, motor);
+  check('拆對開或從動桿恢復直驅', [off, removed].every(r => r.ok && text(r.work, g.id) === text(gs.work, g.id) && part(r.work, gb.id).motorMount?.center === gb.pin));
+  check('拆舵機不留對開齒輪', stopped.ok && !/舵機|齒輪|對開/.test(text(stopped.work, g.id)));
+}
+const blocked = await addMirror(servo.work, a.id, { bar: bar.id, grow: false });
+check('底板同高空間不足時說明原因', !blocked.ok && !!blocked.reason);
+const expanded = await addMirror(servo.work, a.id, { bar: bar.id });
+check('預設底板自動加大並要求重新裝車', expanded.ok && expanded.redo && expanded.size.cols > 11, expanded.reason);
+if (red.ok) {
+  const combined = await addMirror(red.work, g.id, { bar: gb.id });
+  if (combined.ok) {
+    const single = dropMirror(combined.work, g.id, gb.id);
+    check('對開共用減速大輪，拆除保留減速', combined.driver === reductionsOf(red.work, g.id)[0].big &&
+      single.ok && reductionsOf(single.work, g.id).length === 1 && !mirrorsOf(single.work, g.id).length);
+  } else check('減速佔位時提示先拆減速', /先拿掉.*減速/.test(combined.reason), combined.reason);
+}
 report('own-in-car');
