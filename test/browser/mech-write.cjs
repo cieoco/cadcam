@@ -8,6 +8,12 @@ const shots = process.env.SHOT_DIR, text = fs.readFileSync('library/crank-rocker
     await p.goto(`${process.env.TEST_URL || 'http://127.0.0.1:8000'}/blocks.html`); await p.waitForFunction(() => window.blocks); const count = () => p.evaluate(async () => (await import('/js/blocks/state.js')).S.comps.length), was = await count();
     await p.evaluate(() => window.blocks.openMech()); const d = p.locator('#mechText'); await d.waitFor(); await d.locator('[data-act=write]').click(); const box = d.locator('#mechWrite'); await box.waitFor();
     await box.fill(text.replace('轉軸在', '黏在')); await d.locator('[data-act=check]').click(); await d.locator('[data-error]').waitFor(); assert.match(await d.locator('[data-error]').innerText(), /第 ?\d+ ?行/); assert.equal(await d.locator('[data-act=use]').isEnabled().catch(() => false), false, '寫錯不能放進作品');
+    const gate = fs.readFileSync('library/twin-gate.mech.txt', 'utf8');
+    await box.fill(gate.replace('閘門座板(16,7) 轉軸在 右門(3)', ''));
+    await d.locator('[data-act=check]').click();
+    assert.match(await d.locator('[data-gate="5"][data-state=fail]').innerText(), /右門/);
+    assert.ok(await d.locator('[data-act=use]').isDisabled(), '漏接轉軸不能放進作品');
+    assert.equal(await count(), was, '驗算失敗不改作品');
     await box.fill(text); await d.locator('[data-act=check]').click(); await d.locator('[data-gate="6"]').waitFor(); assert.equal(await d.locator('[data-gate]').count(), 6); assert.equal(await d.locator('[data-gate][data-state=fail]').count(), 0); assert.equal(await count(), was, '驗算時不改作品');
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false); const use = d.locator('[data-act=use]'); assert.ok(await use.evaluate(e => e.getBoundingClientRect().height >= 44)); if (shots) await p.screenshot({ path: `${shots}/mech-write-${width}.png` });
     await use.click(); await p.waitForFunction(async n => true, was); await p.waitForTimeout(1500); assert.ok(await count() >= 4, '放進作品'); if (shots) await p.screenshot({ path: `${shots}/mech-write-done-${width}.png` });

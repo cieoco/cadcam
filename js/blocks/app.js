@@ -3620,7 +3620,7 @@ window.blocks.openMech = async () => {
   const { openMech } = await import('./mech-lang/ui.js');
   const restore2D = !view3DActive;
   await set3D(true);
-  openMech(JSON.parse(snapshotStr()), viewer3D, () => { if (restore2D) set3D(false); });
+  openMech(JSON.parse(snapshotStr()), viewer3D, () => { if (restore2D) set3D(false); }, applySnapshot);
 };
 window.blocks.openVersions = () => import('./version-compare-ui.js').then(m => m.openVersions({
   ...robotApi, snapshot: () => JSON.parse(snapshotStr()),

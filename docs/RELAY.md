@@ -61,7 +61,7 @@
     "mech-gates",
     "own-in-car"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "Q2",
@@ -84,7 +84,7 @@
     "browser:mech-text",
     "browser:mech-write"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "Q3",

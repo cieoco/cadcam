@@ -6,7 +6,7 @@ import { format, parse } from '../js/blocks/mech-lang/text.js';
 import { build } from '../js/blocks/mech-lang/build.js';
 import { verify } from '../js/blocks/mech-lang/verify.js';
 import { SINGLE, exampleWorks } from './_mech-works.mjs';
-const good = fs.readFileSync('library/twin-gate.mech.txt', 'utf8'), run = async t => { const p = parse(t); if (!p.ok) return p; const b = await build(p.model); return b.ok ? { ok: true, rows: await verify(b.work, { model: p.model, needs: p.model.needs }) } : b; };
+const good = fs.readFileSync('library/twin-gate.mech.txt', 'utf8').replaceAll('\r\n', '\n'), run = async t => { const p = parse(t); if (!p.ok) return p; const b = await build(p.model); return b.ok ? { ok: true, rows: await verify(b.work, { model: p.model, needs: p.model.needs }) } : b; };
 const fails = r => r.rows.filter(g => g.state === 'fail').map(g => g.gate), say = r => r.ok ? r.rows.map(g => g.text).join('\n') : r.reason;
 const a = await run(good); check('好的對開閘門：沒有不過的關', a.ok && !fails(a).length, say(a)); check('自由度提示算對：同一支軸穿過鎖在一起的兩件只算一次，M＝1', /＝1(，|,| )/.test(a.rows[1].text), a.rows[1].text);
 check('運動與實作真的查過行程，不再永遠「未確認」', a.rows[2].state === 'pass' && a.rows[4].state === 'pass', JSON.stringify([a.rows[2], a.rows[4]]));
