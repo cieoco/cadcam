@@ -12,7 +12,7 @@ export function createLoad(hooks) {
   }
   return {
     panel(body) {
-      const r = read(), stale = r || got; if (stale && !stale.rows.length) return; const box = el('div', 'sg-props'); box.id = 'loadCheck'; box.append(el('div', 'sg-head', '馬達夠不夠力'));
+      const r = read(), stale = r || got; if (!stale?.rows.length) return; const box = el('div', 'sg-props'); box.id = 'loadCheck'; box.append(el('div', 'sg-head', '馬達夠不夠力'));
       box.append(hooks.number('夾著的東西（g）', 'load', grams() || '', v => { const next = { ...S.topo.robot.props }; if (v > 0) next.loadG = v; else delete next.loadG; hooks.commit(Object.keys(next).length ? next : undefined); }, { min: 0, max: 5000 }));
       if (!r) { box.append(hooks.say('', '正在算…')); body.append(box); return; }
       const bad = r.rows.filter(q => q.level !== 'green'); if (bad.length) for (const q of bad) { const n = hooks.say(q.level === 'red' ? 'bad' : 'warn', q.text + q.hint); n.dataset.load = q.level; box.append(n); const fix = hooks.fix?.(q); if (fix) { const b = button('加齒輪減速…', fix); b.dataset.act = 'gear'; box.append(b); } }
