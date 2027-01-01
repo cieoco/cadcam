@@ -1,5 +1,6 @@
 // UI-1：電腦與手機共用同一份指令清單（新增／調整／視圖／專案／說明），頂端只留身分、模式切換、復原、專案▾、說明▾。
 import assert from 'node:assert/strict';
+import { factsOf, compareFacts } from '../js/blocks/version-compare.js';
 import {readFileSync} from 'node:fs';
 import {COMMAND_GROUPS,COMMANDS,SHORTCUTS} from '../js/blocks/ui-commands.js';
 let pass=0;const ok=(c,m)=>{assert.ok(c,m);pass++;console.log('PASS',m);};
@@ -15,7 +16,17 @@ ok(true,`必要指令都在正確分類（${Object.keys(where).length} 個）`);
 ok(Array.isArray(SHORTCUTS)&&SHORTCUTS.every(id=>ids.includes(id))&&SHORTCUTS.length<=3&&SHORTCUTS.includes('undo'),'快捷鍵只是少數既有指令的重複入口（≤3，含復原），電腦與手機相同');
 ok(COMMANDS.filter(c=>c.danger).every(c=>c.group==='project'||c.group==='edit'),'危險操作（清空、刪除）只在專案或調整');
 
-ok(COMMANDS.filter(c=>c.group==='project').length<=5,'專案第一層只放存檔、開啟、分享、深淺色、清空');
+ok(COMMANDS.filter(c=>c.group==='project').length<=6,'專案第一層最多六項');
+ok(COMMANDS.some(c=>c.group==='project' && c.label==='比較版本…' && c.run==='window.blocks.openVersions'),'專案可比較版本');
+const summary = { size: { lengthMm: 210, widthMm: 120, heightMm: 65 }, massG: 185.5,
+  missing: ['電池'], motors: { tt: 2, n20: 1, mg995: 2 } };
+const facts = factsOf(summary, [{type:'bar'}, {type:'triangle'}, {type:'gear',wheelWidthMm:18}, {type:'point'}]);
+assert.deepEqual(facts, { lengthMm:210, widthMm:120, heightMm:65, massG:185.5, atLeast:true, pieces:2, motors:3, servos:2 });
+const rows = compareFacts(facts, {...facts, lengthMm:200, pieces:3});
+ok(rows[0].a===210 && rows[0].b===200 && rows[0].delta===-10 && rows.find(r=>r.key==='pieces').delta===1,'差值為現在減去保存版本');
+ok(compareFacts(facts, facts).every(r=>r.delta===0),'相同版本差值都是零');
+const unknown = compareFacts(facts, factsOf(null, []));
+ok(unknown.filter(r=>r.key!=='pieces').every(r=>r.b==='不知道' && r.delta==='不知道') && unknown.find(r=>r.key==='pieces').b===0,'缺資料和零片分開顯示');
 const html=readFileSync(new URL('../blocks.html',import.meta.url),'utf8');
 const header=html.slice(html.indexOf('<header class="appbar">'),html.indexOf('</header>',html.indexOf('<header class="appbar">')));
 ok(header.length>0,'找到頂端列');

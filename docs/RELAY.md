@@ -145,7 +145,7 @@
     "ui-commands",
     "machine-summary"
    ],
-   "status": "pending"
+   "status": "done"
   }
  ]
 }
