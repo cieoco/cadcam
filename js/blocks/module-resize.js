@@ -8,7 +8,11 @@ import { GEARED_DUAL, gearedDualGap, gearedDualReach, gearedDualRecipe } from '.
 import { PARALLEL_CLAW, parallelClawClose, parallelClawGap, parallelClawRecipe } from './machines/compact-parallel-claw.js';
 import { RACK_GRIPPER, rackGripperGap, rackGripperRecipe } from './machines/rack-parallel-gripper.js';
 import { SCISSOR, scissorHeights, scissorRecipe } from './machines/scissor-lift.js';
-import { compositeToTemplate } from './module-operations.js';
+import { BLOCK_GRIP, FUSED_GRIP, RACK_LIFT, blockGripRecipe, fusedGripRecipe, gearGripGap, rackLiftRecipe } from './machines/catalog-resize.js';
+import { TAG_LIFT, tagLiftRecipe } from './machines/apriltag-rack-lift.js';
+import { loadUnitStarts } from './examples.js';
+import { rackGuideTravel } from './rack-limits.js';
+import { compositeToTemplate, instantiateTemplate } from './module-operations.js';
 import { release, riders } from './my-robot-join.js';
 import { assembleRobot, insert, setDrill, swapSlot, template } from './robot-assemble.js';
 import { SEAT_SOURCE, liveCard } from './robot-space.js';
@@ -22,8 +26,67 @@ const jaws = gap => [{ label: '張開寬度', value: Math.round(gap[1]) }, { lab
 const angleFor = mm => { let d = 60; while (d > 0 && Math.round(rackGripperGap(d)) > mm) d--; return d; };
 /** 舵機每轉一度，剪刀頂端最多升高多少；升得越快越吃力。 */
 const climb = v => { let most = 0; const h = a => { const L = (v.arm - 1) * P, y = 24 * Math.cos(a * Math.PI / 180), x = 24 * Math.sin(a * Math.PI / 180), d = 176 + (v.arm - 13) * P - (40 + x + Math.sqrt(72 * 72 - y * y)); return v.layers * Math.sqrt(L * L - d * d); }; for (let a = -65; a < 65; a++) most = Math.max(most, Math.abs(h(a + 1) - h(a))); return most; };
+const identity = v => v;
+const members = (work, ids) => work.comps.filter(c => ids.includes(c.moduleId));
+function gearGripKnobs(fused) {
+  const base = fused ? FUSED_GRIP : BLOCK_GRIP;
+  return {
+    base, recipe: fused ? fusedGripRecipe : blockGripRecipe, catalog: true, power: GRIP,
+    keeps: '左右齒輪同步反向轉動，只改張開端點，保留原來的閉合位置與爪長。',
+    fields: [{ id: 'open', label: '張開角度', unit: '°', hint: '每支爪從原位往外轉幾度', min: 10, max: base.open, step: 5, of: identity, to: identity }],
+    read(work, ids) {
+      const motor = members(work, ids).find(c => c.type === 'gear' && c.motorType === 'mg995');
+      return motor?.servoStart === 0 ? { open: motor.servoEnd } : null;
+    },
+    facts: v => jaws([gearGripGap(fused, 0), gearGripGap(fused, v.open)]),
+    lift: () => 1,
+    broken(work, ids) {
+      const comps = members(work, ids), gears = comps.filter(c => c.type === 'gear');
+      if (gears.length !== 2 || gears[1].mesh !== gears[0].id || gears[0].teeth !== gears[1].teeth) return '兩個齒輪沒有等齒數對嚙，左右爪無法同步。';
+      const arms = comps.filter(c => fused ? c.shape === 'jaw' : c.standardBlank?.kind === 'arms');
+      if (arms.length !== 2) return '缺少一側夾指。';
+      const [l, r] = arms;
+      return l.jawTipLength !== r.jawTipLength || [0, 1].some(i => armOf(l, i) !== armOf(r, i)) ||
+        ['gParam', 'r1Param'].some(k => work.params[l[k]] !== work.params[r[k]]) ? '左右兩爪不一樣長，夾口會偏。' : '';
+    }
+  };
+}
+function liftKnobs(tag) {
+  const base = tag ? TAG_LIFT : RACK_LIFT;
+  return {
+    base, recipe: tag ? tagLiftRecipe : rackLiftRecipe, catalog: !tag, power: '能舉起的重量',
+    keeps: '齒條、導槽和頂端兩個固定孔一起調整，保留兩孔間距與小齒輪尺寸。',
+    fields: [{ id: 'stroke', label: '行程', hint: '從最低到最高的移動距離，取到整毫米', min: tag ? 51 : 118, max: tag ? 67 : 160, step: tag ? 16 : 21, of: identity, to: identity }],
+    read(work, ids) {
+      const rack = members(work, ids).find(c => c.type === 'rack');
+      if (!rack?.slot) return null;
+      if (!tag) return { stroke: Math.round(rackGuideTravel(rack.slot.length, rack.slot.width).travel) };
+      const motor = work.comps.find(c => c.id === rack.pinion);
+      const stroke = Math.round(motor?.servoEnd * 32 * Math.PI / 90);
+      const end = stroke === base.stroke ? 60 : stroke * 90 / (32 * Math.PI);
+      return motor?.servoStart === -end && motor.servoEnd === end ? { stroke } : null;
+    },
+    facts(v) {
+      const delta = v.stroke - base.stroke;
+      return [{ label: '升降行程', value: v.stroke }, { label: '導槽長', value: tag ? 108 + delta : 144 + 25 * delta / 21 }];
+    },
+    lift: () => 1,
+    broken(work, ids) {
+      const rack = members(work, ids).find(c => c.type === 'rack');
+      if (!rack?.slot || rack.framePins?.length !== 2) return '齒條需要長槽和兩支導銷。';
+      const v = this.read(work, ids);
+      const length = tag ? rack.slot.length + 28 : 172.5 + (rack.slot.length - 144) * 25.2 / 25;
+      return !v || Math.abs(work.params[rack.lenParam] - length) > .001 ||
+        (tag && rack.slot.length !== v.stroke + 41) ? '齒條、導槽與行程不匹配，導銷可能撞到槽端。' : '';
+    }
+  };
+}
 /** 可以整組改的機構。fields 給使用者看（預設單位 mm）；of／to 換算成配方的數字。base＝範例的原尺寸；facts＝改了之後會變成怎樣；lift＝同一顆馬達的出力剩幾成。 */
 export const KNOBS = Object.freeze({
+  'rack-lift': liftKnobs(false),
+  'apriltag-rack-lift': liftKnobs(true),
+  'block-gear-gripper': gearGripKnobs(false),
+  'fused-gear-gripper': gearGripKnobs(true),
   'parallel-arm': {
     base: PARALLEL_ARM, recipe: parallelArmRecipe, name: '標準積木：平行連桿舉臂', keeps: '上、下連桿一起改，末端一直保持水平。', floor: true, power: '末端舉得起的重量',
     facts: (v, p) => [{ label: '往前伸', value: p.far }, { label: '最高', value: p.high }],
@@ -125,16 +188,48 @@ export const KNOBS = Object.freeze({
 const shape = t => signature({ ...t, comps: t.comps.map(c => {
   if (!c.holes) return c; const { mountHoles = [], ...blank } = c.standardBlank || {}, all = [...c.holes, ...mountHoles].map(({ manufactured, ...h }) => h).sort((p, q) => (p.v || 0) - (q.v || 0) || p.u - q.u); return { ...c, holes: all, ...(c.standardBlank ? { standardBlank: blank } : {}) };
 }) });
+// 單件目錄與已存檔的版本先以同一規則正規化。馬達零件編號會隨每次引用而改變。
+function catalogShape(t) {
+  const w = templateWork(t);
+  const center = w?.comps.find(c => c.type === 'gear')?.p1;
+  if (!center || w.comps.length !== t.comps.length) return null;
+  return shape({ ...w, comps: w.comps.map(c => {
+    if (c.motorMount?.partId) delete c.motorMount.partId;
+    // signature 略過絕對座標和馬達角度。獨立錨點與齒條基準仍需比對相對位置。
+    if (c.type === 'anchor' || c.type === 'rack') return { ...c, dx: c.p1.x - center.x, dy: c.p1.y - center.y };
+    if (c.type === 'gear') return { ...c, range: [c.servoStart, c.servoEnd] };
+    return c;
+  }) });
+}
 const own = (work, ids) => ids.filter(id => work.modules.find(m => m.id === id)?.source !== SEAT_SOURCE);   // 小底座不是範例的一部分
 const sourceOf = (work, ids) => { for (const id of ids) { const e = sourceEntry(work.modules.find(m => m.id === id)); if (e && KNOBS[e.id]) return e.id; } return ''; };
 /** 只有一個設計的配方（夾爪、剪刀）沒有組立步驟，補一步讓它成為一組；名稱照目錄，換一個時認得出來。 */
-const make = async (id, values) => { const k = KNOBS[id], r = k.recipe(values), one = !r.assembly, { t } = await template(`${id}-${k.fields.map(f => values[f.id]).join('-')}`, { ...r, name: k.name || r.name, source: id, ...(one ? { assembly: [{ place: Object.keys(r.designs)[0], as: sourceEntry({ source: id }).name, plane: 'xy' }] } : {}) }); if (one) for (const m of t.modules) delete m.placementPlane; return t; };
+const make = async (id, values) => {
+  const k = KNOBS[id];
+  if (k.catalog) {
+    await loadUnitStarts(sourceEntry({ source: id }).source);
+    return k.recipe(values);
+  }
+  const r = k.recipe(values), one = !r.assembly;
+  const { t } = await template(`${id}-${k.fields.map(f => values[f.id]).join('-')}`, { ...r, name: k.name || r.name, source: id, ...(one ? { assembly: [{ place: Object.keys(r.designs)[0], as: sourceEntry({ source: id }).name, plane: 'xy' }] } : {}) });
+  if (one) for (const m of t.modules) delete m.placementPlane;
+  return t;
+};
 
 /** 這一組能不能整組改。回傳 null（這種機構還沒開放）或 { id, values, base, fields:[{…, value, was}], changed, edited 逐件改過, broken }。 */
 export async function knobsOf(work, robot, group) {
   const ids = own(work, group.ids), id = sourceOf(work, ids), k = KNOBS[id]; if (!k) return null;
   const values = k.read(work, ids), clean = setDrill(work, robot.space?.drilled || [], false); let edited = !values || !valuesOf(id, Object.fromEntries(k.fields.map(f => [f.id, f.of(values[f.id])])));
-  if (!edited) edited = shape(compositeToTemplate(clean.comps.filter(c => ids.includes(c.moduleId)), clean.modules.filter(m => ids.includes(m.id)), clean.params, ids[0])) !== shape(await make(id, values));
+  if (!edited) {
+    const current = compositeToTemplate(members(clean, ids), clean.modules.filter(m => ids.includes(m.id)), clean.params, ids[0]);
+    const expected = await make(id, values);
+    if (k.catalog) {
+      const r = instantiateTemplate(expected, {});
+      const original = compositeToTemplate(r.comps, [r.module], r.params, r.module.id);
+      const actual = catalogShape(current);
+      edited = !actual || actual !== catalogShape(original);
+    } else edited = shape(current) !== shape(expected);
+  }
   const fields = values ? k.fields.map(f => ({ id: f.id, label: f.label, hint: f.hint, unit: f.unit || 'mm', min: f.min, max: f.max, step: f.step, value: f.of(values[f.id]), was: f.of(k.base[f.id]) })) : [];
   return { id, values, base: k.base, keeps: k.keeps, power: k.power, fields, changed: fields.filter(f => f.value !== f.was), edited, broken: k.broken(work, ids) };
 }
@@ -142,7 +237,7 @@ export async function knobsOf(work, robot, group) {
 export const valuesOf = (id, mm) => { const out = {}; for (const f of KNOBS[id].fields) { const v = Number(mm[f.id]); if (!(v >= f.min && v <= f.max) || (v - f.min) % f.step) return null; out[f.id] = f.to(v); } return out; };
 /** 某個尺寸的樣子：自己的零件與能到的範圍（相對安裝面）。angle＝馬達角度。 */
 export async function preview(id, values, angle = 0) {
-  const k = KNOBS[id], t = await make(id, values), work = templateWork(t), ids = work.modules.map(m => m.id), card = k.floor && liveCard(work, ids, { moduleId: id, zone: 'front' }), motors = [...new Set(work.comps.map(c => c.motorMount?.motor).filter(v => v !== undefined))];
+  const k = KNOBS[id], t = await make(id, values), work = templateWork(t), ids = work.modules.map(m => m.id), card = k.floor && liveCard(work, ids, { moduleId: id, zone: 'front' }), motors = [...new Set(work.comps.map(c => c.motorMount?.motor ?? c.p1?.physicalMotor).filter(v => v !== undefined))];
   const s = solidsAt(work, Object.fromEntries(motors.map(m => [m, angle]))), root = work.comps.find(c => c.moduleId === work.modules.find(m => !m.mount).id);
   const p = card ? { high: Math.round(card.active.hi[2]), low: Math.round(card.active.lo[2]), far: Math.round(card.active.hi[0]) } : {};
   return { solids: s?.solids || [], from: s?.model.materialParts.find(p => p.partId === root.id)?.pose.matrix || null, ...p, facts: k.facts(values, p), lift: k.lift(values, k.base) };
@@ -150,6 +245,7 @@ export async function preview(id, values, angle = 0) {
 /** 換成新尺寸再整台重裝、檢查互撞。裝不下就不改：{ ok:false, reason }；成功 { ok:true, work, robot, said, root }。 */
 export async function resizeModule(source, sourceRobot, group, id, values, opts = {}) {
   let work = structuredClone(source), robot = structuredClone(sourceRobot); const now = await knobsOf(work, robot, group); if (!now || now.id !== id || now.edited) return { ok: false, reason: '這個機構已逐件改過，不整組重算，以免蓋掉您的修改。' };
+  if (!values || ((KNOBS[id].catalog || id === 'apriltag-rack-lift') && !valuesOf(id, values))) return { ok: false, reason: '尺寸超出範圍或不符合格距。' };
   const fn = Object.keys(robot.slots).find(f => robot.slots[f].includes(group.root)), placed = !!work.modules.find(m => m.id === group.root).mount; robot.space ||= {};
   work = setDrill(work, robot.space.drilled || [], false); robot.space.drilled = undefined;
   for (const r of riders(work.modules, group.ids)) { work = release(work, r); if (!work) return { ok: false, reason: '裝在上面的機構拆不下來。' }; }
