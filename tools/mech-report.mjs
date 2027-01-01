@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { build } from '../js/blocks/mech-lang/build.js';
-import { exampleWorks, noIds, sameMachine } from '../test/_mech-works.mjs';
+import { exampleWorks, gripperCar, noIds, sameMachine } from '../test/_mech-works.mjs';
 import { describe } from '../js/blocks/mech-lang/read.js';
 import { format, parse } from '../js/blocks/mech-lang/text.js';
 
@@ -44,4 +44,9 @@ for (const [name,work] of works) {
 lines.push('', '完整描述需讀回相同、沒有自訂零件且沒有未辨識項目。', '',
   '**完整描述 ' + complete + ' / ' + works.length + '（' + (100*complete/works.length).toFixed(1) + '%）**', '');
 lines.push('**做回相同 '+rebuilt+' / '+works.length+'（'+(100*rebuilt/works.length).toFixed(1)+'%）**','');
+const car=(await gripperCar()).work;
+const parsed=parse(format(describe(car)));
+const result=parsed.ok ? build(parsed.model) : parsed;
+const difference=result.ok ? await sameMachine(car,result.work) : result.reason;
+lines.push('另計組好的夾取車（不列入範例比例），做回相同'+(difference?'為否。'+difference:'為是。'),'');
 writeFileSync(new URL('../docs/MECH-LANG-REPORT.md',import.meta.url),lines.join('\n'));

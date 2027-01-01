@@ -1,9 +1,11 @@
 const specs = {
   angle:'朝', width:'寬', rear:'後伸', thickness:'厚', lift:'抬高', armWidth:'臂寬', module:'模數',
+  diameter:'輪徑', wheelWidth:'輪寬',
   length:'長', height:'身高', slotLength:'槽長', slotWidth:'槽寬', offset:'槽偏', margin:'留邊',
   carriage:'滑塊', inset:'退距', turn:'轉', rotation:'轉向', sets:'榫槽', spacer:'隔柱', along:'沿邊'
 };
-const flags = { flipped:'翻面', opposite:'反側', front:'正面', vertical:'直立', follow:'隨板', reversed:'反向' };
+const flags = { flipped:'翻面', opposite:'反側', front:'正面', vertical:'直立', follow:'隨板', reversed:'反向',
+  bracket:'角碼', fit:'靠邊', peer:'同接' };
 const suffix = k => ['angle','turn','rotation'].includes(k) ? '度' : k === 'sets' ? '組' : '';
 function details(p) {
   const words = [];
@@ -13,6 +15,7 @@ function details(p) {
   for (const [k,v] of Object.entries(flags)) if (p[k]) words.push(v);
   if (p.faces) words.push('貼'+p.faces.join('到'));
   if (p.shift) words.push('偏移'+p.shift.join(','));
+  for (const [kind,a,b,d] of p.constraints||[]) words.push(kind+a+'到'+b+'距'+d);
   if (p.anchors) words.push('定位'+p.anchors.map(hole).join(''));
   for (const pair of p.pairs || []) words.push('對孔'+pair.map(hole).join(''));
   return words;
@@ -34,7 +37,11 @@ function readDetails(p,tokens,at,allowed) {
     else if (/^L形\d+×\d+$/.test(t)) put('legs',t.slice(2).split('×').map(Number));
     else if (/^貼[上下左右前後]面到[上下左右前後]面$/.test(t)) put('faces',t.slice(1).split('到'));
     else if (/^偏移-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?$/.test(t)) put('shift',t.slice(2).split(',').map(Number));
-    else if (t==='定位') {
+    else if (allowed.includes('constraints') && /^(貼合|齊邊|置中)/.test(t)) {
+      const m=t.match(/^(貼合|齊邊|置中)([上下左右前後]{1,2})到([上下左右前後]{1,2})距(-?\d+(?:\.\d+)?)$/);
+      if (!m || !Number.isFinite(+m[4])) bad();
+      (p.constraints??=[]).push([m[1],m[2],m[3],+m[4]]);
+    } else if (t==='定位') {
       const anchors=[];
       while(tokens[0]?.startsWith('(')) anchors.push(position(at()) ?? bad());
       put('anchors',anchors.length?anchors:bad());
@@ -151,6 +158,7 @@ export function parse(text) {
           else fail('尺寸錯誤 ' + size);
         }
         const options={
+          wheel:['diameter','wheelWidth'],
           plate:['arms','legs','armWidth','flipped'],bar:['rear'],gear:['module'],
           rack:['length','height','slotLength','slotWidth','offset','margin','opposite'],
           slide:['length','carriage','inset'],custom:['flipped']
@@ -184,7 +192,7 @@ export function parse(text) {
         const r = { kind:action, a, b };
         if (left || right) r.at = { a:position(left), b:position(right) };
         if (by) r.by = by;
-        readDetails(r,tokens,at,['rotation','sets','spacer','along','faces','shift','anchors','pairs']);
+        readDetails(r,tokens,at,['rotation','sets','spacer','along','faces','shift','anchors','pairs','constraints','bracket','fit','peer']);
         relations.push(r);
       }
       if (tokens.length) fail('不認得 ' + tokens.join(' '));

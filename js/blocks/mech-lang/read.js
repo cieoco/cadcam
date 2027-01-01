@@ -37,6 +37,10 @@ function dimensions(c,params,base) {
   }
   if (c.type==='triangle' && holeSide(c)!==(p.arms?.[1]?.angleDeg>180?-1:1)) p.flipped=true;
   if (c.type==='rack' && c.sign===-1) p.opposite=true;
+  if (c.wheelWidthMm!=null) {
+    if (c.diameterMm) p.diameter=c.diameterMm;
+    p.wheelWidth=c.wheelWidthMm;
+  }
   return p;
 }
 
@@ -245,9 +249,18 @@ export function describe(work) {
     if (by==='tab-nut') r.sets=s?.fastener?.setCount || 1;
     if (s?.gap) r.spacer=Number(s.gap.toFixed(6))||0;
     if (s?.fastener?.alongMm) r.along=s.fastener.alongMm;
+    if (s?.brackets?.enabled) {
+      r.bracket=true;
+      if (s.brackets.fitToEdge) r.fit=true;
+    }
     if (faces[s?.childFace] && faces[s.hostFace]) r.faces=[faces[s.childFace],faces[s.hostFace]];
     const shift=[s?.offsetU,s?.offsetV].map(v=>Number((v||0).toFixed(6))||0);
     if (shift.some(Boolean)) r.shift=shift;
+    if (s?.faceRelations?.length) {
+      const side=list=>list.map(f=>faces[f][0]).join('');
+      r.constraints=s.faceRelations.map(q=>[({mate:'貼合',flush:'齊邊',center:'置中'})[q.kind],
+        side(q.childFaces),side(q.hostFaces),Number(q.offsetMm.toFixed(6))||0]);
+    }
     // 輪軸以母件、子件的局部尺寸記錄；文字一律先子件再母件。
     const axleAt=(id,end)=>end?.[0]===id ? position(bodies.get(id),end[1],end[2]) : null;
     const pairs=(s?.pin?[s.pin]:axles).map(q=>[
@@ -255,6 +268,12 @@ export function describe(work) {
     ]).filter(pair=>pair.every(Boolean));
     if (pairs.length) r.pairs=pairs;
     relations.push(r);
+    for (const peer of s?.fastener?.peers||[]) {
+      if (!valid(a,peer.partId)) { issue(a,'榫槽同接板不明'); continue; }
+      const extra={kind:'fixed',a,b:peer.partId,by:'tab-nut',sets:peer.settings.setCount||1};
+      if (peer.settings.alongMm) extra.along=peer.settings.alongMm;
+      relations.push({...extra,peer:true});
+    }
   }
   return {parts,motors,relations,unknown};
 }

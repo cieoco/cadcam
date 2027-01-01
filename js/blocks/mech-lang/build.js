@@ -4,6 +4,9 @@ import { actuatorHostPoints, planMotorInstallation } from '../actuator-installat
 import { pinPairs, planPinLock } from '../pin-ops.js';
 import { normalizeSnapshot } from '../schema.js';
 import { holeWorld } from '../../core/local-holes.js';
+import { buildFaceCandidate } from '../face-candidate.js';
+import { transformMatePoint } from '../face-mate.js';
+import { TAB_NUT_DEFAULTS } from '../tab-nut-geometry.js';
 
 function reject(p,message) {
   throw Object.assign(new Error((p.name || p.id)+'：'+message),{part:p.id});
@@ -35,6 +38,13 @@ function make(p,n,params) {
     if (p.thickness) c.stock.thicknessMm=p.thickness;
     if (p.flipped) c.sign*=-1;
     for (const q of [c.p2,c.p3]) if (q) Object.assign(q,rotate(angle,q.x,p.flipped?-q.y:q.y));
+  } else if (p.kind==='wheel') {
+    if (!(p.diameter>0 && p.wheelWidth>0)) reject(p,'缺少輪徑或輪寬');
+    const id='Wheel'+n;
+    c={id,type:'bar',shape:'disk',diameterMm:p.diameter,wheelWidthMm:p.wheelWidth,
+      fixedLen:true,frameSeparate:true,snapLength:false,lenParam:id+'.R',
+      p1:pt(id+'.A'),p2:Object.assign(pt(id+'.B'),rotate(angle,8,0))};
+    params[c.lenParam]=8;
   } else if (p.kind==='gear') {
     const id='Gear'+n,module=p.module??4,radius=p.teeth*module/2;
     if (!(radius>0 && radius<=300 && Number.isInteger(p.teeth))) reject(p,'齒數或模數不合');
@@ -75,7 +85,7 @@ function locate(p,c,at) {
   const target={x:c.p1.x+delta.x,y:c.p1.y+delta.y};
   if (c.type==='rack') {
     if (Math.abs(u)>p.length/2 || Math.abs(v)>p.height) reject(p,'孔位超出齒條');
-    let slot=c.holes.find(h=>h.u===u && h.v===v);
+    let slot=(c.holes??=[]).find(h=>h.u===u && h.v===v);
     if (!slot) {
       slot={id:c.id+'.H'+c.holes.length,type:'floating',u,v,diameter:3.2};
       c.holes.push(slot);
@@ -88,17 +98,17 @@ function locate(p,c,at) {
   return {slot:h,pos:holeWorld(c,h)};
 }
 
-function assemble({parts,motors,relations,unknown}) {
+function assemble({parts,motors,relations,unknown},number) {
   const byId=new Map(parts.map(p=>[p.id,p]));
   const part=id=>byId.get(id)??reject({id:id||'作品'},'找不到零件');
   const custom=parts.find(p=>p.kind==='custom');
   if (custom) reject(custom,'自訂外形無法重做');
   if (unknown.length) reject(byId.get(unknown[0].id)??unknown[0],unknown[0].why);
   const other=parts.find(p=>p.group!==parts[0].group);
-  if (other) reject(other,'暫不支援多模組接合');
+  if (other) return joinModules(parts,motors,relations,part);
   const base=parts.find(p=>p.cols && motors.some(m=>m.on?.part===p.id))??parts.find(p=>p.cols);
   if (!base) reject(parts[0]??{id:'作品'},'缺少固定底板');
-  let params={theta:0}, comps=parts.map((p,i)=>make(p,i+2,params));
+  let params={theta:0}, comps=parts.map((p,i)=>make(p,number?number(p):i+2,params));
   const body=id=>comps[parts.indexOf(part(id))];
   const find=(id,at)=>locate(part(id),body(id),at);
   const frame=body(base.id);
@@ -193,6 +203,93 @@ function assemble({parts,motors,relations,unknown}) {
     comps=r.comps;
   }
   return normalizeSnapshot({comps,params,modules});
+}
+
+function joinModules(parts,motors,relations,part) {
+  const groups=Map.groupBy(parts,p=>p.group);
+  const group=id=>part(id).group;
+  const cross=relations.filter(r=>group(r.a)!==group(r.b));
+  for (const m of motors) if (!m.on || !m.drives || group(m.on.part)!==group(m.drives))
+    reject(m,'馬達須與安裝板及輸出件同組');
+  const bodies=new Map(), modules=[], params={};
+  for (const [g,list] of groups) {
+    const local=assemble({parts:list,unknown:[],motors:motors.filter(m=>group(m.on.part)===g),
+      relations:relations.filter(r=>group(r.a)===g && group(r.b)===g)},p=>parts.indexOf(p)+2);
+    const id='Mod'+(modules.length+1);
+    modules.push({...local.modules[0],id});
+    Object.assign(params,local.params);
+    list.forEach((p,i)=>bodies.set(p.id,{...local.comps[i],moduleId:id}));
+  }
+  const body=id=>bodies.get(id);
+  // 齒條的孔由接點產生，第一次建立選面候選前就要納入材料輪廓。
+  for (const r of cross) for (const [x,y] of r.pairs||[]) {
+    if (part(r.a).kind==='rack') locate(part(r.a),body(r.a),x);
+    if (part(r.b).kind==='rack') locate(part(r.b),body(r.b),y);
+  }
+  const pending=cross.filter(r=>!r.peer);
+  const roots=parts.filter(p=>!pending.some(r=>group(r.a)===p.group));
+  if (new Set(roots.map(p=>p.group)).size!==1 || pending.length!==groups.size-1)
+    reject(roots.at(-1)??parts[0],'模組需連到同一底座且每組只能安裝一次');
+  for (const r of cross) if (r.peer && (r.by!=='tab-nut'||!pending.some(q=>q.a===r.a&&q.by==='tab-nut')))
+    reject(part(r.a),'缺少同接的主榫槽');
+  const ready=new Set([roots[0].group]);
+  const endpoint=id=>({moduleId:body(id).moduleId,partId:body(id).id});
+  const sides={上:'top',下:'bottom',前:'front',後:'back',左:'left',右:'right'};
+  const tab=r=>{
+    if (!Number.isInteger(r.sets)||r.sets<1) reject(part(r.a),'缺少榫槽組數');
+    return {...TAB_NUT_DEFAULTS,contactMode:'actual',setCount:r.sets,alongMm:r.along??0};
+  };
+  let work={comps:parts.map(p=>body(p.id)),modules,params};
+  while (pending.length) {
+    const i=pending.findIndex(r=>ready.has(group(r.b)) &&
+      cross.filter(q=>q.peer&&q.a===r.a).every(q=>ready.has(group(q.b))));
+    if (i<0) reject(part(pending[0].a),'模組接合循環');
+    const [r]=pending.splice(i,1), {a,b}=r;
+    if (!r.faces) reject(part(a),'缺少接合面');
+    const [childFace,hostFace]=r.faces.map(f=>sides[f[0]]);
+    const [offsetU,offsetV]=r.shift??[0,0], gap=r.spacer??0;
+    const selection={childFace,hostFace,offsetU,offsetV,gap,alignU:0,alignV:0,quarterTurns:(r.rotation??0)/90};
+    const faces=str=>Array.from(str,f=>sides[f]);
+    if (r.constraints) selection.faceRelations=r.constraints.map(([kind,x,y,offsetMm])=>({
+      kind:({貼合:'mate',齊邊:'flush',置中:'center'})[kind],childFaces:faces(x),hostFaces:faces(y),offsetMm
+    }));
+    if (r.by==='tab-nut') {
+      selection.fastener=tab(r);
+      const peers=cross.filter(q=>q.peer&&q.a===a).map(q=>({...endpoint(q.b),settings:tab(q)}));
+      if (peers.length) selection.fastener.peers=peers;
+    } else if (r.bracket) {
+      selection.brackets={enabled:true,childPart:body(a).id,fitToEdge:!!r.fit,offsets:{L1:0,R1:0,L2:0}};
+    } else if (r.by==='pin' && r.pairs?.length===1) {
+      const [[x,y]]=r.pairs;
+      selection.pin={childHole:locate(part(a),body(a),x).slot.id,hostHole:locate(part(b),body(b),y).slot.id,
+        locked:r.kind==='fixed',diameterMm:3};
+    } else if (['screw','axle'].includes(r.by) && r.pairs?.length) {
+      const end=(id,at)=>{
+        locate(part(id),body(id),at);
+        if (!part(id).cols) reject(part(id),'螺絲需要標準板孔');
+        return [body(id).id,...at.map(v=>typeof v==='number'?(v-1)*8:parseFloat(v))];
+      };
+      selection.axles=r.pairs.map(([x,y])=>({a:end(b,y),b:end(a,x),locked:r.kind==='fixed',gap}));
+    } else if (r.by!=='face') reject(part(a),'缺少固定件或對孔');
+    const result=buildFaceCandidate(work,{childId:body(a).moduleId,childEndpoint:endpoint(a),hostEndpoint:endpoint(b),selection});
+    if (!result.ok) reject(part(a),result.reason);
+    // 選面決定姿態，額外螺絲不會自動拉齊兩片板。
+    if (selection.axles) {
+      const transform=result.placement.transform;
+      const used=new Set();
+      for (const {a:[,u,v],b:[,x,y]} of selection.axles) {
+        const key=x+','+y;
+        if (used.has(key)) reject(part(a),'對孔重複');
+        used.add(key);
+        const mapped=transformMatePoint(transform,{x,y,z:0});
+        if (Math.abs(transform.rotation[2][2])<.999999 || Math.hypot(mapped.x-u,mapped.y-v)>.001)
+          reject(part(a),'與'+part(b).name+'的螺絲孔不同軸');
+      }
+    }
+    work=result.work;
+    ready.add(group(a));
+  }
+  return normalizeSnapshot(work);
 }
 
 export function build(model) {
