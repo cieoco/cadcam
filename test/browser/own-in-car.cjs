@@ -34,6 +34,29 @@ const base = process.env.TEST_URL || 'http://127.0.0.1:8000', dir = process.env.
 
     // 5 回頭改、擋下會撞的、復原
     await p.locator('[data-key="own/to"]').fill('45'); await p.locator('[data-key="own/to"]').press('Enter'); await p.waitForTimeout(400); await idle(); assert.equal(await S('(S,o,m)=>m[1].servoEnd'), 45);
+    // 兩種寬度共用剛調好的舵機，確認前不寫入，拆裝各復原一次。
+    const mirrorButton = name => p.locator('#stagePanel').getByRole('button', { name, exact: true });
+    const add = mirrorButton('做成左右對開'), remove = mirrorButton('拿掉對開');
+    const motorStep = p.locator('#ownSteps button').filter({ hasText: /^舵機/ });
+    const mirrorStep = p.locator('#ownSteps button').filter({ hasText: /^對開\s*\d/ });
+    const fits = async b => assert.ok(await b.evaluate(e => e.getBoundingClientRect().height >= 44 &&
+      document.documentElement.scrollWidth <= innerWidth && e.getBoundingClientRect().right <= innerWidth));
+    await fits(add); await add.click(); await goText('確認對開'); await fits(go);
+    assert.equal(await S('(S,o,m)=>m.length'), 3, '建議還沒套用');
+    await go.click(); await idle();
+    assert.equal(await head(), '左右對開', await p.locator('#stagePanel').innerText());
+    assert.equal(await S('(S,o,m)=>m.length'), 6);
+    await motorStep.click(); await fits(remove);
+    await mirrorStep.click(); await title('左右對開');
+    assert.equal(await mirrorStep.getAttribute('aria-current'), 'step');
+    await remove.click(); await idle();
+    assert.equal(await S('(S,o,m)=>m.length'), 3);
+    for (const n of [6, 3]) {
+      await p.evaluate(() => window.blocks.undo());
+      await p.waitForTimeout(600);
+      assert.equal(await S('(S,o,m)=>m.length'), n, '拆裝各復原一次');
+    }
+    await motorStep.click(); await title('改「舵機」');
     await p.locator('[data-key="own/from"]').fill('-120'); await p.locator('[data-key="own/from"]').press('Enter'); await p.waitForTimeout(400); await idle(); assert.match(await p.locator('.sg-note.bad').textContent(), /沒有改：.*會撞到/); assert.equal(await S('(S,o,m)=>m[1].servoStart'), 0, '會撞就不改');
     await p.evaluate(() => window.blocks.undo()); await p.waitForTimeout(600); assert.equal(await S('(S,o,m)=>m[1].servoEnd'), 90, '一次復原');
     await p.locator('#ownSteps button').first().click(); await title('改「底板」'); await p.locator('[data-key="own/cols"]').fill('13'); await p.locator('[data-key="own/cols"]').press('Enter'); await p.waitForTimeout(500); await idle(); assert.deepEqual(await S('(S,o,m)=>[S.topo.params[m[0].gParam],S.topo.params[m[0].r1Param]/8+1,!!o.mount,m.length]'), [96, rows, true, 3], '改底板會重新裝好');

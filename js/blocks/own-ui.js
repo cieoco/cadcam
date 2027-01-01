@@ -8,11 +8,11 @@ import { motorRanges, solidsAt } from './seat-rule.js';
 import { placeAside } from './my-robot-place.js';
 import { planPinLock, planPinUnlock, pinPairs } from './pin-ops.js';
 import { OWN_UPRIGHT } from './module-card.js';
-import { BAR, END, P, PLATE, TEETH, addBar, addMotor, addPlate, addReduction, dropMotor, dropPart, dropReduction, isOwn, joinEnd, pointsOf, reductionsOf, resizePart, safeSwing, settle, sizeMm, standOwn, startOwn, stepsOf, turnBar } from './own-ops.js';
+import { BAR, END, P, PLATE, TEETH, addMirror, mirrorsOf, dropMirror, addBar, addMotor, addPlate, addReduction, dropMotor, dropPart, dropReduction, isOwn, joinEnd, pointsOf, reductionsOf, resizePart, safeSwing, settle, sizeMm, standOwn, startOwn, stepsOf, turnBar } from './own-ops.js';
 
 const NS = 'http://www.w3.org/2000/svg', ONE = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], SWING = new Set(['arm', 'gripper', 'aim', 'lift', 'storage']);
 const CSS = `#ownLines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;overflow:hidden}#ownLines text{font:700 15px var(--num);paint-order:stroke;stroke-width:4px}
-#ownSteps{position:absolute;left:364px;right:16px;bottom:16px;z-index:5;display:flex;align-items:center;gap:8px;overflow-x:auto;padding:8px 12px;background:var(--s1);border:1px solid var(--l2);box-sizing:border-box}#ownSteps[hidden]{display:none}#ownSteps b{flex:none;font-size:14px;color:var(--t2);font-weight:500}#ownSteps button{flex:none;min-height:44px;padding:0 14px;font:inherit;font-size:14px;border:1px solid var(--l1);border-radius:var(--r);background:var(--s2);color:var(--t1);cursor:pointer}#ownSteps button small{color:var(--t2);font:13px var(--num);margin-left:6px}#ownSteps [aria-current]{border-color:var(--ac);background:var(--s3);font-weight:700}
+.own-mirror{min-height:44px;max-width:100%}#ownSteps{position:absolute;left:364px;right:16px;bottom:16px;z-index:5;display:flex;align-items:center;gap:8px;overflow-x:auto;padding:8px 12px;background:var(--s1);border:1px solid var(--l2);box-sizing:border-box}#ownSteps[hidden]{display:none}#ownSteps b{flex:none;font-size:14px;color:var(--t2);font-weight:500}#ownSteps button{flex:none;min-height:44px;padding:0 14px;font:inherit;font-size:14px;border:1px solid var(--l1);border-radius:var(--r);background:var(--s2);color:var(--t1);cursor:pointer}#ownSteps button small{color:var(--t2);font:13px var(--num);margin-left:6px}#ownSteps [aria-current]{border-color:var(--ac);background:var(--s3);font-weight:700}
 .own-tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#stagePanel .own-tools button{min-height:56px;padding:4px}#stagePanel :is(.own-tools,.sg-two) [aria-pressed=true]{border-color:var(--ac);background:var(--s3);font-weight:700}
 @media(max-width:899px){#ownSteps{left:8px;right:8px;bottom:calc(58% + 6px);padding:3px 6px}#ownSteps b{display:none}body.own-making :is(.machine-summary,#stagePanel .sg-sel>:is(h3,.sg-where)){display:none}}@media(max-width:899px) and (max-height:500px){#ownSteps{right:calc(50% + 8px);bottom:8px}}`;
 
@@ -153,7 +153,7 @@ export function createOwn(api, hooks) {
     document.addEventListener('keydown', e => {
       if (!live() || document.querySelector('dialog[open]')) return; const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName);
       if (e.key === 'Escape' && (tool || draft || cand)) { e.stopImmediatePropagation(); if (draft) { draft = drag = null; tell(''); } else reset(); hooks.redo(); }
-      if (e.key === 'Enter' && !typing && !/^(BUTTON|SUMMARY|A)$/.test(document.activeElement?.tagName) && (draft?.held || cand?.work)) { e.preventDefault(); draft ? putBar() : cand.plate ? putPlate() : putMotor(); }
+      if (e.key === 'Enter' && !typing && !/^(BUTTON|SUMMARY|A)$/.test(document.activeElement?.tagName) && (draft?.held || cand?.work)) { e.preventDefault(); draft ? putBar() : cand.mirror ? putMirror() : cand.plate ? putPlate() : putMotor(); }
     }, true);
   }
   function down(p, mouse) {
@@ -199,6 +199,10 @@ export function createOwn(api, hooks) {
     if (!asking) { const t = el('div', 'own-tools'); for (const [k, name] of [['plate', '板子'], ['bar', '桿子'], ['mg995', '舵機'], ['tt', '馬達']]) { const b = button(name, () => tool === k ? (reset(), hooks.redo()) : pickTool(k)); b.dataset.tool = k; b.setAttribute('aria-pressed', String(tool === k)); t.append(b); } const more = button('更多', () => hooks.flat(group().root)); more.title = '齒輪、滑軌、針筒：到平面圖加'; more.setAttribute('aria-label', '更多：到平面圖加齒輪、滑軌、針筒'); more.dataset.tool = 'more'; t.append(more); body.append(t); }
     if (note) body.append(say(note.bad ? 'bad' : 'ok', note.text));
     if (asking) { const c = base(), up = mod().source === OWN_UPRIGHT; body.append(toggle([['up', '立起來'], ['flat', '平放']], up ? 'up' : 'flat', v => run('', w => ({ ok: true, work: standOwn(w, id, v === 'up') }))), plateFields(c, up)); return ['板子多大、放哪裡', '拖藍色圓點或打數字；要換地方就點 3D 上亮起來的面。']; }
+    if (cand?.mirror) {
+      body.append(button('取消', () => { reset(); hooks.redo(); }, 'own-mirror'));
+      return ['左右這樣開合好嗎？', `兩根桿子一起開合。齒輪各 ${cand.teeth} 齒。${cand.size ? `底板會加大到 ${cand.size.cols} × ${cand.size.rows} 孔。` : ''}`];
+    }
     if (tool === 'bar') { if (draft) { body.append(pair(num('孔數', 'holes', draft.holes, v => { draft = { ...draft, holes: v, join: null, held: true, follow: false }; hooks.redo(); }, { min: BAR.least, max: BAR.most }), num('方向（度）', 'deg', draft.deg, v => { draft = { ...draft, deg: v, join: null, held: true, follow: false }; hooks.redo(); }, { min: -360, max: 360 }))); return [draft.follow ? '再點一下放好' : '桿子多長、朝哪裡', '一孔 8 mm。拉到別的孔上，兩端都會接起來。']; } return ['從一個孔拉出桿子', '按住一個孔往外拉，或點一下孔再點終點。']; }
     if (tool === 'plate') { if (!cand) return ['點桿子上的一個孔', '板子會用兩個插銷固定，跟著桿子一起動。']; body.append(pair(num('長（孔）', 'pc', cand.cols, v => offerPlate(cand.hole, v, cand.rows), { min: PLATE.least, max: PLATE.most }), num('寬（孔）', 'pr', cand.rows, v => offerPlate(cand.hole, cand.cols, v), { min: PLATE.least, max: PLATE.most }), el('small', 'sg-head', `${sizeMm(cand.cols)} × ${sizeMm(cand.rows)} mm`))); return ['板子這樣放好嗎', '要裝夾爪：小夾爪 9 × 7 孔，大一點的 11 × 9 孔。']; }
     if (tool) {
@@ -212,15 +216,58 @@ export function createOwn(api, hooks) {
     if (s?.kind === 'bar') { const c = mine().find(q => q.id === s.id), pts = pointsOf(workNow(), id), e = freeEnd(c), from = pts[c[e === 'p1' ? 'p2' : 'p1'].id], to = pts[c[e || 'p2'].id], deg = Math.round(Math.atan2(to.y - from.y, to.x - from.x) * 180 / Math.PI), list = [num('孔數', 'len', count(c, 'lenParam'), v => reshapeBar(c.id, v), { min: BAR.least, max: BAR.most })]; if (e && !c.motorMount) list.push(num('方向（度）', 'turn', deg, v => reshapeBar(c.id, count(c, 'lenParam'), v), { min: -360, max: 360 })); body.append(pair(...list), button('拿掉這根桿子', () => run('正在拿掉…', w => dropPart(w, id, c.id), r => { step = null; return `已拿掉${r.gone > 1 ? `，連同接在上面的 ${r.gone - 1} 片` : ''}，可以復原。`; }))); return [`改「${s.name}」`, `整根 ${sizeMm(count(c, 'lenParam'))} mm。${e ? '拖藍色圓點也可以。' : ''}`]; }
     if (s?.kind === 'pin') { const pairs = pinPairs(workNow(), s.id), locked = pairs.every(q => q.locked), act = locked ? planPinUnlock : planPinLock; if (pairs.length) body.append(toggle([['turn', '可以轉'], ['lock', '鎖住不轉']], locked ? 'lock' : 'turn', () => run('正在改插銷…', w => { let comps = w.comps; for (const q of pairs) { const r = act({ ...w, comps, points: pointsOf(w, id) }, q); if (!r.ok) return { ok: false, reason: r.message }; comps = r.comps || comps; } return { ok: true, work: { ...w, comps } }; }, () => locked ? '改成可以轉。' : '鎖住了，兩片會一起動。'))); return ['改插銷', '可以轉的才會被馬達帶動。']; }
     const gears = reductionsOf(workNow(), id), geared = s && gears.find(g => s.kind === 'motor' ? g.motor === s.id : s.kind === 'gear' && [g.small, g.big].includes(s.id));
+    const mirror = s && mirrorsOf(workNow(), id).find(q => s.kind === 'motor' ? q.motor === s.id :
+      s.kind === 'mirror' ? q.bar === s.id : s.kind === 'gear' && (geared?.motor === q.motor || [q.driver, q.follower].includes(s.id)));
+    if (mirror) {
+      body.append(button('拿掉對開', () => run('正在拿掉…', w => dropMirror(w, id, mirror.bar), () => {
+        step = { kind: 'motor', id: mirror.motor };
+        return '已拿掉對開，原來的桿子還在。';
+      }), 'own-mirror'));
+      return ['左右對開', '舵機讓兩根桿子一起開合。要改角度或減速，先拿掉對開。'];
+    }
     if (s?.kind === 'motor' || geared) {
       const c = mine().find(q => q.id === (geared ? geared.bar : s.part)), motor = geared ? geared.motor : s.id, host = geared ? mine().find(q => q.id === geared.small) : c, servo = host.motorType === 'mg995', face = host.motorMount.face, from = geared ? geared.start : c.servoStart, to = geared ? geared.end : c.servoEnd;
       const swing = (a, b) => run('正在檢查新的角度…', async (w, tick) => { let r = geared ? dropReduction(w, id, motor) : { ok: true, work: w }; const n = geared ? mine().find(q => q.id === geared.big).p1.id : c.motorMount.center; if (r.ok) r = dropMotor(r.work, id, motor); if (r.ok) r = addMotor(r.work, id, { nodeId: n, type: servo ? 'mg995' : 'tt', face, start: a, end: b, outputId: c.id }); return r.ok && geared ? addReduction(r.work, id, { motor: r.motor, teeth: geared.teeth }, tick) : r; }, () => '角度改好了，沒有互撞。');
       if (servo) body.append(pair(num('從（度）', 'from', from, v => swing(v, to), { min: -180, max: 180 }), num('轉到（度）', 'to', to, v => swing(from, v), { min: -180, max: 180 })));
-      if (servo && c.type === 'bar') body.append(gearBox(motor, geared));
+      if (servo && c.type === 'bar') body.append(gearBox(motor, geared), button('做成左右對開', () => offerMirror(c.id), 'own-mirror'));
       body.append(button(`拿掉${servo ? '舵機' : '馬達'}`, () => run('正在拿掉…', w => { const r = geared ? dropReduction(w, id, motor) : { ok: true, work: w }; return r.ok ? dropMotor(r.work, id, motor) : r; }, () => { step = null; return '已拿掉，桿子和插銷留著。可以復原。'; })));
       return [geared ? `舵機帶 12 齒，再帶 ${geared.teeth} 齒` : `改「${s.name}」`, geared ? `桿子轉得比較慢，力氣是原來的 ${f1(geared.teeth / 12)} 倍。角度是桿子轉的角度。` : `外殼裝在${face === 'back' ? '背面' : '正面'}。`];
     }
     return hasMotor ? ['做好了，試動看看', '已經在車上，不用再裝一次。點下面任何一步都能回去改。'] : only ? ['從板上的孔拉出桿子', '桿子會自動用插銷接在那個孔。'] : ['裝上會動的來源', SWING.has(fn) ? '舵機轉到指定的角度，適合手臂和夾爪。' : '馬達一直轉，適合滾輪。'];
+  }
+  const mirrorSource = () => JSON.stringify([workNow(), S.topo.robot]);
+  async function offerMirror(bar) {
+    reset(); tell('');
+    const token = ticket, source = S.comps, work = workNow();
+    let proposal;
+    await busy(hooks.box(), api, '正在試裝對開齒輪…', async tick => {
+      const r = await addMirror(work, id, { bar }, tick);
+      if (token !== ticket || source !== S.comps) return '';
+      if (!r.ok) { tell(why(r.reason), true); return ''; }
+      const seated = await settle(r.work, S.topo.robot, fn, id, { redo: r.redo, tick });
+      if (token !== ticket || source !== S.comps) return '';
+      if (seated.hit) { tell(why(seated.hit), true); return ''; }
+      proposal = { ...r, ...seated, mirror: true };
+      return '';
+    });
+    if (token !== ticket || !on()) return;
+    // busy 結束會重建作品，從這時才開始檢查預覽期間有沒有改動。
+    if (proposal) cand = { ...proposal, source: mirrorSource() };
+    hooks.redo();
+    if (cand?.mirror && token === ticket) {
+      const parts = new Set([cand.driver, cand.follower, cand.other]);
+      const fresh = solidsAt(cand.work, {})?.solids.filter(p => parts.has(p.partId));
+      api.viewer()?.glow?.ghostSolids?.(fresh, ONE, hooks.ink().target);
+    }
+  }
+  function putMirror() {
+    const c = cand;
+    if (!c?.mirror) return;
+    if (c.source !== mirrorSource()) { reset(); tell('作品改過了，請再試一次對開。', true); hooks.redo(); return; }
+    run('正在裝上…', () => c, () => {
+      step = { kind: 'mirror', id: c.bar };
+      return '裝好了，試試左右開合。';
+    });
   }
   /** 齒輪減速：選大齒輪幾齒；底板不夠大會自動加大，再檢查互撞。 */
   function gearBox(motor, now) {
@@ -232,6 +279,7 @@ export function createOwn(api, hooks) {
   function plateFields(c, up) { return pair(num('長（孔）', 'cols', count(c, 'gParam'), v => reshape(c.id, { cols: v }), { min: PLATE.least, max: PLATE.most }), num(up ? '高（孔）' : '寬（孔）', 'rows', count(c, 'r1Param'), v => reshape(c.id, { rows: v }), { min: PLATE.least, max: PLATE.most }), el('small', 'sg-head', `${sizeMm(count(c, 'gParam'))} × ${sizeMm(count(c, 'r1Param'))} mm`)); }
   /** 主要按鈕：下一步該做什麼。 */
   function next() {
+    if (cand?.mirror) return ['確認對開', putMirror, 0];
     if (tool === 'bar') return draft?.held ? ['放好桿子', () => putBar(), 0] : ['點一個孔開始拉', () => {}, 0];
     if (tool === 'plate') return cand?.work ? ['放好板子', () => putPlate(), 0] : ['點桿子上的一個孔', () => {}, 0];
     if (tool) return cand?.work ? [`確認裝${tool === 'tt' ? '馬達' : '舵機'}`, () => putMotor(), 0] : cand?.bad && tool === 'tt' ? ['改用舵機', () => { const n = cand.nodeId; pickTool('mg995'); if (!cand) offer(n); }, 0] : [cand?.wait ? '正在試裝…' : cand ? '改角度或換一面' : '點一個亮起來的插銷', () => {}, 0];

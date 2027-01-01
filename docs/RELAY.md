@@ -130,7 +130,7 @@
     "own-in-car",
     "browser:own-in-car"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "E5",
