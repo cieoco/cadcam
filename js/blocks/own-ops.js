@@ -102,11 +102,12 @@ export function dropPart(work, id, partId) {
 }
 /** 改板子或桿子的孔數。桿子固定在接著的那一端，板子左右對稱長大、下緣不動。 */
 export function resizePart(work, id, partId, { cols, rows, down = false }) {   // down：往下加高，上緣不動
-  let next = work;
+  let next = work; const gear = mine(work, id).find(c => c.type === 'gear' && c.mesh && mine(work, id).some(b => b.id === partId && b.type === 'bar' && slots(b).some(p => p.id === c.p2.id)));
   for (const [axis, n] of [['g', cols], ['r1', rows]]) {
     if (n === undefined) continue; const c = next.comps.find(q => q.id === partId), bar = c.type === 'bar', lim = bar ? BAR : PLATE; if (!whole(n, lim.least, lim.most)) return fail(bar ? `桿子 ${BAR.least}–${BAR.most} 孔。` : `板子每邊 ${PLATE.least}–${PLATE.most} 孔。`);
     if (Math.round(next.params[bar ? c.lenParam : axis === 'g' ? c.gParam : c.r1Param] / P) + 1 === n) continue;
     const r = planResize({ comps: next.comps, modules: next.modules, params: next.params, fabrication: next.fabrication }, { componentId: partId, id: axis, raw: (n - 1) * P, exact: true, topo: {}, ...(down && axis === 'r1' ? { basis: 'end' } : {}) }); if (!r.ok) return fail(r.message);
+    if (gear) { const q = actuatorHostPoints(r.comps.find(c => c.id === partId)), [a, b] = [gear.p1, gear.p2].map(p => q.find(h => h.id === p.id)); if (!a || !b || Math.abs(Math.hypot(a.x - b.x, a.y - b.y) - gear.pinRadius) > 1e-5) return fail('改這個長度會動到齒輪的插銷。先拿掉齒輪減速再改。'); }
     next = { ...next, comps: r.comps, params: r.params, modules: r.modules || next.modules };
   }
   return { ok: true, work: next };
@@ -168,16 +169,16 @@ export async function addReduction(work, id, { motor, teeth, grow = true }, tick
   const axle = bar.motorMount.center, end = bar.p1.id === axle ? 'p1' : 'p2', L = work.params[bar.lenParam], far = end === 'p1' ? bar.p2 : bar.p1, pinU = end === 'p1' ? GEAR_PIN : L - GEAR_PIN, second = Math.abs(L - GEAR_PIN) < 1e-6 ? far : (bar.holes || []).find(h => Math.abs(h.u - pinU) < 1e-6 && Math.abs(h.v || 0) < 1e-6);
   if (!second) return fail('這根桿子太短，要有離軸 16 mm 的孔才能把齒輪固定住。');
   const gap = (PINION + teeth) * MODULE / 2, ratio = teeth / PINION, from = Math.min(bar.servoStart, bar.servoEnd), to = Math.max(bar.servoStart, bar.servoEnd), need = (to - from) * ratio, span = Math.min(180, need), mid = -(from + to) / 2 * ratio, note = need > 180.001 ? `舵機最多轉 180 度，桿子改成轉 ${Math.round(180 / ratio)} 度。` : '';
-  let why = '', tries = 0;
+  let why = '', tries = 0; const freed = dropMotor(work, id, motor); if (!freed.ok) return freed;   // 先歸還舵機原本佔用的孔，再照新的軸心重算
   for (const size of [null, ...(grow ? growths(work, base, axle, gap, teeth) : [])]) {
-    let made = { ok: true, work }; if (size) { const now = Math.round(work.params[base.r1Param] / P) + 1; if (size.down) made = resizePart(work, id, base.id, { rows: now + size.down, down: true }); if (made.ok) made = resizePart(made.work, id, base.id, { cols: size.cols, rows: size.rows }); } if (!made.ok) { why ||= made.reason; continue; }
+    let made = { ok: true, work: freed.work }; if (size) { const now = Math.round(work.params[base.r1Param] / P) + 1; if (size.down) made = resizePart(made.work, id, base.id, { rows: now + size.down, down: true }); if (made.ok) made = resizePart(made.work, id, base.id, { cols: size.cols, rows: size.rows }); } if (!made.ok) { why ||= made.reason; continue; }
     if (!size && !work.modules.some(m => m.id === id && m.source === OWN_FLAT)) { const v = actuatorHostPoints(base).find(p => p.id === axle)?.v ?? 0; if (v + 6.5 < outer(teeth)) { why ||= `${teeth} 齒的齒輪半徑 ${Math.round(outer(teeth))} mm，軸離板子下緣只有 ${Math.round(v + 6.5)} mm，會卡到車體。`; continue; } }
     const bed = made.work, comps = mine(bed, id), plate = comps[0], at = pointsOf(bed, id), o = at[axle], tip = at[far.id], deg = Math.atan2(tip.y - o.y, tip.x - o.x), taken = new Set(comps.slice(1).flatMap(c => slots(c).map(p => p.id)));
     const spots = actuatorHostPoints(plate).filter(p => !taken.has(p.id) && p.id !== plate.p1.id && p.id !== plate.p2.id && !(plate.standardBlank.mountHoles || []).some(h => h.id === p.id) && Math.abs(Math.hypot(at[p.id].x - o.x, at[p.id].y - o.y) - gap) < 1e-3).sort((a, b) => Math.sign(tip.x - o.x || 1) * (at[a.id].x - at[b.id].x));   // 先試桿子的反方向，才不會擋住桿子
     for (const spot of spots) for (const turn of TURNS) {
       if (++tries > 24) break; const n = freshId(bed), h = at[spot.id], small = `Gear${n}`, big = `Gear${n + 1}`;
       const list = comps.map(c => { const q = structuredClone(c); for (const p of slots(q)) if (p.id === axle) { delete p.physicalMotor; } else if (p.id === spot.id) { p.type = 'fixed'; p.physicalMotor = String(motor); } return c.id === bar.id ? { ...dropKeys(q, MOTOR), isInput: false } : c.id === plate.id ? { ...q, motorMountPoint: spot.id, frameSeparate: true } : q; });
-      list.push({ id: small, type: 'gear', moduleId: id, color: '#e74c3c', name: '主動齒輪', p1: { id: spot.id, type: 'fixed', x: h.x, y: h.y, physicalMotor: String(motor) }, p2: { id: `${small}.P`, type: 'floating', x: h.x + GEAR_PIN, y: h.y }, radiusParam: `GR${n}`, pinRadius: GEAR_PIN, teeth: PINION, module: MODULE, phase: 0, motorType: 'mg995', servoStart: mid - span / 2, servoEnd: mid + span / 2, motorMount: { ...bar.motorMount, ...turn, center: spot.id, outputBody: small } },
+      list.push({ id: small, type: 'gear', moduleId: id, color: '#e74c3c', name: '主動齒輪', p1: { id: spot.id, type: 'fixed', x: h.x, y: h.y, physicalMotor: String(motor) }, p2: { id: `${small}.P`, type: 'floating', x: h.x + GEAR_PIN, y: h.y }, radiusParam: `GR${n}`, pinRadius: GEAR_PIN, standardBlank: { kind: 'gear' }, holes: [], teeth: PINION, module: MODULE, phase: 0, motorType: 'mg995', servoStart: mid - span / 2, servoEnd: mid + span / 2, motorMount: { ...bar.motorMount, ...turn, center: spot.id, outputBody: small } },
         { id: big, type: 'gear', moduleId: id, color: '#3b82f6', name: '減速齒輪', p1: { id: axle, type: 'fixed', x: o.x, y: o.y }, p2: { id: second.id, type: 'floating', x: o.x + GEAR_PIN * Math.cos(deg), y: o.y + GEAR_PIN * Math.sin(deg) }, radiusParam: `GR${n + 1}`, pinRadius: GEAR_PIN, teeth, module: MODULE, phase: deg * 180 / Math.PI, mesh: small, standardBlank: { kind: 'gear' }, holes: standardGearHoles({ id: big, teeth, module: MODULE }) });
       for (const c of list) for (const p of slots(c)) if (p.id === axle) p.type = 'fixed';
       const params = { ...bed.params, [`GR${n}`]: PINION * MODULE / 2, [`GR${n + 1}`]: teeth * MODULE / 2 }, holes = planActuatorPlateHoles({ comps: list, params, modules: bed.modules, fabrication: bed.fabrication }, { assembly: true }); if (!holes.ok || holes.issues?.length) { why ||= holes.message || holes.issues[0].message; continue; }

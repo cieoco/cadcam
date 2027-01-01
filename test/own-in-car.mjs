@@ -51,6 +51,8 @@ if (red.ok && !fit.hit) {
   check('舵機要出的力剩一半左右', Math.abs(ratio - .5) < .06, ratio); check('桿子轉的範圍不變（0～90 度）', Math.abs(Math.abs(swing[0] - swing[1]) - 90) < .5, swing.join());
   const names = text(fit.work, g.id); check('步驟列出兩個齒輪，舵機還在', /主動齒輪12 齒/.test(names) && /減速齒輪24 齒/.test(names) && /舵機0–90°/.test(names), names);
   g.rig.work = fit.work; g.rig.robot = fit.robot; check('存檔重開不互撞', await g.rig.clash(g.rig.reopen()) === '');
+  const plateAt = (w, x = w.comps.find(c => c.id === g.plate.id)) => [x.holes.length, (x.standardBlank.mountHoles || []).length], direct = plateAt(gs.work), now = plateAt(fit.work); check('舵機換到小齒輪的軸：舊位置的孔還回去，只佔新位置', now[0] + now[1] === direct[0] + direct[1] && now[1] === direct[1], [direct, now].join('｜'));
+  const longer2 = resizePart(fit.work, g.id, gb.id, { cols: 18 }), still = longer2.ok && await settle(longer2.work, fit.robot, 'arm', g.id); check('有減速時改桿長：齒輪插銷不動', longer2.ok && !still.hit && /減速齒輪24 齒/.test(text(longer2.work, g.id)), longer2.reason || still.hit);
   const undo = dropReduction(fit.work, g.id, gs.motor); check('拿掉減速：回到舵機直接帶動，角度一樣', undo.ok && !/齒輪/.test(text(undo.work, g.id)) && /舵機0–90°/.test(text(undo.work, g.id)), undo.reason || text(undo.work, g.id));
 }
 const tight = await addReduction(servo.work, a.id, { motor: servo.motor, teeth: 24, grow: false }), grown = await addReduction(servo.work, a.id, { motor: servo.motor, teeth: 24 }), back2 = grown.ok ? await settle(grown.work, servo.robot, 'arm', a.id, { redo: true }) : {};
