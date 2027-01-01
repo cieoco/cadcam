@@ -3,6 +3,7 @@
 import { signature } from './machines/car-plan.js';
 import { PARALLEL_ARM, parallelArmRecipe } from './machines/parallel-arm.js';
 import { CRAB_CLAW, crabClawClose, crabClawGap, crabClawRecipe } from './machines/compact-crab-claw.js';
+import { DUAL_JAW, dualJawGap, dualJawRecipe } from './machines/dual-jaw-claw.js';
 import { GEARED_DUAL, gearedDualGap, gearedDualReach, gearedDualRecipe } from './machines/geared-dual-gripper.js';
 import { PARALLEL_CLAW, parallelClawClose, parallelClawGap, parallelClawRecipe } from './machines/compact-parallel-claw.js';
 import { RACK_GRIPPER, rackGripperGap, rackGripperRecipe } from './machines/rack-parallel-gripper.js';
@@ -61,6 +62,26 @@ export const KNOBS = Object.freeze({
     read(work, ids) { const c = starts(work, ids, '左側 138° 內勾蟹爪'), m = rangeOf(work, ids); return c && armOf(c, 0) && m ? { arm: armOf(c, 0), open: -m[0] } : null; },
     facts: v => jaws([crabClawGap(v, crabClawClose(v)), crabClawGap(v, -v.open)]), lift: (now, base) => { const r = v => Math.hypot((v.arm - 2) * P + 32 * Math.cos(42 * Math.PI / 180), 32 * Math.sin(42 * Math.PI / 180)); return r(base) / r(now); },
     broken(work, ids) { const c = all(['左側 138° 內勾蟹爪', '右側 138° 內勾蟹爪'].map(n => starts(work, ids, n))); return c && armOf(c[0], 0) !== armOf(c[1], 0) ? '左右兩爪不一樣長，夾起來會不對稱。' : ''; }
+  },
+  'vex-v5-dual-jaw-claw': {
+    base: DUAL_JAW, recipe: dualJawRecipe, keeps: '左右連桿和夾指成對改尺寸。共用曲柄會左右擺，兩爪轉角略有差異。', power: GRIP,
+    fields: [
+      { id: 'link', label: '傳動連桿長', hint: '兩端插銷的距離。越長張得越開，也越難夾住小東西', min: 48, max: 56, step: 8, of: v => v * P, to: mm => mm / P },
+      { id: 'finger', label: '指長', hint: '從固定轉軸量到指尖中心。越長夾得越深，但夾得越輕', min: 32, max: 72, step: 8, of: v => v * P, to: mm => mm / P }
+    ],
+    read(work, ids) {
+      const rod = named(work, ids, '左側傳動連桿'), finger = named(work, ids, '左側彎臂夾指');
+      return rod && finger && armOf(finger, 1) ? { link: holes(work, rod, 'lenParam') - 1, finger: armOf(finger, 1) } : null;
+    },
+    facts: v => jaws([dualJawGap(v, -30), dualJawGap(v, 30)]),
+    lift: (now, base) => base.finger / now.finger,
+    broken(work, ids) {
+      const [l, r] = ['左', '右'].map(side => named(work, ids, side + '側傳動連桿'));
+      if (l && r && work.params[l.lenParam] !== work.params[r.lenParam]) return '左右傳動連桿不一樣長，兩爪開合會偏。';
+      const [a, b] = ['左', '右'].map(side => named(work, ids, side + '側彎臂夾指'));
+      if (!a || !b) return '';
+      return [0, 1].some(i => armOf(a, i) !== armOf(b, i)) || ['gParam', 'r1Param'].some(k => work.params[a[k]] !== work.params[b[k]]) ? '左右夾指不一樣長，夾口會偏。' : '';
+    }
   },
   'geared-dual-gripper': {
     base: GEARED_DUAL, recipe: gearedDualRecipe, keeps: '兩個齒輪帶著左右爪一起開合。爪子越長，合起來時爪尖靠得越近。', power: GRIP,

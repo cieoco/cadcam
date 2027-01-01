@@ -1,9 +1,11 @@
-// 整組改尺寸：四種夾爪與剪刀升降（docs/SDD-MODULE-RESIZE.md）。算式要和立體模型一致，裝得回去，逐件改過不覆蓋。
+// 整組改尺寸：五種夾爪與剪刀升降（docs/SDD-MODULE-RESIZE.md）。算式要和立體模型一致，裝得回去，逐件改過不覆蓋。
 import { check, report } from './_harness.mjs';
 import { startRobot } from './_robot-rig.mjs';
 import { KNOBS, knobsOf, resizeModule, valuesOf } from '../js/blocks/module-resize.js';
 import { readFileSync } from 'node:fs';
 import { gearedDualGap } from '../js/blocks/machines/geared-dual-gripper.js';
+import { dualJawGap } from '../js/blocks/machines/dual-jaw-claw.js';
+import jawRecipe from '../recipes/vex-v5-dual-jaw-claw.mjs';
 import defaultRecipe from '../recipes/geared-dual-gripper.mjs';
 import { prepareMotorParts, readStoredProject, storedProject } from '../js/blocks/project-envelope.js';
 import { normalizeSnapshot, toSnapshot } from '../js/blocks/schema.js';
@@ -11,8 +13,9 @@ import { toMotorParts } from '../js/blocks/motor-part.js';
 import { buildRecipe, closeWork, saveWork } from '../js/blocks/work-builder.js';
 
 const dual = 'geared-dual-gripper';
-const original = readFileSync(new URL('../examples/geared-dual-gripper.json', import.meta.url), 'utf8').replaceAll('\r\n', '\n').trimEnd();
-async function sameExample(recipe) {
+const jaw = 'vex-v5-dual-jaw-claw';
+async function sameExample(recipe, id = dual) {
+  const original = readFileSync(new URL('../examples/' + id + '.json', import.meta.url), 'utf8').replaceAll('\r\n', '\n').trimEnd();
   const r = await buildRecipe({ recipe, check: false });
   if (!r.ok) return false;
   const { payload } = saveWork({ workId: r.workId });
@@ -26,7 +29,10 @@ async function sameExample(recipe) {
 }
 check('立座夾爪：預設配方重產的 JSON 不變', await sameExample(defaultRecipe));
 check('立座夾爪：80 mm 合到底還有空隙，再長一格會相撞', gearedDualGap({ arm: 10 }, -14) > 0 && gearedDualGap({ arm: 11 }, -14) < 0 && !valuesOf(dual, { arm: 88, open: 35 }));
+check('連桿雙側夾爪：預設配方重產的 JSON 不變', await sameExample(jawRecipe, jaw));
+check('連桿雙側夾爪：再長一格指尖投影會重疊', dualJawGap({ link: 6, finger: 9 }, -30) > 0 && dualJawGap({ link: 6, finger: 10 }, -30) < 0 && !valuesOf(jaw, { link: 48, finger: 80 }));
 const CASES = [
+  [jaw, 'gripper', { link: 56, finger: 56 }, '48,64', [6, 7].flatMap(link => [4, 9, 5, 6, 7, 8].map(finger => ({ link, finger })))],
   [dual, 'gripper', { arm: 64, open: 45 }, '72,35', [{ arm: 6, open: 10 }, { arm: 6, open: 60 }, { arm: 10, open: 10 }, { arm: 10, open: 60 }]],
   ['compact-parallel-claw', 'gripper', { link: 64, tip: 64 }, '40,56', [{ link: 5, tip: 5 }, { link: 9, tip: 5 }, { link: 5, tip: 9 }, { link: 9, tip: 9 }]],
   ['compact-crab-claw', 'gripper', { arm: 88, open: 45 }, '72,30', [{ arm: 8, open: 10 }, { arm: 8, open: 60 }, { arm: 15, open: 10 }, { arm: 15, open: 60 }]],
@@ -41,6 +47,7 @@ for (const [id, fn, mm, was, corners] of CASES) {
   const cases = id === dual ? [...corners, ...[7, 8, 9].map(arm => ({ arm, open: 60 }))] : corners;
   for (const v of cases) {
     const recipe = k.recipe(v);
+    if (id === jaw) recipe.sampleAngles = Array.from({ length: 61 }, (_, i) => i - 30);
     if (id === dual) recipe.sampleAngles = Array.from({ length: v.open + 15 }, (_, i) => i - 14);
     const r = await buildRecipe({ recipe }), f = k.fields.map(q => q.of(v[q.id])); check(`${id} 範圍的角落 ${f.join('／')}：在範圍內、動得了、全行程不互撞、切得出來`, k.fields.every((q, i) => f[i] >= q.min && f[i] <= q.max && !((f[i] - q.min) % q.step)) && r.ok && r.check.dof.mobility === 1 && r.check.motion.motors[0].ok && r.check.machining.ok && r.check.material.status === 'pass', r.message || JSON.stringify([f, r.check?.material?.status])); }
   for (const f of k.fields) { let ok = true; for (let v = f.min; v <= f.max; v += f.step) if (f.of(f.to(v)) !== v) ok = false; check(`${id} ${f.label}：畫面上的每個數字換過去再換回來都一樣`, ok); }
@@ -50,13 +57,21 @@ for (const [id, fn, mm, was, corners] of CASES) {
   rig.work = r.work; rig.robot = r.robot; const g2 = rig.group(fn), now = await knobsOf(rig.work, rig.robot, g2);
   check(`${id}：讀得回新尺寸、名稱照舊、不互撞`, !now.edited && !now.broken && now.fields.every(f => f.value === mm[f.id]) && g2.name === g.name && !!rig.work.modules.find(m => m.id === g2.root).mount && await rig.clash(rig.reopen()) === '', JSON.stringify(now.fields));
   const back = await resizeModule(rig.work, rig.robot, g2, id, now.base); check(`${id}：回得到原尺寸`, back.ok && !(await knobsOf(back.work, back.robot, { root: back.root, ids: back.robot.slots[fn] })).changed.length, back.reason);
+  if (id === jaw && back.ok) {
+    const restored = await knobsOf(back.work, back.robot, { root: back.root, ids: back.robot.slots[fn] });
+    check('連桿雙側夾爪：還原後整組和原範例相同', !restored.edited && !restored.broken && await sameExample(k.recipe(restored.values), jaw));
+    check('連桿雙側夾爪：指尖淨距與夾力比例', k.facts(k.base).map(f => f.value).join() === '123,8' && k.lift(now.values, k.base) === 64 / 56);
+    const changed = structuredClone(rig.work);
+    changed.comps.find(q => g2.ids.includes(q.moduleId) && q.name === '右側彎臂夾指').standardBlank.arms[1].holes++;
+    check('單改右指長後警告並拒絕覆蓋', !!k.broken(changed, g2.ids) && !(await resizeModule(changed, rig.robot, g2, id, k.base)).ok);
+  }
   if (id === dual && back.ok) {
     const restored = await knobsOf(back.work, back.robot, { root: back.root, ids: back.robot.slots[fn] });
     check('立座夾爪：還原後整組和原範例相同', !restored.edited && !restored.broken && await sameExample(k.recipe(restored.values)));
     check('立座夾爪：原尺寸的爪尖開口與夾力比例', k.facts(restored.values).map(f => f.value).join() === '136,8' && k.lift(restored.values, k.base) === 1 && k.lift(now.values, k.base) > 1);
   }
   // 把左右（或其中一支）改成不一樣長：要警告，也不能整組重算
-  const odd = structuredClone(rig.work), c = odd.comps.find(q => g2.ids.includes(q.moduleId) && /左側同步夾指|左側 138|左側平行從動桿|^左夾指|剪刀臂 A/.test(q.name)); if (c.standardBlank.arms) c.standardBlank.arms[id === dual ? 1 : 0].holes++; else if (c.lenParam) odd.params[c.lenParam] += 8; else { const p = odd.params[c.gParam] > odd.params[c.r1Param] ? c.gParam : c.r1Param; odd.params[p] += 8; }
+  const odd = structuredClone(rig.work), c = odd.comps.find(q => g2.ids.includes(q.moduleId) && /左側傳動連桿|左側同步夾指|左側 138|左側平行從動桿|^左夾指|剪刀臂 A/.test(q.name)); if (c.standardBlank.arms) c.standardBlank.arms[id === dual ? 1 : 0].holes++; else if (c.lenParam) odd.params[c.lenParam] += 8; else { const p = odd.params[c.gParam] > odd.params[c.r1Param] ? c.gParam : c.r1Param; odd.params[p] += 8; }
   const bad = await knobsOf(odd, rig.robot, g2), no = await resizeModule(odd, rig.robot, g2, id, k.base); check(`反例 ${id}：逐件改成不一樣長會警告，也不整組覆蓋`, /不一樣長|不等長/.test(bad.broken) && bad.edited && !no.ok && /逐件改過/.test(no.reason), JSON.stringify([bad.broken, bad.edited]));
 }
 // 畫面上寫的數字＝立體模型量到的
@@ -65,6 +80,18 @@ for (const [id, fn, mm, was, corners] of CASES) {
   const { solidsAt, templateWork } = await import('../js/blocks/seat-rule.js'), { template } = await import('../js/blocks/robot-assemble.js');
   const pointsOf = async (id, v, angle) => { const rec = KNOBS[id].recipe(v), { t } = await template(`check-${id}-${JSON.stringify(v)}`, { ...rec, assembly: [{ place: Object.keys(rec.designs)[0], as: 'M', plane: 'xy' }] }), w = templateWork(t), motor = w.comps.find(c => c.motorMount).motorMount.motor, s = solidsAt(w, { [motor]: angle }); return name => { const c = w.comps.find(q => q.name.startsWith(name)), p = s.model.materialParts.find(q => q.partId === c.id); return p.geometry.outlines[0].map(q => world(p, q, 0)); }; };
   const near = (a, b) => Math.abs(a - b) < 1;
+  for (const v of [KNOBS[jaw].base, { link: 7, finger: 9 }]) for (const a of [-30, 0, 30]) {
+    const rec = KNOBS[jaw].recipe(v);
+    const { t } = await template('jaw-gap-' + v.link, { ...rec, assembly: [{ place: Object.keys(rec.designs)[0], as: 'M', plane: 'xy' }] });
+    const w = templateWork(t), motor = w.comps.find(c => c.motorMount).motorMount.motor;
+    const { model } = solidsAt(w, { [motor]: a });
+    const tipX = (side, sign) => {
+      const c = w.comps.find(q => q.name === side + '側彎臂夾指'), p = model.materialParts.find(q => q.partId === c.id);
+      const half = w.params[c.r1Param] / 2;
+      return world(p, { x: half, y: sign * Math.sqrt(3) * half }, 0)[0];
+    };
+    check(`連桿雙側夾爪 ${v.link} 格在 ${a}°：兩指尖水平淨距與模型一致`, near(tipX('右', -1) - tipX('左', 1) - 13, dualJawGap(v, a)));
+  }
   for (const [v, a] of [[{ arm: 11, open: 30 }, -30], [{ arm: 14, open: 30 }, -30], [{ arm: 14, open: 50 }, 12]]) { const at = await pointsOf('compact-crab-claw', v, a), tip = n => { const list = at(n), far = Math.max(...list.map(q => q[0])); return list.filter(q => q[0] > far - 12).map(q => q[1]); }, l = Math.max(...tip('左側 138°')), r = Math.min(...tip('右側 138°')); check(`蟹爪 ${JSON.stringify(v)} 在 ${a}°：開口算式和模型相差不到 1 mm`, near(r - l, crabClawGap(v, a)), `${(r - l).toFixed(2)} ${crabClawGap(v, a).toFixed(2)}`); }
   for (const [v, a] of [[{ link: 5, tip: 7 }, -32], [{ link: 9, tip: 9 }, -32], [{ link: 8, tip: 6 }, 20]]) { const at = await pointsOf('compact-parallel-claw', v, a), l = Math.max(...at('左側單體').map(q => q[1])), r = Math.min(...at('右側單體').map(q => q[1])); check(`平行夾爪 ${JSON.stringify(v)} 在 ${a}°：開口算式和模型相差不到 1 mm`, near(r - l, parallelClawGap(v, a)), `${(r - l).toFixed(2)} ${parallelClawGap(v, a).toFixed(2)}`); }
   for (const a of [-60, 35]) { const at = await pointsOf('rack-parallel-gripper', { finger: 13, open: 35 }, a), tipOf = pts => { const top = Math.max(...pts.map(q => q[1])); return pts.filter(q => q[1] > top - 20).map(q => q[0]); }, r = Math.min(...tipOf(at('右夾指'))), l = Math.max(...tipOf(at('左夾指'))); check(`齒條夾爪在 ${a}°：開口算式和模型相差不到 1 mm`, near(r - l, rackGripperGap(a)), `${(r - l).toFixed(2)} ${rackGripperGap(a).toFixed(2)}`); }
