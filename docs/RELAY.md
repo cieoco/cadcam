@@ -39,182 +39,110 @@
 
 ~~~ai-relay-v1
 {
- "batch": "parts3",
+ "batch": "parts4",
  "packages": [
   {
-   "id": "E1",
-   "goal": "再開放三種機構整組改尺寸：齒條升降、積木夾爪、一體齒輪小夾爪",
+   "id": "L1",
+   "goal": "機構描述語言：從作品讀出關係模型",
    "accept": [
-    "先讀 docs/SDD-MODULE-RESIZE.md 的「新增一種機構」，做法比照 js/blocks/machines/dual-jaw-claw.js。三種是 rack-lift（齒條升降）、block-gear-gripper（積木夾爪）、fused-gear-gripper（一體齒輪小夾爪）；目前的定義用搜尋 id 找到",
-    "預設尺寸產生的作品必須和現在完全相同，現有範例與模組不能改變",
-    "每種開放一到兩個參數：齒條升降是行程（齒條與導軌一起變長），夾爪是爪長或張開角度。範圍由全行程不互撞、切得出來決定；真的不能安全改的參數就不要開放，在文件寫原因",
-    "KNOBS 加 read、facts、lift、broken；js/blocks/stage-ui.js 只改 RESIZABLE 那一行",
-    "test/module-resize-more.mjs 新增：範圍的角落、讀得回原尺寸、改了再改回去相同、逐件改過的不覆蓋、裝車後不互撞。順便更正文件「尚未開放」那一句（立座雙齒輪夾爪已開放）"
+    "先讀 docs/SDD-MECH-LANG.md，照它的詞彙、模型與決定做；指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
+    "新增 js/blocks/mech-lang/read.js，匯出 describe(work)。共用孔、插銷鎖固（pinLocks）、模組接合（mount）、齒輪 mesh、齒條 pinion、滑軌、針筒都要讀；已有的讀法（connection-descriptor.js、pin-ops.js、motor-part.js、used-holes.js）能用就用，不重寫",
+    "非標準外形列為 custom，讀不懂的列入 unknown 並寫中文原因；不可為了通過測試依範例名稱或 id 特別處理",
+    "純資料，不改輸入，沒有 DOM"
    ],
    "files": [
-    "js/blocks/machines/*.js",
-    "js/blocks/module-resize.js",
+    "js/blocks/mech-lang/*.js",
+    "test/mech-read.mjs",
+    "docs/SDD-MECH-LANG.md"
+   ],
+   "tests": [
+    "mech-read"
+   ],
+   "status": "pending"
+  },
+  {
+   "id": "L2",
+   "goal": "機構描述語言：寫成中文、讀回來、產生成績單",
+   "accept": [
+    "先讀 docs/SDD-MECH-LANG.md，照它的詞彙、模型與決定做；指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
+    "需要 js/blocks/mech-lang/read.js；沒有就說明缺少並停止",
+    "新增 js/blocks/mech-lang/text.js：format(model) 與 parse(text)。parse 成功回傳 { ok: true, model }，失敗回傳 { ok: false, line, reason }。依模組群分段；零件名稱可能有空白或括號，要能無歧義地讀回",
+    "段落開頭可以加 # 重點（例如「M5 轉 120 度，舉臂轉 60 度」），只放算得準的",
+    "新增 tools/mech-report.mjs，產生 docs/MECH-LANG-REPORT.md 並提交；沒有完整描述的範例各寫一句原因。數字照實",
+    "在 docs/README.md 加上成績單的連結"
+   ],
+   "files": [
+    "js/blocks/mech-lang/*.js",
+    "test/mech-text.mjs",
+    "tools/mech-report.mjs",
+    "docs/MECH-LANG-REPORT.md",
+    "docs/SDD-MECH-LANG.md",
+    "docs/README.md"
+   ],
+   "tests": [
+    "mech-read",
+    "mech-text"
+   ],
+   "status": "pending"
+  },
+  {
+   "id": "L3",
+   "goal": "機構描述語言：關係檢查",
+   "accept": [
+    "先讀 docs/SDD-MECH-LANG.md，照它的詞彙、模型與決定做；指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
+    "需要 js/blocks/mech-lang/read.js；沒有就說明缺少並停止",
+    "新增 js/blocks/mech-lang/check.js：relationIssues(model) 回傳 [{ kind, text, parts }]。kind 至少有 loose（沒有連到底座）、idle-motor（馬達帶不動別的零件）、motor-mount（馬達沒有裝在板子上）。直接帶動桿子、輪子或板子的馬達不算 idle",
+    "只報告確定的問題；寧可少報，不可誤報。custom 與 unknown 牽涉到的不下結論。把所有範例跑過一遍，誤報要修，真的問題列在 docs/SDD-MECH-LANG.md",
+    "文字用學生看得懂的短句，說出哪個零件、缺什麼"
+   ],
+   "files": [
+    "js/blocks/mech-lang/*.js",
+    "test/mech-check.mjs",
+    "docs/SDD-MECH-LANG.md"
+   ],
+   "tests": [
+    "mech-read",
+    "mech-check"
+   ],
+   "status": "pending"
+  },
+  {
+   "id": "L4",
+   "goal": "機構描述語言：唯讀的「機構說明」畫面",
+   "accept": [
+    "先讀 docs/SDD-MECH-LANG.md，照它的詞彙、模型與決定做；指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
+    "需要 read.js、text.js、check.js；缺少就說明並停止",
+    "js/blocks/ui-commands.js 的專案選單加「機構說明…」，執行 window.blocks.openMech；js/blocks/mech-lang/ui.js 用到才載入，做法比照 js/blocks/version-compare-ui.js",
+    "畫面 id 是 mechText：最上面列出關係檢查的問題（沒有就不顯示），下面依模組群分段列出文字。每一句是按鈕，data-parts 是牽涉的零件 id，點了 aria-pressed=true，3D 的零件亮起來（用 viewer 的 glow），再點或關閉就恢復。另有複製全文（data-act=copy）和關閉（data-act=close）",
+    "桌機放在旁邊，不要擋住整個 3D；手機放在下方，3D 仍看得到。只看不改，不進復原",
+    "390 寬不橫向捲動，按鈕至少 44 px 高"
+   ],
+   "files": [
+    "js/blocks/mech-lang/*.js",
+    "js/blocks/ui-commands.js",
+    "js/blocks/app.js",
     "js/blocks/stage-ui.js",
-    "test/module-resize-more.mjs",
-    "docs/SDD-MODULE-RESIZE.md",
-    "js/blocks/examples.js",
-    "js/blocks/block-built-examples.js",
-    "js/blocks/parallel-gripper-example.js",
-    "js/blocks/builtin-module-list.js",
-    "recipes/apriltag-rack-lift.mjs"
+    "test/browser/mech-text.cjs",
+    "docs/SDD-MECH-LANG.md"
    ],
    "tests": [
-    "module-resize",
-    "module-resize-more"
+    "mech-read",
+    "mech-text",
+    "mech-check",
+    "browser:mech-text"
    ],
-   "status": "done"
-  },
-  {
-   "id": "E2",
-   "goal": "自己設計的機構：28 齒減速不再和底板的榫槽孔衝突",
-   "accept": [
-    "js/blocks/own-ops.js 的 addReduction 在 28 齒、預設底板（11 × 7 孔）時會和立板榫槽的孔衝突。先寫出失敗的測試並找出真正原因，再修正",
-    "可以改小齒輪的位置、把底板加大到另一個尺寸，或移動桿子以外還沒用到的孔；不能拿掉榫槽或螺絲，也不能放寬互撞與孔邊距離的檢查",
-    "test/own-in-car.mjs：16、20、24、28、32、36 齒在預設底板都要嘛成功、要嘛說出正確原因；28 齒必須成功，而且全行程不互撞、存檔重開不變、拿掉減速後底板的孔恢復",
-    "更新 docs/SDD-OWN-IN-CAR.md「還沒做」那一條"
-   ],
-   "files": [
-    "js/blocks/own-ops.js",
-    "test/own-in-car.mjs",
-    "docs/SDD-OWN-IN-CAR.md"
-   ],
-   "tests": [
-    "own-in-car",
-    "load-check"
-   ],
-   "status": "done"
-  },
-  {
-   "id": "E3",
-   "goal": "自己設計的機構可以做對開夾爪：先做計算部分",
-   "accept": [
-    "在 js/blocks/own-ops.js 新增 addMirror(work, id, { bar })：把已經由舵機帶動的那根桿子配上一根左右相反的桿子，兩根桿子各固定一個齒數相同的標準齒輪（模數 4，中心距＝齒數×4 mm，必須落在 8 mm 格孔），所以轉的方向相反、角度相同",
-    "第二根桿子和第一根一樣長、左右對稱；齒數由程式選第一個放得下而且不互撞的。齒輪用兩個插銷固定在桿子上，做法參考 addReduction 與 js/blocks/machines/geared-dual-gripper.js。底板不夠大時沿用 addReduction 的自動加大",
-    "已經有齒輪減速時，可以一起成立就成立；不行就說明要先拿掉減速。dropMotor、dropPart、resizePart、turnBar 對有對開的機構仍然正確：改一邊的長度或角度，另一邊跟著對稱；stepsOf 多列一步「對開」；另外提供 mirrorsOf 與 dropMirror",
-    "純資料、不改輸入、沒有 DOM；回傳形式和 js/blocks/own-ops.js 其他函式相同（ok、work、reason）。做不到時說明原因，作品維持原樣。沿用既有模組的計算，不另寫求解，不新增作品格式；存檔重開後結果相同",
-    "test/own-in-car.mjs：兩桿角度相反而且相等、長度跟著改、拿掉後恢復、全行程不互撞、放不下時說明原因"
-   ],
-   "files": [
-    "js/blocks/own-ops.js",
-    "test/own-in-car.mjs",
-    "docs/SDD-OWN-IN-CAR.md"
-   ],
-   "tests": [
-    "own-in-car"
-   ],
-   "status": "done"
-  },
-  {
-   "id": "E4",
-   "goal": "直接在車上設計：對開夾爪的按鈕",
-   "accept": [
-    "需要 own-ops.js 的 addMirror、mirrorsOf、dropMirror。還沒有這些函式就不要自己重寫，直接說明缺少並停止",
-    "點舵機那一步，在「齒輪減速」旁邊加「做成左右對開」；已經對開時改成「拿掉對開」。「做過的步驟」列出對開，點了能回來",
-    "沿用 own-ui.js 現有的面板樣式與「先看建議、再確認」的流程，一次復原；390 寬時按鈕至少 44 px 高、畫面不橫向捲動；文字用學生看得懂的短句。test/browser/own-in-car.cjs 在 1320 與 390 寬都操作一次新功能。該測試會跑很久，只加必要的步驟"
-   ],
-   "files": [
-    "js/blocks/own-ops.js",
-    "test/own-in-car.mjs",
-    "docs/SDD-OWN-IN-CAR.md",
-    "js/blocks/own-ui.js",
-    "js/blocks/stage-ui.js",
-    "js/blocks/stage-menu.js",
-    "test/browser/own-in-car.cjs"
-   ],
-   "tests": [
-    "own-in-car",
-    "browser:own-in-car"
-   ],
-   "status": "done"
-  },
-  {
-   "id": "E5",
-   "goal": "自己設計的機構可以加滑軌和針筒：先做計算部分",
-   "accept": [
-    "在 js/blocks/own-ops.js 新增 addSlide(work, id, { hostId, holeId, stroke, deg })：在板子上加一條直線滑軌和一片會滑的標準板，用舵機帶小齒輪與齒條推動；做法、零件與限制照 rack-lift 與 recipes/apriltag-rack-lift.mjs，行程取 8 mm 的倍數，並算出舵機角度與行程的關係",
-    "新增 addSyringe(work, id, { hostId, holeId, barId, barHoleId })：針筒一端固定在板子上、推桿接桿子的孔，照 js/blocks/syringe-installation.js 的安裝規則與程式，選第一個整個行程都推得動、不互撞的裝法",
-    "兩者都要有對應的拿掉函式（dropSlide、dropSyringe），stepsOf 會列出；dropPart、resizePart 不會留下斷掉的零件",
-    "純資料、不改輸入、沒有 DOM；回傳形式和 js/blocks/own-ops.js 其他函式相同（ok、work、reason）。做不到時說明原因，作品維持原樣。沿用既有模組的計算，不另寫求解，不新增作品格式；存檔重開後結果相同",
-    "test/own-in-car.mjs：滑板沿直線走完整行程、針筒推得動桿子、存檔重開不變、拿掉後恢復、全行程不互撞、裝在車上可以組立、放不下時說明原因"
-   ],
-   "files": [
-    "js/blocks/own-ops.js",
-    "test/own-in-car.mjs",
-    "docs/SDD-OWN-IN-CAR.md",
-    "js/blocks/seat-rule.js"
-   ],
-   "tests": [
-    "own-in-car",
-    "syringe-installation",
-    "load-check"
-   ],
-   "status": "done"
-  },
-  {
-   "id": "E6",
-   "goal": "直接在車上設計：滑軌和針筒的按鈕",
-   "accept": [
-    "需要 own-ops.js 的 addSlide、dropSlide、addSyringe、dropSyringe。還沒有這些函式就不要自己重寫，直接說明缺少並停止",
-    "工具列加「滑軌」與「針筒」：滑軌點板子上的孔，填行程與方向；針筒先點板子上的孔，再點桿子上的孔。先看到半透明的建議，再確認。工具按鈕變多後在手機仍然排得下",
-    "「做過的步驟」列出它們，點了可以改行程或拿掉；試動時會跟著動",
-    "沿用 own-ui.js 現有的面板樣式與「先看建議、再確認」的流程，一次復原；390 寬時按鈕至少 44 px 高、畫面不橫向捲動；文字用學生看得懂的短句。test/browser/own-in-car.cjs 在 1320 與 390 寬都操作一次新功能。該測試會跑很久，只加必要的步驟"
-   ],
-   "files": [
-    "js/blocks/own-ops.js",
-    "test/own-in-car.mjs",
-    "docs/SDD-OWN-IN-CAR.md",
-    "js/blocks/own-ui.js",
-    "js/blocks/stage-ui.js",
-    "js/blocks/stage-menu.js",
-    "test/browser/own-in-car.cjs"
-   ],
-   "tests": [
-    "own-in-car",
-    "browser:own-in-car"
-   ],
-   "status": "done"
-  },
-  {
-   "id": "E7",
-   "goal": "四輪雙層底盤可以改大小",
-   "accept": [
-    "範例 four-wheel-chassis 目前是固定尺寸。比照可以改大小的箱型底盤（js/blocks/robot-space.js 的 boxSpec、chassisSpace、boxChassis），讓它可以改長與寬，車上加了機構時也能依建議加大",
-    "預設尺寸必須和現在完全相同，範例與舊作品不能改變。側板、底板、榫槽、角碼、螺絲孔、四顆 TT 馬達與輪子跟著移動，仍然左右對稱，零件清單與加工圖一致",
-    "範圍由不互撞與切得出來決定；超出時說明原因。改大小一次復原，已裝上的機構與電控不會掉，放不下就說明並維持原樣",
-    "test/four-wheel-chassis.mjs 新增：範圍的角落、改了再改回去相同、裝著機構改大小、存檔重開。更新 docs/SDD-ROBOT-MODULE-SPACE.md 的「尚未支援」"
-   ],
-   "files": [
-    "js/blocks/robot-space.js",
-    "js/blocks/machines/*.js",
-    "js/blocks/four-wheel*.js",
-    "js/blocks/my-robot*.js",
-    "js/blocks/module-card.js",
-    "js/blocks/stage-ui.js",
-    "js/blocks/space-ui.js",
-    "js/blocks/examples.js",
-    "js/blocks/space.js",
-    "js/blocks/module-card-data.js",
-    "js/blocks/seat-rule.js",
-    "test/four-wheel-chassis.mjs",
-    "test/space.mjs",
-    "docs/SDD-ROBOT-MODULE-SPACE.md"
-   ],
-   "tests": [
-    "four-wheel-chassis",
-    "space"
-   ],
-   "status": "done"
+   "status": "pending"
   }
  ]
 }
 ~~~
 
 ## 交接紀錄（新的在上面）
+
+### 排工作 parts4：機構描述語言第 1 階段｜2027-01-01 Claude
+
+- 老師授權 Claude 主導邏輯、Codex 施工驗證。規格 [SDD-MECH-LANG.md](SDD-MECH-LANG.md)，驗收測試已先寫好，所以 `mech-*` 測試在 L1–L3 完成前會失敗，這是預期的。
+- 只新增「看」的功能，不改作品格式與現有操作。不 push。
 
 ### parts3 整體審查、2027.01.01.5｜2027-01-01 Claude
 
