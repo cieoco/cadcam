@@ -91,7 +91,7 @@
     "mech-check",
     "mech-build"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "M3",

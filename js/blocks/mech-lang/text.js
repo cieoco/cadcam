@@ -1,3 +1,47 @@
+const specs = {
+  angle:'朝', width:'寬', rear:'後伸', thickness:'厚', lift:'抬高', armWidth:'臂寬', module:'模數',
+  length:'長', height:'身高', slotLength:'槽長', slotWidth:'槽寬', offset:'槽偏', margin:'留邊',
+  carriage:'滑塊', inset:'退距', turn:'轉', rotation:'轉向', sets:'榫槽', spacer:'隔柱', along:'沿邊'
+};
+const flags = { flipped:'翻面', opposite:'反側', front:'正面', vertical:'直立', follow:'隨板', reversed:'反向' };
+const suffix = k => ['angle','turn','rotation'].includes(k) ? '度' : k === 'sets' ? '組' : '';
+function details(p) {
+  const words = [];
+  if (p.arms) words.push('折臂'+p.arms.map((a,i)=>a.holes+'孔'+(i?a.angleDeg+'度':'')).join('/'));
+  if (p.legs) words.push('L形'+p.legs.join('×'));
+  for (const [k,v] of Object.entries(specs)) if (p[k] != null) words.push(v+p[k]+suffix(k));
+  for (const [k,v] of Object.entries(flags)) if (p[k]) words.push(v);
+  if (p.faces) words.push('貼'+p.faces.join('到'));
+  if (p.shift) words.push('偏移'+p.shift.join(','));
+  if (p.anchors) words.push('定位'+p.anchors.map(hole).join(''));
+  for (const pair of p.pairs || []) words.push('對孔'+pair.map(hole).join(''));
+  return words;
+}
+function readDetails(p,tokens,at,allowed) {
+  while (tokens.length) {
+    const t=tokens.shift(), flag=key(flags,t);
+    const k=Object.keys(specs).find(k=>t.startsWith(specs[k]) && t.endsWith(suffix(k)) &&
+      /^-?\d+(?:\.\d+)?$/.test(t.slice(specs[k].length,t.length-suffix(k).length)));
+    const bad=()=>fail('不認得 '+t);
+    const put=(field,value)=>{
+      if (!allowed.includes(field) || field in p || (typeof value==='number' && !Number.isFinite(value))) bad();
+      p[field]=value;
+    };
+    if (k) put(k,Number(t.slice(specs[k].length,t.length-suffix(k).length)));
+    else if (flag) put(flag,true);
+    else if (/^折臂\d+孔(?:\/\d+孔\d+(?:\.\d+)?度){1,2}$/.test(t))
+      put('arms',t.slice(2).split('/').map(s=>({holes:parseInt(s),angleDeg:parseFloat(s.split('孔')[1])||0})));
+    else if (/^L形\d+×\d+$/.test(t)) put('legs',t.slice(2).split('×').map(Number));
+    else if (/^貼[上下左右前後]面到[上下左右前後]面$/.test(t)) put('faces',t.slice(1).split('到'));
+    else if (/^偏移-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?$/.test(t)) put('shift',t.slice(2).split(',').map(Number));
+    else if (t==='定位') {
+      const anchors=[];
+      while(tokens[0]?.startsWith('(')) anchors.push(position(at()) ?? bad());
+      put('anchors',anchors.length?anchors:bad());
+    } else if (t==='對孔' && allowed.includes('pairs')) (p.pairs??=[]).push([position(at())??bad(),position(at())??bad()]);
+    else bad();
+  }
+}
 const kinds = { plate:'板', bar:'桿', gear:'齒輪', rack:'齒條', slide:'滑軌', wheel:'輪子', syringe:'針筒', custom:'自訂' };
 const verbs = { pivot:'轉軸在', fixed:'鎖在', slide:'滑在', mesh:'咬合', push:'推動' };
 const methods = { 'shared-holes':'共孔', pin:'插銷', 'tab-nut':'榫槽', screw:'螺絲', face:'面貼合', axle:'輪軸' };
@@ -33,20 +77,20 @@ export function formatRows({ parts, motors, relations, unknown }) {
     }
     const size = 'cols' in p || 'rows' in p ? (p.cols ?? '?') + '×' + (p.rows ?? '?') :
       'holes' in p ? (p.holes ?? '?') + '孔' : 'teeth' in p ? (p.teeth ?? '?') + '齒' : '';
-    lines.push({ text: [ref(p.id), kinds[p.kind], size].filter(Boolean).join(' '), parts: [p.id] });
+    lines.push({ text: [ref(p.id), kinds[p.kind], size, ...details(p)].filter(Boolean).join(' '), parts: [p.id] });
   }
   for (const m of motors) {
     const words = [m.id, m.type === 'mg995' ? '舵機' : '馬達 ' + (m.type === 'tt' ? 'TT' : m.type ?? '自訂')];
     if (m.range) words.push(m.range.join('~') + '度');
     if (m.on) words.push('裝在', ref(m.on.part) + hole(m.on.at));
     if (m.drives != null) words.push('帶動', ref(m.drives));
-    lines.push({ text: words.join(' '), parts: [m.id, m.on?.part, m.drives].filter(id => id != null) });
+    lines.push({ text: [...words,...details(m)].join(' '), parts: [m.id, m.on?.part, m.drives].filter(id => id != null) });
   }
   for (const r of relations) {
     const method = r.kind === 'fixed' && r.by === 'axle' ? 'screw' : r.by;
     const verb = (methods[method] ?? '') + verbs[r.kind];
     const empty = r.at && r.at.a == null && r.at.b == null;
-    lines.push({ text: [ref(r.a) + hole(r.at?.a), verb, ref(r.b) + (empty ? '(?)' : hole(r.at?.b))].join(' '), parts: [r.a, r.b] });
+    lines.push({ text: [ref(r.a) + hole(r.at?.a), verb, ref(r.b) + (empty ? '(?)' : hole(r.at?.b)), ...details(r)].join(' '), parts: [r.a, r.b] });
   }
   for (const u of unknown) lines.push({ text: '自訂項 ' + (names.get(u.id) ?? '？') + ' ' + quote(u.why), parts: [u.id] });
   return lines;
@@ -98,7 +142,7 @@ export function parse(text) {
         const id = 'P' + (parts.length + 1);
         ids.set(name,id);
         const p = { id, name, kind };
-        if (tokens.length) {
+        if (/^[?\d]/.test(tokens[0])) {
           const size = take();
           const count = v => v === '?' ? undefined : /^[1-9]\d*$/.test(v) ? Number(v) : fail('尺寸錯誤 ' + size);
           if (kind === 'plate' && size.split('×').length === 2) [p.cols,p.rows] = size.split('×').map(count);
@@ -106,6 +150,13 @@ export function parse(text) {
           else if (kind === 'gear' && size.endsWith('齒')) p.teeth = count(size.slice(0,-1));
           else fail('尺寸錯誤 ' + size);
         }
+        const options={
+          plate:['arms','legs','armWidth','flipped'],bar:['rear'],gear:['module'],
+          rack:['length','height','slotLength','slotWidth','offset','margin','opposite'],
+          slide:['length','carriage','inset'],custom:['flipped']
+        };
+        readDetails(p,tokens,at,['angle','width','thickness','lift',...options[kind]||[]]);
+        if ([p.arms,p.legs,p.cols].filter(Boolean).length>1) fail('板件外形重複');
         parts.push({ ...p, group });
       } else if (/^M\d+$/.test(first)) {
         if (motors.some(m => m.id === name)) fail('馬達重複 ' + name);
@@ -121,6 +172,8 @@ export function parse(text) {
           tokens.shift();
           m.drives = lookup(take());
         }
+        readDetails(m,tokens,at,['turn','front','vertical','follow','reversed']);
+        if (m.follow && m.vertical) fail('馬達方向重複');
         motors.push(m);
       } else {
         const a = lookup(name), left = at(), word = take();
@@ -131,6 +184,7 @@ export function parse(text) {
         const r = { kind:action, a, b };
         if (left || right) r.at = { a:position(left), b:position(right) };
         if (by) r.by = by;
+        readDetails(r,tokens,at,['rotation','sets','spacer','along','faces','shift','anchors','pairs']);
         relations.push(r);
       }
       if (tokens.length) fail('不認得 ' + tokens.join(' '));
