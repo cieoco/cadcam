@@ -57,13 +57,53 @@ const key = (table, word) => Object.keys(table).find(k => table[k] === word);
 // 單一空格維持可讀，連續空格用跳脫保留。
 const quote = s => JSON.stringify(s).replace(/ {2,}/g, spaces => '\\u0020'.repeat(spaces.length));
 const label = s => /[\s()"\\#]|^M\d+$|^【|^自訂項$|^？$/.test(s) ? quote(s) : s;
+
+export function needText({kind,a,b,limit}) {
+  if (kind === '舉起') return `需求 舉起 ${limit} g`;
+  const who = a ? label(a) + (b ? ' 和 ' + label(b) : '') : '整體';
+  const op = ['張開','移動'].includes(kind) ? '至少' : '至多';
+  return `需求 ${who} ${kind}` + (kind === '保持方向' ? '' : ` ${op} ${limit} mm`);
+}
+
+function readNeed(tokens,take,lookup) {
+  const expect = word => { if (take() !== word) fail('需求應寫「' + word + '」'); };
+  const amount = unit => {
+    const s = take();
+    if (!/^\d+(?:\.\d+)?(?:e[+-]?\d+)?$/.test(s) || !Number.isFinite(+s)) fail('需求數字無效 ' + s);
+    expect(unit);
+    return +s;
+  };
+  if (tokens[0] === '舉起' && tokens.length === 3) {
+    take();
+    return {kind:'舉起',limit:amount('g')};
+  }
+  const a = take();
+  if (a === '整體' && ['長','寬','高'].includes(tokens[0])) {
+    const kind = take();
+    expect('至多');
+    return {kind,limit:amount('mm')};
+  }
+  lookup(a);
+  const action = take();
+  if (action === '保持方向') return {kind:action,a};
+  if (action === '移動') {
+    expect('至少');
+    return {kind:action,a,limit:amount('mm')};
+  }
+  if (action !== '和') fail('不認得需求 ' + action);
+  const b = take(), kind = take();
+  lookup(b);
+  if (a === b || !['張開','閉合'].includes(kind)) fail('無效的雙件需求 ' + kind);
+  expect(kind === '張開' ? '至少' : '至多');
+  return {kind,a,b,limit:amount('mm')};
+}
 const hole = at => at == null ? '' : '(' + at + ')';
 
 export function format(model) {
   return formatRows(model).map(row => row.text).join('\n');
 }
 
-export function formatRows({ parts, motors, relations, unknown }) {
+export function formatRows({ parts, motors, relations, unknown, needs = [] }) {
   const names = new Map(parts.map(p => [p.id, label(p.name)]));
   const ref = id => {
     if (!names.has(id)) throw new Error('找不到零件 ' + id);
@@ -100,6 +140,8 @@ export function formatRows({ parts, motors, relations, unknown }) {
     lines.push({ text: [ref(r.a) + hole(r.at?.a), verb, ref(r.b) + (empty ? '(?)' : hole(r.at?.b)), ...details(r)].join(' '), parts: [r.a, r.b] });
   }
   for (const u of unknown) lines.push({ text: '自訂項 ' + (names.get(u.id) ?? '？') + ' ' + quote(u.why), parts: [u.id] });
+  const ids = new Map(parts.map(p => [p.name,p.id]));
+  for (const n of needs) lines.push({text:needText(n),parts:[n.a,n.b].filter(Boolean).map(a=>ids.get(a))});
   return lines;
 }
 
@@ -117,7 +159,7 @@ function position(token) {
 }
 
 export function parse(text) {
-  const parts = [], motors = [], relations = [], unknown = [];
+  const parts = [], motors = [], relations = [], unknown = [], needs = [];
   const ids = new Map();
   let line = 0, group = null;
   try {
@@ -139,7 +181,10 @@ export function parse(text) {
       const at = () => tokens[0]?.startsWith('(') ? tokens.shift() : undefined;
       const first = tokens[0], name = take();
       const kind = key(kinds, tokens[0]);
-      if (first === '自訂項') {
+      if (first === '需求' && (['舉起','整體'].includes(tokens[0]) ||
+          ['和','保持方向','移動'].includes(tokens[1]))) {
+        needs.push(readNeed(tokens,take,lookup));
+      } else if (first === '自訂項') {
         const missing = tokens[0] === '？';
         const target = take();
         unknown.push({ id:missing ? 'U' + unknown.length : lookup(target), why:take() });
@@ -197,7 +242,7 @@ export function parse(text) {
       }
       if (tokens.length) fail('不認得 ' + tokens.join(' '));
     }
-    return { ok:true, model:{ parts, motors, relations, unknown } };
+    return { ok:true, model:{ parts, motors, relations, unknown, ...(needs.length ? {needs} : {}) } };
   } catch (e) {
     return { ok:false, line, reason:e.message };
   }
