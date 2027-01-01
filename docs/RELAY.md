@@ -39,105 +39,125 @@
 
 ~~~ai-relay-v1
 {
- "batch": "parts4",
+ "batch": "parts5",
  "packages": [
   {
-   "id": "L1",
-   "goal": "機構描述語言：從作品讀出關係模型",
+   "id": "M1",
+   "goal": "機構描述語言：名稱變短、段首看得懂",
    "accept": [
-    "先讀 docs/SDD-MECH-LANG.md，照它的詞彙、模型與決定做；指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
-    "新增 js/blocks/mech-lang/read.js，匯出 describe(work)。共用孔、插銷鎖固（pinLocks）、模組接合（mount）、齒輪 mesh、齒條 pinion、滑軌、針筒都要讀；已有的讀法（connection-descriptor.js、pin-ops.js、motor-part.js、used-holes.js）能用就用，不重寫",
-    "非標準外形列為 custom，讀不懂的列入 unknown 並寫中文原因；不可為了通過測試依範例名稱或 id 特別處理",
-    "純資料，不改輸入，沒有 DOM"
+    "先讀 docs/SDD-MECH-LANG.md（尤其「加工優先」與「第 2 階段」）。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
+    "改 read.js 的 name 與 text.js 的段首、「輪軸鎖在」的寫法，照第 2 階段第 1 點。短名要從 comps 的名稱整理，仍然唯一，學生看得出是哪個零件；規則要通用，不可逐一列出範例名稱",
+    "mech-read.mjs 與 mech-check.mjs 用名稱找零件，若因名稱變短而找不到，只可以把查找的字改成對應的新短名（例如「24 齒從動」），檢查的內容不可改，並在說明列出改了哪些",
+    "更新成績單"
    ],
    "files": [
     "js/blocks/mech-lang/*.js",
-    "test/mech-read.mjs",
-    "docs/SDD-MECH-LANG.md"
-   ],
-   "tests": [
-    "mech-read"
-   ],
-   "status": "done"
-  },
-  {
-   "id": "L2",
-   "goal": "機構描述語言：寫成中文、讀回來、產生成績單",
-   "accept": [
-    "先讀 docs/SDD-MECH-LANG.md，照它的詞彙、模型與決定做；指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
-    "需要 js/blocks/mech-lang/read.js；沒有就說明缺少並停止",
-    "新增 js/blocks/mech-lang/text.js：format(model) 與 parse(text)。parse 成功回傳 { ok: true, model }，失敗回傳 { ok: false, line, reason }。依模組群分段；零件名稱可能有空白或括號，要能無歧義地讀回",
-    "段落開頭可以加 # 重點（例如「M5 轉 120 度，舉臂轉 60 度」），只放算得準的",
-    "新增 tools/mech-report.mjs，產生 docs/MECH-LANG-REPORT.md 並提交；沒有完整描述的範例各寫一句原因。數字照實",
-    "在 docs/README.md 加上成績單的連結"
-   ],
-   "files": [
-    "js/blocks/mech-lang/*.js",
-    "test/mech-text.mjs",
-    "tools/mech-report.mjs",
-    "docs/MECH-LANG-REPORT.md",
     "docs/SDD-MECH-LANG.md",
-    "docs/README.md"
-   ],
-   "tests": [
-    "mech-read",
-    "mech-text"
-   ],
-   "status": "done"
-  },
-  {
-   "id": "L3",
-   "goal": "機構描述語言：關係檢查",
-   "accept": [
-    "先讀 docs/SDD-MECH-LANG.md，照它的詞彙、模型與決定做；指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
-    "需要 js/blocks/mech-lang/read.js；沒有就說明缺少並停止",
-    "新增 js/blocks/mech-lang/check.js：relationIssues(model) 回傳 [{ kind, text, parts }]。kind 至少有 loose（沒有連到底座）、idle-motor（馬達帶不動別的零件）、motor-mount（馬達沒有裝在板子上）。直接帶動桿子、輪子或板子的馬達不算 idle",
-    "只報告確定的問題；寧可少報，不可誤報。custom 與 unknown 牽涉到的不下結論。把所有範例跑過一遍，誤報要修，真的問題列在 docs/SDD-MECH-LANG.md",
-    "文字用學生看得懂的短句，說出哪個零件、缺什麼"
-   ],
-   "files": [
-    "js/blocks/mech-lang/*.js",
+    "docs/MECH-LANG-REPORT.md",
+    "tools/mech-report.mjs",
+    "test/mech-read.mjs",
     "test/mech-check.mjs",
-    "docs/SDD-MECH-LANG.md"
+    "test/mech-text.mjs",
+    "test/browser/mech-text.cjs"
    ],
    "tests": [
     "mech-read",
+    "mech-text",
     "mech-check"
    ],
-   "status": "done"
+   "status": "pending"
   },
   {
-   "id": "L4",
-   "goal": "機構描述語言：唯讀的「機構說明」畫面",
+   "id": "M2",
+   "goal": "機構描述語言：從文字做回單一機構",
    "accept": [
-    "先讀 docs/SDD-MECH-LANG.md，照它的詞彙、模型與決定做；指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
-    "需要 read.js、text.js、check.js；缺少就說明並停止",
-    "js/blocks/ui-commands.js 的專案選單加「機構說明…」，執行 window.blocks.openMech；js/blocks/mech-lang/ui.js 用到才載入，做法比照 js/blocks/version-compare-ui.js",
-    "畫面 id 是 mechText：最上面列出關係檢查的問題（沒有就不顯示），下面依模組群分段列出文字。每一句是按鈕，data-parts 是牽涉的零件 id，點了 aria-pressed=true，3D 的零件亮起來（用 viewer 的 glow），再點或關閉就恢復。另有複製全文（data-act=copy）和關閉（data-act=close）",
-    "桌機放在旁邊，不要擋住整個 3D；手機放在下方，3D 仍看得到。只看不改，不進復原",
-    "390 寬不橫向捲動，按鈕至少 44 px 高"
+    "先讀 docs/SDD-MECH-LANG.md（尤其「加工優先」與「第 2 階段」）。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
+    "照第 2 階段第 2–5 點：補足重做需要的寫法，新增 js/blocks/mech-lang/build.js。這一包只要做到單一模組（同一片底板）的機構；多模組可以先拒絕並說明",
+    "先用 test/mech-build.mjs 裡最簡單的 block-servo-sweeper 打通，再逐一增加；共用程式，不可為個別範例寫特例",
+    "成績單加「做回相同」欄：用 test/_mech-works.mjs 的 sameMachine 對所有範例實測，做不回來的寫一句原因"
    ],
    "files": [
     "js/blocks/mech-lang/*.js",
-    "js/blocks/ui-commands.js",
-    "js/blocks/app.js",
-    "js/blocks/stage-ui.js",
-    "test/browser/mech-text.cjs",
-    "docs/SDD-MECH-LANG.md"
+    "docs/SDD-MECH-LANG.md",
+    "docs/MECH-LANG-REPORT.md",
+    "tools/mech-report.mjs",
+    "test/mech-build.mjs",
+    "test/mech-read.mjs",
+    "test/mech-text.mjs"
    ],
    "tests": [
     "mech-read",
     "mech-text",
     "mech-check",
-    "browser:mech-text"
+    "mech-build"
    ],
-   "status": "done"
+   "status": "pending"
+  },
+  {
+   "id": "M3",
+   "goal": "機構描述語言：做回多個模組的機構和整台車",
+   "accept": [
+    "先讀 docs/SDD-MECH-LANG.md（尤其「加工優先」與「第 2 階段」）。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
+    "需要 build.js；沒有就說明缺少並停止",
+    "模組之間的接合（面貼合加四顆 M3、隔柱、榫槽）寫得出來、做得回來；沿用現有的接合與組立函式（face-candidate.js、face-mount-refresh.js、tab-nut-plan.js、my-robot-join.js 等），不重寫",
+    "更新成績單的「做回相同」"
+   ],
+   "files": [
+    "js/blocks/mech-lang/*.js",
+    "docs/SDD-MECH-LANG.md",
+    "docs/MECH-LANG-REPORT.md",
+    "tools/mech-report.mjs",
+    "test/mech-cars.mjs",
+    "test/mech-read.mjs",
+    "test/mech-text.mjs"
+   ],
+   "tests": [
+    "mech-read",
+    "mech-text",
+    "mech-check",
+    "mech-build",
+    "mech-cars"
+   ],
+   "status": "pending"
+  },
+  {
+   "id": "M4",
+   "goal": "機構描述語言：需求與六關驗算",
+   "accept": [
+    "先讀 docs/SDD-MECH-LANG.md（尤其「加工優先」與「第 2 階段」）。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止；另讀 docs/SDD-MECH-VERIFY.md",
+    "新增 needs.js、verify.js 與 tools/mech-verify.mjs，照「需求與六關」。數字都由 solidsAt、motorRanges、load-check.js 等現有計算量出來，不可用範例的已知答案",
+    "自由度用公式算時要註明是提示；實際以求解為準。沒有做過的檢查回報 unknown",
+    "需求是模型的 needs 欄位，沒有需求時不影響第 1 階段的輸出"
+   ],
+   "files": [
+    "js/blocks/mech-lang/*.js",
+    "docs/SDD-MECH-LANG.md",
+    "docs/MECH-LANG-REPORT.md",
+    "tools/mech-report.mjs",
+    "tools/mech-verify.mjs",
+    "test/mech-needs.mjs",
+    "test/mech-text.mjs",
+    "docs/SDD-MECH-VERIFY.md"
+   ],
+   "tests": [
+    "mech-read",
+    "mech-text",
+    "mech-check",
+    "mech-needs"
+   ],
+   "status": "pending"
   }
  ]
 }
 ~~~
 
 ## 交接紀錄（新的在上面）
+
+### 排工作 parts5：從文字做回機構、需求與六關｜2027-01-01 Claude
+
+- parts4 完成：47 個範例都寫得出來、讀得回來，32 個完整；機器人範例 36 個中有 32 個完整，缺滾輪、一體夾指和麥輪底盤的外形。「機構說明」在 1320、390 寬實際操作過。
+- 整批測試曾停下一次：Claude 新增的 `test/_mech-works.mjs` 沒登記到 `test/manifest.json`，已補。
+- 首要目的是讓 AI 大量產生範例，所以 parts5 先做「做得回來」和「驗得出來」。新的考題 `mech-build`、`mech-cars`、`mech-needs` 在做完前會失敗，這是預期的。不 push。
 
 ### 排工作 parts4：機構描述語言第 1 階段｜2027-01-01 Claude
 

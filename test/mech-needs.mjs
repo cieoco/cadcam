@@ -1,0 +1,20 @@
+// 機構描述語言：需求量得出數字，六關驗算照實回報（docs/SDD-MECH-LANG.md 第 2 階段）。這是規格，只能增加、不能放寬。
+import { check, report } from './_harness.mjs';
+import { describe } from '../js/blocks/mech-lang/read.js';
+import { format, parse } from '../js/blocks/mech-lang/text.js';
+import { measure } from '../js/blocks/mech-lang/needs.js';
+import { verify } from '../js/blocks/mech-lang/verify.js';
+import { exampleWorks, gripperCar } from './_mech-works.mjs';
+const works = new Map(exampleWorks()), ask = (w, line) => { const p = parse(format(describe(w)) + '\n需求 ' + line + '\n'); if (!p.ok) throw Error(p.reason); return measure(w, p.model.needs.at(-1)); }, near = (a, b, e = 0.6) => Math.abs(a - b) <= e;
+const claw = works.get('compact-parallel-claw'), names = describe(claw).parts.map(p => p.name), L = names.find(n => /左/.test(n) && /爪/.test(n)), R = names.find(n => /右/.test(n) && /爪/.test(n));
+const open = await ask(claw, `${L} 和 ${R} 張開 至少 50 mm`), wide = await ask(claw, `${L} 和 ${R} 張開 至少 60 mm`), shut = await ask(claw, `${L} 和 ${R} 閉合 至多 8 mm`);
+check('平行夾爪最大張開 57 mm', open.ok && near(open.value, 57), JSON.stringify(open)); check('要求 60 mm 就不過，並說差多少', !wide.ok && near(wide.value, 57) && /57/.test(wide.text) && /60/.test(wide.text), JSON.stringify(wide)); check('閉合到 5 mm', shut.ok && near(shut.value, 5), JSON.stringify(shut));
+check('平行夾爪的爪子保持方向', (await ask(claw, `${L} 保持方向`)).ok);
+const crab = works.get('compact-crab-claw'), jaw = describe(crab).parts.map(p => p.name).find(n => /左/.test(n)); check('蟹爪會轉，不算保持方向', !(await ask(crab, `${jaw} 保持方向`)).ok);
+const car = (await gripperCar()).work; check('整台車的寬', (await ask(car, '整體 寬 至多 260 mm')).ok && !(await ask(car, '整體 寬 至多 100 mm')).ok);
+const text = format(describe(claw)) + `\n需求 ${L} 和 ${R} 張開 至少 50 mm\n`, p = parse(text); check('需求寫出再讀回相同', JSON.stringify(parse(format(p.model)).model.needs) === JSON.stringify(p.model.needs) && p.model.needs.length === 1);
+const bad = parse(text.replace('張開 至少', '大概 差不多')); check('看不懂的需求：說第幾行', bad.ok === false && bad.line > 0);
+const gates = await verify(claw, { needs: p.model.needs }); check('六關都有結果，說得出中文', gates.length === 6 && gates.every((g, i) => g.gate === i + 1 && ['pass', 'fail', 'unknown'].includes(g.state) && /[\u4e00-\u9fff]/.test(g.text)), JSON.stringify(gates)); check('好的夾爪沒有不過的關', !gates.some(g => g.state === 'fail'), JSON.stringify(gates.filter(g => g.state === 'fail')));
+const late = await verify(claw, { needs: parse(text.replace('至少 50', '至少 60')).model.needs }); check('需求沒達到：第 6 關不過', late[5].state === 'fail' && /60/.test(late[5].text));
+const broken = structuredClone(claw); broken.comps = broken.comps.map(c => c.motorMount ? { ...c, mesh: undefined } : c.mesh ? { ...c, mesh: undefined } : c); check('齒輪沒咬合：前面的關就不過', (await verify(broken, {})).slice(0, 3).some(g => g.state === 'fail'));
+report('mech-needs');

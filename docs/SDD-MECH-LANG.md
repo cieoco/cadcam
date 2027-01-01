@@ -89,3 +89,31 @@ describe(work) → {
 - `js/blocks/mech-lang/check.js`：`relationIssues(model)`
 - `js/blocks/mech-lang/ui.js`：唯讀畫面，用到才載入；`window.blocks.openMech()`
 - 測試：`test/mech-read.mjs`、`test/mech-text.mjs`、`test/mech-check.mjs`、`test/browser/mech-text.cjs`。這些是規格，施工者可以增加檢查，不可刪改或放寬；認為測試有錯就說明並停止。
+
+## 加工優先（使用者 2027-01-01）
+
+和一般 CAD 相反：零件一開始就是切得出來的板件或買得到的成品，做不出來的寫不出來。詞彙以加工成品為單位（雷雕或 CNC 的板件、外購五金），不寫任意幾何。接合先用榫槽，再用角碼，必要時才用鋁擠型（優先順序待使用者確認；鋁擠型目前沒有）。AI 看別人的機器人時要改成板件；改不了就說缺什麼，不可發明零件。
+
+## 第 2 階段（parts5）：從文字做回機構
+
+目的是讓 AI 寫文字就能產生範例，所以**文字要足夠重做，不能只夠讀**。第 1 階段的「讀回相同」只證明文字和模型互通，還不代表做得回來。
+
+1. **名稱要短。** 從零件名稱去掉尺寸、齒數、孔數與說明（這些已經寫在規格裡），例如「外包 TT 輪架側板（157×61）」→「側板」或「外包輪架側板」；同名加 1、2。段首寫功能或模組名稱，不寫「模組群1」。隔柱加螺絲的固定寫「螺絲鎖在」，不寫「輪軸鎖在」。
+2. **補足重做需要的資料。** 折臂（`standardBlank.arms`）、L 形、齒條、滑軌的尺寸；齒輪模數（預設 4 不寫）；桿和板相對於所屬底板的方向；模組接合的位置：貼哪一面、對哪個孔、朝向、隔柱長、榫槽邊與組數。能由其他句子算出來的不寫。每種寫法加進詞彙表並附一個例子。
+3. **`build(model)`**（`js/blocks/mech-lang/build.js`）：回傳 `{ ok: true, work }` 或 `{ ok: false, reason, part }`。用現有的標準積木、安裝馬達、插銷、面貼合與榫槽函式，不另寫求解；有 `custom`、`unknown` 或資料不足就拒絕並說出哪個零件。
+4. **不可把原作品藏進文字或模型。** 文字只能有詞彙表裡的寫法；不可附座標清單、JSON、編碼字串，也不可依名稱查回原範例。
+5. **判定：** `test/_mech-works.mjs` 的 `sameMachine`：外形面積、厚度，以及每顆馬達整段行程中所有零件的相對位置都相同（0.1 mm）。成績單多一欄「做回相同」，比例照實。
+
+## 需求與六關
+
+`js/blocks/mech-lang/needs.js`：`measure(work, need)` 回傳 `{ ok, value, unit, text }`。寫法（文字與模型的 `needs` 都要支援，讀回相同）：
+
+| 寫法 | 量什麼 |
+|---|---|
+| `需求 左爪 和 右爪 張開 至少 50 mm` | 兩片外形在整段行程中的最大間隙；`閉合 至多 8 mm` 是最小間隙 |
+| `需求 滑板 移動 至少 60 mm` | 零件中心在行程中的最大位移 |
+| `需求 左爪 保持方向` | 整段行程相對底座轉動不到 1 度 |
+| `需求 整體 寬 至多 200 mm` | 靜止外形的長、寬、高 |
+| `需求 舉起 300 g` | 沿用 `load-check.js`，是估算，文字要寫「估算」 |
+
+`js/blocks/mech-lang/verify.js`：`verify(work, { needs })` 依 [SDD-MECH-VERIFY.md](SDD-MECH-VERIFY.md) 的六關回傳 `[{ gate, name, state: 'pass'|'fail'|'unknown', text }]`。沒做過的檢查寫 unknown，不可寫 pass。`node tools/mech-verify.mjs <文字檔>`：讀文字 → 做機構 → 六關 → 印出中文報告，這是之後 AI 產生範例時的唯一入口。
