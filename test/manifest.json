@@ -418,6 +418,8 @@
     "test/mech-build.mjs",
     "test/mech-cars.mjs",
     "test/mech-needs.mjs",
+    "test/mech-gates.mjs",
+    "test/mech-write.mjs",
     "test/mech-read.mjs",
     "test/mech-text.mjs",
     "test/mech-check.mjs",

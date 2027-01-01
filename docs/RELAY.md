@@ -39,119 +39,124 @@
 
 ~~~ai-relay-v1
 {
- "batch": "parts5",
+ "batch": "parts6",
  "packages": [
   {
-   "id": "M1",
-   "goal": "機構描述語言：名稱變短、段首看得懂",
+   "id": "N1",
+   "goal": "機構描述語言：六關補漏洞，能當入庫門檻",
    "accept": [
-    "先讀 docs/SDD-MECH-LANG.md（尤其「加工優先」與「第 2 階段」）。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
-    "改 read.js 的 name 與 text.js 的段首、「輪軸鎖在」的寫法，照第 2 階段第 1 點。短名要從 comps 的名稱整理，仍然唯一，學生看得出是哪個零件；規則要通用，不可逐一列出範例名稱",
-    "mech-read.mjs 與 mech-check.mjs 用名稱找零件，若因名稱變短而找不到，只可以把查找的字改成對應的新短名（例如「24 齒從動」），檢查的內容不可改，並在說明列出改了哪些",
+    "先讀 docs/SDD-MECH-LANG.md（尤其「第 3 階段」）與 docs/SDD-MECH-VERIFY.md。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
+    "改 verify.js。齒輪對齒輪、齒條的中心距依模數與齒數核對；同一模組內的零件，以 solidsAt 的真實厚度位置在整段行程取樣查互撞（共用轉軸、鎖在一起、互相咬合的配對除外，但齒輪要查中心距）；五金軸心與零件互撞也在行程中查",
+    "第 3、5 關查過而沒問題就回報 pass，文字寫清楚查了哪些姿態與項目、沒查哪些；不可把沒查的寫成通過",
+    "訊息一律用零件名稱，說出角度。現有的好範例不可誤報；真的有問題的列在 docs，不可為了通過而略過某個範例"
+   ],
+   "files": [
+    "js/blocks/mech-lang/*.js",
+    "docs/SDD-MECH-LANG.md",
+    "docs/SDD-MECH-VERIFY.md",
+    "docs/MECH-LANG-REPORT.md",
+    "tools/mech-*.mjs",
+    "test/mech-gates.mjs"
+   ],
+   "tests": [
+    "mech-check",
+    "mech-build",
+    "mech-needs",
+    "mech-gates"
+   ],
+   "status": "pending"
+  },
+  {
+   "id": "N2",
+   "goal": "機構描述語言：直接驅動的板子與滾輪",
+   "accept": [
+    "先讀 docs/SDD-MECH-LANG.md（尤其「第 3 階段」）與 docs/SDD-MECH-VERIFY.md。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
+    "read.js、text.js、build.js 支援：馬達軸接頭直接帶動的標準板與折臂（輸出孔不在 8 mm 格或不是第一孔）、滾輪。目標是 test/mech-write.mjs 後半的五個範例做得回來",
+    "這一包做完時 mech-write 的前半（角度）可以還沒過，所以指定的測試是其他幾支；請自行執行 mech-write 確認後半通過，並在說明寫出結果",
     "更新成績單"
    ],
    "files": [
     "js/blocks/mech-lang/*.js",
     "docs/SDD-MECH-LANG.md",
+    "docs/SDD-MECH-VERIFY.md",
     "docs/MECH-LANG-REPORT.md",
-    "tools/mech-report.mjs",
-    "test/mech-read.mjs",
-    "test/mech-check.mjs",
-    "test/mech-text.mjs",
-    "test/browser/mech-text.cjs"
+    "tools/mech-*.mjs",
+    "test/mech-write.mjs"
    ],
    "tests": [
     "mech-read",
     "mech-text",
-    "mech-check"
-   ],
-   "status": "done"
-  },
-  {
-   "id": "M2",
-   "goal": "機構描述語言：從文字做回單一機構",
-   "accept": [
-    "先讀 docs/SDD-MECH-LANG.md（尤其「加工優先」與「第 2 階段」）。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
-    "照第 2 階段第 2–5 點：補足重做需要的寫法，新增 js/blocks/mech-lang/build.js。這一包只要做到單一模組（同一片底板）的機構；多模組可以先拒絕並說明",
-    "先用 test/mech-build.mjs 裡最簡單的 block-servo-sweeper 打通，再逐一增加；共用程式，不可為個別範例寫特例",
-    "成績單加「做回相同」欄：用 test/_mech-works.mjs 的 sameMachine 對所有範例實測，做不回來的寫一句原因"
-   ],
-   "files": [
-    "js/blocks/mech-lang/*.js",
-    "docs/SDD-MECH-LANG.md",
-    "docs/MECH-LANG-REPORT.md",
-    "tools/mech-report.mjs",
-    "test/mech-build.mjs",
-    "test/mech-read.mjs",
-    "test/mech-text.mjs"
-   ],
-   "tests": [
-    "mech-read",
-    "mech-text",
-    "mech-check",
-    "mech-build"
-   ],
-   "status": "done"
-  },
-  {
-   "id": "M3",
-   "goal": "機構描述語言：做回多個模組的機構和整台車",
-   "accept": [
-    "先讀 docs/SDD-MECH-LANG.md（尤其「加工優先」與「第 2 階段」）。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
-    "需要 build.js；沒有就說明缺少並停止",
-    "模組之間的接合（面貼合加四顆 M3、隔柱、榫槽）寫得出來、做得回來；沿用現有的接合與組立函式（face-candidate.js、face-mount-refresh.js、tab-nut-plan.js、my-robot-join.js 等），不重寫",
-    "更新成績單的「做回相同」"
-   ],
-   "files": [
-    "js/blocks/mech-lang/*.js",
-    "docs/SDD-MECH-LANG.md",
-    "docs/MECH-LANG-REPORT.md",
-    "tools/mech-report.mjs",
-    "test/mech-cars.mjs",
-    "test/mech-read.mjs",
-    "test/mech-text.mjs"
-   ],
-   "tests": [
-    "mech-read",
-    "mech-text",
-    "mech-check",
     "mech-build",
-    "mech-cars"
+    "mech-cars",
+    "mech-gates"
    ],
-   "status": "done"
+   "status": "pending"
   },
   {
-   "id": "M4",
-   "goal": "機構描述語言：需求與六關驗算",
+   "id": "N3",
+   "goal": "機構描述語言：角度只寫大概也接得上",
    "accept": [
-    "先讀 docs/SDD-MECH-LANG.md（尤其「加工優先」與「第 2 階段」）。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止；另讀 docs/SDD-MECH-VERIFY.md",
-    "新增 needs.js、verify.js 與 tools/mech-verify.mjs，照「需求與六關」。數字都由 solidsAt、motorRanges、load-check.js 等現有計算量出來，不可用範例的已知答案",
-    "自由度用公式算時要註明是提示；實際以求解為準。沒有做過的檢查回報 unknown",
-    "需求是模型的 needs 欄位，沒有需求時不影響第 1 階段的輸出"
+    "先讀 docs/SDD-MECH-LANG.md（尤其「第 3 階段」）與 docs/SDD-MECH-VERIFY.md。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
+    "format 的角度最多一位小數；build 以寫的角度當起點，用現有求解（core/topology.js、multilink/solver.js）找到接得上的姿勢，不另寫一套求解。多個解時取最接近所寫角度的那個；差超過 15 度或無解就拒絕，說出零件與差幾 mm",
+    "孔距、桿長、齒數不可為了接上而更改",
+    "更新成績單"
    ],
    "files": [
     "js/blocks/mech-lang/*.js",
     "docs/SDD-MECH-LANG.md",
+    "docs/SDD-MECH-VERIFY.md",
     "docs/MECH-LANG-REPORT.md",
-    "tools/mech-report.mjs",
-    "tools/mech-verify.mjs",
-    "test/mech-needs.mjs",
-    "test/mech-text.mjs",
-    "docs/SDD-MECH-VERIFY.md"
+    "tools/mech-*.mjs",
+    "test/mech-write.mjs",
+    "test/mech-build.mjs"
    ],
    "tests": [
-    "mech-read",
     "mech-text",
-    "mech-check",
-    "mech-needs"
+    "mech-build",
+    "mech-cars",
+    "mech-gates",
+    "mech-write"
    ],
-   "status": "done"
+   "status": "pending"
+  },
+  {
+   "id": "N4",
+   "goal": "機構範例庫：批次驗算與清單",
+   "accept": [
+    "先讀 docs/SDD-MECH-LANG.md（尤其「第 3 階段」）與 docs/SDD-MECH-VERIFY.md。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
+    "新增 tools/mech-library.mjs：讀 library/*.mech.txt，逐個 parse、build、verify，輸出 docs/MECH-LIBRARY.md（名稱、功能、原理、難度、六關結果、量到的數字、來源、看到／推測、待老師確認），有不合格的就回傳碼 1",
+    "重複判定用關係結構（零件種類、關節、驅動、齒比的圖形），不看名稱；和現有 47 個範例也要比",
+    "另寫 docs/MECH-AUTHORING.md：給 AI 看的寫作說明，含完整詞彙表、三個由淺到深的例子、常見錯誤與訊息、缺零件時怎麼回報。在 docs/README.md 加連結",
+    "以 library/twin-gate.mech.txt 驗證"
+   ],
+   "files": [
+    "js/blocks/mech-lang/*.js",
+    "docs/SDD-MECH-LANG.md",
+    "docs/SDD-MECH-VERIFY.md",
+    "docs/MECH-LANG-REPORT.md",
+    "tools/mech-*.mjs",
+    "library/*.mech.txt",
+    "docs/MECH-LIBRARY.md",
+    "docs/MECH-AUTHORING.md",
+    "docs/README.md"
+   ],
+   "tests": [
+    "mech-write",
+    "mech-gates"
+   ],
+   "status": "pending"
   }
  ]
 }
 ~~~
 
 ## 交接紀錄（新的在上面）
+
+### 排工作 parts6：驗得準、寫得容易、範例庫｜2027-01-02 Claude
+
+- parts5 完成：47 個範例中 23 個能從文字做回、動作相同；考題沒被放寬，沒有依名稱寫特例。
+- Claude 用文字寫出現有範例沒有的「對開閘門」，做得出來、需求達標，並試出兩個驗算漏洞，已寫成 `test/mech-gates.mjs`。`mech-gates`、`mech-write` 在做完前會失敗，這是預期的。不 push。
+- 既有誤報（未處理）：單一模組放進組立時，畫面會說「撞到 2～3 處」（齒輪和底板算成同一層），原有的平行夾爪範例也一樣。
 
 ### 排工作 parts5：從文字做回機構、需求與六關｜2027-01-01 Claude
 

@@ -48,3 +48,6 @@ export async function sameMachine(a, b, steps = 5) {
   }
   return '';
 }
+
+/** 單一底板、從文字做得回來的範例。 */
+export const SINGLE = ['block-servo-sweeper', 'compact-crab-claw', 'compact-parallel-claw', 'rack-parallel-gripper', 'scissor-lift', 'vex-iq-fling-catapult-arm', 'vex-iq-linq-scoop-lift', 'vex-v5-dual-jaw-claw', 'crank-slider-pusher'];

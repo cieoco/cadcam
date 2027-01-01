@@ -3,9 +3,8 @@ import { check, report } from './_harness.mjs';
 import { describe } from '../js/blocks/mech-lang/read.js';
 import { format, parse } from '../js/blocks/mech-lang/text.js';
 import { build } from '../js/blocks/mech-lang/build.js';
-import { exampleWorks, sameMachine } from './_mech-works.mjs';
+import { SINGLE, exampleWorks, sameMachine } from './_mech-works.mjs';
 const works = new Map(exampleWorks()), make = async text => { const p = parse(text); return p.ok ? build(p.model) : p; };
-export const SINGLE = ['block-servo-sweeper', 'compact-crab-claw', 'compact-parallel-claw', 'rack-parallel-gripper', 'scissor-lift', 'vex-iq-fling-catapult-arm', 'vex-iq-linq-scoop-lift', 'vex-v5-dual-jaw-claw', 'crank-slider-pusher'];
 for (const name of SINGLE) {
   const w = works.get(name), m = describe(w), text = format(m), r = await make(text), lines = text.trim().split('\n').length;
   check(`${name}：從文字做回來，動作和外形相同`, r.ok && await sameMachine(w, r.work).then(t => { if (t) r.reason = t; return !t; }), r.reason);
