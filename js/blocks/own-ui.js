@@ -8,12 +8,12 @@ import { motorRanges, solidsAt } from './seat-rule.js';
 import { placeAside } from './my-robot-place.js';
 import { planPinLock, planPinUnlock, pinPairs } from './pin-ops.js';
 import { OWN_UPRIGHT } from './module-card.js';
-import { BAR, END, P, PLATE, TEETH, addMirror, mirrorsOf, dropMirror, addBar, addMotor, addPlate, addReduction, dropMotor, dropPart, dropReduction, isOwn, joinEnd, pointsOf, reductionsOf, resizePart, safeSwing, settle, sizeMm, standOwn, startOwn, stepsOf, turnBar } from './own-ops.js';
+import { addSlide, dropSlide, slidesOf, addSyringe, dropSyringe, resizeSyringe, BAR, END, P, PLATE, TEETH, addMirror, mirrorsOf, dropMirror, addBar, addMotor, addPlate, addReduction, dropMotor, dropPart, dropReduction, isOwn, joinEnd, pointsOf, reductionsOf, resizePart, safeSwing, settle, sizeMm, standOwn, startOwn, stepsOf, turnBar } from './own-ops.js';
 
 const NS = 'http://www.w3.org/2000/svg', ONE = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], SWING = new Set(['arm', 'gripper', 'aim', 'lift', 'storage']);
 const CSS = `#ownLines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;overflow:hidden}#ownLines text{font:700 15px var(--num);paint-order:stroke;stroke-width:4px}
 .own-mirror{min-height:44px;max-width:100%}#ownSteps{position:absolute;left:364px;right:16px;bottom:16px;z-index:5;display:flex;align-items:center;gap:8px;overflow-x:auto;padding:8px 12px;background:var(--s1);border:1px solid var(--l2);box-sizing:border-box}#ownSteps[hidden]{display:none}#ownSteps b{flex:none;font-size:14px;color:var(--t2);font-weight:500}#ownSteps button{flex:none;min-height:44px;padding:0 14px;font:inherit;font-size:14px;border:1px solid var(--l1);border-radius:var(--r);background:var(--s2);color:var(--t1);cursor:pointer}#ownSteps button small{color:var(--t2);font:13px var(--num);margin-left:6px}#ownSteps [aria-current]{border-color:var(--ac);background:var(--s3);font-weight:700}
-.own-tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#stagePanel .own-tools button{min-height:56px;padding:4px}#stagePanel :is(.own-tools,.sg-two) [aria-pressed=true]{border-color:var(--ac);background:var(--s3);font-weight:700}
+.own-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#stagePanel .own-tools button{min-height:44px;padding:4px}#stagePanel :is(.own-tools,.sg-two) [aria-pressed=true]{border-color:var(--ac);background:var(--s3);font-weight:700}
 @media(max-width:899px){#ownSteps{left:8px;right:8px;bottom:calc(58% + 6px);padding:3px 6px}#ownSteps b{display:none}body.own-making :is(.machine-summary,#stagePanel .sg-sel>:is(h3,.sg-where)){display:none}}@media(max-width:899px) and (max-height:500px){#ownSteps{right:calc(50% + 8px);bottom:8px}}`;
 
 /** hooks：{ box(), redo(), ask(root, step) 建議放哪裡, asking() 還在選位置, shift() 預覽位置的矩陣, visible() 這一步看得到 3D, ink(), trial(fn), flat(root) 到平面圖, catalog() } */
@@ -36,7 +36,7 @@ export function createOwn(api, hooks) {
   function rest() { const zero = Object.fromEntries([...motorRanges(mine()).keys()].map(m => [m, 0])); api.pause(); if (Object.keys(zero).length) api.pose(zero); }
   /** 孔太小點不到，或有孔在畫面外：鏡頭對準這個機構；都看得到就不動。 */
   function closer(fill = .5, more = []) { hooks.hush(); setTimeout(() => { const f = live() && !hooks.asking() && frame(), q = f && flat(f, [f.a, { x: f.a.x + P, y: f.a.y }, { x: f.a.x, y: f.a.y + P }]); const r = document.getElementById('view3d').getBoundingClientRect(), out = q && flat(f, [...holes(), ...more])?.some(k => k.x < r.left + 12 || k.x > r.right - 12 || k.y < r.top + 12 || k.y > r.bottom - 84); if (!q || !out && Math.max(Math.hypot(q[1].x - q[0].x, q[1].y - q[0].y), Math.hypot(q[2].x - q[0].x, q[2].y - q[0].y)) > 17) return; const ids = new Set(group().ids), of = new Map(S.comps.map(c => [c.id, c.moduleId])); api.viewer().fitTo((k, part) => ids.has(of.get(part) || of.get(String(part || '').split('/')[0]) || /Mod\d+/.exec(k || '')?.[0]), { fill, insetBottom: 90 }); }, 60); }
-  function pickTool(t) { reset(); step = null; tell(''); tool = t; rest(); closer(); if (t === 'plate' && !grips().length) { tool = ''; tell('先從板上的孔拉一根桿子，才能在桿子上加板。', true); } if (t === 'mg995' || t === 'tt') { const q = nodes(); if (q.length === 1) offer(q[0].id); else if (!q.length) { tool = ''; tell(mine().length > 1 ? '每個軸都裝好馬達了。' : '先從板上的孔拉一根桿子，才知道馬達要帶動什麼。', true); } } hooks.redo(); }
+  function pickTool(t) { reset(); step = null; tell(''); tool = t; rest(); closer(); if (t === 'syringe' && !mine().some(c => c.type === 'bar' && !c.motorMount)) { tool = ''; tell('先拉一根沒有裝馬達的桿子。', true); } if (t === 'plate' && !grips().length) { tool = ''; tell('先從板上的孔拉一根桿子，才能在桿子上加板。', true); } if (t === 'mg995' || t === 'tt') { const q = nodes(); if (q.length === 1) offer(q[0].id); else if (!q.length) { tool = ''; tell(mine().length > 1 ? '每個軸都裝好馬達了。' : '先從板上的孔拉一根桿子，才知道馬達要帶動什麼。', true); } } hooks.redo(); }
 
   // ---- 改作品 ----
   /** 執行一個動作：會撞就說明、不改；成功就寫入，一次復原。 */
@@ -93,6 +93,62 @@ export function createOwn(api, hooks) {
     const g = (sx * dy2 - dx2 * sy) / det, h = (dx1 * sy - sx * dy1) / det, A = b.x - p0.x + g * b.x - g * x, B = d.x - p0.x + h * d.x - h * x, C = b.y - p0.y + g * b.y - g * y, D = d.y - p0.y + h * d.y - h * y, n = A * D - B * C; if (Math.abs(n) < 1e-6) return null;
     const ex = x - p0.x, ey = y - p0.y; return { x: a.x + (ex * D - B * ey) / n * 100, y: a.y + (A * ey - ex * C) / n * 100 };
   }
+  const device = () => tool === 'slide' || tool === 'syringe';
+  const deviceName = k => k === 'slide' ? '滑軌' : '針筒';
+  function targets() {
+    if (tool === 'bar') return holes();
+    if (tool === 'plate') return cand ? [] : grips();
+    if (!device() || cand?.wait || cand?.work || cand?.edit) return [];
+    if (tool === 'syringe' && cand?.hole) return grips().filter(h => !mine().find(c => c.id === h.hostId)?.motorMount);
+    return holes().filter(h => h.hostId === base().id);
+  }
+  async function suggest(kind, opts, edit) {
+    const token = ++ticket, work = workNow(), source = mirrorSource();
+    tool = kind; over = null; cand = { ...opts, edit, wait: true }; tell('');
+    api.viewer()?.glow?.ghostSolids?.(null); hooks.redo();
+    await new Promise(resolve => setTimeout(resolve, 20));
+    if (ticket !== token) return;
+    const bare = edit && kind === 'slide' ? dropSlide(work, id, edit) : { ok: true, work };
+    const r = !bare.ok ? bare : kind === 'slide' ? await addSlide(bare.work, id, opts)
+      : edit ? await resizeSyringe(work, id, edit, opts.stroke) : await addSyringe(work, id, opts);
+    if (ticket !== token || !on()) return;
+    const seated = r.ok && await settle(r.work, S.topo.robot, fn, id);
+    if (ticket !== token || !on()) return;
+    if (source !== mirrorSource()) { reset(); tell('作品改過了，請再選一次。', true); }
+    else if (!r.ok || seated.hit) {
+      cand = { ...opts, edit, bad: true }; tell(why(r.reason || seated.hit), true);
+    } else {
+      cand = { ...opts, ...r, ...seated, edit, source };
+      const old = new Set(solidsAt(work, {})?.solids.map(p => p.partId));
+      // 改行程時顯示終點，避免建議與原來的零件完全重疊。
+      const preview = edit && kind === 'syringe' ? { ...cand.work,
+        comps: cand.work.comps.map(c => c.id === edit ? { ...c, extension: r.stroke } : c) } : cand.work;
+      const angles = edit && kind === 'slide' ? { [r.motor]: r.end } : {};
+      const fresh = solidsAt(preview, angles)?.solids.filter(p => !old.has(p.partId) ||
+        edit && (p.moduleId === 'syringe:' + edit || [r.gear, r.rack, r.plate].includes(p.partId)));
+      api.viewer()?.glow?.ghostSolids?.(fresh, ONE, hooks.ink().target);
+    }
+    hooks.redo();
+  }
+  function putDevice() {
+    const c = cand, kind = tool;
+    const invalid = document.querySelector('#stagePanel input[data-key^="own/"]:invalid');
+    if (invalid) { invalid.reportValidity(); return; }
+    if (!c?.work) return;
+    if (c.source !== mirrorSource()) { reset(); tell('作品改過了，請再選一次。', true); hooks.redo(); return; }
+    run('正在裝上…', () => c, () => {
+      step = { kind, id: c.id };
+      return deviceName(kind) + '裝好了。';
+    });
+  }
+  function deviceFields(body, kind, opts, edit) {
+    const change = patch => suggest(kind, { ...opts, ...patch }, edit);
+    const slide = kind === 'slide';
+    const length = num('行程（mm）', 'stroke', opts.stroke, stroke => change({ stroke }),
+      slide ? { required: true, min: 8, max: 64, step: 8 } : { required: true, min: Math.max(1, Math.ceil(mine().find(c => c.id === edit)?.extension ?? 0)), max: 20 });
+    if (slide) body.append(pair(length, num('方向（度）', 'direction', opts.deg, deg => change({ deg }), { required: true, step: 90, min: -360, max: 360 })));
+    else body.append(length);
+  }
   const grips = () => holes().filter(h => h.hostId !== base().id && mine().find(c => c.id === h.hostId)?.type === 'bar');   // 末端板只能裝在會動的桿子上
   /** 可以拉桿的孔。 */
   function holes() {
@@ -128,7 +184,8 @@ export function createOwn(api, hooks) {
     if (!svg) return; document.body.classList.toggle('own-making', on() && hooks.visible()); svg.replaceChildren(); strip.hidden = !on() || !hooks.visible() || hooks.asking(); if (!live() || !api.viewer()) return; const f = frame(); if (!f) return;
     const host = svg.getBoundingClientRect(), ink = hooks.ink(), put = (tag, attrs, text) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (text) n.textContent = text; svg.append(n); }, xy = (list, z) => flat(f, list, z)?.map(p => [p.x - host.left, p.y - host.top]), path = (list, z, attrs, shut) => { const q = xy(list, z); if (q) put('path', { d: `M${q.map(p => p.map(v => v.toFixed(1)).join(' ')).join('L')}${shut ? 'Z' : ''}`, fill: 'none', 'stroke-linejoin': 'round', ...attrs }); }, dot = (p, z, r, attrs) => { const q = xy([p], z); if (q) put('circle', { cx: q[0][0].toFixed(1), cy: q[0][1].toFixed(1), r, ...attrs }); }, word = (p, z, text, dy = -16) => { const q = xy([p], z); if (q) put('text', { x: q[0][0] + 12, y: q[0][1] + dy, fill: ink.target, stroke: ink.halo }, text); };
     const bar = (a, b, z, bad) => { const L = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / L * 6.5, uy = (b.y - a.y) / L * 6.5, ring = []; for (let k = 0; k <= 8; k++) { const t = Math.PI / 2 + Math.PI * k / 8; ring.push({ x: a.x + ux * Math.cos(t) - uy * Math.sin(t), y: a.y + uy * Math.cos(t) + ux * Math.sin(t) }); } for (let k = 0; k <= 8; k++) { const t = -Math.PI / 2 + Math.PI * k / 8; ring.push({ x: b.x + ux * Math.cos(t) - uy * Math.sin(t), y: b.y + uy * Math.cos(t) + ux * Math.sin(t) }); } path(ring, z, { stroke: bad ? ink.bad : ink.target, 'stroke-width': 2.5, 'stroke-dasharray': '8 5', fill: bad ? ink.bad : ink.pick, 'fill-opacity': .32, 'data-own': 'bar' }, true); };
-    if (tool === 'bar' || tool === 'plate' && !cand) { const [g0, g1] = xy([f.a, { x: f.a.x + P, y: f.a.y }]) || [[0, 0], [16, 0]], small = Math.max(2, Math.min(5, Math.hypot(g1[0] - g0[0], g1[1] - g0[1]) * .28)); for (const h of tool === 'bar' ? holes() : grips()) dot(h, f.lift(h.hostId), over?.holeId === h.holeId ? small + 5 : small, { fill: over?.holeId === h.holeId ? ink.pick : 'none', 'fill-opacity': .5, stroke: ink.pick, 'stroke-width': over?.holeId === h.holeId ? 3 : 1.6, 'data-hole': h.holeId }); }
+    if (tool === 'bar' || tool === 'plate' || device()) { const [g0, g1] = xy([f.a, { x: f.a.x + P, y: f.a.y }]) || [[0, 0], [16, 0]], small = Math.max(2, Math.min(5, Math.hypot(g1[0] - g0[0], g1[1] - g0[1]) * .28)); for (const h of targets()) dot(h, f.lift(h.hostId), over?.holeId === h.holeId ? small + 5 : small, { fill: over?.holeId === h.holeId ? ink.pick : 'none', 'fill-opacity': .5, stroke: ink.pick, 'stroke-width': over?.holeId === h.holeId ? 3 : 1.6, 'data-hole': h.holeId }); }
+    if (device() && cand?.hole) dot(cand.hole, f.lift(cand.hole.hostId), 7, { fill: ink.target, stroke: ink.halo, 'stroke-width': 2 });
     if ((tool === 'mg995' || tool === 'tt') && !cand) for (const n of nodes()) dot(n, undefined, over?.id === n.id ? 13 : 10, { fill: ink.pick, 'fill-opacity': .4, stroke: ink.pick, 'stroke-width': 3, 'data-node': n.id });
     if (draft) { const h = startOf(draft); if (h) { const z = f.lift(draft.hostId), e = endOf(draft); bar(h, e, z, note?.bad); dot(h, z, 7, { fill: ink.halo, stroke: ink.pick, 'stroke-width': 3 }); if (draft.join) dot(e, z, 10, { fill: 'none', stroke: ink.pick, 'stroke-width': 3, 'data-join': '' }); word(e, z, `${draft.holes} 孔・${sizeMm(draft.holes)} mm・${draft.deg}°`); } }
     for (const k of knobs()) {
@@ -153,7 +210,7 @@ export function createOwn(api, hooks) {
     document.addEventListener('keydown', e => {
       if (!live() || document.querySelector('dialog[open]')) return; const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName);
       if (e.key === 'Escape' && (tool || draft || cand)) { e.stopImmediatePropagation(); if (draft) { draft = drag = null; tell(''); } else reset(); hooks.redo(); }
-      if (e.key === 'Enter' && !typing && !/^(BUTTON|SUMMARY|A)$/.test(document.activeElement?.tagName) && (draft?.held || cand?.work)) { e.preventDefault(); draft ? putBar() : cand.mirror ? putMirror() : cand.plate ? putPlate() : putMotor(); }
+      if (e.key === 'Enter' && !typing && !/^(BUTTON|SUMMARY|A)$/.test(document.activeElement?.tagName) && (draft?.held || cand?.work)) { e.preventDefault(); draft ? putBar() : device() ? putDevice() : cand.mirror ? putMirror() : cand.plate ? putPlate() : putMotor(); }
     }, true);
   }
   function down(p, mouse) {
@@ -163,6 +220,14 @@ export function createOwn(api, hooks) {
       if (draft?.follow) { draft = { ...draft, follow: false }; putBar(); return true; }
       const h = near(f, holes(), p, reach); if (!h) return false; tell(''); draft = { hostId: h.hostId, holeId: h.holeId, holes: 8, deg: 0, join: null }; drag = { kind: 'end', hostId: h.hostId, p, mouse, fresh: true }; paint(); return true;
     }
+    if (device()) {
+      const h = near(f, targets(), p, reach);
+      if (!h) return false;
+      if (tool === 'slide') suggest(tool, { hole: h, hostId: h.hostId, holeId: h.holeId, stroke: cand?.stroke ?? 64, deg: cand?.deg ?? 90 });
+      else if (!cand?.hole) { cand = { hole: h }; tell(''); over = null; hooks.redo(); }
+      else suggest(tool, { hole: cand.hole, hostId: cand.hole.hostId, holeId: cand.hole.holeId, barId: h.hostId, barHoleId: h.holeId });
+      return true;
+    }
     if (tool === 'plate' && !cand) { const h = near(f, grips(), p, reach); if (h) { offerPlate(h); return true; } }
     if ((tool === 'mg995' || tool === 'tt') && !cand) { const n = near(f, nodes(), p, reach + 6); if (n) { offer(n.id); return true; } }
     return false;
@@ -171,7 +236,7 @@ export function createOwn(api, hooks) {
     const f = frame(); if (!f) return false; const host = document.getElementById('view3d');
     if (!drag) {
       if (draft?.follow && !e.buttons) { const q = under(f, p, f.lift(draft.hostId)); if (q) { draft = pull(draft, q); tell(''); paint(); } return true; }
-      if (e.pointerType !== 'mouse' || e.buttons || !tool || hooks.asking()) return false; const was = over; over = tool === 'bar' ? near(f, holes(), p, 12) : tool === 'plate' ? !cand && near(f, grips(), p, 12) || null : !cand ? near(f, nodes(), p, 18) : null; if ((was?.holeId || was?.id) !== (over?.holeId || over?.id)) { host.style.cursor = over ? 'pointer' : ''; paint(); } return !!over;
+      if (e.pointerType !== 'mouse' || e.buttons || !tool || hooks.asking()) return false; const was = over; over = device() ? near(f, targets(), p, 12) : tool === 'bar' ? near(f, holes(), p, 12) : tool === 'plate' ? !cand && near(f, grips(), p, 12) || null : !cand ? near(f, nodes(), p, 18) : null; if ((was?.holeId || was?.id) !== (over?.holeId || over?.id)) { host.style.cursor = over ? 'pointer' : ''; paint(); } return !!over;
     }
     if (drag.fresh && Math.hypot(p[0] - drag.p[0], p[1] - drag.p[1]) < 6) return true; drag.fresh = false; drag.moved = true;
     const q = under(f, p, drag.hostId ? f.lift(drag.hostId) : undefined); if (!q) return true; const a = base().p1, near1 = (v, lim) => Math.max(lim.least, Math.min(lim.most, Math.round((v - 6.5) / P) + 1));
@@ -195,10 +260,22 @@ export function createOwn(api, hooks) {
   const say = (cls, text) => el('div', `sg-note ${cls}`, text), num = (label, key, value, commit, more = {}) => { const l = el('label', '', label), i = Object.assign(el('input'), { type: 'number', inputMode: 'numeric', step: 1, value, ...more }); i.dataset.key = `own/${key}`; i.onchange = () => { if (!i.checkValidity()) { i.reportValidity(); return; } commit(Number(i.value)); }; l.append(i); return l; };
   const pair = (...n) => { const d = el('div', 'sg-two'); d.append(...n); return d; }, toggle = (list, now, set) => { const d = el('div', 'sg-two'); for (const [v, t] of list) { const b = button(t, () => { if (v !== now) set(v); }); b.dataset.own = v; b.setAttribute('aria-pressed', String(v === now)); d.append(b); } return d; };
   function panel(body) {
-    const asking = hooks.asking(), only = mine().length < 2, hasMotor = mine().some(c => c.motorMount);
-    if (!asking) { const t = el('div', 'own-tools'); for (const [k, name] of [['plate', '板子'], ['bar', '桿子'], ['mg995', '舵機'], ['tt', '馬達']]) { const b = button(name, () => tool === k ? (reset(), hooks.redo()) : pickTool(k)); b.dataset.tool = k; b.setAttribute('aria-pressed', String(tool === k)); t.append(b); } const more = button('更多', () => hooks.flat(group().root)); more.title = '齒輪、滑軌、針筒：到平面圖加'; more.setAttribute('aria-label', '更多：到平面圖加齒輪、滑軌、針筒'); more.dataset.tool = 'more'; t.append(more); body.append(t); }
+    const asking = hooks.asking(), only = mine().length < 2, hasMotor = mine().some(c => c.motorMount || c.type === 'syringe');
+    if (!asking) { const t = el('div', 'own-tools'); for (const [k, name] of [['plate', '板子'], ['bar', '桿子'], ['mg995', '舵機'], ['tt', '馬達'], ['slide', '滑軌'], ['syringe', '針筒']]) { const b = button(name, () => tool === k ? (reset(), tell(""), hooks.redo()) : pickTool(k)); b.dataset.tool = k; b.setAttribute('aria-pressed', String(tool === k)); t.append(b); } const more = button('更多', () => hooks.flat(group().root)); more.title = '齒輪：到平面圖加'; more.setAttribute('aria-label', '更多：到平面圖加齒輪'); more.dataset.tool = 'more'; t.append(more); body.append(t); }
     if (note) body.append(say(note.bad ? 'bad' : 'ok', note.text));
     if (asking) { const c = base(), up = mod().source === OWN_UPRIGHT; body.append(toggle([['up', '立起來'], ['flat', '平放']], up ? 'up' : 'flat', v => run('', w => ({ ok: true, work: standOwn(w, id, v === 'up') }))), plateFields(c, up)); return ['板子多大、放哪裡', '拖藍色圓點或打數字；要換地方就點 3D 上亮起來的面。']; }
+    if (device()) {
+      const name = deviceName(tool);
+      if (!cand) return ['點底板上的一個孔', tool === 'slide' ? '這裡會裝舵機。' : '先選固定端，再點沒有馬達的桿子。'];
+      if (tool === 'slide' || cand.edit) {
+        const { hole, hostId, holeId, stroke, deg } = cand;
+        deviceFields(body, tool, { hole, hostId, holeId, stroke, deg }, cand.edit);
+      }
+      body.append(button('取消', () => { reset(); tell(''); hooks.redo(); }, 'own-mirror'));
+      if (cand.wait) return ['正在試裝…', '檢查會不會撞到。'];
+      if (tool === 'syringe' && !cand.edit && !cand.work) return ['點桿子上的一個孔', '選推桿要接的地方。'];
+      return [cand.bad ? '請調整行程或換孔' : name + '這樣裝好嗎？', tool === 'slide' ? '行程每格 8 mm，方向每次轉 90 度。' : '行程 ' + cand.stroke + ' mm。'];
+    }
     if (cand?.mirror) {
       body.append(button('取消', () => { reset(); hooks.redo(); }, 'own-mirror'));
       return ['左右這樣開合好嗎？', `兩根桿子一起開合。齒輪各 ${cand.teeth} 齒。${cand.size ? `底板會加大到 ${cand.size.cols} × ${cand.size.rows} 孔。` : ''}`];
@@ -212,6 +289,13 @@ export function createOwn(api, hooks) {
       return [cand.wait ? '正在找裝得下的方向…' : cand.bad ? '這裡裝不下' : `看一下${tool === 'tt' ? '馬達' : '舵機'}這樣裝好嗎`, tool === 'tt' ? '馬達會一直轉。要停在角度上請用舵機。' : '拖黃色圓點改角度，或直接打數字。'];
     }
     const s = step && stepsOf(workNow(), id).find(q => q.kind === step.kind && q.id === step.id); if (!s) step = null;
+    if (s?.kind === 'slide' || s?.kind === 'syringe') {
+      const c = mine().find(q => q.id === s.id), slide = s.kind === 'slide';
+      const gear = slide && mine().find(q => q.id === c.pinion);
+      deviceFields(body, s.kind, slide ? { hostId: gear.motorMount.frameBody, holeId: gear.p1.id, stroke: parseInt(s.size, 10), deg: c.axisDeg } : { stroke: c.spec.stroke }, s.id);
+      body.append(button('拿掉' + s.name, () => run('正在拿掉…', w => (slide ? dropSlide : dropSyringe)(w, id, s.id), () => { step = null; return '已拿掉，可以復原。'; }), 'own-mirror'));
+      return ['改「' + s.name + '」', slide ? '行程每格 8 mm。' : '行程至少要和目前伸出的一樣長。'];
+    }
     if (s?.kind === 'plate') { body.append(plateFields(mine().find(c => c.id === s.id), s.id === base().id && mod().source === OWN_UPRIGHT)); if (s.id !== base().id) { body.append(button('拿掉這片板子', () => run('正在拿掉…', w => dropPart(w, id, s.id), () => { step = null; return '已拿掉，可以復原。'; }))); return [`改「${s.name}」`, '用兩個插銷固定在桿子上。']; } return [`改「${s.name}」`, '拖藍色圓點或打數字，會重新裝好並檢查互撞。']; }
     if (s?.kind === 'bar') { const c = mine().find(q => q.id === s.id), pts = pointsOf(workNow(), id), e = freeEnd(c), from = pts[c[e === 'p1' ? 'p2' : 'p1'].id], to = pts[c[e || 'p2'].id], deg = Math.round(Math.atan2(to.y - from.y, to.x - from.x) * 180 / Math.PI), list = [num('孔數', 'len', count(c, 'lenParam'), v => reshapeBar(c.id, v), { min: BAR.least, max: BAR.most })]; if (e && !c.motorMount) list.push(num('方向（度）', 'turn', deg, v => reshapeBar(c.id, count(c, 'lenParam'), v), { min: -360, max: 360 })); body.append(pair(...list), button('拿掉這根桿子', () => run('正在拿掉…', w => dropPart(w, id, c.id), r => { step = null; return `已拿掉${r.gone > 1 ? `，連同接在上面的 ${r.gone - 1} 片` : ''}，可以復原。`; }))); return [`改「${s.name}」`, `整根 ${sizeMm(count(c, 'lenParam'))} mm。${e ? '拖藍色圓點也可以。' : ''}`]; }
     if (s?.kind === 'pin') { const pairs = pinPairs(workNow(), s.id), locked = pairs.every(q => q.locked), act = locked ? planPinUnlock : planPinLock; if (pairs.length) body.append(toggle([['turn', '可以轉'], ['lock', '鎖住不轉']], locked ? 'lock' : 'turn', () => run('正在改插銷…', w => { let comps = w.comps; for (const q of pairs) { const r = act({ ...w, comps, points: pointsOf(w, id) }, q); if (!r.ok) return { ok: false, reason: r.message }; comps = r.comps || comps; } return { ok: true, work: { ...w, comps } }; }, () => locked ? '改成可以轉。' : '鎖住了，兩片會一起動。'))); return ['改插銷', '可以轉的才會被馬達帶動。']; }
@@ -279,11 +363,12 @@ export function createOwn(api, hooks) {
   function plateFields(c, up) { return pair(num('長（孔）', 'cols', count(c, 'gParam'), v => reshape(c.id, { cols: v }), { min: PLATE.least, max: PLATE.most }), num(up ? '高（孔）' : '寬（孔）', 'rows', count(c, 'r1Param'), v => reshape(c.id, { rows: v }), { min: PLATE.least, max: PLATE.most }), el('small', 'sg-head', `${sizeMm(count(c, 'gParam'))} × ${sizeMm(count(c, 'r1Param'))} mm`)); }
   /** 主要按鈕：下一步該做什麼。 */
   function next() {
+    if (device()) return cand?.work ? ['確認裝' + deviceName(tool), putDevice, 0] : [cand?.wait ? '正在試裝…' : cand?.edit ? '請調整行程' : tool === 'syringe' && cand ? '點桿子上的孔' : '點底板上的孔', () => {}, 0];
     if (cand?.mirror) return ['確認對開', putMirror, 0];
     if (tool === 'bar') return draft?.held ? ['放好桿子', () => putBar(), 0] : ['點一個孔開始拉', () => {}, 0];
     if (tool === 'plate') return cand?.work ? ['放好板子', () => putPlate(), 0] : ['點桿子上的一個孔', () => {}, 0];
     if (tool) return cand?.work ? [`確認裝${tool === 'tt' ? '馬達' : '舵機'}`, () => putMotor(), 0] : cand?.bad && tool === 'tt' ? ['改用舵機', () => { const n = cand.nodeId; pickTool('mg995'); if (!cand) offer(n); }, 0] : [cand?.wait ? '正在試裝…' : cand ? '改角度或換一面' : '點一個亮起來的插銷', () => {}, 0];
-    if (mine().length < 2) return ['拉一根桿子', () => pickTool('bar'), 0]; if (!mine().some(c => c.motorMount)) return SWING.has(fn) ? ['裝舵機', () => pickTool('mg995'), 0] : ['裝馬達', () => pickTool('tt'), 0]; return ['試動看看', () => { const f = fn; close(); hooks.trial(f); }, 3];
+    if (mine().length < 2) return ['拉一根桿子', () => pickTool('bar'), 0]; if (!mine().some(c => c.motorMount || c.type === 'syringe')) return SWING.has(fn) ? ['裝舵機', () => pickTool('mg995'), 0] : ['裝馬達', () => pickTool('tt'), 0]; return ['試動看看', () => { const f = fn; close(); hooks.trial(f); }, 3];
   }
   function steps() {
     if (!strip || strip.hidden) return; const list = stepsOf(workNow(), id), key = JSON.stringify([list, step, tool]); if (strip.dataset.key === key) return; strip.dataset.key = key;
@@ -291,7 +376,7 @@ export function createOwn(api, hooks) {
   }
   return {
     on, fn: () => fn, start, open, close, panel, next, busy: () => on() && !!(tool || drag), root: () => group()?.root,
-    tap(x, y) { if (!on() || hooks.asking()) return false; if (tool) return true; const got = (api.viewer()?.partsAt?.(x, y)?.ids || []).map(q => String(q || '').split('/')[0]).find(q => S.comps.some(c => c.id === q)), c = mine().find(q => q.id === got); if (!c) return false; step = { kind: c.standardBlank?.kind === 'plate' ? 'plate' : c.type === 'gear' ? 'gear' : 'bar', id: c.id }; tell(''); hooks.redo(); return true; },
+    tap(x, y) { if (!on() || hooks.asking()) return false; if (tool) return true; const got = (api.viewer()?.partsAt?.(x, y)?.ids || []).map(q => String(q || '').split('/')[0]).find(q => S.comps.some(c => c.id === q)), c = mine().find(q => q.id === got); if (!c) return false; const slide = slidesOf(workNow(), id).find(s => s.parts.includes(c.id)); step = slide ? { kind: 'slide', id: slide.id } : { kind: c.type === 'syringe' ? 'syringe' : c.standardBlank?.kind === 'plate' ? 'plate' : c.type === 'gear' ? 'gear' : 'bar', id: c.id }; tell(''); hooks.redo(); return true; },
     /** 直接到某顆馬達那一步（「馬達夠不夠力」不夠時用）。 */ motor(m) { reset(); tell(''); step = { kind: 'motor', id: String(m) }; hooks.redo(); },
     /** 每次畫面更新後：接上目前的 3D；零件不見了就收起來。 */
     sync() { build(); const v = api.viewer(); if (v && v !== viewer) { off?.(); viewer = v; off = v.subscribeProjection(() => { if (live()) paint(); }); } if (id && !on()) { close(); return; } if (draft && !startOf(draft)) draft = null; if (hooks.asking()) asked = true; else if (asked && !isWorking()) { asked = false; if (on() && !tool && mine().length < 2) { step = null; tell(S.modules.find(m => m.id === group()?.root)?.mount ? '板子裝好了。' : '板子先放在旁邊，還是可以繼續做。'); tool = 'bar'; closer(); hooks.redo(); return; } } paint(); steps(); }

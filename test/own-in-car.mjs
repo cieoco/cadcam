@@ -6,7 +6,7 @@ import { motionIssue, solidsAt } from '../js/blocks/seat-rule.js';
 import { addBar, addMotor, addPlate, addReduction, dropMotor, dropPart, dropReduction, isOwn, joinEnd, resizePart, safeSwing, settle, standOwn, startOwn, stepsOf, turnBar } from '../js/blocks/own-ops.js';
 import { loadCheck } from '../js/blocks/load-check.js';
 import { addMirror, mirrorsOf, dropMirror, pointsOf, reductionsOf } from '../js/blocks/own-ops.js';
-import { addSlide, addSyringe, dropSlide, dropSyringe } from '../js/blocks/own-ops.js';
+import { addSlide, addSyringe, dropSlide, dropSyringe, resizeSyringe } from '../js/blocks/own-ops.js';
 import { scanSyringe } from '../js/blocks/syringe-operations.js';
 
 async function begin(fn, opts, chassis = 'four-wheel-box-chassis') {
@@ -160,6 +160,9 @@ if (red.ok) {
     check('針筒推動桿子，重開後全程角度一致', a.ok && b.ok && a.samples.length === 41 &&
       Math.abs(a.samples[0].angle - a.samples.at(-1).angle) > 1 && a.samples.every((v, i) => Math.abs(v.angle - b.samples[i].angle) < 1e-5));
     check('針筒裝車全行程取樣無互撞', stepsOf(reopened, id).some(c => c.kind === 'syringe') && !await motionIssue(reopened, new Set([id]), undefined, 5));
+    const shorter = await resizeSyringe(reopened, id, s.id, 16);
+    check('縮短針筒行程只改候選，超出教學區間拒絕', shorter.ok && scan(shorter.work).samples.length === 33 &&
+      scan(reopened).samples.length === 41 && !(await resizeSyringe(reopened, id, s.id, 21)).ok, shorter.reason);
     const off = dropSyringe(reopened, id, s.id), part = dropPart(reopened, id, bar.id);
     check('拒絕縮掉接孔，拆針筒恢復桿子，拆桿不留針筒', !resizePart(reopened, id, bar.id, { cols: 3 }).ok &&
       off.ok && text(off.work, id) === text(bar.work, id) && part.ok && text(part.work, id) === '底板19 × 13 孔');

@@ -25,6 +25,8 @@ import { WAYS } from './places.js';
 import { boardName, createStageSelect, sameThing, stillThere, thingOfPart } from './stage-select.js';
 import { AXES, addHold, alignTo, axesOf, canAlign, holdFrom, gapTo, basesOf, holdOf, keptHold, setGap, sideName, stepGap, tellAlign } from './align.js';
 import { createSimulation } from './stage-sim.js';
+import { solidsAt } from './seat-rule.js';
+
 
 const CSS = `
 #stageNav{display:none}body.robot-stage #stageNav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:1 1 560px;align-self:stretch;margin:-10px 0;border-left:1px solid var(--l1)}
@@ -80,7 +82,20 @@ export function createStage(app) {
   // 裝不上的原因留在面板上，不只閃一下。
   const api = { ...app, notify: (text, ms) => { app.notify(text, ms); note = /先放在旁邊：/.test(text) ? text : ''; sig = ''; }, propose: (root, step) => propose(root, step) };
   const clear = new Set(); let stage = 0, fn = 'chassis', adding = false, sel = null, focus = '', fine = false, moving = false, list = 'cut', manual = false, sig = '', plan = null, planKey = '', note = '', hint = '', lastSize = null, unproject = null, face = '', said = null, seen = false, fresh = true, panel, body, foot, card, nav, strip;
-  const sim = createSimulation(api, () => { sig = ''; sync(); }), light0 = {}, props = createProps(api, () => { const first = !framed; sig = ''; sync(); if (first && props.ready()) { framed = true; setTimeout(() => api.viewer()?.fitTo(null, { fill: .62, insetBottom: 70 }), 60); } }); let framed = false;
+  // 針筒借用模擬列的一圈時間，由目前位置伸到底、縮回、再回原位。
+  // 只求解預覽副本，停止時由原本的 pose 還原畫面。
+  const pumps = () => S.comps.filter(c => c.type === 'syringe' &&
+    S.modules.some(m => m.id === c.moduleId && /^own-/.test(m.source)));
+  function trialPose(angles) {
+    const pump = pumps().find(c => Object.hasOwn(angles, c.id));
+    if (!pump) return api.pose(angles);
+    const { [pump.id]: phase, ...motors } = angles, stroke = pump.spec.stroke;
+    const extension = stroke - Math.abs(stroke - (pump.extension + phase * stroke / 180) % (2 * stroke));
+    const work = workNow();
+    const frame = solidsAt({ ...work, comps: work.comps.map(c => c === pump ? { ...c, extension } : c) }, motors);
+    if (frame) api.viewer()?.update(frame.model);
+  }
+  const sim = createSimulation({ ...api, pose: trialPose }, () => { sig = ''; sync(); }), light0 = {}, props = createProps(api, () => { const first = !framed; sig = ''; sync(); if (first && props.ready()) { framed = true; setTimeout(() => api.viewer()?.fitTo(null, { fill: .62, insetBottom: 70 }), 60); } }); let framed = false;
 
   function build() {
     if (nav) return;
@@ -600,7 +615,7 @@ export function createStage(app) {
     if (key !== sig) { sig = key; render(); } overlay(); pick.sync(); select.sync(); ruler.sync(); own?.sync(); if (seating?.on() && (stage !== 2 || fn !== 'electronics' || S.mode !== 'bench')) seating.close(); seating?.draw(); tape.hidden = !free3D() || moving; tape.setAttribute('aria-pressed', String(ruler.on())); if (!tape.isConnected) document.getElementById('view3d').append(tape);
   }
   /** 模擬列的軌道：輪子一組，其他馬達各一條。 */
-  function tracks() { const all = motors(), wheels = all.filter(m => m.fn === 'chassis' && !m.servo); return [...(wheels.length ? [{ ids: wheels.map(m => m.id), label: '輪子', spin: true, color: colorOf('chassis') }] : []), ...all.filter(m => !wheels.includes(m)).map(m => ({ ids: [m.id], label: `M${m.id} ${m.fn ? nameOf(functionById(m.fn)) : ''}`, color: colorOf(m.fn) }))]; }
+  function tracks() { const all = motors(), wheels = all.filter(m => m.fn === 'chassis' && !m.servo); return [...pumps().map((c, i, list) => ({ ids: [c.id], label: list.length === 1 ? '針筒' : '針筒 ' + (i + 1), spin: true })), ...(wheels.length ? [{ ids: wheels.map(m => m.id), label: '輪子', spin: true, color: colorOf('chassis') }] : []), ...all.filter(m => !wheels.includes(m)).map(m => ({ ids: [m.id], label: `M${m.id} ${m.fn ? nameOf(functionById(m.fn)) : ''}`, color: colorOf(m.fn) }))]; }
   window.blocks.stage = (n, id) => go(n, id);
   window.addEventListener('machine-size', e => { lastSize = e.detail; if (!isWorking()) sync(); });
   return { sync, dress };

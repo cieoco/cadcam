@@ -231,13 +231,14 @@ export function stepsOf(work, id) {
       out.push({ kind: slide ? 'slide' : 'syringe', id: c.id, name: slide ? '滑軌' : '針筒', size: (slide?.stroke ?? c.spec.stroke) + ' mm' });
       continue;
     }
+    if (slides.some(s => s.parts.includes(c.id))) continue;
     const plate = c.standardBlank?.kind === 'plate', bar = c.type === 'bar' && c.standardBlank, gear = c.type === 'gear'; if (c.type === 'anchor') continue;
     out.push({ kind: plate ? 'plate' : bar ? 'bar' : gear ? 'gear' : 'part', id: c.id, name: label(c, (c.name || '零件').replace(/（.*）/, '')), size: plate ? `${holes(c, 'gParam')} × ${holes(c, 'r1Param')} 孔` : bar ? `${holes(c, 'lenParam')} 孔` : gear ? `${c.teeth} 齒` : '' });
     for (const q of new Set(actuatorHostPoints(c).map(p => p.id))) if (count.get(q) > 1 && !seen.delete(q)) seen.add(q); else if (count.get(q) > 1) { const p = { id: q }; if (!comps.some(q => q.motorMount?.center === p.id)) out.push({ kind: 'pin', id: p.id, name: '插銷', size: '' }); }
   }
   for (const q of mirrorsOf(work, id)) out.push({ kind: 'mirror', id: q.bar, name: '對開', size: q.teeth + ' 齒' });
   const geared = reductionsOf(work, id);   // 有減速時寫桿子轉的角度
-  for (const c of comps) if (c.motorMount) out.push({ kind: 'motor', id: String(c.motorMount.motor), part: c.id, name: c.motorType === 'mg995' ? '舵機' : '馬達', size: c.motorType === 'mg995' ? (g => g ? `${g.start}–${g.end}°` : `${c.servoStart}–${c.servoEnd}°`)(geared.find(g => g.small === c.id)) : '' });
+  for (const c of comps) if (c.motorMount && !slides.some(s => s.gear === c.id)) out.push({ kind: 'motor', id: String(c.motorMount.motor), part: c.id, name: c.motorType === 'mg995' ? '舵機' : '馬達', size: c.motorType === 'mg995' ? (g => g ? `${g.start}–${g.end}°` : `${c.servoStart}–${c.servoEnd}°`)(geared.find(g => g.small === c.id)) : '' });
   return out;
 }
 export { actuatorPoint };
@@ -433,7 +434,7 @@ export function dropMirror(work, id, bar) {
 }
 
 // E5：用齒條的 pinion 與兩個共孔找回整組，存檔不需要另存步驟。
-function slidesOf(work, id) {
+export function slidesOf(work, id) {
   const list = mine(work, id);
   return list.filter(c => c.type === 'rack').flatMap(r => {
     const g = list.find(c => c.id === r.pinion);
@@ -519,6 +520,17 @@ export function dropSlide(work, id, key) {
   const next = back(off.work, id, mine(off.work, id).filter(c => c.id !== gear.id));
   for (const c of parts) for (const k of ['radiusParam', 'lenParam', 'gParam', 'r1Param', 'r2Param']) if (c[k]) delete next.params[c[k]];
   return { ok: true, work: next, gone: parts.length };
+}
+
+export async function resizeSyringe(work, id, key, stroke, tick) {
+  const comps = structuredClone(mine(work, id)), c = comps.find(q => q.type === 'syringe' && q.id === key);
+  if (!c || !Number.isFinite(stroke) || stroke <= 0 || stroke > 20 || stroke < c.extension)
+    return fail('行程要能容納目前的伸出量，最多 20 mm。');
+  c.spec.stroke = stroke;
+  const scan = scanSyringe(comps, work.params, key);
+  if (!scan.ok) return fail(scan.message);
+  const next = back(work, id, comps), hit = await motionIssue(next, new Set([id]), tick, 5);
+  return hit ? fail(hit) : { ok: true, work: next, id: key, stroke };
 }
 
 export async function addSyringe(work, id, { hostId, holeId, barId, barHoleId }, tick) {
