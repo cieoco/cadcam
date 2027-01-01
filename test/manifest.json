@@ -423,6 +423,7 @@
     "test/own-in-car.mjs",
     "test/load-check.mjs",
     "test/boards-preview.mjs",
+    "test/module-resize-gear.mjs",
     "test/module-resize-more.mjs",
     "test/board-carry.mjs",
     "test/parallel-arm.mjs",
