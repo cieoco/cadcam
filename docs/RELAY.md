@@ -65,7 +65,7 @@
     "mech-text",
     "mech-check"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "M2",

@@ -6,7 +6,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const rig = await gripperCar(), before = JSON.stringify(rig.work), m = describe(rig.work), by = t => m.parts.find(p => p.name.includes(t)), part = id => m.parts.find(p => p.id === id);
 const rel = (kind, x, y) => m.relations.find(r => r.kind === kind && [r.a, r.b].includes(x?.id) && [r.a, r.b].includes(y?.id)), at = (r, p) => r?.at?.[r.a === p.id ? 'a' : 'b'];
 check('不改輸入', JSON.stringify(rig.work) === before);
-const seat = by('舉臂座板'), arm = by('舉臂板'), end = by('末端座板'), jaw = by('平行夾爪座板'), small = by('12 齒'), big = by('24 齒從動'), M = id => m.motors.find(q => q.id === id);
+const seat = by('舉臂座板'), arm = by('舉臂板'), end = by('末端座板'), jaw = by('平行夾爪座板'), small = by('主動齒輪'), big = by('從動齒輪'), M = id => m.motors.find(q => q.id === id);
 check('板寫孔數', same([seat?.kind, seat?.cols, seat?.rows, arm?.cols, arm?.rows], ['plate', 19, 18, 16, 3]), JSON.stringify(seat));
 check('六顆馬達，四顆 TT 帶輪子', m.motors.length === 6 && ['M1', 'M2', 'M3', 'M4'].every(id => M(id)?.type === 'tt' && part(M(id).drives)?.kind === 'wheel'));
 check('M5：裝在座板 (5,12)，-60～60 度，帶動 12 齒', same([M('M5')?.type, M('M5')?.range, M('M5')?.on, M('M5')?.drives], ['mg995', [-60, 60], { part: seat?.id, at: [5, 12] }, small?.id]), JSON.stringify(M('M5')));

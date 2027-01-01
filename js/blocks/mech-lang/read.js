@@ -55,24 +55,53 @@ function points(c, part) {
   return out;
 }
 
+function shortName(raw, kind) {
+  const name = (raw || '').replace(/[（(].*?[）)]/g, '')
+    .split(/[，,；;：]/)[0]
+    .replace(/\d+(?:\.\d+)?(?:\s*[×xX]\s*\d+(?:\.\d+)?)+(?:\s*mm)?/gi, '')
+    .replace(/[ØøΦφ]\s*\d+(?:\.\d+)?|\d+(?:\.\d+)?\s*(?:mm|毫米|°|孔|T|齒(?!輪))/gi, '')
+    .replace(/\d+\s*齒輪/g, '齒輪')
+    .replace(/\bTT\b|\s+/g, '');
+  return name || labels[kind];
+}
+
+// 同名從 1 開始，預留原本就帶數字的名稱。
+function numberParts(parts) {
+  const counts = new Map(), next = new Map(), used = new Set();
+  for (const p of parts) {
+    if (p.name.length > 10) p.name = p.name.slice(0,4) + p.name.slice(-6);
+    counts.set(p.name, (counts.get(p.name) || 0) + 1);
+  }
+  for (const p of parts) {
+    const base = p.name;
+    if (counts.get(base) === 1) continue;
+    let i = next.get(base) || 1;
+    do {
+      const suffix = String(i++);
+      p.name = base.length + suffix.length <= 10 ? base + suffix
+        : base.slice(0,3) + base.slice(suffix.length - 7) + suffix;
+    } while (counts.has(p.name) || used.has(p.name));
+    next.set(base,i);
+    used.add(p.name);
+  }
+}
+
 export function describe(work) {
   const { comps = [], modules = [], params = {} } = work;
   const parts = [], motors = [], relations = [], unknown = [];
   const issue = (id,why) => unknown.push({id,why});
-  const bodies = new Map(), holes = new Map(), names = new Set();
+  const bodies = new Map(), holes = new Map();
   for (const c of comps) {
     if (c.type === 'motor') continue;
     const info = shape(c,params);
     if (!info) { issue(c.id,'無法描述此零件類型'); continue; }
-    const base = c.name?.trim() || labels[info.kind];
-    let name = base;
-    for (let i=1; names.has(name); i++) name = base+i;
-    names.add(name);
+    const name = shortName(c.name,info.kind);
     const part = { id:c.id, name, ...info, group:c.moduleId ?? null };
     parts.push(part);
     bodies.set(c.id,part);
     holes.set(c.id,points(c,part));
   }
+  numberParts(parts);
   const owners = point => parts.filter(p => holes.get(p.id).has(point));
   const at = (id,point) => holes.get(id)?.get(point) ?? null;
   const valid = (a,b) => bodies.has(a) && bodies.has(b) && a !== b;
@@ -162,9 +191,9 @@ export function describe(work) {
     if (!valid(a,b) || !d.ok) { issue(m.id,'無法確認模組接合的兩端或姿態'); continue; }
     const s = d.placement?.selection;
     const axles = s?.axles || [];
-    const by = d.fastener?.kind === 'tab-nut-m3' ? 'tab-nut' : d.fastener ? 'screw'
-      : axles.length ? 'axle' : s?.pin ? 'pin' : 'face';
     const free = s?.pin?.locked === false || (axles.length === 1 && !axles[0].locked);
+    const by = d.fastener?.kind === 'tab-nut-m3' ? 'tab-nut' : d.fastener ? 'screw'
+      : axles.length ? (free ? 'axle' : 'screw') : s?.pin ? 'pin' : 'face';
     relations.push({kind:free ? 'pivot' : 'fixed',a,b,by});
   }
   return {parts,motors,relations,unknown};

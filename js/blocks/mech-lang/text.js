@@ -23,8 +23,13 @@ export function formatRows({ parts, motors, relations, unknown }) {
   for (const p of parts) {
     if (last !== p.group) {
       last = p.group;
-      if (!groups.has(last)) groups.set(last, groups.size + 1);
-      lines.push({ text: last == null ? '【未分組】' : '【模組群' + groups.get(last) + '】' });
+      if (last != null && !groups.has(last)) {
+        const title = p.name.replace(/[【】\s]/g, '') || kinds[p.kind];
+        let heading = title + '組';
+        for (let i = 2; heading === '未分組' || [...groups.values()].includes(heading); i++) heading = title + '組' + i;
+        groups.set(last, heading);
+      }
+      lines.push({ text: '【' + (groups.get(last) ?? '未分組') + '】' });
     }
     const size = 'cols' in p || 'rows' in p ? (p.cols ?? '?') + '×' + (p.rows ?? '?') :
       'holes' in p ? (p.holes ?? '?') + '孔' : 'teeth' in p ? (p.teeth ?? '?') + '齒' : '';
@@ -38,7 +43,8 @@ export function formatRows({ parts, motors, relations, unknown }) {
     lines.push({ text: words.join(' '), parts: [m.id, m.on?.part, m.drives].filter(id => id != null) });
   }
   for (const r of relations) {
-    const verb = (methods[r.by] ?? '') + verbs[r.kind];
+    const method = r.kind === 'fixed' && r.by === 'axle' ? 'screw' : r.by;
+    const verb = (methods[method] ?? '') + verbs[r.kind];
     const empty = r.at && r.at.a == null && r.at.b == null;
     lines.push({ text: [ref(r.a) + hole(r.at?.a), verb, ref(r.b) + (empty ? '(?)' : hole(r.at?.b))].join(' '), parts: [r.a, r.b] });
   }
@@ -68,7 +74,7 @@ export function parse(text) {
       line++;
       const s = raw.trim().replace(/ +/g, ' ');
       if (!s || s.startsWith('#')) continue;
-      if (/^【(未分組|模組群\d+)】$/.test(s)) {
+      if (/^【[^【】]+】$/.test(s)) {
         group = s === '【未分組】' ? null : s.slice(1,-1);
         continue;
       }
