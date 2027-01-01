@@ -104,7 +104,7 @@
     "mech-read",
     "mech-check"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "L4",
