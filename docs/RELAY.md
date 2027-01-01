@@ -122,7 +122,7 @@
     "mech-build",
     "mech-check"
    ],
-   "status": "pending"
+   "status": "done"
   }
  ]
 }

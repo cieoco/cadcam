@@ -1,6 +1,36 @@
+import {TEETH_MIN,TEETH_MAX,checkChainDrive,centerForLinks,LINK_TOLERANCE_MM} from '../../core/chain-drive.js';
+
+export function chainDistanceError(a,b,links) {
+  const expected=centerForLinks(links,a.teeth,b.teeth);
+  if (!Number.isFinite(expected)) return '節數不足，無法決定鏈輪中心距';
+  const actual=Math.hypot(a.p1.x-b.p1.x,a.p1.y-b.p1.y);
+  if (!(Math.abs(actual-expected)<=LINK_TOLERANCE_MM+1e-9))
+    return '鏈輪中心距應為 '+Number(expected.toFixed(3))+' mm，目前 '+Number(actual.toFixed(3))+' mm';
+  return checkChainDrive({center:actual,teeth1:a.teeth,teeth2:b.teeth}).issues.find(i=>i.code==='interference')?.message;
+}
+
+export function chainIssues({parts,relations,motors}) {
+  const issues=[], byId=new Map(parts.map(p=>[p.id,p]));
+  const driven=new Set(motors.map(m=>m.drives)), counts=new Map();
+  for (const p of parts) if (p.kind==='sprocket' && !(Number.isInteger(p.teeth)&&p.teeth>=TEETH_MIN&&p.teeth<=TEETH_MAX))
+    issues.push({kind:'sprocket',text:p.name+' 鏈輪齒數須為 '+TEETH_MIN+'～'+TEETH_MAX+' 齒',parts:[p.id]});
+  for (const {a,b,links,kind} of relations) if (kind==='chain') {
+    const pair=[a,b], error=text=>issues.push({kind,text,parts:pair});
+    if (a===b || pair.some(id=>byId.get(id)?.kind!=='sprocket')) error('鏈條必須接兩顆不同的鏈輪');
+    else if (!Number.isSafeInteger(links)||links<2||links%2) error('鏈條必須使用正偶數節');
+    else if (driven.has(a)) error(byId.get(a).name+' 已有驅動來源');
+    driven.add(a);
+    for (const id of pair) {
+      counts.set(id,(counts.get(id)||0)+1);
+      if (counts.get(id)>2) error('同一顆鏈輪最多接兩條鏈條');
+    }
+  }
+  return issues;
+}
+
 // 只檢查描述中看得出的連接，不推算運動。
 export function relationIssues({ parts, motors, relations, unknown = [] }) {
-  const issues = [];
+  const issues = chainIssues({parts,motors,relations});
   const byId = new Map(parts.map(p => [p.id, p]));
   const links = new Map(parts.map(p => [p.id, []]));
   // 未辨識的安裝紀錄可能只留下原始元件編號，無法對回馬達。
@@ -24,7 +54,7 @@ export function relationIssues({ parts, motors, relations, unknown = [] }) {
     }
     if (m.drives == null) {
       issues.push({ kind:'idle-motor', text:`${m.id} 沒有接上要帶動的零件。`, parts:[m.id] });
-    } else if (output?.kind === 'gear' && links.get(output.id).every(edge =>
+    } else if (['gear','sprocket'].includes(output?.kind) && links.get(output.id).every(edge =>
       edge.id === host?.id && (edge.kind === 'motor' || edge.kind === 'pivot'))) {
       issues.push({ kind:'idle-motor', text:`${m.id} 的${output.name} 沒有咬合或接上其他零件。`,
         parts:[m.id, output.id] });

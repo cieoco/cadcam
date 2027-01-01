@@ -1,4 +1,6 @@
 import '../arm-blank.js';
+import { pitchDiameter } from '../../core/chain-drive.js';
+import { chainIssues, chainDistanceError } from './check.js';
 import { solveTopology } from '../../multilink/solver.js';
 import { makeStandardBlank, standardGearHoles } from '../standard-blank.js';
 import { actuatorHostPoints, planMotorInstallation } from '../actuator-installation.js';
@@ -54,6 +56,11 @@ function make(p,n,params) {
       fixedLen:true,frameSeparate:true,snapLength:false,lenParam:id+'.R',
       p1:pt(id+'.A'),p2:Object.assign(pt(id+'.B'),rotate(angle,8,0))};
     params[c.lenParam]=8;
+  } else if (p.kind==='sprocket') {
+    const id='Sprocket'+n, radius=pitchDiameter(p.teeth)/2, pinRadius=Math.round(radius*.65);
+    c={id,type:'pulley',kind:p.kind,teeth:p.teeth,phase:angle,pinRadius,radiusParam:id+'.R',
+      p1:pt(id+'.A',0,0,'fixed'),p2:Object.assign(pt(id+'.B'),rotate(angle,pinRadius,0))};
+    params[c.radiusParam]=radius;
   } else if (p.kind==='gear') {
     const id='Gear'+n,module=p.module??4,radius=p.teeth*module/2;
     if (!(radius>0 && radius<=300 && Number.isInteger(p.teeth))) reject(p,'齒數或模數不合');
@@ -81,7 +88,7 @@ function make(p,n,params) {
 }
 
 // 只在已製作的孔中尋找。主孔已旋轉，局部孔由原有的座標轉換取得。
-function locate(p,c,at) {
+function locate(p,c,at,shaft=false) {
   if (at==null) reject(p,'缺少孔位');
   const [u,v]=typeof at==='number'?[(at-1)*8,0]:at.map(x=>typeof x==='string'?parseFloat(x):(x-(p.cols?1:0))*8);
   if (c.type==='slider') {
@@ -92,6 +99,11 @@ function locate(p,c,at) {
   }
   const delta=rotate(p.angle??0,u,v*(c.sign||1));
   const target={x:c.p1.x+delta.x,y:c.p1.y+delta.y};
+  if (shaft && c.standardBlank?.kind==='plate' && typeof at[0]==='string') {
+    if (u<0 || v<0 || u>(p.cols-1)*8 || v>(p.rows-1)*8) reject(p,'鏈輪軸心超出板面');
+    if (!keys.some(k=>c[k] && gap(c[k],target)<.0001) && !c.holes.some(h=>Math.hypot(h.u-u,h.v-v)<.0001))
+      c.holes.push({id:c.id+'.Axis'+c.holes.length,u,v,type:'floating',diameter:3.2});
+  }
   if (c.type==='rack') {
     if (Math.abs(u)>p.length/2 || Math.abs(v)>p.height) reject(p,'孔位超出齒條');
     let slot=(c.holes??=[]).find(h=>h.u===u && h.v===v);
@@ -110,6 +122,8 @@ function locate(p,c,at) {
 function assemble({parts,motors,relations,unknown},number) {
   const byId=new Map(parts.map(p=>[p.id,p]));
   const part=id=>byId.get(id)??reject({id:id||'作品'},'找不到零件');
+  const issue=chainIssues({parts,motors,relations})[0];
+  if (issue) reject(part(issue.parts[0]),issue.text);
   const custom=parts.find(p=>p.kind==='custom');
   if (custom) reject(custom,'自訂外形無法重做');
   if (unknown.length) reject(byId.get(unknown[0].id)??unknown[0],unknown[0].why);
@@ -119,7 +133,7 @@ function assemble({parts,motors,relations,unknown},number) {
   if (!base) reject(parts[0]??{id:'作品'},'缺少固定底板');
   let params={theta:0}, comps=parts.map((p,i)=>make(p,number?number(p):i+2,params));
   const body=id=>comps[parts.indexOf(part(id))];
-  const find=(id,at)=>locate(part(id),body(id),at);
+  const find=(id,at,shaft)=>locate(part(id),body(id),at,shaft);
   const frame=body(base.id);
   frame.p1.type=frame.p2.type='fixed';
   const modules=[{id:'Mod1',base:frame.p1.id,name:base.name,outputs:[],mount:null}];
@@ -127,12 +141,21 @@ function assemble({parts,motors,relations,unknown},number) {
   for (const m of motors) {
     if (m.type==='mg995' && !m.range?.every(Number.isFinite)) reject(m,'缺少舵機角度範圍');
     if (m.on?.part!==base.id || !m.drives || m.on.at==null) reject(m,'缺少底板安裝孔或輸出件');
-    const host=body(base.id),out=body(m.drives),center=find(base.id,m.on.at).slot;
+    const host=body(base.id),out=body(m.drives),center=find(base.id,m.on.at,out.kind==='sprocket').slot;
     const hostEnd=actuatorHostPoints(host).find(q=>q.id===center.id)?.key;
-    if (out.type==='gear') {
+    if (out.type==='gear' || out.kind==='sprocket') {
       const pos=find(base.id,m.on.at).pos;
       move(out,pos.x,pos.y);
       out.p1.id=center.id;
+    }
+    if (out.kind==='sprocket') {
+      if (!['tt','n20'].includes(m.type) || m.output!=null || placed.has(m.drives)) reject(part(m.drives),'鏈輪需由 TT 或 N20 直接帶動軸心');
+      Object.assign(out.p1,{type:'motor',physicalMotor:m.id.slice(1)});
+      out.motorType=m.type;
+      host.frameSeparate=true;
+      host.motorMountPoint=center.id;
+      placed.add(m.drives);
+      continue;
     }
     let outputEnd='p1';
     if (m.output!=null) {
@@ -182,6 +205,7 @@ function assemble({parts,motors,relations,unknown},number) {
   }
   const edges=[];
   for (const r of relations) {
+    if (r.kind==='chain') continue;
     if (r.kind==='mesh') {
       const c=body(r.a),g=body(r.b);
       if (g.type!=='gear') reject(part(r.b),'咬合需要齒輪');
@@ -227,7 +251,9 @@ function assemble({parts,motors,relations,unknown},number) {
     if (i<0) reject(part(edges[0].a),'未連到底板');
     const [e]=edges.splice(i,1), forward=placed.has(e.a);
     const [a,b,x,y]=forward?[e.a,e.b,e.left,e.right]:[e.b,e.a,e.right,e.left];
-    const from=find(a,x),to=find(b,y);
+    const shaft=e.kind==='pivot' && a===base.id && body(b).kind==='sprocket';
+    const from=find(a,x,shaft),to=find(b,y);
+    if (shaft && to.slot!==body(b).p1) reject(part(b),'鏈輪轉軸須在 (0,0)');
     if (!placed.has(b)) {
       move(body(b),from.pos.x-to.pos.x,from.pos.y-to.pos.y);
       placed.add(b);
@@ -245,7 +271,7 @@ function assemble({parts,motors,relations,unknown},number) {
     for (const c of comps) for (const q of [...keys.map(k=>c[k]),...c.holes||[]])
       if (q?.id===old) q.id=from.slot.id;
     if (e.kind==='fixed' && e.by==='pin') locks.push({ownerId:body(a).id,otherId:body(b).id,at:from.slot.id});
-    else if (![body(a),body(b)].some(c=>c.type==='rack') && !pinPairs({comps},from.slot.id).length) reject(part(b),'插銷兩端無法辨識');
+    else if (!shaft && ![body(a),body(b)].some(c=>c.type==='rack') && !pinPairs({comps},from.slot.id).length) reject(part(b),'插銷兩端無法辨識');
   }
   for (const p of parts) {
     if (!placed.has(p.id)) reject(p,'未連到底板');
@@ -256,7 +282,15 @@ function assemble({parts,motors,relations,unknown},number) {
     if (!r.ok) reject(parts[comps.findIndex(c=>c.id===lock.ownerId)],r.message);
     comps=r.comps;
   }
-  return normalizeSnapshot({comps,params,modules});
+  for (const {kind,a,b,links} of relations) if (kind==='chain') {
+    const error=chainDistanceError(body(a),body(b),links);
+    if (error) reject(part(a),error);
+    comps.push({type:'belt',kind,standard:'25',id:'Chain'+body(a).id,moduleId:'Mod1',
+      driver:body(b).id,driven:body(a).id,links});
+  }
+  const work=normalizeSnapshot({comps,params,modules});
+  if (!work) reject(base,'組立資料無法正規化，請核對板孔與接合');
+  return work;
 }
 
 function joinModules(parts,motors,relations,part) {
@@ -265,13 +299,14 @@ function joinModules(parts,motors,relations,part) {
   const cross=relations.filter(r=>group(r.a)!==group(r.b));
   for (const m of motors) if (!m.on || !m.drives || group(m.on.part)!==group(m.drives))
     reject(m,'馬達須與安裝板及輸出件同組');
-  const bodies=new Map(), modules=[], params={};
+  const bodies=new Map(), modules=[], params={}, chains=[];
   for (const [g,list] of groups) {
     const local=assemble({parts:list,unknown:[],motors:motors.filter(m=>group(m.on.part)===g),
       relations:relations.filter(r=>group(r.a)===g && group(r.b)===g)},p=>parts.indexOf(p)+2);
     const id='Mod'+(modules.length+1);
     modules.push({...local.modules[0],id});
     Object.assign(params,local.params);
+    for (const c of local.comps.slice(list.length)) if (c.kind==='chain') chains.push({...c,moduleId:id});
     list.forEach((p,i)=>bodies.set(p.id,{...local.comps[i],moduleId:id}));
   }
   const body=id=>bodies.get(id);
@@ -293,7 +328,7 @@ function joinModules(parts,motors,relations,part) {
     if (!Number.isInteger(r.sets)||r.sets<1) reject(part(r.a),'缺少榫槽組數');
     return {...TAB_NUT_DEFAULTS,contactMode:'actual',setCount:r.sets,alongMm:r.along??0};
   };
-  let work={comps:parts.map(p=>body(p.id)),modules,params};
+  let work={comps:[...parts.map(p=>body(p.id)),...chains],modules,params};
   while (pending.length) {
     const i=pending.findIndex(r=>ready.has(group(r.b)) &&
       cross.filter(q=>q.peer&&q.a===r.a).every(q=>ready.has(group(q.b))));

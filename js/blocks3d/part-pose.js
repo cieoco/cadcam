@@ -55,8 +55,8 @@ export function attachPartMaterials(model,catalog,{comps=[],modules=[],params={}
     const racks=(scene.racks || []).map(r=>add(r.id,poseMatrix(r.ref,r.axisDeg*Math.PI/180,r.z),parent,`${prefix}rack:${r.id}`,r.color)?{...r,materialPartId:r.id}:r);
     // 外購件只在場景建立實體，不寫入切割目錄。
     const purchased=(p,key,matrix,shape)=>{
-      const geometry={partId:p.id,kind:p.kind,moduleId:comps.find(c=>c.id===p.id)?.moduleId ?? null,
-        sourceIds:[p.id],thicknessMm:p.thickness,holes:[],cutouts:[],...shape};
+      const geometry={partId:p.id,kind:p.kind,moduleId:comps.find(c=>c.id===(p.sourceId??p.id))?.moduleId ?? null,
+        sourceIds:[p.sourceId??p.id],thicknessMm:p.thickness,holes:[],cutouts:[],...shape};
       return add(p.id,matrix,parent,prefix+key+':'+p.id,p.color,geometry)?{...p,materialPartId:p.id}:p;
     };
     const pulleys=(scene.pulleys || []).map(p=>{

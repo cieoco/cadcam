@@ -10,6 +10,7 @@ const suffix = k => ['angle','turn','rotation'].includes(k) ? '度' : k === 'set
 const degrees=n=>Number(n.toFixed(1));
 function details(p) {
   const words = [];
+  if (p.kind==='chain') words.push(p.links+'節');
   if (p.arms) words.push('折臂'+p.arms.map((a,i)=>a.holes+'孔'+(i?degrees(a.angleDeg)+'度':'')).join('/'));
   if (p.legs) words.push('L形'+p.legs.join('×'));
   for (const [k,v] of Object.entries(specs)) if (p[k] != null) words.push(v+(suffix(k)==='度'?degrees(p[k]):p[k])+suffix(k));
@@ -50,8 +51,8 @@ function readDetails(p,tokens,at,allowed) {
     else bad();
   }
 }
-const kinds = { plate:'板', bar:'桿', gear:'齒輪', rack:'齒條', slide:'滑軌', wheel:'輪子', roller:'滾輪', syringe:'針筒', custom:'自訂' };
-const verbs = { pivot:'轉軸在', fixed:'鎖在', slide:'滑在', mesh:'咬合', push:'推動' };
+const kinds = { plate:'板', bar:'桿', gear:'齒輪', sprocket:'鏈輪', rack:'齒條', slide:'滑軌', wheel:'輪子', roller:'滾輪', syringe:'針筒', custom:'自訂' };
+const verbs = { pivot:'轉軸在', fixed:'鎖在', slide:'滑在', mesh:'咬合', chain:'鏈條接', push:'推動' };
 const methods = { 'shared-holes':'共孔', pin:'插銷', 'tab-nut':'榫槽', screw:'螺絲', face:'面貼合', axle:'輪軸' };
 const key = (table, word) => Object.keys(table).find(k => table[k] === word);
 
@@ -200,7 +201,7 @@ export function parse(text) {
           const count = v => v === '?' ? undefined : /^[1-9]\d*$/.test(v) ? Number(v) : fail('尺寸錯誤 ' + size);
           if (kind === 'plate' && size.split('×').length === 2) [p.cols,p.rows] = size.split('×').map(count);
           else if (kind === 'bar' && size.endsWith('孔')) p.holes = count(size.slice(0,-1));
-          else if (kind === 'gear' && size.endsWith('齒')) p.teeth = count(size.slice(0,-1));
+          else if (['gear','sprocket'].includes(kind) && size.endsWith('齒')) p.teeth = count(size.slice(0,-1));
           else fail('尺寸錯誤 ' + size);
         }
         const options={
@@ -237,6 +238,11 @@ export function parse(text) {
         if (!action || (by && !['fixed','pivot'].includes(action))) fail('不認得 ' + word);
         const b = lookup(take()), right = at();
         const r = { kind:action, a, b };
+        if (action==='chain') {
+          const size=take();
+          if (left || right || tokens.length || !/^[1-9]\d*節$/.test(size)) fail('鏈條接兩顆鏈輪，請填正偶數節');
+          r.links=Number(size.slice(0,-1));
+        }
         if (left || right) r.at = { a:position(left), b:position(right) };
         if (by) r.by = by;
         readDetails(r,tokens,at,['rotation','sets','spacer','along','faces','shift','anchors','pairs','constraints','bracket','fit','peer']);

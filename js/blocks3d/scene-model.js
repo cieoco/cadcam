@@ -456,6 +456,22 @@ export function buildSceneModel(links, points, opts = {}) {
 
   const pulleys = [];
   const pulleyById = new Map();
+  // 相鄰鏈條輪流用兩排，同一軸的兩片鏈輪共用求解姿態。
+  const rows=new Map(), incident=new Map();
+  for (const b of beltDefs) if (b.kind==='chain') for (const id of [b.driver,b.driven]) {
+    if (!incident.has(id)) incident.set(id,[]);
+    incident.get(id).push(b);
+  }
+  for (const b of beltDefs) if (b.kind==='chain' && !rows.has(b)) {
+    rows.set(b,0);
+    const queue=[b];
+    for (const edge of queue) for (const id of [edge.driver,edge.driven])
+      for (const next of incident.get(id)) if (!rows.has(next)) {
+        rows.set(next,1-rows.get(edge));
+        queue.push(next);
+      }
+  }
+  const rowPitch=Math.max(plateGap,CHAIN_25.width);
   pulleyDefs.forEach(pu => {
     const center = points[pu.center];
     const pin = points[pu.pin];
@@ -476,18 +492,38 @@ export function buildSceneModel(links, points, opts = {}) {
       color: pu.color || '#d35400',
       kind: pu.kind, teeth: pu.teeth,
     };
-    pulleys.push(pulley);
-    pulleyById.set(pu.id, pulley);
-    touch(pu.center, gearLayer);
-    touch(pu.pin, gearLayer);
+    const host=sprocket && plates.find(p=>opts.partJoints?.[p.id]?.includes(pu.center));
+    if (host) touch(pu.center,host.layer,host.thickness,host.z);
+    const lanes=new Set((incident.get(pu.id)||[]).map(b=>rows.get(b)));
+    if (!lanes.size) lanes.add(0);
+    for (const lane of [...lanes].sort()) {
+      const p={...pulley};
+      if (host) {
+        p.layer=host.layer+1+lane;
+        p.z=host.z+plateGap+lane*rowPitch;
+      } else if (lane) {
+        p.layer-=lane;
+        p.z-=lane*rowPitch;
+      }
+      if (pulleyById.has(pu.id)) {
+        p.sourceId=pu.id;
+        p.id=pu.id+'.row2';
+      }
+      pulleys.push(p);
+      if (!pulleyById.has(pu.id)) pulleyById.set(pu.id,p);
+      for (const b of incident.get(pu.id)||[]) if (rows.get(b)===lane)
+        pulleyById.set(b.id+':'+pu.id,p);
+      touch(pu.center,p.layer,p.thickness,p.z);
+      touch(pu.pin,p.layer,p.thickness,p.z);
+    }
   });
 
   const belts = [];
   // 環帶涵蓋兩側鏈板，不把間歇突出的銷端當成整圈材料。
   const chainThickness = CHAIN_25.innerWidth + 2 * CHAIN_25.plateThickness;
   beltDefs.forEach(b => {
-    const driver = pulleyById.get(b.driver);
-    const driven = pulleyById.get(b.driven);
+    const driver = pulleyById.get(b.id+':'+b.driver) ?? pulleyById.get(b.driver);
+    const driven = pulleyById.get(b.id+':'+b.driven) ?? pulleyById.get(b.driven);
     if (!driver || !driven) return;
     belts.push({
       id: b.id,

@@ -1,4 +1,4 @@
-import { relationIssues } from './check.js';
+import { relationIssues, chainDistanceError } from './check.js';
 import { describe } from './read.js';
 import { gap, estimate, measure, samples } from './needs.js';
 import { checkMaterialInterference } from '../material-interference.js';
@@ -28,7 +28,7 @@ function connections(m,work) {
       if (a===id && b!==base) driven.add(b);
       if (b===id && a!==base) driven.add(a);
     }
-    const idle = m.parts.find(p=>p.kind==='gear' && !driven.has(p.id) &&
+    const idle = m.parts.find(p=>['gear','sprocket'].includes(p.kind) && !driven.has(p.id) &&
       !m.relations.some(r=>r.kind==='fixed' && [r.a,r.b].includes(base) && [r.a,r.b].includes(p.id)));
     if (idle) return fail(idle.name+' 未連到馬達輸出，請核對咬合或鎖固');
   }
@@ -50,12 +50,18 @@ function mobility(m) {
   for (const q of m.motors) if (q.on) joint(q.on.part,q.drives,q.on.at);
   for (const r of m.relations) if (r.kind==='pivot') joint(r.a,r.b,r.at?.a);
   const j1=joints.size+m.relations.filter(r=>r.kind==='slide').length;
-  const j2 = m.relations.filter(r=>r.kind==='mesh').length;
+  const j2 = m.relations.filter(r=>['mesh','chain'].includes(r.kind)).length;
   const M = 3*(n-1)-2*j1-j2;
   return unknown(`平面公式提示 M＝3×(${n}−1)−2×${j1}−${j2}＝${M}，與馬達數 ${m.motors.length} ${M===m.motors.length?'相同':'不同'}，實際以求解為準`);
 }
 
 function motion(work,m) {
+  const chains=m.relations.filter(r=>r.kind==='chain');
+  for (const r of chains) {
+    const [a,b]=[r.a,r.b].map(id=>work.comps.find(c=>c.id===id));
+    const error=chainDistanceError(a,b,r.links);
+    if (error) return fail(error);
+  }
   for (const r of m.relations.filter(r=>r.kind==='mesh')) {
     const [a,b]=[r.a,r.b].map(id=>work.comps.find(c=>c.id===id));
     if (a.type!=='gear'||b.type!=='gear') continue;
@@ -65,11 +71,28 @@ function motion(work,m) {
       return fail(a.name+'、'+b.name+' 須同模數，中心距應為 '+expected+' mm，現在 '+Number(actual.toFixed(3))+' mm');
   }
   let count = 0;
+  const previous=new Map(), moving=new Set();
   for (const {angles,at} of samples(work)) {
     if (!at) return fail('姿態無解 '+JSON.stringify(angles));
+    for (const r of chains) {
+      const pair=[r.a,r.b].map(id=>at.solids.find(p=>p.partId===id)?.pose.matrix);
+      if (pair.some(p=>!p)) return unknown('缺少鏈輪姿態');
+      const last=previous.get(r);
+      previous.set(r,pair);
+      if (!last) continue;
+      // 用相鄰取樣的有向轉角，跨過 ±180° 時仍能核對方向。
+      const [da,db]=pair.map((p,i)=>{
+        const q=last[i];
+        return Math.atan2(q[0]*p[1]-q[1]*p[0],q[0]*p[0]+q[1]*p[1]);
+      });
+      const [a,b]=[r.a,r.b].map(id=>m.parts.find(p=>p.id===id));
+      if (Math.abs(da*a.teeth-db*b.teeth)>1e-5) return fail(a.name+'、'+b.name+' 未依齒數比同向轉動');
+      if (Math.abs(db)>1e-7) moving.add(r);
+    }
     count++;
   }
   if (!count || !m.motors.length || incomplete(m)) return unknown('缺少完整運動資料');
+  if (moving.size!==chains.length) return fail('有鏈條未隨馬達轉動');
   return pass(`逐軸取樣 ${count} 個姿態均有解，未排除取樣間死點或分支跳轉`);
 }
 
@@ -110,8 +133,8 @@ function fabrication(work,m) {
   for (const {angles,at:pose} of samples(work)) {
     if (!pose) return unknown('姿態無解，無法檢查行程');
     const angle=Object.values(angles).map(a=>Number(a.toFixed(2))+'度').join('、');
-    const pieces=pose.solids.filter(p=>names.has(p.partId));
-    if (pieces.length!==names.size) return unknown('缺少實體外形');
+    const pieces=pose.solids.filter(p=>names.has(p.partId) || ['sprocket','chain'].includes(p.geometry.kind));
+    if (m.parts.some(q=>!pieces.some(p=>p.partId===q.id))) return unknown('缺少實體外形');
     // 材料檢查預設略過同組，為每片建立獨立的檢查群組，保留原世界姿態。
     const materialParts=pieces.map(p=>({...p,moduleId:p.partId}));
     const hit=checkMaterialInterference({materialParts}).findings.find(f=>
@@ -134,7 +157,7 @@ function principle(m) {
   const links = m.relations.map(r=>{
     const pair = [ids.get(r.a),ids.get(r.b)];
     if (['fixed','pivot','mesh'].includes(r.kind)) pair.sort();
-    return [r.kind,r.by,...pair];
+    return [r.kind,r.by,...pair,r.links];
   }).sort();
   return JSON.stringify([parts,motors,links]);
 }
