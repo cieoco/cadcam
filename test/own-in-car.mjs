@@ -55,6 +55,26 @@ if (red.ok && !fit.hit) {
   const longer2 = resizePart(fit.work, g.id, gb.id, { cols: 18 }), still = longer2.ok && await settle(longer2.work, fit.robot, 'arm', g.id); check('有減速時改桿長：齒輪插銷不動', longer2.ok && !still.hit && /減速齒輪24 齒/.test(text(longer2.work, g.id)), longer2.reason || still.hit);
   const undo = dropReduction(fit.work, g.id, gs.motor); check('拿掉減速：回到舵機直接帶動，角度一樣', undo.ok && !/齒輪/.test(text(undo.work, g.id)) && /舵機0–90°/.test(text(undo.work, g.id)), undo.reason || text(undo.work, g.id));
 }
+for (const teeth of [16, 20, 24, 28, 32, 36]) {
+  const gear = await addReduction(servo.work, a.id, { motor: servo.motor, teeth });
+  const seated = gear.ok && await settle(gear.work, servo.robot, 'arm', a.id, { redo: gear.redo });
+  check(`預設底板加 ${teeth} 齒減速並裝車`, gear.ok && !seated.hit && a.mounted(seated), gear.reason || seated.hit);
+  if (teeth !== 28 || !gear.ok || seated.hit) continue;
+  a.rig.work = seated.work; a.rig.robot = seated.robot;
+  const reopened = a.rig.reopen();
+  const baseOf = w => w.comps.find(c => c.id === a.plate.id);
+  // 底板往下加高後保留新尺寸，以原桿軸為基準核對舵機佔用的格孔。
+  const mountPattern = w => {
+    const base = baseOf(w), axle = actuatorHostPoints(base).find(p => p.id === bar.pin);
+    return JSON.stringify(base.standardBlank.mountHoles.map(h => [h.u - axle.u, h.v - axle.v, h.diameter, h.physicalMotor]).sort());
+  };
+  const hit = await motionIssue(reopened, new Set([a.id]), () => {}, 20);
+  check('28 齒全行程不互撞，重開後步驟與孔位一致', !hit && text(reopened, a.id) === text(seated.work, a.id) && mountPattern(reopened) === mountPattern(seated.work), hit);
+  const direct = dropReduction(reopened, a.id, servo.motor);
+  check('拿掉 28 齒減速，舵機回到原軸', direct.ok && direct.work.comps.find(c => c.id === bar.id).motorMount.center === bar.pin, direct.reason);
+  check('舵機佔孔恢復，小齒輪軸孔還給底板', direct.ok && mountPattern(direct.work) === mountPattern(servo.work)
+    && baseOf(direct.work).holes.some(h => h.id === baseOf(reopened).motorMountPoint && !h.physicalMotor && h.type === 'floating'));
+}
 const tight = await addReduction(servo.work, a.id, { motor: servo.motor, teeth: 24, grow: false }), grown = await addReduction(servo.work, a.id, { motor: servo.motor, teeth: 24 }), back2 = grown.ok ? await settle(grown.work, servo.robot, 'arm', a.id, { redo: true }) : {};
 check('底板太小：不加大就說明原因；加大後裝得下', !tight.ok && tight.reason.length > 6 && grown.ok && !!grown.size && !back2.hit, [tight.reason, JSON.stringify(grown.size), grown.reason, back2.hit].join('｜')); check('反例：沒有舵機的桿子、不能用的齒數', !(await addReduction(bar.work, a.id, { motor: '9', teeth: 24 })).ok && !(await addReduction(servo.work, a.id, { motor: servo.motor, teeth: 18 })).ok);
 report('own-in-car');

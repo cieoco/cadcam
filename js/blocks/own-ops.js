@@ -175,6 +175,8 @@ export async function addReduction(work, id, { motor, teeth, grow = true }, tick
     if (!size && !work.modules.some(m => m.id === id && m.source === OWN_FLAT)) { const v = actuatorHostPoints(base).find(p => p.id === axle)?.v ?? 0; if (v + 6.5 < outer(teeth)) { why ||= `${teeth} 齒的齒輪半徑 ${Math.round(outer(teeth))} mm，軸離板子下緣只有 ${Math.round(v + 6.5)} mm，會卡到車體。`; continue; } }
     const bed = made.work, comps = mine(bed, id), plate = comps[0], at = pointsOf(bed, id), o = at[axle], tip = at[far.id], deg = Math.atan2(tip.y - o.y, tip.x - o.x), taken = new Set(comps.slice(1).flatMap(c => slots(c).map(p => p.id)));
     const spots = actuatorHostPoints(plate).filter(p => !taken.has(p.id) && p.id !== plate.p1.id && p.id !== plate.p2.id && !(plate.standardBlank.mountHoles || []).some(h => h.id === p.id) && Math.abs(Math.hypot(at[p.id].x - o.x, at[p.id].y - o.y) - gap) < 1e-3).sort((a, b) => Math.sign(tip.x - o.x || 1) * (at[a.id].x - at[b.id].x));   // 先試桿子的反方向，才不會擋住桿子
+    // 加大立板後才會重做下緣榫槽。優先同高的軸孔，避免斜向孔把舵機帶到螺絲槽旁。
+    if (size && size.down) spots.sort((a, b) => Math.abs(at[a.id].y - o.y) - Math.abs(at[b.id].y - o.y));
     for (const spot of spots) for (const turn of TURNS) {
       if (++tries > 24) break; const n = freshId(bed), h = at[spot.id], small = `Gear${n}`, big = `Gear${n + 1}`;
       const list = comps.map(c => { const q = structuredClone(c); for (const p of slots(q)) if (p.id === axle) { delete p.physicalMotor; } else if (p.id === spot.id) { p.type = 'fixed'; p.physicalMotor = String(motor); } return c.id === bar.id ? { ...dropKeys(q, MOTOR), isInput: false } : c.id === plate.id ? { ...q, motorMountPoint: spot.id, frameSeparate: true } : q; });

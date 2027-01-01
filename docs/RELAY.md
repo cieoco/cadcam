@@ -87,7 +87,7 @@
     "own-in-car",
     "load-check"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "E3",
