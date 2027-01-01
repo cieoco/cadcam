@@ -39,118 +39,88 @@
 
 ~~~ai-relay-v1
 {
- "batch": "parts6",
+ "batch": "parts7",
  "packages": [
   {
-   "id": "N1",
-   "goal": "機構描述語言：六關補漏洞，能當入庫門檻",
+   "id": "Q1",
+   "goal": "範例庫的機構裝到車上",
    "accept": [
-    "先讀 docs/SDD-MECH-LANG.md（尤其「第 3 階段」）與 docs/SDD-MECH-VERIFY.md。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
-    "改 verify.js。齒輪對齒輪、齒條的中心距依模數與齒數核對；同一模組內的零件，以 solidsAt 的真實厚度位置在整段行程取樣查互撞（共用轉軸、鎖在一起、互相咬合的配對除外，但齒輪要查中心距）；五金軸心與零件互撞也在行程中查",
-    "第 3、5 關查過而沒問題就回報 pass，文字寫清楚查了哪些姿態與項目、沒查哪些；不可把沒查的寫成通過",
-    "訊息一律用零件名稱，說出角度。現有的好範例不可誤報；真的有問題的列在 docs，不可為了通過而略過某個範例"
+    "先讀 docs/SDD-MECH-LANG.md（尤其「第 4 階段」）。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
+    "新增 js/blocks/mech-lang/library.js 的 putLibrary。立板、榫槽、避讓與互撞沿用 own-ops.js 的 settle 與 seat-rule.js；底板太低或太小放不下就說出原因與需要的大小，不可改範例的機構尺寸；可以依 resizePart 的做法只加高固定底板，加高時要回報",
+    "六個範例都要處理：裝得上的至少四個，裝不上的說出原因。不可依檔名寫特例"
    ],
    "files": [
     "js/blocks/mech-lang/*.js",
-    "docs/SDD-MECH-LANG.md",
-    "docs/SDD-MECH-VERIFY.md",
-    "docs/MECH-LANG-REPORT.md",
-    "tools/mech-*.mjs",
-    "test/mech-gates.mjs"
+    "js/blocks/own-ops.js",
+    "test/mech-library.mjs",
+    "docs/SDD-MECH-LANG.md"
    ],
    "tests": [
-    "mech-check",
+    "mech-library",
     "mech-build",
-    "mech-needs",
-    "mech-gates"
-   ],
-   "status": "pending"
-  },
-  {
-   "id": "N2",
-   "goal": "機構描述語言：直接驅動的板子與滾輪",
-   "accept": [
-    "先讀 docs/SDD-MECH-LANG.md（尤其「第 3 階段」）與 docs/SDD-MECH-VERIFY.md。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
-    "read.js、text.js、build.js 支援：馬達軸接頭直接帶動的標準板與折臂（輸出孔不在 8 mm 格或不是第一孔）、滾輪。目標是 test/mech-write.mjs 後半的五個範例做得回來",
-    "這一包做完時 mech-write 的前半（角度）可以還沒過，所以指定的測試是其他幾支；請自行執行 mech-write 確認後半通過，並在說明寫出結果",
-    "更新成績單"
-   ],
-   "files": [
-    "js/blocks/mech-lang/*.js",
-    "docs/SDD-MECH-LANG.md",
-    "docs/SDD-MECH-VERIFY.md",
-    "docs/MECH-LANG-REPORT.md",
-    "tools/mech-*.mjs",
-    "test/mech-write.mjs"
-   ],
-   "tests": [
-    "mech-read",
-    "mech-text",
-    "mech-build",
-    "mech-cars",
-    "mech-gates"
-   ],
-   "status": "pending"
-  },
-  {
-   "id": "N3",
-   "goal": "機構描述語言：角度只寫大概也接得上",
-   "accept": [
-    "先讀 docs/SDD-MECH-LANG.md（尤其「第 3 階段」）與 docs/SDD-MECH-VERIFY.md。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
-    "format 的角度最多一位小數；build 以寫的角度當起點，用現有求解（core/topology.js、multilink/solver.js）找到接得上的姿勢，不另寫一套求解。多個解時取最接近所寫角度的那個；差超過 15 度或無解就拒絕，說出零件與差幾 mm",
-    "孔距、桿長、齒數不可為了接上而更改",
-    "更新成績單"
-   ],
-   "files": [
-    "js/blocks/mech-lang/*.js",
-    "docs/SDD-MECH-LANG.md",
-    "docs/SDD-MECH-VERIFY.md",
-    "docs/MECH-LANG-REPORT.md",
-    "tools/mech-*.mjs",
-    "test/mech-write.mjs",
-    "test/mech-build.mjs"
-   ],
-   "tests": [
-    "mech-text",
-    "mech-build",
-    "mech-cars",
     "mech-gates",
-    "mech-write"
+    "own-in-car"
    ],
    "status": "pending"
   },
   {
-   "id": "N4",
-   "goal": "機構範例庫：批次驗算與清單",
+   "id": "Q2",
+   "goal": "機構說明：貼上文字做機構",
    "accept": [
-    "先讀 docs/SDD-MECH-LANG.md（尤其「第 3 階段」）與 docs/SDD-MECH-VERIFY.md。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
-    "新增 tools/mech-library.mjs：讀 library/*.mech.txt，逐個 parse、build、verify，輸出 docs/MECH-LIBRARY.md（名稱、功能、原理、難度、六關結果、量到的數字、來源、看到／推測、待老師確認），有不合格的就回傳碼 1",
-    "重複判定用關係結構（零件種類、關節、驅動、齒比的圖形），不看名稱；和現有 47 個範例也要比",
-    "另寫 docs/MECH-AUTHORING.md：給 AI 看的寫作說明，含完整詞彙表、三個由淺到深的例子、常見錯誤與訊息、缺零件時怎麼回報。在 docs/README.md 加連結",
-    "以 library/twin-gate.mech.txt 驗證"
+    "先讀 docs/SDD-MECH-LANG.md（尤其「第 4 階段」）。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
+    "改 js/blocks/mech-lang/ui.js：加「貼上文字」按鈕（data-act=write），打開後有文字框 #mechWrite 與「驗算」（data-act=check）；結果列出六關，每關一列 data-gate=1…6 並有 data-state；語法錯誤顯示第幾行（data-error）。沒有不過的關才能按「放進作品」（data-act=use），走現有的 applySnapshot，一次復原",
+    "作品裡已有零件時，按鈕旁說明會取代目前作品；驗算時不改作品",
+    "390 寬不橫向捲動，按鈕至少 44 px 高；文字簡短，學生與老師看得懂"
    ],
    "files": [
     "js/blocks/mech-lang/*.js",
-    "docs/SDD-MECH-LANG.md",
-    "docs/SDD-MECH-VERIFY.md",
-    "docs/MECH-LANG-REPORT.md",
-    "tools/mech-*.mjs",
-    "library/*.mech.txt",
-    "docs/MECH-LIBRARY.md",
-    "docs/MECH-AUTHORING.md",
-    "docs/README.md"
+    "js/blocks/app.js",
+    "test/browser/mech-write.cjs",
+    "docs/SDD-MECH-LANG.md"
    ],
    "tests": [
-    "mech-write",
-    "mech-gates"
+    "mech-text",
+    "mech-gates",
+    "browser:mech-text",
+    "browser:mech-write"
    ],
-   "status": "done"
+   "status": "pending"
+  },
+  {
+   "id": "Q3",
+   "goal": "組立畫面：單一模組不再誤報撞到",
+   "accept": [
+    "先讀 docs/SDD-MECH-LANG.md（尤其「第 4 階段」）。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
+    "把 examples/compact-parallel-claw.json 放進組立（assemblyMembers 含該模組）時，畫面顯示「✖ 撞到 3 處：齒輪、連接板」，但真實立體外形沒有互撞（checkMaterialInterference 為空）。先寫出會失敗的測試再找原因，推測是 interference.js 的同層判斷把底板和齒輪算在同一層",
+    "只修誤報：真的互撞仍要抓到，現有 bench-interference 的反例全部保留"
+   ],
+   "files": [
+    "js/blocks/interference.js",
+    "js/blocks/bench-ui.js",
+    "js/blocks/bench-*.js",
+    "js/blocks/layers.js",
+    "js/blocks/spacers.js",
+    "test/bench-interference.mjs"
+   ],
+   "tests": [
+    "bench-interference",
+    "interference",
+    "bench-material-interference",
+    "live-interference-status"
+   ],
+   "status": "pending"
   }
  ]
 }
 ~~~
 
 ## 交接紀錄（新的在上面）
+
+### parts6 審查、試種 5 個、排工作 parts7｜2027-01-02 Claude
+
+- parts6：N1–N3 因連續三次沒過而放一邊，但 N4 為了通過自己的考題把三包的功能一起做完；`mech-*` 考題全過、沒有放寬、沒有依名稱寫特例。做回相同 30／47，完整描述 34／47。
+- 排程的錯：N2 指定的測試含 N1 才會過的 `mech-gates`，N3 也受影響。之後每包只指定自己做得到的測試。
+- 已知較窄的做法：`verify.js` 的「對開桿平面輪廓重疊」只檢查齒輪帶桿的配對；一般互撞另由真實外形檢查。
 
 ### 排工作 parts6：驗得準、寫得容易、範例庫｜2027-01-02 Claude
 

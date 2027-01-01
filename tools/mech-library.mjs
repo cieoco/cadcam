@@ -70,7 +70,8 @@ function sameGraph(a,b) {
   return match(0);
 }
 
-const known = [...exampleWorks()].map(([name,work])=>({name,nodes:graph(describe(work))}));
+const roleOf = id=>FUNCTIONS.find(f=>f.modules.includes(id))?.label;   // 沒有歸類的範例一律算同功能，寧可多擋
+const known = [...exampleWorks()].map(([name,work])=>({name,role:roleOf(name),nodes:graph(describe(work))}));
 const files = (await readdir('library',{withFileTypes:true}))
   .filter(f=>f.isFile() && f.name.endsWith('.mech.txt')).map(f=>f.name).sort();
 const lines = ['# 機構範例庫','',
@@ -98,8 +99,9 @@ for (const file of files) {
     const {model} = parsed;
     if (!model.needs?.length) errors.push('缺少需求');
     nodes = graph(model);
-    const duplicate = known.find(item=>sameGraph(nodes,item.nodes));
+    const alike = known.filter(item=>sameGraph(nodes,item.nodes)), duplicate = alike.find(item=>!item.role || item.role===meta.功能);
     if (duplicate) errors.push('結構重複：'+duplicate.name);
+    else if (alike.length) meta.同原理 = alike.map(item=>item.name+'（'+item.role+'）').join('、');
     const built = await build(model);
     if (!built.ok) throw Error('無法建造 '+(built.part || '')+'：'+built.reason);
     rows = await verify(built.work,{model,needs:model.needs});
@@ -107,7 +109,8 @@ for (const file of files) {
     errors.push(e.message);
   }
   lines.push('## '+clean(meta.名稱 || file),'','[文字檔](../library/'+encodeURIComponent(file)+') · 待老師確認','');
-  for (const key of ['功能','原理','難度','來源','看到','推測','可調參數']) {
+  for (const key of ['功能','原理','難度','來源','看到','推測','可調參數','同原理']) {
+    if (key==='同原理' && !meta[key]) continue;
     lines.push('- '+key+'　'+clean(meta[key] || '未提供'));
   }
   lines.push('','| 關卡 | 結果 | 說明與量測 |','|---|---|---|');
@@ -119,7 +122,7 @@ for (const file of files) {
   }
   if (!errors.length) {
     accepted++;
-    known.push({name:file,nodes});
+    known.push({name:file,role:meta.功能,nodes});
   }
   lines.push('',errors.length?'**未入庫**　'+clean(errors.join('；')):'**入庫**','');
 }
