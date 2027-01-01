@@ -1,6 +1,6 @@
 import { relationIssues } from './check.js';
 import { describe } from './read.js';
-import { estimate, measure, samples } from './needs.js';
+import { gap, estimate, measure, samples } from './needs.js';
 import { checkMaterialInterference } from '../material-interference.js';
 
 const names = ['關係','自由度','運動','力','實作','一致'];
@@ -43,36 +43,93 @@ function mobility(m) {
     for (const [id,v] of body) if (v===from) body.set(id,to);
   }
   const n = new Set(body.values()).size;
-  const j1 = m.motors.length + m.relations.filter(r=>['pivot','slide'].includes(r.kind) && body.get(r.a)!==body.get(r.b)).length;
+  const joints=new Set();
+  const joint=(a,b,at)=> {
+    if (body.get(a)!==body.get(b)) joints.add(JSON.stringify([body.get(a),body.get(b),at]));
+  };
+  for (const q of m.motors) if (q.on) joint(q.on.part,q.drives,q.on.at);
+  for (const r of m.relations) if (r.kind==='pivot') joint(r.a,r.b,r.at?.a);
+  const j1=joints.size+m.relations.filter(r=>r.kind==='slide').length;
   const j2 = m.relations.filter(r=>r.kind==='mesh').length;
   const M = 3*(n-1)-2*j1-j2;
   return unknown(`平面公式提示 M＝3×(${n}−1)−2×${j1}−${j2}＝${M}，與馬達數 ${m.motors.length} ${M===m.motors.length?'相同':'不同'}，實際以求解為準`);
 }
 
-function motion(work) {
+function motion(work,m) {
+  for (const r of m.relations.filter(r=>r.kind==='mesh')) {
+    const [a,b]=[r.a,r.b].map(id=>work.comps.find(c=>c.id===id));
+    if (a.type!=='gear'||b.type!=='gear') continue;
+    const expected=(a.teeth*a.module+b.teeth*b.module)/2;
+    const actual=Math.hypot(a.p1.x-b.p1.x,a.p1.y-b.p1.y);
+    if (a.module!==b.module || Math.abs(expected-actual)>.001)
+      return fail(a.name+'、'+b.name+' 須同模數，中心距應為 '+expected+' mm，現在 '+Number(actual.toFixed(3))+' mm');
+  }
   let count = 0;
   for (const {angles,at} of samples(work)) {
     if (!at) return fail('姿態無解 '+JSON.stringify(angles));
     count++;
   }
-  return unknown(`逐軸取樣 ${count} 個姿態均有解，未排除取樣間死點或分支跳轉`);
+  if (!count || !m.motors.length || incomplete(m)) return unknown('缺少完整運動資料');
+  return pass(`逐軸取樣 ${count} 個姿態均有解，未排除取樣間死點或分支跳轉`);
 }
 
-function fabrication(at) {
+function fabrication(work,m) {
+  const at=samples(work).next().value.at;
+  const names=new Map(m.parts.map(p=>[p.id,p.name]));
+  const label=id=>names.get(id)||'五金';
+  const bars=new Map();
+  for (const r of m.relations.filter(r=>r.kind==='fixed')) {
+    const pair=[r.a,r.b].map(id=>m.parts.find(p=>p.id===id));
+    const g=pair.find(p=>p.kind==='gear'), b=pair.find(p=>p.kind==='bar');
+    if (g && b) bars.set(g.id,b.id);
+  }
   if (!at) return unknown('沒有可核對的靜止姿態');
   const {model,solids} = at;
   const invalid = model.geometryDiagnostics?.find(d=>['axle_invalid','tab_nut_invalid','face_fastener_invalid'].includes(d.code));
   if (invalid) return fail('接合失效：'+(invalid.reason || invalid.code));
   if (model.materialParts.some(p=>p.geometry.thicknessMm<=0)) return fail('板厚須為正數');
   const {findings,coverage} = checkMaterialInterference({...model,collisionParts:solids.slice(model.materialParts.length)});
-  if (findings.length) return fail('靜止時互撞：'+findings[0].partIds.join('、'));
-  return unknown(`靜止時核對跨模組與五金 ${coverage.pairsChecked} 對，未支援 ${coverage.notSupported.length} 項，未完整檢查孔邊距、榫槽、板厚與行程干涉`);
+  if (findings.length) return fail('靜止時互撞：'+findings[0].partIds.map(label).join('、'));
+  // 軸穿過鎖在齒輪上的桿時，文字必須明列該轉軸，不能只靠自動生成的孔。
+  for (const [gear,bar] of bars) {
+    const axis=work.comps.find(c=>c.id===gear).p1.id;
+    const shaft=solids.find(p=>p.partId==='pivot::'+axis+'/shaft');
+    const arm=solids.find(p=>p.partId===bar);
+    if (!shaft || !arm) continue;
+    const s=shaft.pose.matrix,t=arm.pose.matrix;
+    const local=i=>[0,1,2].reduce((v,j)=>v+(s[12+j]-t[12+j])*t[i+j],0);
+    const z=local(8);
+    const end=z+shaft.geometry.thicknessMm*(s[8]*t[8]+s[9]*t[9]+s[10]*t[10]);
+    const c=work.comps.find(c=>c.id===bar);
+    if (Math.max(z,end)>0 && Math.min(z,end)<arm.geometry.thicknessMm && local(0)>=0 && local(0)<=work.params[c.lenParam] &&
+        Math.abs(local(4))<(c.stock?.widthMm??13)/2 &&
+        ![c.p1,c.p2,...c.holes||[]].some(h=>h.id===axis))
+      return fail(label(bar)+' 蓋住'+label(gear)+'的轉軸，請補上共軸孔連接');
+  }
+  let count=0;
+  for (const {angles,at:pose} of samples(work)) {
+    if (!pose) return unknown('姿態無解，無法檢查行程');
+    const angle=Object.values(angles).map(a=>Number(a.toFixed(2))+'度').join('、');
+    const pieces=pose.solids.filter(p=>names.has(p.partId));
+    if (pieces.length!==names.size) return unknown('缺少實體外形');
+    // 材料檢查預設略過同組，為每片建立獨立的檢查群組，保留原世界姿態。
+    const materialParts=pieces.map(p=>({...p,moduleId:p.partId}));
+    const hit=checkMaterialInterference({materialParts}).findings.find(f=>
+      !m.relations.some(r=>r.kind==='mesh' && f.partIds.includes(r.a) && f.partIds.includes(r.b)));
+    if (hit) return fail(angle+' 互撞：'+hit.partIds.map(label).join('、'));
+    for (const r of m.relations.filter(r=>r.kind==='mesh' && bars.has(r.a) && bars.has(r.b))) {
+      const [a,b]=[r.a,r.b].map(id=>pieces.find(p=>p.partId===bars.get(id)));
+      if (gap(a,b,true)<.001) return fail(angle+' '+label(a.partId)+'、'+label(b.partId)+' 的對開桿平面輪廓重疊');
+    }
+    count++;
+  }
+  return pass(`逐軸 ${count} 個姿態核對零件干涉（咬合副另查中心距）與對開桿平面淨空。靜止核對跨模組與五金 ${coverage.pairsChecked} 對，未支援 ${coverage.notSupported.length} 項。未全面核對孔邊距與加工條件`);
 }
 
 // 忽略重建後的內部編號，以名稱比較原理。
 function principle(m) {
   const ids = new Map(m.parts.map(p=>[p.id,p.name]));
-  const parts = m.parts.map(p=>[p.name,p.kind]).sort();
+  const parts = m.parts.map(p=>[p.name,p.kind,p.teeth,p.module??4]).sort();
   const motors = m.motors.map(q=>[q.id,q.type,q.range,ids.get(q.on?.part),ids.get(q.drives)]).sort();
   const links = m.relations.map(r=>{
     const pair = [ids.get(r.a),ids.get(r.b)];
@@ -100,12 +157,12 @@ export function verify(work,{needs=[],model}={}) {
   const gates = [
     ()=>connections(m,work),
     ()=>mobility(m),
-    ()=>motion(work),
+    ()=>motion(work,m),
     ()=>{
       const r = estimate(work);
       return !r ? unknown('缺少機器人功能分組或可估算的馬達') : result(r.ok?'pass':'fail','空載'+r.text);
     },
-    ()=>fabrication(samples(work).next().value.at),
+    ()=>fabrication(work,m),
     ()=>consistency(work,m,needs,model)
   ];
   return gates.map((run,i)=>{

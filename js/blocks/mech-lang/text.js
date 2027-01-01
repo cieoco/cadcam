@@ -7,11 +7,12 @@ const specs = {
 const flags = { flipped:'翻面', opposite:'反側', front:'正面', vertical:'直立', follow:'隨板', reversed:'反向',
   bracket:'角碼', fit:'靠邊', peer:'同接' };
 const suffix = k => ['angle','turn','rotation'].includes(k) ? '度' : k === 'sets' ? '組' : '';
+const degrees=n=>Number(n.toFixed(1));
 function details(p) {
   const words = [];
-  if (p.arms) words.push('折臂'+p.arms.map((a,i)=>a.holes+'孔'+(i?a.angleDeg+'度':'')).join('/'));
+  if (p.arms) words.push('折臂'+p.arms.map((a,i)=>a.holes+'孔'+(i?degrees(a.angleDeg)+'度':'')).join('/'));
   if (p.legs) words.push('L形'+p.legs.join('×'));
-  for (const [k,v] of Object.entries(specs)) if (p[k] != null) words.push(v+p[k]+suffix(k));
+  for (const [k,v] of Object.entries(specs)) if (p[k] != null) words.push(v+(suffix(k)==='度'?degrees(p[k]):p[k])+suffix(k));
   for (const [k,v] of Object.entries(flags)) if (p[k]) words.push(v);
   if (p.faces) words.push('貼'+p.faces.join('到'));
   if (p.shift) words.push('偏移'+p.shift.join(','));
@@ -49,7 +50,7 @@ function readDetails(p,tokens,at,allowed) {
     else bad();
   }
 }
-const kinds = { plate:'板', bar:'桿', gear:'齒輪', rack:'齒條', slide:'滑軌', wheel:'輪子', syringe:'針筒', custom:'自訂' };
+const kinds = { plate:'板', bar:'桿', gear:'齒輪', rack:'齒條', slide:'滑軌', wheel:'輪子', roller:'滾輪', syringe:'針筒', custom:'自訂' };
 const verbs = { pivot:'轉軸在', fixed:'鎖在', slide:'滑在', mesh:'咬合', push:'推動' };
 const methods = { 'shared-holes':'共孔', pin:'插銷', 'tab-nut':'榫槽', screw:'螺絲', face:'面貼合', axle:'輪軸' };
 const key = (table, word) => Object.keys(table).find(k => table[k] === word);
@@ -128,9 +129,9 @@ export function formatRows({ parts, motors, relations, unknown, needs = [] }) {
   }
   for (const m of motors) {
     const words = [m.id, m.type === 'mg995' ? '舵機' : '馬達 ' + (m.type === 'tt' ? 'TT' : m.type ?? '自訂')];
-    if (m.range) words.push(m.range.join('~') + '度');
+    if (m.range) words.push(m.range.map(degrees).join('~') + '度');
     if (m.on) words.push('裝在', ref(m.on.part) + hole(m.on.at));
-    if (m.drives != null) words.push('帶動', ref(m.drives));
+    if (m.drives != null) words.push('帶動', ref(m.drives)+hole(m.output));
     lines.push({ text: [...words,...details(m)].join(' '), parts: [m.id, m.on?.part, m.drives].filter(id => id != null) });
   }
   for (const r of relations) {
@@ -203,7 +204,7 @@ export function parse(text) {
           else fail('尺寸錯誤 ' + size);
         }
         const options={
-          wheel:['diameter','wheelWidth'],
+          roller:['diameter','length'], wheel:['diameter','wheelWidth'],
           plate:['arms','legs','armWidth','flipped'],bar:['rear'],gear:['module'],
           rack:['length','height','slotLength','slotWidth','offset','margin','opposite'],
           slide:['length','carriage','inset'],custom:['flipped']
@@ -224,6 +225,7 @@ export function parse(text) {
         if (tokens[0] === '帶動') {
           tokens.shift();
           m.drives = lookup(take());
+          if (tokens[0]?.startsWith('(')) m.output=position(at())??fail('缺少輸出孔位');
         }
         readDetails(m,tokens,at,['turn','front','vertical','follow','reversed']);
         if (m.follow && m.vertical) fail('馬達方向重複');

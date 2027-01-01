@@ -144,7 +144,7 @@
     "mech-write",
     "mech-gates"
    ],
-   "status": "pending"
+   "status": "done"
   }
  ]
 }

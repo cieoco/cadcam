@@ -1,4 +1,5 @@
 import '../arm-blank.js';
+import { solveTopology } from '../../multilink/solver.js';
 import { makeStandardBlank, standardGearHoles } from '../standard-blank.js';
 import { actuatorHostPoints, planMotorInstallation } from '../actuator-installation.js';
 import { pinPairs, planPinLock } from '../pin-ops.js';
@@ -38,6 +39,14 @@ function make(p,n,params) {
     if (p.thickness) c.stock.thicknessMm=p.thickness;
     if (p.flipped) c.sign*=-1;
     for (const q of [c.p2,c.p3]) if (q) Object.assign(q,rotate(angle,q.x,p.flipped?-q.y:q.y));
+  } else if (p.kind==='roller') {
+    if (!(p.diameter>35.2 && p.length>0)) reject(p,'滾輪輪徑或長度不足');
+    const id='Disk'+n;
+    c={id,type:'bar',shape:'disk',diameterMm:p.diameter,frameSeparate:true,
+      fixedLen:true,snapLength:false,lenParam:id+'.R',stock:{thicknessMm:p.length},
+      p1:pt(id+'.A'),p2:Object.assign(pt(id+'.B'),rotate(angle,16,0)),
+      holes:[{id:id+'.H',type:'floating',u:-16,v:0,diameter:3.2}]};
+    params[c.lenParam]=16;
   } else if (p.kind==='wheel') {
     if (!(p.diameter>0 && p.wheelWidth>0)) reject(p,'缺少輪徑或輪寬');
     const id='Wheel'+n;
@@ -125,8 +134,14 @@ function assemble({parts,motors,relations,unknown},number) {
       move(out,pos.x,pos.y);
       out.p1.id=center.id;
     }
+    let outputEnd='p1';
+    if (m.output!=null) {
+      if (!part(m.drives).cols) reject(part(m.drives),'輸出孔位需要標準板');
+      const output=find(m.drives,m.output).slot;
+      outputEnd=actuatorHostPoints(out).find(q=>q.id===output.id)?.key;
+    }
     const result=planMotorInstallation({comps,params,modules},{
-      hostId:host.id,hostEnd,outputId:out.id,outputEnd:'p1',motorId:m.id.slice(1),type:m.type,
+      hostId:host.id,hostEnd,outputId:out.id,outputEnd,motorId:m.id.slice(1),type:m.type,
       start:m.range?.[0],end:m.range?.[1],face:m.front?'front':'back',reversed:!!m.reversed,
       orientation:m.follow?'follow-frame':m.vertical?'vertical':'horizontal',angleDeg:m.turn??0
     });
@@ -135,7 +150,36 @@ function assemble({parts,motors,relations,unknown},number) {
     placed.add(m.drives);
   }
 
-  // 方向由文字給定，只平移對孔。閉環最後一孔必須吻合，不調整桿長。
+  // 首孔定位，第二孔閉環時只允許繞首孔轉動。兩端都能轉時由既有兩圓求解選最近分支。
+  const pivots=new Map();
+  function close(a,b,u,v) {
+    const A=pivots.get(a), B=pivots.get(b);
+    const r1=A?gap(A,u):0, r2=B?gap(B,v):0;
+    const distance=gap(A||u,B||v);
+    const miss=Math.max(distance-r1-r2,Math.abs(r1-r2)-distance,0);
+    const error=()=>reject(part(b),'與'+part(a).name+'的孔位無法對齊，差 '+(miss||gap(u,v)).toFixed(3)+' mm');
+    if (miss>.001) error();
+    let target=r1?v:u;
+    if (r1>.001 && r2>.001) {
+      const steps=[{type:'ground',id:'A',x:A.x,y:A.y},{type:'ground',id:'B',x:B.x,y:B.y},
+        {type:'dyad',id:'C',p1:'A',p2:'B',r1_param:'r1',r2_param:'r2'}];
+      target=solveTopology({steps},{r1,r2,_prevPoints:{C:{x:(u.x+v.x)/2,y:(u.y+v.y)/2}}}).points.C;
+      if (!target) error();
+    }
+    for (const [id,o,end] of [[a,A,u],[b,B,v]]) {
+      if (!o || gap(o,end)<.001) continue;
+      const x=end.x-o.x,y=end.y-o.y,X=target.x-o.x,Y=target.y-o.y;
+      const delta=Math.atan2(x*Y-y*X,x*X+y*Y)*180/Math.PI;
+      if (Math.abs(delta)>4.001) error();
+      part(id).angle=(part(id).angle??0)+delta;
+      for (const k of keys) {
+        const q=body(id)[k];
+        if (!q) continue;
+        const d=rotate(delta,q.x-o.x,q.y-o.y);
+        q.x=o.x+d.x; q.y=o.y+d.y;
+      }
+    }
+  }
   const edges=[];
   for (const r of relations) {
     if (r.kind==='mesh') {
@@ -178,7 +222,8 @@ function assemble({parts,motors,relations,unknown},number) {
   }
   const locks=[];
   while (edges.length) {
-    const i=edges.findIndex(e=>placed.has(e.a)||placed.has(e.b));
+    let i=edges.findIndex(e=>placed.has(e.a)&&placed.has(e.b));
+    if (i<0) i=edges.findIndex(e=>placed.has(e.a)||placed.has(e.b));
     if (i<0) reject(part(edges[0].a),'未連到底板');
     const [e]=edges.splice(i,1), forward=placed.has(e.a);
     const [a,b,x,y]=forward?[e.a,e.b,e.left,e.right]:[e.b,e.a,e.right,e.left];
@@ -186,7 +231,16 @@ function assemble({parts,motors,relations,unknown},number) {
     if (!placed.has(b)) {
       move(body(b),from.pos.x-to.pos.x,from.pos.y-to.pos.y);
       placed.add(b);
-    } else if (gap(from.pos,to.pos)>.001) reject(part(b),'與'+part(a).name+'的孔位無法對齊');
+      if (e.kind==='pivot' && ['bar','plate'].includes(part(b).kind)) pivots.set(b,{...from.pos});
+    } else {
+      if (gap(from.pos,to.pos)>.001) {
+        close(a,b,{...from.pos},{...to.pos});
+        const diff=gap(find(a,x).pos,find(b,y).pos);
+        if (diff>.001) reject(part(b),'與'+part(a).name+'相差 '+diff.toFixed(3)+' mm');
+      }
+      if (pivots.has(b) && gap(pivots.get(b),to.pos)>.001) pivots.delete(b);
+    }
+    if (pivots.has(a) && gap(pivots.get(a),from.pos)>.001) pivots.delete(a);
     const old=to.slot.id;
     for (const c of comps) for (const q of [...keys.map(k=>c[k]),...c.holes||[]])
       if (q?.id===old) q.id=from.slot.id;
@@ -293,6 +347,6 @@ function joinModules(parts,motors,relations,part) {
 }
 
 export function build(model) {
-  try { return {ok:true,work:assemble(model)}; }
+  try { return {ok:true,work:assemble({...model,parts:model.parts.map(p=>({...p}))})}; }
   catch (e) { return {ok:false,reason:e.message,part:e.part??null}; }
 }

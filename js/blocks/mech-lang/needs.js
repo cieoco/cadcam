@@ -40,7 +40,7 @@ function center(p) {
 }
 
 // 將第二片外形放到第一片的局部平面，另算厚度方向的淨距。
-function gap(a,b) {
+export function gap(a,b,planar=false) {
   const m = a.pose.matrix, n = b.pose.matrix;
   if (Math.abs(dot(m.slice(8,11),n.slice(8,11))) < 1-1e-7) return NaN;
   const local = (v,i) => dot(v.map((x,j)=>x-m[12+j]),m.slice(i,i+3));
@@ -58,7 +58,7 @@ function gap(a,b) {
     }));
     for (const outer of a.geometry.outlines) d = Math.min(d,ringDistance(clean(outer),projected));
   }
-  return Math.hypot(d,dz);
+  return planar?d:Math.hypot(d,dz);
 }
 
 export function estimate(work,loadG=0,robot=work.robot) {

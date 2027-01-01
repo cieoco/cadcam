@@ -4,18 +4,18 @@ import { pinPairs } from '../pin-ops.js';
 import { pointKeysFor } from '../part-types.js';
 import { holeSide } from '../../core/local-holes.js';
 
-const labels = { plate:'板', bar:'桿', gear:'齒輪', rack:'齒條', slide:'滑軌', wheel:'輪子', syringe:'針筒', custom:'自訂' };
+const labels = { plate:'板', bar:'桿', gear:'齒輪', rack:'齒條', slide:'滑軌', wheel:'輪子', roller:'滾輪', syringe:'針筒', custom:'自訂' };
 const distance = (p,q) => Math.hypot(q?.x-p?.x, q?.y-p?.y);
 const grid = mm => Math.abs(mm/8-Math.round(mm/8)) < 1e-5;
 const count = mm => grid(mm) ? Math.round(mm/8)+1 : undefined;
 
 const heading = c => c.type==='rack' ? c.axisDeg : c.p2 && c.p1 ?
   Math.atan2(c.p2.y-c.p1.y,c.p2.x-c.p1.x)*180/Math.PI : 0;
-function dimensions(c,params,base) {
+function dimensions(c,params,base,kind) {
   const p={}, b=c.standardBlank;
   if (b?.kind==='arms') p.arms=b.arms.map(({holes,angleDeg})=>({holes,angleDeg}));
   if (b?.kind==='l') p.legs=[count(params[c.gParam]),count(params[c.r1Param])];
-  const angle=Number(((heading(c)-heading(base))%360).toFixed(8));
+  const angle=Number(((heading(c)-heading(base))%360).toFixed(1));
   if (angle && c.type!=='slider') p.angle=angle;
   if (c.stock?.widthMm && c.stock.widthMm!==13) p.width=c.stock.widthMm;
   if (b?.rearMm!=null) p.rear=b.rearMm;
@@ -37,6 +37,10 @@ function dimensions(c,params,base) {
   }
   if (c.type==='triangle' && holeSide(c)!==(p.arms?.[1]?.angleDeg>180?-1:1)) p.flipped=true;
   if (c.type==='rack' && c.sign===-1) p.opposite=true;
+  if (kind==='roller') {
+    p.diameter=c.diameterMm;
+    p.length=c.stock?.thicknessMm??3;
+  }
   if (c.wheelWidthMm!=null) {
     if (c.diameterMm) p.diameter=c.diameterMm;
     p.wheelWidth=c.wheelWidthMm;
@@ -47,6 +51,8 @@ function dimensions(c,params,base) {
 function shape(c, params) {
   const blank = c.standardBlank?.kind;
   if (c.type === 'bar' && c.wheelWidthMm != null) return { kind:'wheel' };
+  if (c.type==='bar' && c.shape==='disk' && count(distance(c.p1,c.p2))===3 &&
+      c.holes?.length===1 && c.holes[0].u===-16 && c.holes[0].v===0) return {kind:'roller'};
   if (c.type === 'bar' && blank === 'bar')
     return { kind:'bar', holes:count(params[c.lenParam] ?? distance(c.p1,c.p2)) };
   if (c.type === 'triangle' && blank === 'plate')
@@ -132,7 +138,7 @@ export function describe(work) {
     if (!info) { issue(c.id,'無法描述此零件類型'); continue; }
     const name = shortName(c.name,info.kind);
     const base=comps.find(q=>q.moduleId===c.moduleId && q.standardBlank?.kind==='plate' && q.p1.type==='fixed') || {};
-    const part = { id:c.id, name, ...info, ...dimensions(c,params,base), group:c.moduleId ?? null };
+    const part = { id:c.id, name, ...info, ...dimensions(c,params,base,info.kind), group:c.moduleId ?? null };
     parts.push(part);
     bodies.set(c.id,part);
     holes.set(c.id,points(c,part));
@@ -159,7 +165,8 @@ export function describe(work) {
     motors.push({ id, type:f.type, range:range?.every(Number.isFinite) ? range : null,
       on, drives:bodies.has(f.bodyId) ? f.bodyId : null });
     const mount=converted.comps.find(q=>q.id===f.id).mount || {}, m=motors.at(-1);
-    if (mount.angleDeg) m.turn=Number(mount.angleDeg.toFixed(6))||0;
+    if (bodies.get(m.drives)?.cols && at(m.drives,f.centerId)) m.output=at(m.drives,f.centerId);
+    if (mount.angleDeg) m.turn=Number(mount.angleDeg.toFixed(1))||0;
     if (mount.face==='front') m.front=true;
     if (mount.orientation==='vertical') m.vertical=true;
     if (mount.orientation==='follow-frame') m.follow=true;
@@ -247,19 +254,19 @@ export function describe(work) {
     const faces={top:'上面',bottom:'下面',front:'前面',back:'後面',left:'左面',right:'右面'};
     if (s?.quarterTurns) r.rotation=s.quarterTurns*90;
     if (by==='tab-nut') r.sets=s?.fastener?.setCount || 1;
-    if (s?.gap) r.spacer=Number(s.gap.toFixed(6))||0;
+    if (s?.gap) r.spacer=Number(s.gap.toFixed(1))||0;
     if (s?.fastener?.alongMm) r.along=s.fastener.alongMm;
     if (s?.brackets?.enabled) {
       r.bracket=true;
       if (s.brackets.fitToEdge) r.fit=true;
     }
     if (faces[s?.childFace] && faces[s.hostFace]) r.faces=[faces[s.childFace],faces[s.hostFace]];
-    const shift=[s?.offsetU,s?.offsetV].map(v=>Number((v||0).toFixed(6))||0);
+    const shift=[s?.offsetU,s?.offsetV].map(v=>Number((v||0).toFixed(1))||0);
     if (shift.some(Boolean)) r.shift=shift;
     if (s?.faceRelations?.length) {
       const side=list=>list.map(f=>faces[f][0]).join('');
       r.constraints=s.faceRelations.map(q=>[({mate:'貼合',flush:'齊邊',center:'置中'})[q.kind],
-        side(q.childFaces),side(q.hostFaces),Number(q.offsetMm.toFixed(6))||0]);
+        side(q.childFaces),side(q.hostFaces),Number(q.offsetMm.toFixed(1))||0]);
     }
     // 輪軸以母件、子件的局部尺寸記錄；文字一律先子件再母件。
     const axleAt=(id,end)=>end?.[0]===id ? position(bodies.get(id),end[1],end[2]) : null;
