@@ -327,7 +327,7 @@ export function createStage(app) {
     const spin = button('轉 90°', () => move(i.key, { turn: ((i.turn || 0) + 1) % 4 })), home = button('回預設', () => move(i.key, { reset: true })); spin.setAttribute('aria-label', `${name}轉 90°`); home.setAttribute('aria-label', `${name}回預設位置`); two.append(spin, home); box1.append(three); const line = alignBox(i); if (line) box1.append(line); if (i.uno) box1.append(el('small', 'sg-stack', '現在用車體原有的 4 孔，不用鑽；移動後要新鑽孔。')); box1.append(two); if (mec) box1.append(el('small', 'sg-stack', '高低從立板最下緣量起；能用原有的孔就用，不行才找能新鑽的位置。')); return box1;
   }
 
-  const loads = createLoad({ redo: () => { if (stage === 3) redo(); }, number, say, commit: v => save({ ...S.topo.robot, props: v }) });
+  const loads = createLoad({ redo: () => { if (stage === 3) redo(); }, number, say, commit: v => save({ ...S.topo.robot, props: v }), fix: q => { const g = groups(q.fn).find(isOwnGroup); return g && (() => openOwn(g.root, q.fn).then(() => own.motor(q.motor))); } });
   // ---- 3 組立 ----
   const workNow = () => ({ comps: S.comps, modules: S.modules, params: S.topo.params, fabrication: S.fabrication, counter: S.counter, sizeLimit: S.topo.sizeLimit, assemblyMembers: S.topo.assemblyMembers });
   const workSig = () => JSON.stringify([asking?.root, asking && [S.modules.find(m => m.id === asking.root)?.source, shapeOf({ ids: [asking.root] })], S.modules.map(m => [m.id, m.mount]), S.topo.robot, S.topo.sizeLimit, S.comps.length, S.fabrication]);
@@ -357,7 +357,7 @@ export function createStage(app) {
     ask: (root, step) => { if (!chassisIn()) return false; propose(root, step); return true; }, ink: () => light() ? { pick: '#0b6b7a', target: '#22303d', bad: '#c4312b', halo: '#ffffff' } : { pick: '#4fd1e0', target: '#ffffff', bad: '#ff5a52', halo: '#11181f' }
   });
   async function startOwn(f) { if (api.busy()) return; sim.stop(); stopMove(); note = hint = ''; const o = await ownTool(); if (stage !== 2 || fn !== f.id) await go(2, f.id); await o.start(f); }
-  async function openOwn(root) { sim.stop(); stopMove(); stopSize(); note = hint = ''; const f = sel?.fn || fn, o = await ownTool(); if (stage !== 2 || fn !== f) await go(2, f); o.open(root, f); }
+  async function openOwn(root, at) { sim.stop(); stopMove(); stopSize(); note = hint = ''; const f = at || sel?.fn || fn, o = await ownTool(); if (stage !== 2 || fn !== f) await go(2, f); o.open(root, f); }
   const free3D = () => S.mode === 'bench' && !!S.topo.robot && !manual && !face && !sim.state()[0] && !!stage;
   const ruler = createMeasure(api, { ready: () => free3D() && !moving && !isWorking() && !!api.viewer(), changed: () => redo(), ink: () => light() ? { pick: '#0b6b7a', target: '#22303d', guide: '#5d6c7a', halo: '#ffffff' } : { pick: '#4fd1e0', target: '#ffffff', guide: '#9fb0bf', halo: '#11181f' } });
   const canPick = () => S.mode === 'bench' && !!S.topo.robot && !manual && !!stage && !isWorking();

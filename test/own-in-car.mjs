@@ -2,8 +2,9 @@
 import { check, report } from './_harness.mjs';
 import { startRobot } from './_robot-rig.mjs';
 import { actuatorHostPoints } from '../js/blocks/actuator-installation.js';
-import { motionIssue } from '../js/blocks/seat-rule.js';
-import { addBar, addMotor, addPlate, dropMotor, dropPart, isOwn, joinEnd, resizePart, safeSwing, settle, standOwn, startOwn, stepsOf, turnBar } from '../js/blocks/own-ops.js';
+import { motionIssue, solidsAt } from '../js/blocks/seat-rule.js';
+import { addBar, addMotor, addPlate, addReduction, dropMotor, dropPart, dropReduction, isOwn, joinEnd, resizePart, safeSwing, settle, standOwn, startOwn, stepsOf, turnBar } from '../js/blocks/own-ops.js';
+import { loadCheck } from '../js/blocks/load-check.js';
 
 async function begin(fn, opts, chassis = 'four-wheel-box-chassis') {
   const rig = await startRobot({ chassis }); rig.robot = { ...rig.robot, slots: { ...rig.robot.slots, [fn]: [] } };
@@ -41,4 +42,17 @@ const link = addBar(low.work, l.id, { hostId: up.id, holeId: at(up.id), holes: 5
 check('平行連桿：第三根桿子兩端都接上，舵機帶得動，不互撞', both.ok && lift.ok && await motionIssue(lift.work, new Set(l.rig.robot.slots.lift)) === '', both.reason || lift.reason);
 const f = await begin('arm', { up: false }), fb = addBar(f.rig.work, f.id, { hostId: f.plate.id, holeId: f.hole(40, 32), holes: 12, deg: 20 }), fs = await settle(fb.work, f.rig.robot, 'arm', f.id); check('平放的板：插銷露出來就自動墊高', !fs.hit && fs.moved && /隔柱/.test(fs.said.join('')), fs.said?.join('') || fs.hit);
 check('立起來和平放只換一個標記', isOwn(standOwn(f.rig.work, f.id, true).modules.find(q => q.id === f.id)) && standOwn(f.rig.work, f.id, true).modules.find(q => q.id === f.id).source === 'own-upright');
+
+// 齒輪減速：舵機改接 12 齒小齒輪，大齒輪和桿子一起轉。
+const g = await begin('arm', { up: true, cols: 15, rows: 9 }), gb = addBar(g.rig.work, g.id, { hostId: g.plate.id, holeId: g.hole(96, 48), holes: 14, deg: 0 }), gs = await safeSwing(gb.work, g.rig.robot, 'arm', g.id, { nodeId: gb.pin }), pull = (w, r) => loadCheck(w, r, { loadG: 200 }).rows[0].need, beforeGear = JSON.stringify(gs.work);
+const red = await addReduction(gs.work, g.id, { motor: gs.motor, teeth: 24 }), fit = red.ok ? await settle(red.work, gs.robot, 'arm', g.id, { redo: red.redo }) : {}; check('24 齒減速：裝得下、全行程不互撞，不動原作品', red.ok && !fit.hit && JSON.stringify(gs.work) === beforeGear, red.reason || fit.hit);
+if (red.ok && !fit.hit) {
+  const ratio = pull(fit.work, fit.robot) / pull(gs.work, gs.robot), swing = [-180, 0].map(a => { const m = solidsAt(fit.work, { [gs.motor]: a }).model.materialParts.find(q => q.partId === gb.id).pose.matrix; return Math.atan2(m[2], Math.hypot(m[0], m[1])) * 180 / Math.PI; });
+  check('舵機要出的力剩一半左右', Math.abs(ratio - .5) < .06, ratio); check('桿子轉的範圍不變（0～90 度）', Math.abs(Math.abs(swing[0] - swing[1]) - 90) < .5, swing.join());
+  const names = text(fit.work, g.id); check('步驟列出兩個齒輪，舵機還在', /主動齒輪12 齒/.test(names) && /減速齒輪24 齒/.test(names) && /舵機0–90°/.test(names), names);
+  g.rig.work = fit.work; g.rig.robot = fit.robot; check('存檔重開不互撞', await g.rig.clash(g.rig.reopen()) === '');
+  const undo = dropReduction(fit.work, g.id, gs.motor); check('拿掉減速：回到舵機直接帶動，角度一樣', undo.ok && !/齒輪/.test(text(undo.work, g.id)) && /舵機0–90°/.test(text(undo.work, g.id)), undo.reason || text(undo.work, g.id));
+}
+const tight = await addReduction(servo.work, a.id, { motor: servo.motor, teeth: 24, grow: false }), grown = await addReduction(servo.work, a.id, { motor: servo.motor, teeth: 24 }), back2 = grown.ok ? await settle(grown.work, servo.robot, 'arm', a.id, { redo: true }) : {};
+check('底板太小：不加大就說明原因；加大後裝得下', !tight.ok && tight.reason.length > 6 && grown.ok && !!grown.size && !back2.hit, [tight.reason, JSON.stringify(grown.size), grown.reason, back2.hit].join('｜')); check('反例：沒有舵機的桿子、不能用的齒數', !(await addReduction(bar.work, a.id, { motor: '9', teeth: 24 })).ok && !(await addReduction(servo.work, a.id, { motor: servo.motor, teeth: 18 })).ok);
 report('own-in-car');

@@ -38,9 +38,14 @@ const base = process.env.TEST_URL || 'http://127.0.0.1:8000', dir = process.env.
     await p.evaluate(() => window.blocks.undo()); await p.waitForTimeout(600); assert.equal(await S('(S,o,m)=>m[1].servoEnd'), 90, '一次復原');
     await p.locator('#ownSteps button').first().click(); await title('改「底板」'); await p.locator('[data-key="own/cols"]').fill('13'); await p.locator('[data-key="own/cols"]').press('Enter'); await p.waitForTimeout(500); await idle(); assert.deepEqual(await S('(S,o,m)=>[S.topo.params[m[0].gParam],S.topo.params[m[0].r1Param]/8+1,!!o.mount,m.length]'), [96, rows, true, 3], '改底板會重新裝好');
 
-    // 6 試動、結束、重開
+    // 6 太重：從「馬達夠不夠力」直接去加齒輪減速，底板自動加大；拿掉減速回到原來
+    await p.evaluate(() => window.blocks.stage(3)); const load = p.locator('[data-key=load]'); await load.fill('600'); await load.press('Enter'); await p.locator('#loadCheck [data-act=gear]').click(); await title('改「舵機」'); const before = await S('(S,o,m)=>m.length');
+    await p.locator('[data-key="own/teeth"]').selectOption('24'); await p.waitForTimeout(300); await idle(); await title('再帶 24 齒'); assert.match(await p.locator('.sg-note').first().textContent(), /力氣是原來的 2 倍.*底板加大到/); assert.deepEqual(await S("(S,o,m)=>[m.filter(c=>c.type==='gear').map(c=>c.teeth).join(),!!o.mount,m.length]"), ['12,24', true, before + 2]); await shot('7-gear');
+    await p.evaluate(() => window.blocks.stage(3)); await p.waitForFunction(() => document.querySelector('#loadCheck [data-load]')); assert.equal(await p.locator('#loadCheck [data-load=red]').count(), 0, '減速後舉得動'); await p.evaluate(() => window.blocks.undo()); await p.waitForTimeout(700); assert.equal(await S('(S,o,m)=>m.length'), before, '加減速是一步'); await p.evaluate(() => window.blocks.redo()); await p.waitForTimeout(700); await p.evaluate(() => window.blocks.stage(2, 'arm')); await p.locator('#stagePanel').getByRole('button', { name: '繼續設計這個機構' }).click(); await title('做好了');
+
+    // 7 試動、結束、重開
     await goText('試動看看'); await go.click(); await goText('停止模擬'); await p.waitForTimeout(1500); await go.click(); await p.waitForTimeout(500); assert.equal(await p.locator('.sg-note.bad').count(), 0, '模擬沒有互撞');
-    await p.waitForTimeout(1500); await p.reload(); await p.waitForFunction(() => window.blocks); await p.waitForTimeout(1500); await p.evaluate(() => window.blocks.stage?.(2, 'arm')); await p.waitForTimeout(1500); assert.deepEqual(await S('(S,o,m)=>[m.length,!!o.mount,m[1].servoEnd]'), [3, true, 90], '重開還在');
+    await p.waitForTimeout(1500); await p.reload(); await p.waitForFunction(() => window.blocks); await p.waitForTimeout(1500); await p.evaluate(() => window.blocks.stage?.(2, 'arm')); await p.waitForTimeout(1500); assert.deepEqual(await S('(S,o,m)=>[m.length,!!o.mount,m.filter(c=>c.type==="gear").length]'), [5, true, 2], '重開還在');
     await p.locator('#stagePanel').getByRole('button', { name: '繼續設計這個機構' }).click(); await title('做好了'); await shot('6-again'); assert.deepEqual(errors, []); console.log(`PASS own-in-car ${width}`); await p.context().close();
   } } finally { await b.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

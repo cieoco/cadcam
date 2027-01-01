@@ -8,7 +8,7 @@ import { motorRanges, solidsAt } from './seat-rule.js';
 import { placeAside } from './my-robot-place.js';
 import { planPinLock, planPinUnlock, pinPairs } from './pin-ops.js';
 import { OWN_UPRIGHT } from './module-card.js';
-import { BAR, END, P, PLATE, addBar, addMotor, addPlate, dropMotor, dropPart, isOwn, joinEnd, pointsOf, resizePart, safeSwing, settle, sizeMm, standOwn, startOwn, stepsOf, turnBar } from './own-ops.js';
+import { BAR, END, P, PLATE, TEETH, addBar, addMotor, addPlate, addReduction, dropMotor, dropPart, dropReduction, isOwn, joinEnd, pointsOf, reductionsOf, resizePart, safeSwing, settle, sizeMm, standOwn, startOwn, stepsOf, turnBar } from './own-ops.js';
 
 const NS = 'http://www.w3.org/2000/svg', ONE = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], SWING = new Set(['arm', 'gripper', 'aim', 'lift', 'storage']);
 const CSS = `#ownLines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;overflow:hidden}#ownLines text{font:700 15px var(--num);paint-order:stroke;stroke-width:4px}
@@ -211,9 +211,24 @@ export function createOwn(api, hooks) {
     if (s?.kind === 'plate') { body.append(plateFields(mine().find(c => c.id === s.id), s.id === base().id && mod().source === OWN_UPRIGHT)); if (s.id !== base().id) { body.append(button('拿掉這片板子', () => run('正在拿掉…', w => dropPart(w, id, s.id), () => { step = null; return '已拿掉，可以復原。'; }))); return [`改「${s.name}」`, '用兩個插銷固定在桿子上。']; } return [`改「${s.name}」`, '拖藍色圓點或打數字，會重新裝好並檢查互撞。']; }
     if (s?.kind === 'bar') { const c = mine().find(q => q.id === s.id), pts = pointsOf(workNow(), id), e = freeEnd(c), from = pts[c[e === 'p1' ? 'p2' : 'p1'].id], to = pts[c[e || 'p2'].id], deg = Math.round(Math.atan2(to.y - from.y, to.x - from.x) * 180 / Math.PI), list = [num('孔數', 'len', count(c, 'lenParam'), v => reshapeBar(c.id, v), { min: BAR.least, max: BAR.most })]; if (e && !c.motorMount) list.push(num('方向（度）', 'turn', deg, v => reshapeBar(c.id, count(c, 'lenParam'), v), { min: -360, max: 360 })); body.append(pair(...list), button('拿掉這根桿子', () => run('正在拿掉…', w => dropPart(w, id, c.id), r => { step = null; return `已拿掉${r.gone > 1 ? `，連同接在上面的 ${r.gone - 1} 片` : ''}，可以復原。`; }))); return [`改「${s.name}」`, `整根 ${sizeMm(count(c, 'lenParam'))} mm。${e ? '拖藍色圓點也可以。' : ''}`]; }
     if (s?.kind === 'pin') { const pairs = pinPairs(workNow(), s.id), locked = pairs.every(q => q.locked), act = locked ? planPinUnlock : planPinLock; if (pairs.length) body.append(toggle([['turn', '可以轉'], ['lock', '鎖住不轉']], locked ? 'lock' : 'turn', () => run('正在改插銷…', w => { let comps = w.comps; for (const q of pairs) { const r = act({ ...w, comps, points: pointsOf(w, id) }, q); if (!r.ok) return { ok: false, reason: r.message }; comps = r.comps || comps; } return { ok: true, work: { ...w, comps } }; }, () => locked ? '改成可以轉。' : '鎖住了，兩片會一起動。'))); return ['改插銷', '可以轉的才會被馬達帶動。']; }
-    if (s?.kind === 'motor') { const c = mine().find(q => q.id === s.part), n = c.motorMount.center, type = c.motorType === 'mg995' ? 'mg995' : 'tt'; if (type === 'mg995') { const swing = (a, b) => run('正在檢查新的角度…', w => { const r = dropMotor(w, id, s.id); return r.ok ? addMotor(r.work, id, { nodeId: n, type, face: c.motorMount.face, start: a, end: b, outputId: c.id }) : r; }, () => '角度改好了，沒有互撞。'); body.append(pair(num('從（度）', 'from', c.servoStart, v => swing(v, c.servoEnd), { min: -180, max: 180 }), num('轉到（度）', 'to', c.servoEnd, v => swing(c.servoStart, v), { min: -180, max: 180 }))); } body.append(button(`拿掉${s.name}`, () => run('正在拿掉…', w => dropMotor(w, id, s.id), () => { step = null; return '已拿掉，桿子和插銷留著。可以復原。'; }))); return [`改「${s.name}」`, `外殼裝在${c.motorMount.face === 'back' ? '背面' : '正面'}。`]; }
+    const gears = reductionsOf(workNow(), id), geared = s && gears.find(g => s.kind === 'motor' ? g.motor === s.id : s.kind === 'gear' && [g.small, g.big].includes(s.id));
+    if (s?.kind === 'motor' || geared) {
+      const c = mine().find(q => q.id === (geared ? geared.bar : s.part)), motor = geared ? geared.motor : s.id, host = geared ? mine().find(q => q.id === geared.small) : c, servo = host.motorType === 'mg995', face = host.motorMount.face, from = geared ? geared.start : c.servoStart, to = geared ? geared.end : c.servoEnd;
+      const swing = (a, b) => run('正在檢查新的角度…', async (w, tick) => { let r = geared ? dropReduction(w, id, motor) : { ok: true, work: w }; const n = geared ? mine().find(q => q.id === geared.big).p1.id : c.motorMount.center; if (r.ok) r = dropMotor(r.work, id, motor); if (r.ok) r = addMotor(r.work, id, { nodeId: n, type: servo ? 'mg995' : 'tt', face, start: a, end: b, outputId: c.id }); return r.ok && geared ? addReduction(r.work, id, { motor: r.motor, teeth: geared.teeth }, tick) : r; }, () => '角度改好了，沒有互撞。');
+      if (servo) body.append(pair(num('從（度）', 'from', from, v => swing(v, to), { min: -180, max: 180 }), num('轉到（度）', 'to', to, v => swing(from, v), { min: -180, max: 180 })));
+      if (servo && c.type === 'bar') body.append(gearBox(motor, geared));
+      body.append(button(`拿掉${servo ? '舵機' : '馬達'}`, () => run('正在拿掉…', w => { const r = geared ? dropReduction(w, id, motor) : { ok: true, work: w }; return r.ok ? dropMotor(r.work, id, motor) : r; }, () => { step = null; return '已拿掉，桿子和插銷留著。可以復原。'; })));
+      return [geared ? `舵機帶 12 齒，再帶 ${geared.teeth} 齒` : `改「${s.name}」`, geared ? `桿子轉得比較慢，力氣是原來的 ${f1(geared.teeth / 12)} 倍。角度是桿子轉的角度。` : `外殼裝在${face === 'back' ? '背面' : '正面'}。`];
+    }
     return hasMotor ? ['做好了，試動看看', '已經在車上，不用再裝一次。點下面任何一步都能回去改。'] : only ? ['從板上的孔拉出桿子', '桿子會自動用插銷接在那個孔。'] : ['裝上會動的來源', SWING.has(fn) ? '舵機轉到指定的角度，適合手臂和夾爪。' : '馬達一直轉，適合滾輪。'];
   }
+  /** 齒輪減速：選大齒輪幾齒；底板不夠大會自動加大，再檢查互撞。 */
+  function gearBox(motor, now) {
+    const d = el('div', 'sg-props'), s = el('select'), l = el('label', '', '齒輪減速（大齒輪）'); s.dataset.key = 'own/teeth'; s.append(new Option('不加，舵機直接帶動', '0'), ...TEETH.map(n => new Option(`${n} 齒：力氣 ${f1(n / 12)} 倍，慢 ${f1(n / 12)} 倍`, String(n)))); s.value = String(now?.teeth || 0); l.append(s); d.append(l);
+    s.onchange = () => { const teeth = Number(s.value); run(teeth ? '正在找放得下的位置…' : '正在拿掉齒輪…', async (w, tick) => { const r = now ? dropReduction(w, id, motor) : { ok: true, work: w, motor }; if (!r.ok || !teeth) return r; return addReduction(r.work, id, { motor: r.motor, teeth }, tick); }, r => { const m = reductionsOf(r.work, id)[0]; step = { kind: 'motor', id: String(m?.motor || r.motor || motor) }; return teeth ? `裝好了，力氣是原來的 ${f1(teeth / 12)} 倍。${r.size ? `底板加大到 ${r.size.cols} × ${r.size.rows} 孔。` : ''}${r.note || ''}` : '改回舵機直接帶動。'; }); };
+    return d;
+  }
+  const f1 = v => Math.round(v * 10) / 10;
   function plateFields(c, up) { return pair(num('長（孔）', 'cols', count(c, 'gParam'), v => reshape(c.id, { cols: v }), { min: PLATE.least, max: PLATE.most }), num(up ? '高（孔）' : '寬（孔）', 'rows', count(c, 'r1Param'), v => reshape(c.id, { rows: v }), { min: PLATE.least, max: PLATE.most }), el('small', 'sg-head', `${sizeMm(count(c, 'gParam'))} × ${sizeMm(count(c, 'r1Param'))} mm`)); }
   /** 主要按鈕：下一步該做什麼。 */
   function next() {
@@ -228,7 +243,8 @@ export function createOwn(api, hooks) {
   }
   return {
     on, fn: () => fn, start, open, close, panel, next, busy: () => on() && !!(tool || drag), root: () => group()?.root,
-    tap(x, y) { if (!on() || hooks.asking()) return false; if (tool) return true; const got = (api.viewer()?.partsAt?.(x, y)?.ids || []).map(q => String(q || '').split('/')[0]).find(q => S.comps.some(c => c.id === q)), c = mine().find(q => q.id === got); if (!c) return false; step = { kind: c.standardBlank?.kind === 'plate' ? 'plate' : 'bar', id: c.id }; tell(''); hooks.redo(); return true; },
+    tap(x, y) { if (!on() || hooks.asking()) return false; if (tool) return true; const got = (api.viewer()?.partsAt?.(x, y)?.ids || []).map(q => String(q || '').split('/')[0]).find(q => S.comps.some(c => c.id === q)), c = mine().find(q => q.id === got); if (!c) return false; step = { kind: c.standardBlank?.kind === 'plate' ? 'plate' : c.type === 'gear' ? 'gear' : 'bar', id: c.id }; tell(''); hooks.redo(); return true; },
+    /** 直接到某顆馬達那一步（「馬達夠不夠力」不夠時用）。 */ motor(m) { reset(); tell(''); step = { kind: 'motor', id: String(m) }; hooks.redo(); },
     /** 每次畫面更新後：接上目前的 3D；零件不見了就收起來。 */
     sync() { build(); const v = api.viewer(); if (v && v !== viewer) { off?.(); viewer = v; off = v.subscribeProjection(() => { if (live()) paint(); }); } if (id && !on()) { close(); return; } if (draft && !startOf(draft)) draft = null; if (hooks.asking()) asked = true; else if (asked && !isWorking()) { asked = false; if (on() && !tool && mine().length < 2) { step = null; tell(S.modules.find(m => m.id === group()?.root)?.mount ? '板子裝好了。' : '板子先放在旁邊，還是可以繼續做。'); tool = 'bar'; closer(); hooks.redo(); return; } } paint(); steps(); }
   };

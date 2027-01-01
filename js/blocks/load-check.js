@@ -26,17 +26,17 @@ function energy(at, list, up, load) {
   for (const p of at.solids) { const q = list.get(String(p.partId)); if (q) sum += q.g * G * z(p.pose.matrix, q.local); if (load?.part === p.partId) sum += load.g * G * z(p.pose.matrix, load.local); }
   return sum;
 }
-/** 夾著的東西掛在哪裡：夾爪裡伸得最遠的那片，沒有夾爪就用手臂末端。 */
-function loadAt(work, robot, at, grams) {
-  if (!(grams > 0)) return null; const own = owners(work.modules, robot), of = new Map(work.comps.map(c => [c.id, own.get(c.moduleId)])), fn = ['gripper', 'arm', 'lift'].find(f => groupsOf(work.modules, robot, f).length); if (!fn) return null;
-  const mine = at.model.materialParts.filter(p => of.get(p.partId) === fn), hub = work.comps.filter(c => c.isInput && of.get(c.id) === fn).map(c => at.model.materialParts.find(p => p.partId === c.id)).find(Boolean) || mine[0]; if (!hub) return null; const o = hub.pose.matrix.slice(12, 15); let best = null;
-  for (const p of mine) for (const q of p.geometry.outlines.flat()) { const m = p.pose.matrix, w = [0, 1, 2].map(i => m[i] * q.x + m[4 + i] * q.y + m[12 + i]), d = Math.hypot(...w.map((v, i) => v - o[i])); if (!best || d > best.d) best = { d, part: p.partId, local: [q.x, q.y, 0] }; }
+/** 夾著的東西掛在哪裡：夾爪（沒有就手臂、升降）裡動得最遠的那一點。other 是另一個姿勢。 */
+function loadAt(work, robot, at, other, grams) {
+  if (!(grams > 0) || !other) return null; const own = owners(work.modules, robot), of = new Map(work.comps.map(c => [c.id, own.get(c.moduleId)])), fn = ['gripper', 'arm', 'lift'].find(f => groupsOf(work.modules, robot, f).length); if (!fn) return null;
+  const then = new Map(other.model.materialParts.map(p => [p.partId, p.pose.matrix])), put = (m, q) => [0, 1, 2].map(i => m[i] * q.x + m[4 + i] * q.y + m[12 + i]); let best = null;
+  for (const p of at.model.materialParts) { if (of.get(p.partId) !== fn || !then.has(p.partId)) continue; for (const q of p.geometry.outlines.flat()) { const a = put(p.pose.matrix, q), b = put(then.get(p.partId), q), d = Math.hypot(...a.map((v, i) => v - b[i])); if (!best || d > best.d + 1e-6) best = { d, part: p.partId, local: [q.x, q.y, 0] }; } }
   return best && { ...best, g: grams, fn };
 }
 /** 每顆機構馬達：{ motor, fn, type, need（kgf·cm）, spec, stall, use, level, at（度）, from, to }。loadG：夾著的東西幾克。 */
 export function loadCheck(work, robot, { loadG = 0, samples = 9 } = {}) {
   const own = owners(work.modules, robot), ranges = motorRanges(work.comps), rest = Object.fromEntries([...ranges].map(([m, [a, b]]) => [m, b - a >= 359 ? 0 : a])), base = solidsAt(work, rest); if (!base) return null;
-  const up = base.model.viewUp === 'z' ? [0, 0, 1] : [0, 1, 0], list = masses(work, base), load = loadAt(work, robot, base, loadG), rows = [], jobs = [];
+  const up = base.model.viewUp === 'z' ? [0, 0, 1] : [0, 1, 0], list = masses(work, base), load = loadAt(work, robot, base, solidsAt(work, Object.fromEntries([...ranges].map(([m, [a, b]]) => [m, b - a >= 359 ? 0 : b]))), loadG), rows = [], jobs = [];
   for (const c of work.comps) { const f = own.get(c.moduleId), motor = String(c.motorMount?.motor || c.physicalMotor || c.p1?.physicalMotor || ''); if (!motor || !MOVES.has(f) || !ranges.has(motor) || jobs.some(j => j.motor === motor)) continue; jobs.push({ motor, fn: f, type: c.motorType || c.p1?.motorType || 'tt' }); }
   // 其他馬達停在哪裡會最吃力：手臂各關節互相影響，每顆都試最小、中間、最大。
   const lift = jobs.filter(j => ['arm', 'lift'].includes(j.fn)).map(j => j.motor);
