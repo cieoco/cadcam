@@ -108,7 +108,7 @@
     "bench-material-interference",
     "live-interference-status"
    ],
-   "status": "pending"
+   "status": "done"
   }
  ]
 }

@@ -63,4 +63,19 @@ const has = (w, n) => w.some(x => x.parts.some(p => p.startsWith(n)));
   const crank = n.comps.find(c => c.isInput && c.type === 'bar');
   check('存檔往返：四連桿曲柄 MG995 −60～60° 保留負角度', crank && crank.servoStart === -60 && crank.servoEnd === 60);
 }
+{
+  const { readFileSync } = await import('node:fs');
+  const { assemblyWork } = await import('../js/blocks/assembly-membership.js');
+  const { project } = JSON.parse(readFileSync(new URL('../examples/compact-parallel-claw.json', import.meta.url), 'utf8'));
+  const work = assemblyWork(project.comps, project.modules, { assemblyMembers: [project.modules[0].id] });
+  const args = { ...base(work), params: project.params, ranges: { '1': { lo: 0, hi: 0 } } };
+  const { plan } = IF.resolveSpacers(args);
+  const hits = IF.findInterference({ ...args, plan, pose: { '1': 0 } });
+  check('單一精巧平行夾爪放進組立，座板與齒輪不誤報干涉', work.comps.length === project.comps.length && hits.length === 0);
+  // 固定同一份候選層表，只改實體高度，驗證不會一律略過座板。
+  const lowered = work.comps.map(c => c.id === 'Blank2' ? { ...c, zlift: -2 } : c);
+  const collisions = IF.findInterference({ ...args, comps: lowered, plan, pose: { '1': 0 } });
+  check('同層候選中座板降到齒輪高度，仍回報座板與主動齒輪互撞',
+    collisions.some(h => h.kind === 'same-layer' && h.parts.includes('Blank2') && h.parts.includes('Gear3')));
+}
 report('bench-interference');
