@@ -10,7 +10,7 @@ import { boardInfo, boardsFor, layoutBoard, turned } from './electronics.js';
 import { boardById } from './board-specs.js';
 import { ON, carry, carryPlace } from './board-carry.js';
 import { keepHolds } from './align.js';
-import { boxChassis, placeItem, planSpace, wristBoxes, CHASSIS_RANGE, FITTED } from './space.js';
+import { boxChassis, placeItem, planSpace, wristBoxes, CHASSIS_RANGE, FITTED, doubleProblem } from './space.js';
 
 const cache = new Map();   // 同一組零件只算一次；零件、尺寸或孔改了就重算
 export function liveCard(work, ids, opts) {
@@ -25,6 +25,27 @@ export function boxSpec(work, ids) {
   const spec = { cols: holes(flat[0], 'gParam'), rows: holes(flat[0], 'r1Param'), wall: holes(side[0], 'r1Param') };
   return Object.entries(CHASSIS_RANGE).every(([k, [lo, hi]]) => spec[k] >= lo && spec[k] <= hi) && holes(side[0], 'gParam') === spec.cols ? spec : null;
 }
+// 不靠名稱或原始 id 辨識，加入機器人時共用設計與馬達均會重新編號。
+export function doubleSpec(work, ids) {
+  if (ids.length !== 4) return null;
+  const parts = work.comps.filter(c => ids.includes(c.moduleId)), plates = parts.filter(c => c.standardBlank?.kind === 'plate' && c.standardBlank.drill === 'all');
+  const wheels = parts.filter(c => c.motorType === 'tt' && c.wheelWidthMm === 15 && c.diameterMm === 65);
+  if (parts.length !== 8 || plates.length !== 4 || wheels.length !== 4) return null;
+  const sides = plates.filter(c => wheels.some(w => w.moduleId === c.moduleId)), flats = plates.filter(c => !sides.includes(c));
+  if (sides.length !== 2) return null;
+  const p = work.params, length = p[flats[0].gParam], width = p[flats[0].r1Param];
+  const spec = { kind: 'double', cols: length / 8 + 1, rows: width / 8 + 1, wall: 5 };
+  if (doubleProblem(spec) || plates.some(c => p[c.gParam] !== length || p[c.r1Param] !== (sides.includes(c) ? 32 : width))) return null;
+  for (const c of sides) {
+    const sel = work.modules.find(m => m.id === c.moduleId)?.mount?.face?.selection;
+    if (sel?.fastener?.setCount !== 3 || sel.faceRelations?.[0]?.offsetMm !== -10) return null;
+    for (const u of [16, length - 16]) {
+      const hole = c.holes.find(h => h.u === u && h.v === 16);
+      if (!hole || !wheels.some(w => w.motorMount?.frameBody === c.id && w.motorMount.center === hole.id)) return null;
+    }
+  }
+  return spec;
+}
 /** 任意底盤的空間，由立體模型量出；頂板是最高的水平標準板。沒有頂板回 null。 */
 export function chassisSpace(work, ids) {
   const deck = hostPlates(work, ids, 'chassis')[0]; if (!deck) return null;
@@ -37,7 +58,8 @@ export function chassisSpace(work, ids) {
   const floor = all.filter(([p]) => work.comps.some(c => c.id === p.partId && c.standardBlank?.kind === 'plate')).map(([p, b]) => ({ ...b, id: p.partId })).filter(b => b.hi[2] < -10 && b.hi[2] - b.lo[2] < 6 && b.hi[0] - b.lo[0] > A * 0.7 && b.hi[1] - b.lo[1] > B * 0.7).sort((a, b) => b.hi[2] - a.hi[2])[0];
   const inner = floor ? Math.min(B / 2, ...all.map(([, b]) => b).filter(b => b.lo[2] < -4 && b.hi[2] > floor.hi[2] + 4 && b.hi[0] - b.lo[0] > 15).map(b => Math.min(Math.abs(b.lo[1]), Math.abs(b.hi[1])))) : 0;
   const cabin = floor ? { width: Math.round(inner * 20) / 10, z0: Math.round((floor.hi[2] - ground) * 10) / 10, height: Math.round(-floor.hi[2] * 10) / 10 } : { width: 0, z0: 0, height: 0 };
-  return { spec: boxSpec(work, ids), resizable: !!boxSpec(work, ids), A, B, deckZ: Math.round((3 - ground) * 10) / 10, wallMm: boxSpec(work, ids) ? 3 : 0, cabin, box: lift(whole), deck: deck.id, floor: floor?.id || null };
+  const spec = boxSpec(work, ids) || doubleSpec(work, ids);
+  return { spec, resizable: !!spec, A, B, deckZ: Math.round((3 - ground) * 10) / 10, wallMm: spec && !spec.kind ? 3 : 0, cabin, box: lift(whole), deck: deck.id, floor: floor?.id || null };
 }
 /** 接合處在座板中心的位置；沒接上回 null。 */
 export function seatedAt(work, id) {
@@ -59,7 +81,7 @@ export function readSpace(work, robot) {
     const host = work.modules.find(m => m.id === g.root)?.mount?.to?.module, now = chassis?.ids.includes(host) ? seatedAt(work, g.root) : null, entry = g.ids.map(id => sourceEntry(work.modules.find(m => m.id === id))).find(Boolean), spot = { ...at(g.root, defaultZone(f.id, fns, entry?.id) || 'deck'), ...(now && !saved[g.root] ? { ...now, auto: true } : {}) }, own = work.modules.find(m => m.id === g.root)?.source === SEAT_SOURCE, made = g.ids.map(id => work.modules.find(m => m.id === id)?.source).find(q => q === OWN_UPRIGHT || q === OWN_FLAT), moduleId = entry?.id || (made ? made === OWN_UPRIGHT && spot.zone !== 'wrist' ? made : '' : !own && spot.zone !== 'wrist' && tooLow(liveCard(work, g.ids, { moduleId: '', zone: spot.zone })) ? OWN_UPRIGHT : '');
     if (spot.zone === 'wrist') delete spot.turn; const card = turnCard(liveCard(work, g.ids, { moduleId: own ? '' : moduleId, zone: spot.zone }), spot.turn); if (!card) { skipped.push(g.name); continue; }
     need.motors += card.motors; need.servos += card.servos;
-    items.push({ key: g.root, ids: g.ids, fn: f.id, label: g.name, moduleId, card, ...(own ? { seated: true } : {}), ...spot, ...(ch?.resizable && isFitted(work, g, moduleId) ? { fitted: true } : {}), ...(ch?.decks && moduleId === FITTED ? { alone: '要夾在「外包側板底盤」的兩片側板之間；這台底盤請改用「收放滾輪進料」' } : cannotMount(moduleId, spot.zone) ? { alone: cannotMount(moduleId, spot.zone) } : {}) });
+    items.push({ key: g.root, ids: g.ids, fn: f.id, label: g.name, moduleId, card, ...(own ? { seated: true } : {}), ...spot, ...(ch?.resizable && !ch.spec.kind && isFitted(work, g, moduleId) ? { fitted: true } : {}), ...((ch?.decks || ch?.spec?.kind === 'double') && moduleId === FITTED ? { alone: '要夾在「外包側板底盤」的兩片側板之間；這台底盤請改用「收放滾輪進料」' } : cannotMount(moduleId, spot.zone) ? { alone: cannotMount(moduleId, spot.zone) } : {}) });
   }
   const arm = items.find(i => i.fn === 'arm');
   if (!arm && waiting.some(k => groupsOf(work.modules, robot, 'arm').some(g => g.root === k))) for (const i of items.filter(k => k.zone === 'wrist')) { items.splice(items.indexOf(i), 1); waiting.push(i.key); }   // 手臂還沒確認：夾爪也先等
@@ -76,7 +98,7 @@ export function readSpace(work, robot) {
     }
     // 整疊要 59 mm 淨高；車頭進料要貼地，車艙不能加高，所以疊馬達盾板的板子改放頂板。
     if (board.clearMm && robot.space?.layerMm > 0) board = { ...board, clearMm: robot.space.layerMm };
-    const tall = !ch?.decks && items.some(i => i.fitted) && (board.heightMm > 0 ? board.heightMm + board.standMm : board.clearMm) > 39;
+    const tall = !ch?.decks && (ch?.spec?.kind === 'double' || items.some(i => i.fitted)) && (board.heightMm > 0 ? board.heightMm + board.standMm : board.clearMm) > (ch?.spec?.kind === 'double' ? 45 : 39);
     let spot = at(onto?.zone === ON ? '' : `board-${id}`, ch?.decks ? deckZone(ch, e, id, board) : tall ? 'deck' : 'cabin'); if (tall && spot.auto && spot.zone === 'cabin') spot = { zone: 'deck' };
     if (spot.stand) board = { ...board, standMm: spot.stand, clearMm: board.clearMm && board.clearMm + Math.max(0, spot.stand - board.standMm) };   // 自訂銅柱：墊高多少，艙內就多要多少
     items.push({ key: `board-${id}`, fn: 'electronics', label: board.name, board: ch?.decks && ['cabin', 'sideL', 'sideR'].includes(spot.zone) ? board : layoutBoard(board, !!ch?.decks), ...spot });
@@ -98,14 +120,28 @@ export const growKey = items => items.map(i => i.moduleId || i.key).sort().join(
  *  已經組立過的車（space.built）還放得下就維持不動，另外回報最小尺寸 least，讓使用者決定要不要縮小。 */
 export function planRobot(work, robot, read = readSpace(work, robot)) {
   const { ch, items } = read; if (!ch) return { ...read, plan: null };
-  const s = robot.space || {}, limit = work.sizeLimit || null, base = { limit, layerMm: s.layerMm || 0 }, loose = items.map(({ auto, x, y, z, turn, ...i }) => auto ? i : { ...i, x, y, z, turn }), lock = ch.resizable ? s.lock || null : null;
+  const double = ch.spec?.kind === 'double', s = robot.space || {}, limit = work.sizeLimit || null;
+  const base = { limit, kind: ch.spec?.kind, layerMm: double ? 0 : s.layerMm || 0 };
+  const loose = items.map(({ auto, x, y, z, turn, ...i }) => auto ? i : { ...i, x, y, z, turn });
+  let lock = ch.resizable && s.lock || null;
+  if (lock && double) lock = { ...lock, kind: 'double', wall: 5 };
+  else if (lock?.kind === 'double') lock = null;
+  const problem = double && lock && doubleProblem(lock);
+  if (problem) {
+    const plan = planSpace(items, { fixed: ch, limit });
+    plan.ok = false;
+    plan.issues.push({ kind: 'size', keys: [], level: 'error', text: problem });
+    return { ...read, plan, problem };
+  }
   const good = p => p.ok && !p.issues.length, here = v => planSpace(v, { limit, ...(ch.resizable ? { lock: lock || ch.spec } : { fixed: ch }) });
   const least = ch.resizable ? planSpace(loose, { ...base, ...(s.grow?.key === growKey(items) ? { atLeast: s.grow } : {}) }) : null;
   let plan;
-  if (ch.resizable && !lock && !read.built) plan = least;
+  if (ch.resizable && !lock && !read.built && (!double || s.built === false)) plan = least;
   else {
     plan = here(items); const again = good(plan) ? plan : here(loose); if (!good(plan) && (good(again) || again.ok >= plan.ok && again.issues.length < plan.issues.length)) plan = again;
-    if (least && !lock && (!good(plan) || ch.cabin.height < base.layerMm) && (ch.cabin.height < base.layerMm || good(least) || !plan.ok || least.ok && least.issues.length < plan.issues.length)) plan = least;
+    if (least && !lock && (!good(plan) || ch.cabin.height < base.layerMm) && (ch.cabin.height < base.layerMm || good(least) || !plan.ok || least.ok && least.issues.length < plan.issues.length)) {
+      plan = double ? planSpace(loose, { ...base, atLeast: ch.spec }) : least;
+    }
   }
   const same = ch.spec && plan.spec && ['cols', 'rows', 'wall'].every(k => ch.spec[k] === plan.spec[k]);
   if (plan) { plan = keepHolds(plan, limit); plan.carried = read.carried || []; }   // 記住的對齊：車體變大或對象搬走後跟著走

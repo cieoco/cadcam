@@ -473,7 +473,7 @@ export function createStage(app) {
   function seatBox(f, g) {
     const more = el('div', 'sg-more'), p = readPlan(), seat = p?.plan?.items?.find(i => i.key === g.root);
     if (!p) more.append(el('small', 'sg-head', '正在量每個機構占多大…')); else if (!p.plan) more.append(el('small', 'sg-head', '這個車體沒有水平的標準板，不能排位置。'));
-    else if (f.id === 'chassis') { const m = p.least || p.plan, c = m.ch; more.append(el('small', 'sg-head', c.decks ? '這台尺寸固定，機構鎖在前、後兩片橫板原有的孔上。' : `放現在這些，車體至少要長 ${c.A + 20} × 寬 ${c.B + 64} × 高 ${f1(c.box.hi[2])} mm。`), button('改車體大小、看上視圖…', () => space(api)), button('改車體的零件…', () => editParts(groups('chassis')[0]))); }
+    else if (f.id === 'chassis') { const m = p.least || p.plan, c = m.ch; more.append(el('small', 'sg-head', c.decks ? '這台尺寸固定，機構鎖在前、後兩片橫板原有的孔上。' : `放現在這些，車體至少要長 ${c.A + 20} × 寬 ${f1(c.box.hi[1] - c.box.lo[1])} × 高 ${f1(c.box.hi[2])} mm。`), button('改車體大小、看上視圖…', () => space(api)), button('改車體的零件…', () => editParts(groups('chassis')[0]))); }
     else if (!seat) more.append(el('small', 'sg-head', '這個機構沒有標準座板，請用「手動接合」。'));
     else {
       const arm = p.plan.items.some(k => k.fn === 'arm'), zones = seat.fn === 'gripper' && arm ? ['wrist', 'front', 'deck'] : ['front', 'deck', 'rear'], three = el('div', 'sg-three');

@@ -29,4 +29,79 @@ const damaged=structuredClone(work);damaged.comps.find(c=>c.id==='Wheel1_139').m
 const repaired=synchronizeDesignInstances(damaged);assert.ok(repaired.ok);assert.deepEqual(checkWork(repaired),[],'old materialized copies are repaired from their source and stable identity');const again=synchronizeDesignInstances(repaired);assert.deepEqual(again.comps,repaired.comps,'synchronizing does not churn motor-part IDs');
 const stored=storedProject(toSnapshot(work.comps,{params:work.params,assemblyMembers:work.assemblyMembers,projectName:work.projectName},work.counter,{modules:work.modules,fabrication:work.fabrication,motorAngles:work.motorAngles}));await prepareMotorParts(stored);const reopened=normalizeSnapshot(JSON.parse(JSON.stringify(stored)));assert.ok(reopened);assert.deepEqual(checkWork(synchronizeDesignInstances(reopened)),[]);assert.deepEqual(reopened.modules.find(m=>m.id==='Mod141').mount.face.selection.faceRelations,roof.mount.face.selection.faceRelations);
 await loadUnitStarts();assert.equal(getExample('four-wheel-chassis').title,'四輪雙層底盤');assert.equal(JSON.stringify(work),before,'validation and examples never mutate the source');assert.notEqual(fourWheelChassisSnapshot().comps,work.comps);
-console.log('four-wheel chassis: original dense grids, deck-to-side2 mounting, four independent motors, material verification, stable shared identities, save/reopen and example registration passed');
+
+
+import { DOUBLE_RANGE, boxChassis } from '../js/blocks/space.js';
+import { chassisSpace, doubleSpec, planRobot } from '../js/blocks/robot-space.js';
+import { resizeFourWheel, assembleSizedRobot } from '../js/blocks/four-wheel-resize.js';
+
+const ids = work.assemblyMembers, original = doubleSpec(work, ids);
+assert.deepEqual(original, { kind: 'double', cols: 20, rows: 16, wall: 5 });
+assert.equal(planRobot(work, { slots: { chassis: ids } }).resize, null);
+const geometry = w => w.comps.map(c => c.standardBlank
+  ? [c.id, w.params[c.gParam], w.params[c.r1Param], c.holes.map(h => [h.u, h.v, h.diameter])]
+  : [c.id, c.motorMount.center, c.motorMount.motor, c.motorMount.partId]);
+for (const cols of DOUBLE_RANGE.cols) for (const rows of DOUBLE_RANGE.rows) {
+  const spec = { ...original, cols, rows };
+  const r = await resizeFourWheel(work, ids, spec);
+  assert.ok(r.ok, r.reason);
+  const w = r.work, measured = chassisSpace(w, ids), expected = boxChassis(spec);
+  assert.deepEqual(measured.spec, spec);
+  assert.deepEqual(measured.cabin, expected.cabin);
+  for (const end of ['lo', 'hi']) for (const axis of [0, 1, 2])
+    assert.ok(Math.abs(measured.box[end][axis] - expected.box[end][axis]) < 0.1);
+  assert.deepEqual(checkWork(w), []);
+  const plans = tabNutPlans(w.comps, w.modules, w.params, { stockMm: 3, exportSettings: w.fabrication.export });
+  assert.equal(plans.length, 4);
+  assert.ok(plans.every(p => p.ok && p.sets.length === 3));
+  for (const c of w.comps.filter(c => c.standardBlank)) {
+    const count = cols * (w.params[c.r1Param] === 32 ? 5 : rows);
+    assert.equal(inspectPlateExport(c, [c.p1, c.p2, c.p3], {}).holes.length, count);
+  }
+  if (cols === DOUBLE_RANGE.cols[1] && rows === DOUBLE_RANGE.rows[1]) {
+    const back = await resizeFourWheel(w, ids, original);
+    assert.ok(back.ok, back.reason);
+    assert.deepEqual(geometry(back.work), geometry(work));
+  }
+}
+assert.match((await resizeFourWheel(work, ids, { ...original, rows: 1 })).reason, /寬/);
+assert.equal(JSON.stringify(work), before);
+
+const { startRobot } = await import('./_robot-rig.mjs');
+const rig = await startRobot({ chassis: 'four-wheel-chassis', arm: 'swap-tool-arm' });
+const arm = rig.group('arm').root;
+const mounted = await rig.build();
+assert.deepEqual(mounted.failed, []);
+assert.ok(rig.work.modules.find(m => m.id === arm).mount);
+const lock = { ...original, cols: 26, rows: 20 };
+const change = spec => assembleSizedRobot(rig.work, { ...rig.robot, space: { ...rig.robot.space, lock: spec } });
+const prior = JSON.stringify(rig.work);
+const refused = await change({ ...original, rows: 12 });
+assert.equal(refused.ok, false);
+assert.ok(refused.reason);
+assert.equal(JSON.stringify(rig.work), prior);
+const grown = await change(lock);
+assert.ok(grown.ok, grown.reason);
+assert.equal(JSON.stringify(rig.work), prior);
+rig.work = grown.work;
+rig.robot = grown.robot;
+const savedCar = rig.reopen();
+assert.ok(savedCar);
+assert.deepEqual(checkWork(savedCar), []);
+assert.deepEqual(doubleSpec(savedCar, rig.group('chassis').ids), lock);
+assert.ok(savedCar.modules.find(m => m.id === arm).mount);
+assert.deepEqual(savedCar.robot.space.lock, lock);
+
+// 只裝一塊已知孔距的電源板，改長寬後仍有四個實體固定孔。
+const battery = 'battery-2s-compact';
+const wired = await assembleSizedRobot(work, { slots: { chassis: ids, electronics: [] }, electronics: { battery } });
+assert.ok(wired.robot?.space.boards?.some(b => b.id === battery), wired.reason || wired.said?.join(''));
+const moved = await assembleSizedRobot(wired.work, { ...wired.robot, space: { ...wired.robot.space, lock } });
+assert.ok(moved.ok, moved.reason);
+assert.ok(moved.robot.space.boards.some(b => b.id === battery));
+for (const row of moved.robot.space.drilled) {
+  const plate = moved.work.comps.find(c => c.id === row.part);
+  assert.equal(row.holes.length, 4);
+  assert.ok(row.holes.every(([u, v]) => plate.holes.some(h => h.u === u && h.v === v && h.manufactured)));
+}
+console.log('four-wheel chassis: shared designs, four TT motors, joints, resize limits, remount and reopen passed');

@@ -78,8 +78,8 @@ export async function addMechanism(f, entry, api, box) {
       const roots = FUNCTIONS.filter(k => k.id !== 'chassis' && k.id !== 'electronics').flatMap(k => groupsOf(S.modules, S.topo.robot, k.id)).filter(g => (f.id === 'chassis' || g.ids.some(id => ids.includes(id))) && !S.modules.find(m => m.id === g.root)?.mount).map(g => g.root), robot = S.topo.robot;
       S.topo.robot = { ...robot, space: { ...robot.space, place: { ...robot.space?.place, ...Object.fromEntries(roots.map(r => [r, { ...robot.space?.place?.[r], wait: true }])) } } }; ask = f.id === 'chassis' ? roots[0] || '' : roots.find(r => ids.includes(r)) || ''; text = ask ? '先看建議的位置，再按「放這裡」。' : '';
     } else if (chassisIn() && others) try {
-      const r = await (await import('./robot-assemble.js')).assembleRobot(workNow(), S.topo.robot, { tick });
-      if (r) { apply(r.work, r.robot); text = r.said.join(''); } else text = '這個車體沒有水平的標準板可以承接，機構先放在旁邊，請換一個車體。';
+      const r = await (await import('./four-wheel-resize.js')).assembleSizedRobot(workNow(), S.topo.robot, { tick });
+      if (r?.reason) text = r.reason; else if (r) { apply(r.work, r.robot); text = r.said.join(''); } else text = '這個車體沒有水平的標準板可以承接，機構先放在旁邊，請換一個車體。';
     } catch (e) { if (e !== SKIP) throw e; text = '先放在旁邊，之後在「組立」按「裝上」。'; }
     S.undoStack.splice(before + 1);   // 加入、換掉與接合合成一次復原
     return `${nameOf(f)}${swap ? '換成' : '放入'}「${entry.name}」。${text}`;
@@ -94,7 +94,7 @@ export async function dropGroup(f, g, api) {
   let robot = assign(S.topo.robot, null, g.ids); if (robot.space) robot = { ...robot, space: { ...robot.space, place } };
   let work = r.work, more = '';
   if (Object.values(place).some(p => p?.zone === 'on' && p.host === f.id) && !groupsOf(work.modules, robot, f.id).length) {   // 它身上有 Blockly 板：板子回到車體
-    api.notify('正在把上面的 Blockly 板放回車體…'); const a = await (await import('./robot-assemble.js')).assembleRobot(work, robot); if (a) { work = a.work; robot = a.robot; more = '上面的 Blockly 板放回車體。'; }
+    api.notify('正在把上面的 Blockly 板放回車體…'); const a = await (await import('./four-wheel-resize.js')).assembleSizedRobot(work, robot); if (a?.reason) { api.notify(a.reason); return; } if (a) { work = a.work; robot = a.robot; more = '上面的 Blockly 板放回車體。'; }
   }
   window.blocks.pushUndo(); apply(work, robot); refresh(); api.notify(`「${g.name}」已拿掉，可以復原。${more}`);
 }
@@ -144,7 +144,8 @@ export async function runResize(box, api, group, id, values, told) {
 }
 export function runAssembly(box, api, robot = S.topo.robot, { again = [] } = {}) {   // again：零件逐件改過的機構，位置沒變也要重新裝、重新檢查
   return busy(box, api, '正在準備…', async tick => {
-    const { assembleRobot } = await import('./robot-assemble.js'), { release } = await import('./my-robot-join.js'), r = await assembleRobot(again.reduce((w, id) => w.modules.find(m => m.id === id)?.mount ? release(w, id) || w : w, workNow()), robot, { tick }); if (!r) { api.notify('目前的底盤沒有水平的標準板可以承接，請換一個底盤。'); return ''; }
+    const { assembleSizedRobot } = await import('./four-wheel-resize.js'), { release } = await import('./my-robot-join.js'), r = await assembleSizedRobot(again.reduce((w, id) => w.modules.find(m => m.id === id)?.mount ? release(w, id) || w : w, workNow()), robot, { tick }); if (!r) { api.notify('目前的底盤沒有水平的標準板可以承接，請換一個底盤。'); return ''; }
+    if (r.reason) { api.notify('沒有改動。' + r.reason); return ''; }
     const was = robot.space?.place || {}, now = r.robot.space?.place || {}, shifted = FUNCTIONS.flatMap(f => groupsOf(r.work.modules, r.robot, f.id).filter(g => was[g.root]?.auto && Number.isFinite(was[g.root].x) && Number.isFinite(now[g.root]?.x) && Math.hypot(was[g.root].x - now[g.root].x, was[g.root].y - now[g.root].y) > 0.5).map(() => nameOf(f)));
     if (shifted.length) r.said.push(`為了放得下，${[...new Set(shifted)].join('、')}挪了位置；想固定就用「搬」放到要的地方。`);
     window.blocks.pushUndo(); apply(r.work, r.robot);

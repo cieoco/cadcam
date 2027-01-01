@@ -8,8 +8,23 @@ import { seatBoard, turned } from './electronics.js';
 const P = 8, EDGE = 6.5, SIDE = 16, KEEP = 61, GAP = 8, WALL = 3;   // SIDE：側板內 TT 馬達深度；KEEP：車頭外伸時至少留在頂板上的長度（48 mm 孔距加兩邊）；WALL：側板立在頂板兩側占去的厚度
 const mm = holes => (holes - 1) * P + 2 * EDGE, r1 = v => Math.round(v * 10) / 10, up = v => Math.ceil(v * 10 - 1e-6) / 10;
 export const CHASSIS_RANGE = Object.freeze({ cols: [18, 60], rows: [16, 44], wall: [7, 16] });
-/** 外包側板底盤：孔數 → 空間。與 ball-car.js 的 chassisRecipe 同一套尺寸，test/space.mjs 用立體模型核對。 */
-export function boxChassis({ cols = 25, rows = 18, wall = 7 } = {}) {
+/** 雙層底盤保留原車 120 mm 軸距下限與三組榫槽，最大孔數沿用現有底盤規劃上限。 */
+export const DOUBLE_RANGE = Object.freeze({ cols: [20, 60], rows: [12, 44] });
+export function doubleProblem(spec) {
+  for (const [k, [lo, hi]] of Object.entries(DOUBLE_RANGE)) {
+    if (!Number.isInteger(spec[k]) || spec[k] < lo || spec[k] > hi)
+      return `頂板${k === 'cols' ? '長' : '寬'}須為 ${mm(lo)}～${mm(hi)} mm，每格 8 mm。留出 TT 馬達與三組榫槽的位置，並限制全孔板加工範圍。`;
+  }
+  return '';
+}
+/** 依底盤結構把孔數換成空間。雙層底盤兩側各占艙內 29 mm，輪外緣各超出板邊 19 mm。 */
+export function boxChassis({ kind, cols = kind === 'double' ? 20 : 25, rows = kind === 'double' ? 16 : 18, wall = 7 } = {}) {
+  if (kind === 'double') {
+    const A = mm(cols), B = mm(rows);
+    return { spec: { kind, cols, rows, wall: 5 }, resizable: true, A, B, deckZ: 58, wallMm: 0,
+      cabin: { width: B - 58, z0: 10, height: 45 },
+      box: { lo: [-A / 2 - 10, -B / 2 - 19, 0], hi: [A / 2 + 10, B / 2 + 19, 65] } };
+  }
   const more = (wall - 7) * P, A = mm(cols), B = mm(rows), deckZ = 55 + more;
   return { spec: { cols, rows, wall }, resizable: true, A, B, deckZ, wallMm: WALL, cabin: { width: B - 2 * SIDE, z0: 13, height: 39 + more }, box: { lo: [-A / 2 - 10, -B / 2 - 32, 0], hi: [A / 2 + 10, B / 2 + 32, deckZ + Math.max(8, 10 - more)] } };
 }
@@ -195,11 +210,18 @@ export function autoPlace(ch, items) {
 }
 /** 由空間推算底盤：先求排得下，再取最小；超出最大外形就說明差多少與可以怎麼改，不硬做。
  *  lock：使用者鎖定的 { cols, rows, wall }；layerMm：使用者填的艙內淨高。fixed：不能改尺寸的底盤（直接用它的空間）。atLeast：孔數下限。 */
-export function planSpace(items, { limit = null, lock = null, layerMm = 0, fixed = null, atLeast = null } = {}) {
+export function planSpace(items, { limit = null, lock = null, layerMm = 0, fixed = null, atLeast = null, kind = lock?.kind } = {}) {
+  const range = kind === 'double' ? DOUBLE_RANGE : CHASSIS_RANGE;
+  if (lock && kind === 'double' && !fixed && doubleProblem(lock)) {
+    const r = planSpace(items, { fixed: boxChassis({ kind }), limit });
+    r.ok = false;
+    r.issues.push({ kind: 'size', keys: [], level: 'error', text: doubleProblem(lock) });
+    return r;
+  }
   const tryOne = ch => { const placed = autoPlace(ch, items); return { ch, items: placed, ...checkSpace(ch, placed, limit) }; };
-  if (fixed || lock) { const r = tryOne(fixed || boxChassis(lock)); return { ...r, spec: r.ch.spec || null, fixes: r.ok ? [] : fixesFor(r, items, !!lock) }; }
+  if (fixed || lock) { const r = tryOne(fixed || boxChassis({ ...lock, kind })); return { ...r, spec: r.ch.spec || null, fixes: r.ok ? [] : fixesFor(r, items, !!lock) }; }
   const tall = Math.max(39, layerMm || 0, ...items.filter(i => i.board && i.zone === 'cabin' && !(items.some(k => k.fitted) && !(i.board.heightMm > 0))).map(i => needOf(i.board))), wall = Math.min(CHASSIS_RANGE.wall[1], Math.max(7, 7 + Math.ceil((tall - 39) / P - 1e-9)));
-  const span = ([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i), all = span(CHASSIS_RANGE.cols).flatMap(cols => span(CHASSIS_RANGE.rows).map(rows => [cols, rows])).filter(([c, r]) => c >= (atLeast?.cols || 0) && r >= (atLeast?.rows || 0)).sort((p, q) => p[0] + p[1] - q[0] - q[1] || p[0] * p[1] - q[0] * q[1]);
+  const span = ([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i), all = span(range.cols).flatMap(cols => span(range.rows).map(rows => [cols, rows])).filter(([c, r]) => c >= (atLeast?.cols || 0) && r >= (atLeast?.rows || 0)).sort((p, q) => p[0] + p[1] - q[0] - q[1] || p[0] * p[1] - q[0] * q[1]);
   const sized = r => r.issues.filter(i => i.level === 'error' && i.kind !== 'limit' && i.kind !== 'alone').length, calm = r => r.issues.every(i => i.kind === 'limit' || i.kind === 'alone');
   // 「最小」取長加寬最小，才不會排出又細又長的車。車艙先一字排開；做不到才試兩塊並排。
   const search = pairs => {
@@ -208,7 +230,7 @@ export function planSpace(items, { limit = null, lock = null, layerMm = 0, fixed
   const need = items.filter(i => i.card && !i.on && !i.fitted && !i.alone).reduce((a, i) => a + i.card.seatMm[0] * (i.card.posture === 'flat' ? i.card.seatMm[1] : 3), 0);
   for (const [cols, rows] of all) {
     if (mm(cols) * mm(rows) < need && least) continue;
-    const r = tryOne({ ...boxChassis({ cols, rows, wall }), pairs }), bad = sized(r), over = r.issues.some(i => i.kind === 'limit' && i.level === 'error');
+    const r = tryOne({ ...boxChassis({ cols, rows, wall, kind }), pairs }), bad = sized(r), over = r.issues.some(i => i.kind === 'limit' && i.level === 'error');
     if (!bad && calm(r) && !over) return { ...r, spec: r.ch.spec, fixes: [] };
     if (!bad && !over) best ||= r; if (!bad && calm(r)) roomy ||= r;
     if (!least || bad < sized(least)) least = r;

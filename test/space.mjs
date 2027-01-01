@@ -15,7 +15,9 @@ const facts = async id => { const t = builtinTemplate(id); await prepareMotorPar
 const box = await facts('four-wheel-box-chassis'), formula = boxChassis(box.spec), near = (a, b) => Math.abs(a - b) < 0.11;
 check('外包側板底盤：公式與立體模型相同', box.resizable && near(box.A, formula.A) && near(box.B, formula.B) && near(box.deckZ, formula.deckZ) && ['width', 'z0', 'height'].every(k => near(box.cabin[k], formula.cabin[k])) && [0, 1, 2].every(i => near(box.box.lo[i], formula.box.lo[i]) && near(box.box.hi[i], formula.box.hi[i])), JSON.stringify([box, formula]));
 check('艙內實測：淨高 39、長 205、可用寬 117', formula.cabin.height === 39 && formula.A === 205 && formula.cabin.width === 117);
-const plain = await facts('four-wheel-chassis'); check('四輪雙層底盤：尺寸由模型量出，不能改', plain && !plain.resizable && plain.A === 165 && plain.cabin.height > 30, JSON.stringify(plain?.cabin));
+const plain = await facts('four-wheel-chassis'); check('四輪雙層底盤：尺寸由模型量出，可改長寬', plain && plain.resizable && plain.A === 165 && plain.cabin.height > 30, JSON.stringify(plain?.cabin));
+const wideDeck = planSpace([{ key: 'wide', label: '發射座', card: M['flywheel-hood'], zone: 'deck' }], { kind: 'double', atLeast: plain.spec });
+check('雙層底盤跟著機構加寬，保持原本的艙高', wideDeck.ok && wideDeck.ch.B > plain.B && wideDeck.ch.cabin.height === 45 && wideDeck.spec.kind === 'double');
 const every = Array.from({ length: ROWS[1] - ROWS[0] + 1 }, (_, i) => ROWS[0] + i), widest = rows => { for (let c = CELLS[1]; c >= CELLS[0]; c--) if (!cellsProblem(c, { ballMm: 42, rows })) return c; return null; };
 check('進料寬與撿球車同一規則', every.every(r => intakeCells(r) === widest(r)));
 

@@ -208,7 +208,7 @@
     "four-wheel-chassis",
     "space"
    ],
-   "status": "pending"
+   "status": "done"
   }
  ]
 }
