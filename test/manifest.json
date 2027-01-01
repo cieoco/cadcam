@@ -205,6 +205,8 @@
     "test/joint-axial-layout.mjs",
     "test/assembly-parallel-pin.mjs",
     "test/assembly-hole-display.mjs",
+    "test/chassis-resize.mjs",
+    "test/chassis-resize-car.mjs",
     "test/four-wheel-chassis.mjs",
     "test/four-wheel-gripper-car.mjs",
     "test/chassis-tab-nut.mjs",
