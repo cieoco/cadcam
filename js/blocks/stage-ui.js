@@ -157,7 +157,7 @@ export function createStage(app) {
   }
   // ---- 改尺寸（docs/SDD-MODULE-RESIZE.md）----
   let sizer = null, sizeTool = null, edited = null, knob = { key: null, info: null };
-  const RESIZABLE = new Set(['parallel-arm', 'compact-parallel-claw', 'compact-crab-claw', 'rack-parallel-gripper', 'scissor-lift']);   // 已開放整組改尺寸的機構；其餘仍進設計頁逐件改
+  const RESIZABLE = new Set(['parallel-arm', 'compact-parallel-claw', 'compact-crab-claw', 'rack-parallel-gripper', 'geared-dual-gripper', 'scissor-lift']);   // 已開放整組改尺寸的機構；其餘仍進設計頁逐件改
   const resizable = g => !!g && g.ids.some(id => RESIZABLE.has(sourceEntry(S.modules.find(m => m.id === id))?.id)), shapeOf = g => JSON.stringify([S.comps.filter(c => g.ids.includes(c.moduleId)), Object.entries(S.topo.params).filter(([k]) => S.comps.some(c => g.ids.includes(c.moduleId) && Object.values(c).includes(k)))]);
   const stopSize = () => { if (sizer) { sizer = null; sizeTool.close(); } };
   const editParts = async g => { stopSize(); edited = { root: g.root, fn: sel?.fn, shape: shapeOf(g), on: !!S.modules.find(m => m.id === g.root)?.mount }; await window.blocks.setMode('design'); window.blocks.setDesignFocus(g.root); };

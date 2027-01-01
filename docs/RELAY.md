@@ -39,81 +39,22 @@
 
 ~~~ai-relay-v1
 {
- "batch": "parts1",
+ "batch": "parts2",
  "packages": [
   {
-   "id": "B1",
-   "goal": "把兩支過時的瀏覽器測試更新到現在的操作流程：preview-edit 與 syringe-inline",
+   "id": "C1",
+   "goal": "再開放一種夾爪整組改尺寸：連桿雙側夾爪（vex-v5-dual-jaw-claw）",
    "accept": [
-    "啟動瀏覽器的寫法和 test/browser/hotkeys.cjs 相同（有 CHROMIUM 環境變數用內附瀏覽器，否則 channel: 'msedge'），網址一律用 TEST_URL，不再寫死 Chrome 路徑、埠號或磁碟路徑",
-    "操作步驟對照目前的 blocks.html 與 js/blocks/ 更新；原本在檢查的行為（預覽中選零件、改尺寸、復原、沒有網頁錯誤）要保留，不能為了通過而刪掉檢查",
-    "手機寬度 390 與桌機寬度都要測",
-    "只改測試；如果發現程式真的有錯，不要改程式，在測試裡用註解寫清楚並保留會失敗的檢查"
+    "先讀 docs/SDD-MODULE-RESIZE.md，照「新增一種機構」的步驟做；做法比照 js/blocks/machines/geared-dual-gripper.js。配方搬到 js/blocks/machines/dual-jaw-claw.js，recipes/vex-v5-dual-jaw-claw.mjs 用預設值呼叫它，examples/vex-v5-dual-jaw-claw.json 不能改變",
+    "開放一到兩個學生看得懂的參數；範圍由全行程不互撞、切得出來決定，不要自己猜。曲柄連桿兩側要一起改，改完仍然左右對稱",
+    "KNOBS 加上 read、facts、lift、broken；在 js/blocks/stage-ui.js 只改 RESIZABLE 那一行",
+    "test/module-resize-more.mjs 新增檢查：範圍的四個角落、讀得回原尺寸、改了再改回去相同、逐件改過的不覆蓋、裝車後不互撞"
    ],
    "files": [
-    "test/browser/preview-edit.cjs",
-    "test/browser/syringe-inline.cjs"
-   ],
-   "tests": [
-    "browser:preview-edit",
-    "browser:syringe-inline"
-   ],
-   "status": "pending"
-  },
-  {
-   "id": "B2",
-   "goal": "把兩支過時的瀏覽器測試更新到現在的操作流程：servo-output-plate 與 motor-plates",
-   "accept": [
-    "啟動瀏覽器的寫法和 test/browser/hotkeys.cjs 相同，網址一律用 TEST_URL，不再寫死 Chrome 路徑、埠號或磁碟路徑",
-    "操作步驟對照目前的 blocks.html 與 js/blocks/ 更新；原本檢查的行為（輸出孔數、固定孔不能點、播放後位置、沒有網頁錯誤）要保留，不能為了通過而刪掉檢查",
-    "手機寬度 390 與桌機寬度都要測",
-    "只改測試；如果發現程式真的有錯，不要改程式，在測試裡用註解寫清楚並保留會失敗的檢查"
-   ],
-   "files": [
-    "test/browser/servo-output-plate.cjs",
-    "test/browser/motor-plates.cjs"
-   ],
-   "tests": [
-    "browser:servo-output-plate",
-    "browser:motor-plates"
-   ],
-   "status": "pending"
-  },
-  {
-   "id": "B3",
-   "goal": "整車資訊加上翻車檢查：機構動到各種姿勢時，重心還在不在輪子圍起來的範圍內",
-   "accept": [
-    "新檔 js/blocks/tip-check.js 是純資料、沒有 DOM。supportOf(model, comps) 由輪子（wheelWidthMm 有值的零件）最低點與輪寬兩端算出俯視的凸多邊形；tipOf(polygon, point) 回傳重心到最近一邊的距離（mm），在外面是負值，並指出是車頭、車尾、左邊還是右邊",
-    "worstTip(work) 用 js/blocks/seat-rule.js 現有的 motorRanges、solidsAt 對每顆會動的機構馬達取最小、0、最大三個角度，組合最多 27 個，回傳餘量最小的那個姿勢；車輪馬達不算",
-    "js/blocks/machine-summary-ui.js 的展開內容加一行：餘量大於等於 10 mm 寫「機構動到最遠時，重心離輪子外緣還有 N mm」，0 到 10 mm 加「很接近，容易翻」，負值寫「會往車頭翻，超出 N mm」並用現有的 over 樣式",
-    "有零件沒有重量資料、沒有輪子或輪子不到三個接地點時，寫明缺什麼、不給結論，不可以當成安全",
-    "用到才以動態 import 載入，不增加啟動檔案；播放中不重算，姿勢停下後才算，作品沒變就用上次的結果",
-    "test/machine-summary.mjs 新增檢查：手算得出的方形輪距與偏心重心、超出時為負值與方向、重量不明時沒有結論、examples/ball-intake-car.json 有結果"
-   ],
-   "files": [
-    "js/blocks/tip-check.js",
-    "js/blocks/machine-summary-ui.js",
-    "test/machine-summary.mjs"
-   ],
-   "tests": [
-    "machine-summary"
-   ],
-   "status": "pending"
-  },
-  {
-   "id": "B4",
-   "goal": "再開放一種夾爪整組改尺寸：立座雙齒輪夾爪（geared-dual-gripper）",
-   "accept": [
-    "先讀 docs/SDD-MODULE-RESIZE.md，照「新增一種機構」的步驟做；配方搬到 js/blocks/machines/geared-dual-gripper.js 成為可帶參數的函式，recipes/geared-dual-gripper.mjs 改成用預設值呼叫它，產生的 examples/geared-dual-gripper.json 不能改變",
-    "開放爪長（8 mm 一格）與張開角度兩個參數；範圍由全行程不互撞、切得出來決定，不要自己猜",
-    "KNOBS 加上 read、facts、lift、broken，寫法比照同檔案的 compact-crab-claw；說明文字用學生看得懂的話",
-    "不要改 js/blocks/stage-ui.js；開放按鈕（RESIZABLE）由 Claude 最後接上",
-    "test/module-resize-more.mjs 新增檢查：範圍的四個角落、讀得回原尺寸、改了再改回去和原來相同、逐件改過的不覆蓋、裝車後不互撞"
-   ],
-   "files": [
-    "js/blocks/machines/geared-dual-gripper.js",
-    "recipes/geared-dual-gripper.mjs",
+    "js/blocks/machines/dual-jaw-claw.js",
+    "recipes/vex-v5-dual-jaw-claw.mjs",
     "js/blocks/module-resize.js",
+    "js/blocks/stage-ui.js",
     "test/module-resize-more.mjs",
     "docs/SDD-MODULE-RESIZE.md"
    ],
@@ -124,26 +65,22 @@
    "status": "pending"
   },
   {
-   "id": "B5",
-   "goal": "比較版本：把現在的車存成一個版本，之後並排看大小、重量與零件差多少",
+   "id": "C2",
+   "goal": "自己設計的機構可以加齒輪減速：先做計算部分",
    "accept": [
-    "新檔 js/blocks/version-compare.js 是純資料：factsOf(summary, comps) 取長寬高、重量（有零件沒有重量時標「至少」）、切割片數、馬達數與舵機數；compareFacts(a, b) 回傳每一列的兩個數字與差值，沒有資料的列寫「不知道」而不是 0",
-    "新檔 js/blocks/version-compare-ui.js：視窗列出存過的版本（名稱可改、最多 5 個、可刪）與現在的作品並排，差值用加減號；按「換回這個版本」先問一次，換回後可以按復原。用 js/blocks/my-robot-ui.js 匯出的 shell、el、button 做視窗",
-    "版本連同作品快照存在瀏覽器的 localStorage，讀寫都要 try/catch；存不下時明白告訴使用者沒有存成功",
-    "在 js/blocks/ui-commands.js 的「專案」群組加「比較版本…」，在 js/blocks/app.js 只加一個動態載入的 window.blocks.openVersions，不改其他地方",
-    "手機寬度 390 時表格不能左右捲動，按鈕高度至少 44px",
-    "test/ui-commands.mjs 新增檢查：指令存在；factsOf 與 compareFacts 的數字、不知道的列、相同版本差值為 0"
+    "在 js/blocks/own-ops.js 新增 addReduction(work, id, { motor, teeth })：把舵機直接帶動的那根桿子，改成 12 齒小齒輪接舵機、teeth 齒（16、20、24、28、32、36）大齒輪和桿子一起轉。大齒輪的軸是桿子原來的孔，小齒輪的軸是底板上另一個相距剛好的孔（模數 4，中心距＝(12＋teeth)×2 mm，必須落在 8 mm 格孔上；落不上的齒數就說明並回傳不行）",
+    "大齒輪用兩個插銷固定在桿子上，會一起轉；做法參考 recipes/geared-lift-arm.mjs 與 swap-tool-arm.mjs。標準齒輪用 standardBlank kind gear 的 8 mm 孔陣",
+    "舵機角度換算成桿子轉的範圍不變（超過 180 度就縮到 180 度並說明）；沿用現有的 settle 檢查互撞，小齒輪放哪一個孔由程式逐一試，第一個不互撞的就用",
+    "純資料，不改輸入，沒有 DOM；回傳形式和同檔案其他函式相同（ok、work、reason）。dropMotor、dropPart、resizePart 對有齒輪的機構仍然正確，stepsOf 多列出齒輪與齒數",
+    "test/own-in-car.mjs 新增檢查：24 齒時 loadCheck（js/blocks/load-check.js）算出的需要力約為原來的一半；存檔重開不變；全行程不互撞；放不下時說明原因且不改作品"
    ],
    "files": [
-    "js/blocks/version-compare.js",
-    "js/blocks/version-compare-ui.js",
-    "js/blocks/ui-commands.js",
-    "js/blocks/app.js",
-    "test/ui-commands.mjs"
+    "js/blocks/own-ops.js",
+    "test/own-in-car.mjs"
    ],
    "tests": [
-    "ui-commands",
-    "machine-summary"
+    "own-in-car",
+    "load-check"
    ],
    "status": "pending"
   }
@@ -152,6 +89,13 @@
 ~~~
 
 ## 交接紀錄（新的在上面）
+
+### 合併 parts1、2027.01.01.3｜2027-01-01 Claude
+
+- B1–B5 由 Codex 施工，和雲端的「馬達夠不夠力」「電控先看位置」合併。B3 修正一處：`four-wheel-chassis` 的頂板反著放，翻車方向說反了；現在和工作台標「車頭」同一個規則。
+- B4 的夾爪已接上「改尺寸」按鈕（`stage-ui.js` 的 `RESIZABLE`）。
+- 新增 `test/browser/versions.cjs`、`load-check.cjs`。`my-robot-join.cjs`（三台車從空白到輸出）桌機與手機六趟通過，在合併前跑的。
+- 下一批 parts2 已排在上面，視窗開著就會自動開始。C2 的畫面由 Claude 之後接上。
 
 ### D2｜2027-01-01 Claude
 

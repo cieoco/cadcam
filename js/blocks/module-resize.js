@@ -3,6 +3,7 @@
 import { signature } from './machines/car-plan.js';
 import { PARALLEL_ARM, parallelArmRecipe } from './machines/parallel-arm.js';
 import { CRAB_CLAW, crabClawClose, crabClawGap, crabClawRecipe } from './machines/compact-crab-claw.js';
+import { GEARED_DUAL, gearedDualGap, gearedDualReach, gearedDualRecipe } from './machines/geared-dual-gripper.js';
 import { PARALLEL_CLAW, parallelClawClose, parallelClawGap, parallelClawRecipe } from './machines/compact-parallel-claw.js';
 import { RACK_GRIPPER, rackGripperGap, rackGripperRecipe } from './machines/rack-parallel-gripper.js';
 import { SCISSOR, scissorHeights, scissorRecipe } from './machines/scissor-lift.js';
@@ -60,6 +61,23 @@ export const KNOBS = Object.freeze({
     read(work, ids) { const c = starts(work, ids, '左側 138° 內勾蟹爪'), m = rangeOf(work, ids); return c && armOf(c, 0) && m ? { arm: armOf(c, 0), open: -m[0] } : null; },
     facts: v => jaws([crabClawGap(v, crabClawClose(v)), crabClawGap(v, -v.open)]), lift: (now, base) => { const r = v => Math.hypot((v.arm - 2) * P + 32 * Math.cos(42 * Math.PI / 180), 32 * Math.sin(42 * Math.PI / 180)); return r(base) / r(now); },
     broken(work, ids) { const c = all(['左側 138° 內勾蟹爪', '右側 138° 內勾蟹爪'].map(n => starts(work, ids, n))); return c && armOf(c[0], 0) !== armOf(c[1], 0) ? '左右兩爪不一樣長，夾起來會不對稱。' : ''; }
+  },
+  'geared-dual-gripper': {
+    base: GEARED_DUAL, recipe: gearedDualRecipe, keeps: '兩個齒輪帶著左右爪一起開合。爪子越長，合起來時爪尖靠得越近。', power: GRIP,
+    fields: [
+      { id: 'arm', label: '爪長', hint: '從上方固定孔量到爪尖中心。越長伸得越遠，但夾得越輕', min: 48, max: 80, step: 8, of: v => v * P, to: mm => mm / P },
+      { id: 'open', label: '張開角度', unit: '°', hint: '每支爪從原位往外轉幾度。張得越開，兩旁要留越多空間', min: 10, max: 60, step: 5, of: v => v, to: v => v }
+    ],
+    read(work, ids) {
+      const c = starts(work, ids, '左側同步夾指'), m = rangeOf(work, ids);
+      return c && armOf(c, 1) && m?.[0] === -14 ? { arm: armOf(c, 1), open: m[1] } : null;
+    },
+    facts: v => jaws([gearedDualGap(v, -14), gearedDualGap(v, v.open)]),
+    lift: (now, base) => gearedDualReach(base) / gearedDualReach(now),
+    broken(work, ids) {
+      const c = all(['左側同步夾指', '右側同步夾指'].map(n => starts(work, ids, n)));
+      return c && [0, 1].some(i => armOf(c[0], i) !== armOf(c[1], i)) ? '左右兩爪不一樣長，夾起來會偏向一邊。' : '';
+    }
   },
   'rack-parallel-gripper': {
     base: RACK_GRIPPER, recipe: rackGripperRecipe, keeps: '左右夾指一起改，保持一樣高、直線開合。',

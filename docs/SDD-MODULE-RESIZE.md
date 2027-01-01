@@ -24,10 +24,17 @@
 
 重量比例只用「同一顆舵機，力矩不變」換算，連桿自重、晃動與強度未算，未實測。夾力用指尖到轉軸的距離換算；剪刀用全行程中升得最快（最吃力）的那一度換算。
 
+## 立座雙齒輪夾爪（B4，待控制程式驗收與 Claude 接上按鈕）
+
+- 爪長從上方固定孔量到爪尖中心，48–80 mm，每格 8 mm。兩側一起改，固定孔距仍是 16 mm。張開角度從原位往外量，10–60°，每格 5°。原尺寸為 72 mm、35°。60° 是逐度掃描的驗收上限，未判定更大角度必然碰撞。
+- 比對範例時，預設配方和還原後的配方都先經作品讀回、正規化與重新存檔，再與目錄 JSON 全文比對。直接由 `saveWork` 輸出的欄位順序和計數器與目錄版不同，讀回時 `counter` 會依現有 ID 從 8 補到 96。
+- 短端保留伸出齒輪的爪尖。原位時爪尖中心高度為 8 ＋ 爪長 × cos 15°，48 mm 是高出齒輪外半徑 36 mm 至少一個爪寬 13 mm 的第一格。合到底固定在 −14°，80 mm 的兩個圓頭淨距約 0.61 mm，88 mm 已重疊約 7.15 mm。這是模型間距，未計加工公差。
+- `test/module-resize-more.mjs` 檢查四角及中間爪長的最大行程，從 −14° 到張開端逐度檢查材料干涉，並核對加工檢查、預設 JSON、改回原尺寸、逐件修改保護與四輪底盤裝車。較小的張開角度涵蓋相同行程的一部分。範圍以這些檢查通過為準，未實測。
+
 ## 程式
 - `js/blocks/module-resize.js`：`KNOBS`（參數、讀回、原理檢查）、`knobsOf`、`preview`、`resizeModule`。
 - `js/blocks/module-resize-ui.js`：卡片裡的表單與預覽。`stage-ui.js` 的 `RESIZABLE` 決定哪些機構走這裡。
-- 配方 `js/blocks/machines/{parallel-arm,compact-parallel-claw,compact-crab-claw,rack-parallel-gripper,scissor-lift}.js`；`recipes/` 同名檔用預設值，範例 JSON 不變。
+- 配方 `js/blocks/machines/{parallel-arm,compact-parallel-claw,compact-crab-claw,geared-dual-gripper,rack-parallel-gripper,scissor-lift}.js`；`recipes/` 同名檔用預設值，範例 JSON 不變。
 - 判斷「逐件改過」時，裝車鑽的固定孔、讓開馬達停用的孔與孔的順序不算修改；因此在這組上另外指定加工的空孔，整組改尺寸後會回到配方的樣子。
 
 ## 新增一種機構

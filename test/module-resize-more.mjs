@@ -1,10 +1,33 @@
-// 整組改尺寸：三種夾爪與剪刀升降（docs/SDD-MODULE-RESIZE.md）。算式要和立體模型一致，裝得回去，逐件改過不覆蓋。
+// 整組改尺寸：四種夾爪與剪刀升降（docs/SDD-MODULE-RESIZE.md）。算式要和立體模型一致，裝得回去，逐件改過不覆蓋。
 import { check, report } from './_harness.mjs';
 import { startRobot } from './_robot-rig.mjs';
 import { KNOBS, knobsOf, resizeModule, valuesOf } from '../js/blocks/module-resize.js';
-import { buildRecipe } from '../js/blocks/work-builder.js';
+import { readFileSync } from 'node:fs';
+import { gearedDualGap } from '../js/blocks/machines/geared-dual-gripper.js';
+import defaultRecipe from '../recipes/geared-dual-gripper.mjs';
+import { prepareMotorParts, readStoredProject, storedProject } from '../js/blocks/project-envelope.js';
+import { normalizeSnapshot, toSnapshot } from '../js/blocks/schema.js';
+import { toMotorParts } from '../js/blocks/motor-part.js';
+import { buildRecipe, closeWork, saveWork } from '../js/blocks/work-builder.js';
 
+const dual = 'geared-dual-gripper';
+const original = readFileSync(new URL('../examples/geared-dual-gripper.json', import.meta.url), 'utf8').replaceAll('\r\n', '\n').trimEnd();
+async function sameExample(recipe) {
+  const r = await buildRecipe({ recipe, check: false });
+  if (!r.ok) return false;
+  const { payload } = saveWork({ workId: r.workId });
+  closeWork(r.workId);
+  // 目錄範例經過讀回再存檔，正規化會依孔位 ID 補足 counter 並整理欄位順序。
+  await prepareMotorParts(payload);
+  const s = normalizeSnapshot(readStoredProject(payload));
+  if (!s) return false;
+  const saved = storedProject(toMotorParts(toSnapshot(s.comps, s, s.counter, s)));
+  return JSON.stringify(saved, null, 2) === original;
+}
+check('立座夾爪：預設配方重產的 JSON 不變', await sameExample(defaultRecipe));
+check('立座夾爪：80 mm 合到底還有空隙，再長一格會相撞', gearedDualGap({ arm: 10 }, -14) > 0 && gearedDualGap({ arm: 11 }, -14) < 0 && !valuesOf(dual, { arm: 88, open: 35 }));
 const CASES = [
+  [dual, 'gripper', { arm: 64, open: 45 }, '72,35', [{ arm: 6, open: 10 }, { arm: 6, open: 60 }, { arm: 10, open: 10 }, { arm: 10, open: 60 }]],
   ['compact-parallel-claw', 'gripper', { link: 64, tip: 64 }, '40,56', [{ link: 5, tip: 5 }, { link: 9, tip: 5 }, { link: 5, tip: 9 }, { link: 9, tip: 9 }]],
   ['compact-crab-claw', 'gripper', { arm: 88, open: 45 }, '72,30', [{ arm: 8, open: 10 }, { arm: 8, open: 60 }, { arm: 15, open: 10 }, { arm: 15, open: 60 }]],
   ['rack-parallel-gripper', 'gripper', { open: 80, finger: 96 }, '101,80', [{ finger: 8, open: 11 }, { finger: 8, open: 60 }, { finger: 16, open: 11 }, { finger: 16, open: 60 }]],
@@ -14,16 +37,26 @@ const CASES = [
 const world = (p, q, h) => { const m = p.pose.matrix; return [0, 1, 2].map(i => m[i] * q.x + m[4 + i] * q.y + m[8 + i] * h + m[12 + i]); };
 for (const [id, fn, mm, was, corners] of CASES) {
   const k = KNOBS[id];
-  for (const v of corners) { const r = await buildRecipe({ recipe: k.recipe(v) }), f = k.fields.map(q => q.of(v[q.id])); check(`${id} 範圍的角落 ${f.join('／')}：在範圍內、動得了、全行程不互撞、切得出來`, k.fields.every((q, i) => f[i] >= q.min && f[i] <= q.max && !((f[i] - q.min) % q.step)) && r.ok && r.check.dof.mobility === 1 && r.check.motion.motors[0].ok && r.check.machining.ok && r.check.material.status === 'pass', r.message || JSON.stringify([f, r.check?.material?.status])); }
+  // 立座每一種爪長都掃到最大角度，較小的張開角度共用這段行程。
+  const cases = id === dual ? [...corners, ...[7, 8, 9].map(arm => ({ arm, open: 60 }))] : corners;
+  for (const v of cases) {
+    const recipe = k.recipe(v);
+    if (id === dual) recipe.sampleAngles = Array.from({ length: v.open + 15 }, (_, i) => i - 14);
+    const r = await buildRecipe({ recipe }), f = k.fields.map(q => q.of(v[q.id])); check(`${id} 範圍的角落 ${f.join('／')}：在範圍內、動得了、全行程不互撞、切得出來`, k.fields.every((q, i) => f[i] >= q.min && f[i] <= q.max && !((f[i] - q.min) % q.step)) && r.ok && r.check.dof.mobility === 1 && r.check.motion.motors[0].ok && r.check.machining.ok && r.check.material.status === 'pass', r.message || JSON.stringify([f, r.check?.material?.status])); }
   for (const f of k.fields) { let ok = true; for (let v = f.min; v <= f.max; v += f.step) if (f.of(f.to(v)) !== v) ok = false; check(`${id} ${f.label}：畫面上的每個數字換過去再換回來都一樣`, ok); }
-  const rig = await startRobot({ chassis: 'four-wheel-box-chassis', ...(fn === 'gripper' ? { arm: 'parallel-arm' } : {}), [fn]: id }); await rig.build(); const g = rig.group(fn), info = await knobsOf(rig.work, rig.robot, g), before = JSON.stringify([rig.work, rig.robot]);
+  const rig = await startRobot({ chassis: 'four-wheel-box-chassis', ...(fn === 'gripper' && id !== dual ? { arm: 'parallel-arm' } : {}), [fn]: id }); await rig.build(); const g = rig.group(fn), info = await knobsOf(rig.work, rig.robot, g), before = JSON.stringify([rig.work, rig.robot]);
   check(`${id}：剛引用時讀得到尺寸，和範例相同`, info && !info.edited && !info.changed.length && !info.broken && info.fields.map(f => f.value).join() === was, JSON.stringify(info));
   const r = await resizeModule(rig.work, rig.robot, g, id, valuesOf(id, mm)); check(`${id}：改完裝得回車上，輸入不變`, r.ok && JSON.stringify([rig.work, rig.robot]) === before, r.reason); if (!r.ok) continue;
   rig.work = r.work; rig.robot = r.robot; const g2 = rig.group(fn), now = await knobsOf(rig.work, rig.robot, g2);
   check(`${id}：讀得回新尺寸、名稱照舊、不互撞`, !now.edited && !now.broken && now.fields.every(f => f.value === mm[f.id]) && g2.name === g.name && !!rig.work.modules.find(m => m.id === g2.root).mount && await rig.clash(rig.reopen()) === '', JSON.stringify(now.fields));
   const back = await resizeModule(rig.work, rig.robot, g2, id, now.base); check(`${id}：回得到原尺寸`, back.ok && !(await knobsOf(back.work, back.robot, { root: back.root, ids: back.robot.slots[fn] })).changed.length, back.reason);
+  if (id === dual && back.ok) {
+    const restored = await knobsOf(back.work, back.robot, { root: back.root, ids: back.robot.slots[fn] });
+    check('立座夾爪：還原後整組和原範例相同', !restored.edited && !restored.broken && await sameExample(k.recipe(restored.values)));
+    check('立座夾爪：原尺寸的爪尖開口與夾力比例', k.facts(restored.values).map(f => f.value).join() === '136,8' && k.lift(restored.values, k.base) === 1 && k.lift(now.values, k.base) > 1);
+  }
   // 把左右（或其中一支）改成不一樣長：要警告，也不能整組重算
-  const odd = structuredClone(rig.work), c = odd.comps.find(q => g2.ids.includes(q.moduleId) && /左側 138|左側平行從動桿|^左夾指|剪刀臂 A/.test(q.name)); if (c.standardBlank.arms) c.standardBlank.arms[0].holes++; else if (c.lenParam) odd.params[c.lenParam] += 8; else { const p = odd.params[c.gParam] > odd.params[c.r1Param] ? c.gParam : c.r1Param; odd.params[p] += 8; }
+  const odd = structuredClone(rig.work), c = odd.comps.find(q => g2.ids.includes(q.moduleId) && /左側同步夾指|左側 138|左側平行從動桿|^左夾指|剪刀臂 A/.test(q.name)); if (c.standardBlank.arms) c.standardBlank.arms[id === dual ? 1 : 0].holes++; else if (c.lenParam) odd.params[c.lenParam] += 8; else { const p = odd.params[c.gParam] > odd.params[c.r1Param] ? c.gParam : c.r1Param; odd.params[p] += 8; }
   const bad = await knobsOf(odd, rig.robot, g2), no = await resizeModule(odd, rig.robot, g2, id, k.base); check(`反例 ${id}：逐件改成不一樣長會警告，也不整組覆蓋`, /不一樣長|不等長/.test(bad.broken) && bad.edited && !no.ok && /逐件改過/.test(no.reason), JSON.stringify([bad.broken, bad.edited]));
 }
 // 畫面上寫的數字＝立體模型量到的
