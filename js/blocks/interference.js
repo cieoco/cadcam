@@ -21,6 +21,7 @@ import { jawCenterline } from './plate-geometry.js';
 import { memberStock } from './member-stock.js';
 import { deriveMotorMounts, buildPlan, normalizeSpacers } from './build-plan-core.js?v=20261007_7';
 import { rackGuideThetaRange, rackStopTrims } from './rack-limits.js';
+import { faceCandidateModel } from './face-candidate.js';
 
 const D2R = Math.PI / 180;
 // 重疊（最小穿透深度）超過這個值才算撞；貼邊、公差級的擦邊不算。
@@ -411,6 +412,29 @@ function createChecker({ comps, modules = [], params = {}, plan, motorIds = [], 
     ? '在組裝姿態（全部馬達 0°）'
     : `在馬達 ${pose.motor} 轉到 ${Math.round(pose.angleDeg)}° 時`;
 
+  // 製作計畫只用主接點分層，標準板的局部孔與馬達安裝面可能讓實體另在一層。
+  // 平面機構的軸向位置不隨角度變化，只在疑似碰撞時取一次組立模型。
+  let materialSpans;
+  function materialSpan(part, pose) {
+    if (!materialSpans) {
+      materialSpans = new Map();
+      try {
+        const work = { comps: list, modules: modList, params, exportSettings, fabrication, joint };
+        const { model } = faceCandidateModel({ work }, { motorAngles: pose.motorAngles });
+        for (const p of model?.materialParts || []) {
+          const m = p.pose?.matrix, t = p.geometry?.thicknessMm;
+          if (Math.abs(m?.[10]) !== 1 || !Number.isFinite(m[14]) || !Number.isFinite(t) || t <= 0) continue;
+          const end = m[14] + m[10] * t;
+          materialSpans.set(p.partId, [Math.min(m[14], end), Math.max(m[14], end)]);
+        }
+      } catch { /* 無法建立實體時仍保留原檢查。 */ }
+    }
+    return materialSpans.get(part.compId || part.name);
+  }
+  const isSeparatePlate = p => {
+    const c = compById.get(p.compId);
+    return c?.frameSeparate && c.standardBlank?.kind === 'plate';
+  };
   const layerOfParts = new Map();
   parts.forEach(p => { if (!layerOfParts.has(p.layer)) layerOfParts.set(p.layer, []); layerOfParts.get(p.layer).push(p); });
 
@@ -430,6 +454,10 @@ function createChecker({ comps, modules = [], params = {}, plan, motorIds = [], 
         // Meshing tooth envelopes may overlap; fused arms must still be checked.
         const overlap=meshPair?(polysOverlap(ap.slice(1),bp)||polysOverlap(ap,bp.slice(1))):polysOverlap(ap,bp);
         if (overlap) {
+          if (isSeparatePlate(a) || isSeparatePlate(b)) {
+            const za = materialSpan(a, pose), zb = materialSpan(b, pose);
+            if (za && zb && !zOverlap(...za, ...zb)) continue;
+          }
           report('same-layer', [a.name, b.name], layer, pose,
             `${a.name} 與 ${b.name} 同在第 ${layer} 層，${when(pose)}會互相重疊。建議：改到不同層（上移一層）或調整位置。`);
         }
@@ -483,6 +511,11 @@ function createChecker({ comps, modules = [], params = {}, plan, motorIds = [], 
         if (j.parts.includes(v.name) || j.parts.some(n => sameBody(n, v.name))) return;
         if (seen.has(keyOf('hardware', [...j.parts, v.name]))) return;
         if (polysOverlap(disc, partPolys(pose, v))) {
+          // 製作層號夾在馬達與輸出件之間，實體卻可能完全在軸段外。
+          if (j.kind === 'motor-shaft' && jp.length === 2) {
+            const a = materialSpan(jp[0], pose), b = materialSpan(jp[1], pose), z = materialSpan(v, pose);
+            if (a && b && z && !zOverlap(Math.min(a[0], b[0]), Math.max(a[1], b[1]), ...z)) return;
+          }
           report('hardware', [...j.parts, v.name], v.layer, pose,
             `關節 ${j.id}（${j.parts.join('、')}）中間的 ${Math.round(j.standoffMm * 10) / 10} mm 隔柱穿過第 ${v.layer} 層，${when(pose)}隔柱會刮到 ${v.name}。建議：調整零件路徑，或避免讓這顆螺絲跨過這一層。`);
         }
