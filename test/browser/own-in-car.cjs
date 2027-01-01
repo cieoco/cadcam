@@ -43,13 +43,12 @@ const base = process.env.TEST_URL || 'http://127.0.0.1:8000', dir = process.env.
     const add = mirrorButton('做成左右對開'), remove = mirrorButton('拿掉對開');
     const motorStep = p.locator('#ownSteps button').filter({ hasText: /^舵機/ });
     const mirrorStep = p.locator('#ownSteps button').filter({ hasText: /^對開\s*\d/ });
-    const fits = async b => assert.ok(await b.evaluate(e => e.getBoundingClientRect().height >= 44 &&
-      document.documentElement.scrollWidth <= innerWidth && e.getBoundingClientRect().right <= innerWidth));
+    const fits = async b => { await b.waitFor(); await p.waitForTimeout(800); const r = await b.evaluate(e => ({ height: Math.round(e.getBoundingClientRect().height * 10) / 10, over: document.documentElement.scrollWidth - innerWidth, right: Math.round(e.getBoundingClientRect().right - innerWidth) })); assert.ok(r.height >= 44 && r.over <= 0 && r.right <= 0, JSON.stringify(r)); };
     await fits(add); await add.click(); await goText('確認對開'); await fits(go);
     assert.equal(await S('(S,o,m)=>m.length'), 3, '建議還沒套用');
     await go.click(); await idle();
     assert.equal(await head(), '左右對開', await p.locator('#stagePanel').innerText());
-    assert.equal(await S('(S,o,m)=>m.length'), 6);
+    assert.equal(await S('(S,o,m)=>m.length'), 6); await shot('5-mirror');
     await motorStep.click(); await fits(remove);
     await mirrorStep.click(); await title('左右對開');
     assert.equal(await mirrorStep.getAttribute('aria-current'), 'step');
@@ -81,7 +80,7 @@ const base = process.env.TEST_URL || 'http://127.0.0.1:8000', dir = process.env.
         const { apply, refresh } = await import('/js/blocks/my-robot-ui.js');
         const { resizePart, addBar, settle, isOwn } = await import('/js/blocks/own-ops.js');
         const id = seed.work.modules.find(isOwn).id, plate = seed.work.comps.find(c => c.moduleId === id);
-        let r = resizePart(seed.work, id, plate.id, slide ? { cols: 13, rows: 20 } : { cols: 19, rows: 13 });
+        let r = slide ? { ok: true, work: seed.work } : resizePart(seed.work, id, plate.id, { cols: 19, rows: 13 });
         if (!r.ok) throw Error(r.reason);
         if (!slide) {
           const hole = r.work.comps.find(c => c.id === plate.id).holes.find(h => h.u === 128 && h.v === 64);
@@ -96,14 +95,16 @@ const base = process.env.TEST_URL || 'http://127.0.0.1:8000', dir = process.env.
       const tool = p.locator('[data-tool=' + kind + ']');
       await fits(tool); await tool.click(); await title('點底板'); await p.waitForTimeout(600);
       const before = await S('(S,o,m)=>m.length');
-      await tap(await spot('[data-hole="' + await holeId(32, slide ? 112 : 64) + '"]'));
+      await tap(await spot('[data-hole="' + await holeId(slide ? 40 : 32, slide ? 24 : 64) + '"]'));
       if (!slide) {
         await title('點桿子');
         await tap(await spot('[data-hole="' + await S('(S,o,m)=>m[1].p2.id') + '"]'));
       }
       await goText('確認裝' + name);
       assert.equal(await S('(S,o,m)=>m.length'), before);
-      await go.click(); await idle(); await title('改「' + name);
+      if (slide) assert.match(await p.locator('.sg-note').first().textContent(), /放不下.*底板加大到 \d+ × \d+ 孔/);
+      await shot('8-' + kind + '-ask');
+      await go.click(); await idle(); await title('改「' + name); await shot('8-' + kind);
       await p.locator('#ownSteps button').filter({ hasText: name }).first().click();
       if (slide) {
         const length = p.locator('[data-key="own/stroke"]');

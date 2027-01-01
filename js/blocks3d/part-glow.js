@@ -33,6 +33,8 @@ export function createPartGlow(dynamic) {
   }
   return {
     ghost, ghostSolids,
+    /** 半透明預覽佔的範圍（沒有就是 null），全覽時一起放進畫面。 */
+    bounds() { const box = shade && new THREE.Box3().setFromObject(shade); return box && !box.isEmpty() ? box : null; },
     /** rules：[{ test(pickKey, partId), color, fill, edge }]，前面的優先。 */
     set(next) { rules = next || []; refresh(); }, refresh,
     /** 第一條規則亮起的範圍上緣中央，給名稱標籤用。 */

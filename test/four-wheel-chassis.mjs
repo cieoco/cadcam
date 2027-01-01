@@ -105,3 +105,13 @@ for (const row of moved.robot.space.drilled) {
   assert.ok(row.holes.every(([u, v]) => plate.holes.some(h => h.u === u && h.v === v && h.manufactured)));
 }
 console.log('four-wheel chassis: shared designs, four TT motors, joints, resize limits, remount and reopen passed');
+
+// 畫面重畫後，馬達佔用的孔在 standardBlank.mountHoles：一樣要認得、改得動
+{
+  const { planActuatorPlateHoles } = await import('../js/blocks/actuator-plate-holes.js'), { resizeFourWheel } = await import('../js/blocks/four-wheel-resize.js'), { doubleSpec: read } = await import('../js/blocks/robot-space.js');
+  const raw = fourWheelChassisSnapshot(), drawn = { ...raw, ...(({ comps, fabrication }) => ({ comps, ...(fabrication ? { fabrication } : {}) }))(planActuatorPlateHoles(raw, { assembly: true })) }, all = drawn.modules.map(m => m.id);
+  assert.ok(drawn.comps.some(c => c.standardBlank?.mountHoles?.length), '畫面上的樣子');
+  const spec = read(drawn, all); assert.deepEqual([spec?.cols, spec?.rows], [20, 16]);
+  const big = await resizeFourWheel(drawn, all, { ...spec, cols: 24, rows: 18 }); assert.ok(big.ok, big.reason); assert.deepEqual([read(big.work, all).cols, read(big.work, all).rows], [24, 18]);
+}
+console.log('four-wheel chassis resizes from the state the page really holds');

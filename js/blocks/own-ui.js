@@ -8,7 +8,7 @@ import { motorRanges, solidsAt } from './seat-rule.js';
 import { placeAside } from './my-robot-place.js';
 import { planPinLock, planPinUnlock, pinPairs } from './pin-ops.js';
 import { OWN_UPRIGHT } from './module-card.js';
-import { addSlide, dropSlide, slidesOf, addSyringe, dropSyringe, resizeSyringe, BAR, END, P, PLATE, TEETH, addMirror, mirrorsOf, dropMirror, addBar, addMotor, addPlate, addReduction, dropMotor, dropPart, dropReduction, isOwn, joinEnd, pointsOf, reductionsOf, resizePart, safeSwing, settle, sizeMm, standOwn, startOwn, stepsOf, turnBar } from './own-ops.js';
+import { fitSlide, dropSlide, slidesOf, fitSyringe, dropSyringe, resizeSyringe, BAR, END, P, PLATE, TEETH, addMirror, mirrorsOf, dropMirror, addBar, addMotor, addPlate, addReduction, dropMotor, dropPart, dropReduction, isOwn, joinEnd, pointsOf, reductionsOf, resizePart, safeSwing, settle, sizeMm, standOwn, startOwn, stepsOf, turnBar } from './own-ops.js';
 
 const NS = 'http://www.w3.org/2000/svg', ONE = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], SWING = new Set(['arm', 'gripper', 'aim', 'lift', 'storage']);
 const CSS = `#ownLines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;overflow:hidden}#ownLines text{font:700 15px var(--num);paint-order:stroke;stroke-width:4px}
@@ -109,27 +109,31 @@ export function createOwn(api, hooks) {
     await new Promise(resolve => setTimeout(resolve, 20));
     if (ticket !== token) return;
     const bare = edit && kind === 'slide' ? dropSlide(work, id, edit) : { ok: true, work };
-    const r = !bare.ok ? bare : kind === 'slide' ? await addSlide(bare.work, id, opts)
-      : edit ? await resizeSyringe(work, id, edit, opts.stroke) : await addSyringe(work, id, opts);
+    const tick = () => new Promise(resolve => setTimeout(resolve)), robot = S.topo.robot;
+    const r = !bare.ok ? bare : kind === 'slide' ? await fitSlide(bare.work, robot, fn, id, opts, tick)
+      : edit ? await resizeSyringe(work, id, edit, opts.stroke) : await fitSyringe(work, robot, fn, id, opts, tick);
     if (ticket !== token || !on()) return;
-    const seated = r.ok && await settle(r.work, S.topo.robot, fn, id);
+    const seated = r.ok && (edit && kind === 'syringe' ? await settle(r.work, robot, fn, id) : r);
     if (ticket !== token || !on()) return;
     if (source !== mirrorSource()) { reset(); tell('作品改過了，請再選一次。', true); }
     else if (!r.ok || seated.hit) {
       cand = { ...opts, edit, bad: true }; tell(why(r.reason || seated.hit), true);
     } else {
       cand = { ...opts, ...r, ...seated, edit, source };
+      if (r.moved || r.size) tell('您選的位置放不下，建議改成半透明的樣子：' + [r.size && '底板加大到 ' + sizeText(r.work), r.moved && '換到附近的孔'].filter(Boolean).join('，') + '。');
       const old = new Set(solidsAt(work, {})?.solids.map(p => p.partId));
       // 改行程時顯示終點，避免建議與原來的零件完全重疊。
       const preview = edit && kind === 'syringe' ? { ...cand.work,
         comps: cand.work.comps.map(c => c.id === edit ? { ...c, extension: r.stroke } : c) } : cand.work;
       const angles = edit && kind === 'slide' ? { [r.motor]: r.end } : {};
-      const fresh = solidsAt(preview, angles)?.solids.filter(p => !old.has(p.partId) ||
+      const fresh = solidsAt(preview, angles)?.solids.filter(p => !old.has(p.partId) || r.size && p.partId === base().id ||
         edit && (p.moduleId === 'syringe:' + edit || [r.gear, r.rack, r.plate].includes(p.partId)));
       api.viewer()?.glow?.ghostSolids?.(fresh, ONE, hooks.ink().target);
+      if (r.size) api.viewer()?.fitTo?.(null, { fill: .62, insetBottom: 70 });   // 加大後常高過畫面
     }
     hooks.redo();
   }
+  const sizeText = w => { const c = w.comps.find(q => q.moduleId === id), n = k => Math.round(w.params[c[k]] / P) + 1; return `${n('gParam')} × ${n('r1Param')} 孔`; };
   function putDevice() {
     const c = cand, kind = tool;
     const invalid = document.querySelector('#stagePanel input[data-key^="own/"]:invalid');

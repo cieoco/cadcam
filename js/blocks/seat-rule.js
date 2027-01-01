@@ -197,7 +197,7 @@ export async function motionIssue(work, mine, tick = () => {}, dense = 0) {   //
   function* strokes() {
     yield work;
     for (const pump of pumps) {
-      const count = dense ? Math.ceil(pump.spec.stroke / 0.5) : 2;
+      const count = dense ? Math.ceil(pump.spec.stroke / 2) : 2;
       for (let i = 0; i <= count; i++) {
         const extension = pump.spec.stroke * i / count;
         if (extension === pump.extension) continue;

@@ -29,7 +29,7 @@ import { solidsAt } from './seat-rule.js';
 
 
 const CSS = `
-#stageNav{display:none}body.robot-stage #stageNav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:1 1 560px;align-self:stretch;margin:-10px 0;border-left:1px solid var(--l1)}
+#stageNav{display:none}body.robot-stage #syringeControls{display:none}body.robot-stage #stageNav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:1 1 560px;align-self:stretch;margin:-10px 0;border-left:1px solid var(--l1)}
 body.robot-stage :is(#modeSwitch,.project-name){display:none}body.robot-stage .app-identity{min-width:0}
 #stageNav button{display:flex;align-items:center;gap:12px;min-width:0;min-height:62px;padding:0 14px;border:0;border-right:1px solid var(--l1);border-bottom:3px solid transparent;border-radius:0;background:transparent;color:var(--t1);font:inherit;text-align:left;cursor:pointer}
 #stageNav button[aria-current=step]{background:var(--s3);border-bottom-color:var(--ac)}#stageNav i{font:500 21px var(--num);color:var(--t2)}#stageNav :is([aria-current=step],.next) i{color:var(--a2)}

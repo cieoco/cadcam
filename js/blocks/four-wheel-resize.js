@@ -26,6 +26,8 @@ export async function resizeFourWheel(source, ids, spec, tick) {
     assemblyMembers: ids, counter: source.counter, fabrication: source.fabrication });
   const length = (spec.cols - 1) * 8, shift = (spec.cols - old.cols) * 8;
   for (const c of own.comps.filter(c => c.standardBlank)) {
+    // 畫面重畫時會把馬達佔用的格孔移到 mountHoles；先放回孔陣再重排，重畫時會重新分開。
+    if (c.standardBlank.mountHoles) { c.holes = [...c.holes, ...c.standardBlank.mountHoles]; delete c.standardBlank.mountHoles; }
     if (own.modules.find(m => m.id === c.moduleId).designInstance) continue;
     const wheels = own.comps.filter(w => w.motorMount?.frameBody === c.id);
     const rows = wheels.length ? 5 : spec.rows, height = (rows - 1) * 8;
@@ -33,8 +35,7 @@ export async function resizeFourWheel(source, ids, spec, tick) {
     if (!grid.ok) return fail(grid.message);
     const prior = new Map(c.holes.map(h => [[h.u, h.v].join(), h]));
     if (prior.size !== old.cols * (wheels.length ? 5 : old.rows) - 3 ||
-        c.holes.some(h => h.manufactured || h.diameter !== 3.2 || h.u % 8 || h.v % 8) ||
-        c.standardBlank.mountHoles?.length) return fail('板上有自訂孔位，改尺寸會影響加工孔。');
+        c.holes.some(h => h.manufactured || h.diameter !== 3.2 || h.u % 8 || h.v % 8)) return fail('板上有自訂孔位，改尺寸會影響加工孔。');
     c.holes = grid.comp.holes.map(h => prior.get([h.u, h.v].join()) || { ...h, id: c.id + '_H' + h.u + '_' + h.v + '_grid' });
     const angle = Math.atan2(c.p2.y - c.p1.y, c.p2.x - c.p1.x), x = Math.cos(angle), y = Math.sin(angle);
     Object.assign(c.p2, { x: c.p1.x + length * x, y: c.p1.y + length * y });

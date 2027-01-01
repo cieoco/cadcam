@@ -1620,6 +1620,8 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
     const box = partsBox(filter), more = !filter && stageOverlay.bounds();
     if (!box) return false;
     if (more && !more.isEmpty()) box.union(more);
+    const shade = !filter && glow.bounds();
+    if (shade) box.union(shade);
     resize();
     const c = box.getCenter(new THREE.Vector3());
     const dir = camera.position.clone().sub(controls.target);

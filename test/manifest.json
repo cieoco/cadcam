@@ -409,6 +409,7 @@
     "test/measure.mjs",
     "test/unit-cache.mjs",
     "test/own-design.mjs",
+    "test/own-fit.mjs",
     "test/own-in-car.mjs",
     "test/load-check.mjs",
     "test/boards-preview.mjs",

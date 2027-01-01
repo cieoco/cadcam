@@ -216,6 +216,15 @@
 
 ## 交接紀錄（新的在上面）
 
+### parts3 整體審查、2027.01.01.5｜2027-01-01 Claude
+
+- E1–E7 由 Codex 施工、Claude 逐包審查，都通過。整體審查另外修了：
+  - 「四輪雙層底盤」在畫面上仍顯示尺寸固定：重畫時馬達佔用的孔會移到 `standardBlank.mountHoles`，判斷和改尺寸只看 `holes`。**測試要用畫面實際持有的資料（先過 `planActuatorPlateHoles`），不能只用原始範例。**
+  - 滑軌在預設底板 77 個孔都放不下、針筒只有少數孔可用：新增 `fitSlide`／`fitSyringe`，建議附近的孔或加大底板，學生確認才裝。
+  - 建議的樣子超出畫面、加大的底板沒畫出來；手機上舊的「伸出量」面板擋住 3D。
+- 新測試：`test/own-fit.mjs`、`test/browser/chassis-size.cjs`；`resize-more.cjs` 多三種機構，`own-in-car.cjs` 改用預設底板加滑軌。
+- 沒測：實機手機、真實零件。平放的板子多半放不下滑軌的舵機，會建議先立起來。
+
 ### 排工作 parts3｜2027-01-01 Claude
 
 - 老師指示：不用先試用，做到全部完成再一次試用，這段期間不 push。Codex 施工，Claude 審查。

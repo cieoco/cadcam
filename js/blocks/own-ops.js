@@ -446,7 +446,7 @@ export function slidesOf(work, id) {
   });
 }
 
-export async function addSlide(work, id, { hostId, holeId, stroke = 64, deg = 90 }, tick) {
+export async function addSlide(work, id, { hostId, holeId, stroke = 64, deg = 90, alone = false }, tick) {
   const comps = mine(work, id), host = comps.find(c => c.id === hostId);
   if (!host || !fixedPlate(host, comps)) return fail('滑軌要裝在固定的標準板上。');
   if (!whole(stroke / P, 1, 8)) return fail('行程請填 8 到 64 mm 的 8 mm 倍數，舵機轉角限 ±60°。');
@@ -499,7 +499,9 @@ export async function addSlide(work, id, { hostId, holeId, stroke = 64, deg = 90
       if (!q || Math.hypot(q.x - p.x - x * travel, q.y - p.y - y * travel) > .001) return fail('滑板兩孔無法跟隨齒條走完整行程。');
     }
   }
-  const hit = await motionIssue(next, new Set([id]), tick, 5);
+  // 底板剛加大時車上的榫槽還是舊的，先只看機構自己，裝車由 settle 重做。
+  const scan = alone ? { ...next, comps: mine(next, id), modules: next.modules.filter(m => m.id === id).map(m => dropKeys(m, ['mount'])), assemblyMembers: [id] } : next;
+  const hit = await motionIssue(scan, new Set([id]), tick, 5);
   if (hit) return fail(hit);
   return { ok: true, work: next, id: rack.id, rack: rack.id, plate: plate.id, gear: gear.id, motor: drive.motor, start, end, stroke };
 }
@@ -520,6 +522,59 @@ export function dropSlide(work, id, key) {
   const next = back(off.work, id, mine(off.work, id).filter(c => c.id !== gear.id));
   for (const c of parts) for (const k of ['radiusParam', 'lenParam', 'gParam', 'r1Param', 'r2Param']) if (c[k]) delete next.params[c[k]];
   return { ok: true, work: next, gone: parts.length };
+}
+
+/** 選的孔放得下就用；放不下時找最近的孔，還不行就加大底板。回傳已裝車的結果，moved／size 說明改了什麼，仍由學生確認。 */
+export async function fitSlide(work, robot, fn, id, opts, tick) {
+  const first = await addSlide(work, id, opts, tick);
+  if (first.ok) { const s = await settle(first.work, robot, fn, id, { tick }); if (!s.hit) return { ...first, ...s }; first.reason = s.hit; }
+  const base = mine(work, id)[0], { stroke = 64, deg = 90 } = opts;
+  if (opts.hostId !== base?.id || !whole(stroke / P, 1, 8) || deg % 90) return fail(first.reason);
+  const grid = actuatorHostPoints(base), want = grid.find(p => p.id === opts.holeId || p.key === opts.holeId), cols = Math.round(work.params[base.gParam] / P) + 1, rows = Math.round(work.params[base.r1Param] / P) + 1;
+  const upright = Math.abs(deg % 180) === 90, low = upright ? 6 + stroke / P : 11, flat = work.modules.some(m => m.id === id && m.source === OWN_FLAT);   // 滑板走到最低時還高過車體要留的排數
+  const sizes = [[cols, rows], [Math.max(cols, upright ? 9 : 13), Math.max(rows, low + (upright ? 5 : 4))], [Math.max(cols, 15), Math.max(rows, low + 7)]].filter(([c, r], i, all) => c <= PLATE.most && r <= PLATE.most && !all.slice(0, i).some(q => q[0] === c && q[1] === r));
+  let tries = 0;
+  for (const [c, h] of sizes) {
+    const size = c === cols && h === rows ? null : { cols: c, rows: h }, bed = size ? resizePart(work, id, base.id, size) : { ok: true, work }; if (!bed.ok) continue;
+    const plate = mine(bed.work, id)[0], far = p => Math.hypot((p.u ?? 0) - (want?.u ?? 0), (p.v ?? 0) - (want?.v ?? 0));
+    for (const p of actuatorHostPoints(plate).filter(p => flat || (p.v ?? 0) >= low * P).sort((a, b) => far(a) - far(b))) {
+      if (tries > 5) break;
+      const r = await addSlide(bed.work, id, { ...opts, holeId: p.id, alone: !!size }, tick); if (!r.ok) { if (/互撞/.test(r.reason)) tries++; continue; }
+      tries++; const s = await settle(r.work, robot, fn, id, { redo: !!size, tick }); if (s.hit) continue;
+      return { ...r, ...s, holeId: p.id, size, moved: p.id !== want?.id };
+    }
+    tries = 0;
+  }
+  return fail(first.reason + (flat ? '平放的板子下面常放不下舵機，可以先把板子立起來。' : ''));
+}
+/** 針筒同樣先試學生選的兩個孔，放不下就找最近的一組。 */
+export async function fitSyringe(work, robot, fn, id, opts, tick) {
+  const first = await addSyringe(work, id, opts, tick);
+  if (first.ok) { const s = await settle(first.work, robot, fn, id, { tick }); if (!s.hit) return { ...first, ...s }; first.reason = s.hit; }
+  const key = (c, k) => actuatorHostPoints(c).find(p => p.id === k || p.key === k)?.id, rows0 = Math.round(work.params[mine(work, id)[0].r1Param] / P) + 1;
+  for (const rows of [0, rows0 + 6]) {   // 先找現在的孔；底板往上加高 6 排再找一次
+    let bed = { work, robot };
+    if (rows) {
+      const big = rows > PLATE.most || opts.hostId !== mine(work, id)[0].id ? fail('') : resizePart(work, id, opts.hostId, { rows }); if (!big.ok) break;
+      bed = await settle(big.work, robot, fn, id, { redo: true, tick }); if (bed.hit) break;
+    }
+    const host = mine(bed.work, id).find(c => c.id === opts.hostId), bar = mine(bed.work, id).find(c => c.id === opts.barId), at = pointsOf(bed.work, id); if (!host || !bar) break;
+    const a0 = key(host, opts.holeId), b0 = key(bar, opts.barHoleId), gap = (p, q) => at[p] && at[q] ? Math.hypot(at[p].x - at[q].x, at[p].y - at[q].y) : 1e6, axle = slots(bar).find(p => slots(host).some(q => q.id === p.id))?.id;
+    // 推桿前後各走 10 mm，推力離軸心都要有 14 mm（三角形的高），不然推不動。
+    const can = q => {
+      const d = gap(q.a, q.b); if (d < 52 || d > 95) return false; if (!axle) return true;
+      const c = gap(q.a, axle), r = gap(q.b, axle), lever = x => { const s = (x + c + r) / 2; return 2 * Math.sqrt(Math.max(0, s * (s - x) * (s - c) * (s - r))) / x; };
+      return r > 15 && Math.min(lever(d - 10), lever(d), lever(d + 10)) >= 14;
+    };
+    const pairs = actuatorHostPoints(host).flatMap(a => actuatorHostPoints(bar).map(b => ({ a: a.id, b: b.id, far: gap(a.id, a0) + gap(b.id, b0) + ((a.v ?? 0) < 32 ? 60 : 0) }))).filter(can).sort((p, q) => p.far - q.far);   // 太低的孔容易撞到車體，排後面
+    let tries = 0;
+    for (const q of pairs) {
+      if (++tries > 10) break;
+      const r = await addSyringe(bed.work, id, { ...opts, holeId: q.a, barHoleId: q.b }, tick); if (!r.ok) continue;
+      const s = await settle(r.work, bed.robot, fn, id, { tick }); if (!s.hit) return { ...r, ...s, holeId: q.a, barHoleId: q.b, moved: true, size: rows ? { rows } : null };
+    }
+  }
+  return fail(first.reason + '這根桿子附近沒有放得下的位置，可以先把桿子轉成往上。');
 }
 
 export async function resizeSyringe(work, id, key, stroke, tick) {

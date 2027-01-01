@@ -40,7 +40,7 @@ export function doubleSpec(work, ids) {
     const sel = work.modules.find(m => m.id === c.moduleId)?.mount?.face?.selection;
     if (sel?.fastener?.setCount !== 3 || sel.faceRelations?.[0]?.offsetMm !== -10) return null;
     for (const u of [16, length - 16]) {
-      const hole = c.holes.find(h => h.u === u && h.v === 16);
+      const hole = [...c.holes, ...(c.standardBlank.mountHoles || [])].find(h => h.u === u && h.v === 16);   // 畫面會把馬達佔用的孔移到 mountHoles
       if (!hole || !wheels.some(w => w.motorMount?.frameBody === c.id && w.motorMount.center === hole.id)) return null;
     }
   }
