@@ -98,7 +98,7 @@
    "tests": [
     "machine-summary"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "B4",

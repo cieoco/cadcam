@@ -12,9 +12,39 @@ const CSS = `.machine-summary{position:absolute;right:10px;top:10px;z-index:3;ma
 const f = v => Number(v.toFixed(1)), KEYS = [['lengthMm', '長'], ['widthMm', '寬'], ['heightMm', '高']];
 let loose = false, box = null, timer = 0, last = '', data = null, host = null;
 const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text || '', className: cls || '' });
+let tipLine, tipCache, work, workKey;
+const playing = () => host?.isPlaying?.() || document.getElementById('playBtn')?.classList.contains('playing');
+
+async function showTip() {
+  if (!box.open || box.hidden || !data || timer || playing()) return;
+  const line = tipLine, key = workKey;
+  line.className = '';
+  if (data.missing.length) {
+    line.textContent = '無法檢查翻車，缺少重量資料：' + data.missing.join('、');
+    return;
+  }
+  try {
+    if (tipCache?.key !== key) {
+      line.textContent = '正在檢查翻車…';
+      const { worstTip } = await import('./tip-check.js');
+      if (key !== workKey || line !== tipLine || !box.open || box.hidden || timer || playing()) return;
+      tipCache = { key, result: worstTip(work) };
+    }
+    const { marginMm: mm, direction, reason } = tipCache.result;
+    const n = mm && Math.abs(mm) < 0.05 ? '不到 0.1' : f(Math.abs(mm));
+    line.textContent = reason ? '無法檢查翻車，' + reason : mm < 0
+      ? `會往${direction}翻，超出 ${n} mm`
+      : `機構動到最遠時，重心離輪子外緣還有 ${n} mm${mm < 10 ? '，很接近，容易翻' : ''}`;
+    line.classList.toggle('over', mm < 0);
+  } catch (e) {
+    console.error(e);
+    line.textContent = '無法完成翻車檢查';
+  }
+}
 
 function build(root) {
   box = el('details', '', 'machine-summary'); box.append(el('summary'), el('div'));
+  box.ontoggle = showTip;
   document.head.append(el('style', CSS)); root.append(box);
 }
 function topView() {
@@ -42,8 +72,10 @@ function paint() {
   }), note);
   if (loose) head.append(el('span', `含還沒接上的機構${limit ? '，接好後再比對最大外形' : ''}`));
   else if (over.length) head.append(el('span', over.join('、'), 'over'));
-  if (body.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;   // 正在輸入時不重建欄位
+  if (body.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') { showTip(); return; }   // 正在輸入時不重建欄位
   body.replaceChildren();
+  tipLine = el('div');
+  body.append(tipLine);
   if (cg) body.append(topView(), el('div', `上視：紅點是重心，十字是外形中心。離中心長向 ${f(Math.abs(cg.lengthMm))} mm、寬向 ${f(Math.abs(cg.widthMm))} mm。`));
   const list = el('ul');
   if (missing.length) list.append(el('li', `沒有重量資料：${missing.join('、')}`));
@@ -61,6 +93,7 @@ function paint() {
     label.append(input); set.append(label);
   }
   body.append(list, set);
+  showTip();
 }
 /** 我的機器人選的控制板與電池：秤過的加進重量，沒秤過的列出來，不當成 0。重心只含畫面上的零件。 */
 function addBoards(d) {
@@ -74,13 +107,24 @@ export function showSummary(model, api) {
   const root = document.getElementById('view3d'); if (!root) return;
   if (!box) build(root);
   if (S.mode !== 'bench' || !model) { box.hidden = true; return; }
-  const key = JSON.stringify([model.geometryKey, model.materialParts?.map(p => [p.partId, p.pose.matrix]), S.topo.sizeLimit, S.topo.robot?.electronics, S.topo.robot?.space?.built, S.comps.map(c => [c.id, c.stock?.material])]);
-  if (key === last) { box.hidden = !data; return; }
+  const params = { ...S.topo.params, theta: 0 }, assemblyMembers = S.modules.length ? S.topo.assemblyMembers : undefined;
+  const ids = new Set(assemblyMembers);
+  const comps = S.comps.filter(c => !assemblyMembers || !c.moduleId || ids.has(c.moduleId));
+  const next = { comps, modules: S.modules, params, topo: { params, assemblyMembers }, fabrication: S.fabrication };
+  const nextKey = JSON.stringify(next);
+  const key = JSON.stringify([model.geometryKey, model.materialParts?.map(p => [p.partId, p.pose.matrix]), S.topo.sizeLimit, S.topo.robot?.electronics, S.topo.robot?.space?.built, S.topo.robot?.space?.place]);
+  if (key === last && nextKey === workKey) {
+    box.hidden = !data;
+    if (box.open && !timer && !data?.missing.length && tipCache?.key !== workKey) showTip();
+    return;
+  }
+  work = next; workKey = nextKey;
   last = key; clearTimeout(timer);
   timer = setTimeout(() => {
-    const ids = new Set(S.topo.assemblyMembers || []);
+    timer = 0;
+    if (playing() || S.mode !== 'bench') { last = ''; return; }
     loose = S.modules.filter(m => ids.has(m.id) && !m.mount).length > 1;
-    try { data = addBoards(summarizeMachine(model, S.comps.filter(c => !S.modules.length || !c.moduleId || ids.has(c.moduleId)), S.fabrication)); } catch (e) { console.error(e); data = null; }
+    try { data = addBoards(summarizeMachine(model, comps, S.fabrication)); } catch (e) { console.error(e); data = null; }
     paint(); tell();
   }, 250);
 }
