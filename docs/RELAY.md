@@ -39,76 +39,90 @@
 
 ~~~ai-relay-v1
 {
- "batch": "parts7",
+ "batch": "parts8",
  "packages": [
   {
-   "id": "Q1",
-   "goal": "範例庫的機構裝到車上",
+   "id": "R1",
+   "goal": "老師認可的文字範例出現在學生的機構選單",
    "accept": [
-    "先讀 docs/SDD-MECH-LANG.md（尤其「第 4 階段」）。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
-    "新增 js/blocks/mech-lang/library.js 的 putLibrary。立板、榫槽、避讓與互撞沿用 own-ops.js 的 settle 與 seat-rule.js；底板太低或太小放不下就說出原因與需要的大小，不可改範例的機構尺寸；可以依 resizePart 的做法只加高固定底板，加高時要回報",
-    "六個範例都要處理：裝得上的至少四個，裝不上的說出原因。不可依檔名寫特例"
+    "先讀 docs/SDD-MECH-LANG.md 的對應一節。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止；不可依檔名或零件名稱寫特例",
+    "照「範例庫進選單」一節。清單由 tools/mech-library.mjs 產生；選單在 js/blocks/stage-ui.js 的 partStep",
+    "沿用現成機構的流程：先建議位置、按「放這裡」、同一格換掉、可復原",
+    "390 寬不橫向捲動，卡片至少 44 px 高，文字簡短"
    ],
    "files": [
     "js/blocks/mech-lang/*.js",
-    "js/blocks/own-ops.js",
-    "test/mech-library.mjs",
-    "docs/SDD-MECH-LANG.md"
-   ],
-   "tests": [
-    "mech-library",
-    "mech-build",
-    "mech-gates",
-    "own-in-car"
-   ],
-   "status": "done"
-  },
-  {
-   "id": "Q2",
-   "goal": "機構說明：貼上文字做機構",
-   "accept": [
-    "先讀 docs/SDD-MECH-LANG.md（尤其「第 4 階段」）。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
-    "改 js/blocks/mech-lang/ui.js：加「貼上文字」按鈕（data-act=write），打開後有文字框 #mechWrite 與「驗算」（data-act=check）；結果列出六關，每關一列 data-gate=1…6 並有 data-state；語法錯誤顯示第幾行（data-error）。沒有不過的關才能按「放進作品」（data-act=use），走現有的 applySnapshot，一次復原",
-    "作品裡已有零件時，按鈕旁說明會取代目前作品；驗算時不改作品",
-    "390 寬不橫向捲動，按鈕至少 44 px 高；文字簡短，學生與老師看得懂"
-   ],
-   "files": [
-    "js/blocks/mech-lang/*.js",
+    "js/blocks/stage-ui.js",
+    "js/blocks/my-robot-ui.js",
     "js/blocks/app.js",
-    "test/browser/mech-write.cjs",
+    "tools/mech-library.mjs",
+    "test/mech-list.mjs",
+    "test/browser/mech-menu.cjs",
+    "docs/MECH-LIBRARY.md",
     "docs/SDD-MECH-LANG.md"
    ],
    "tests": [
-    "mech-text",
-    "mech-gates",
-    "browser:mech-text",
-    "browser:mech-write"
+    "mech-list",
+    "mech-library",
+    "my-robot",
+    "browser:mech-menu"
    ],
-   "status": "done"
+   "status": "pending"
   },
   {
-   "id": "Q3",
-   "goal": "組立畫面：單一模組不再誤報撞到",
+   "id": "R2",
+   "goal": "鏈輪與鏈條有立體實體，也檢查互撞",
    "accept": [
-    "先讀 docs/SDD-MECH-LANG.md（尤其「第 4 階段」）。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止",
-    "把 examples/compact-parallel-claw.json 放進組立（assemblyMembers 含該模組）時，畫面顯示「✖ 撞到 3 處：齒輪、連接板」，但真實立體外形沒有互撞（checkMaterialInterference 為空）。先寫出會失敗的測試再找原因，推測是 interference.js 的同層判斷把底板和齒輪算在同一層",
-    "只修誤報：真的互撞仍要抓到，現有 bench-interference 的反例全部保留"
+    "先讀 docs/SDD-MECH-LANG.md 的對應一節。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止；不可依檔名或零件名稱寫特例",
+    "照「鏈條」一節的立體圖",
+    "不可改變現有鏈條作品的動作、DXF 與採購清單"
    ],
    "files": [
+    "js/blocks3d/*.js",
+    "js/blocks/material-interference.js",
     "js/blocks/interference.js",
-    "js/blocks/bench-ui.js",
-    "js/blocks/bench-*.js",
-    "js/blocks/layers.js",
-    "js/blocks/spacers.js",
-    "test/bench-interference.mjs"
+    "js/blocks/seat-rule.js",
+    "js/blocks/face-candidate.js",
+    "js/blocks/part-geometry.js",
+    "js/blocks/chain-*.js",
+    "test/chain-3d.mjs",
+    "docs/SDD-MECH-LANG.md"
    ],
    "tests": [
-    "bench-interference",
-    "interference",
-    "bench-material-interference",
-    "live-interference-status"
+    "chain-3d",
+    "chain-drive",
+    "chain-fab",
+    "chain-fab-export",
+    "chain-ui",
+    "material-interference"
    ],
-   "status": "done"
+   "status": "pending"
+  },
+  {
+   "id": "R3",
+   "goal": "機構文字可以寫鏈輪與鏈條",
+   "accept": [
+    "先讀 docs/SDD-MECH-LANG.md 的對應一節。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止；不可依檔名或零件名稱寫特例",
+    "照「鏈條」一節的文字。讀、寫、檢查、做回來、驗算都要支援",
+    "更新 docs/MECH-AUTHORING.md 的零件表與關係表"
+   ],
+   "files": [
+    "js/blocks/mech-lang/*.js",
+    "js/blocks/chain-*.js",
+    "js/blocks3d/*.js",
+    "test/mech-chain.mjs",
+    "docs/MECH-AUTHORING.md",
+    "docs/MECH-LANG-REPORT.md",
+    "docs/SDD-MECH-LANG.md"
+   ],
+   "tests": [
+    "mech-chain",
+    "mech-read",
+    "mech-text",
+    "mech-build",
+    "mech-check"
+   ],
+   "status": "pending"
   }
  ]
 }

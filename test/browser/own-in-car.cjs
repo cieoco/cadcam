@@ -43,7 +43,7 @@ const base = process.env.TEST_URL || 'http://127.0.0.1:8000', dir = process.env.
     const add = mirrorButton('做成左右對開'), remove = mirrorButton('拿掉對開');
     const motorStep = p.locator('#ownSteps button').filter({ hasText: /^舵機/ });
     const mirrorStep = p.locator('#ownSteps button').filter({ hasText: /^對開\s*\d/ });
-    const fits = async b => { await b.waitFor(); await p.waitForTimeout(800); const r = await b.evaluate(e => ({ height: Math.round(e.getBoundingClientRect().height * 10) / 10, over: document.documentElement.scrollWidth - innerWidth, right: Math.round(e.getBoundingClientRect().right - innerWidth) })); assert.ok(r.height >= 44 && r.over <= 0 && r.right <= 0, JSON.stringify(r)); };
+    const fits = async b => { await b.waitFor(); await p.waitForTimeout(800); await b.waitFor(); const r = await b.evaluate(e => ({ height: Math.round(e.getBoundingClientRect().height * 10) / 10, over: document.documentElement.scrollWidth - innerWidth, right: Math.round(e.getBoundingClientRect().right - innerWidth) })); assert.ok(r.height >= 44 && r.over <= 0 && r.right <= 0, JSON.stringify(r)); };
     await fits(add); await add.click(); await goText('確認對開'); await fits(go);
     assert.equal(await S('(S,o,m)=>m.length'), 3, '建議還沒套用');
     await go.click(); await idle();
