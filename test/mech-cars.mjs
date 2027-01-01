@@ -9,4 +9,14 @@ for (const name of ['geared-dual-gripper', 'geared-lift-arm', 'swap-tool-arm', '
   const w = works.get(name), p = parse(format(describe(w))), r = p.ok ? await build(p.model) : p, diff = r.ok ? await sameMachine(w, r.work) : r.reason;
   check(`${name}：從文字做回來，動作和外形相同`, r.ok && !diff, diff);
 }
+{
+  const model=parse(format(describe(works.get('組好的夾取車')))).model;
+  const mount=model.relations.find(r=>r.by==='screw' && r.spacer && r.pairs?.length===4);
+  check('隔柱固定保留四對 M3 孔',!!mount);
+  if (mount) {
+    mount.pairs[0][1][0]++;
+    const failed=await build(model);
+    check('母板螺絲孔移一格，拒絕錯位並指明子件',!failed.ok && failed.part===mount.a,failed.reason);
+  }
+}
 report('mech-cars');

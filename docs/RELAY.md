@@ -65,7 +65,7 @@
     "mech-text",
     "mech-check"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "M2",
@@ -91,7 +91,7 @@
     "mech-check",
     "mech-build"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "M3",
@@ -118,7 +118,7 @@
     "mech-build",
     "mech-cars"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "M4",
@@ -145,7 +145,7 @@
     "mech-check",
     "mech-needs"
    ],
-   "status": "pending"
+   "status": "done"
   }
  ]
 }

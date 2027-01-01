@@ -9,6 +9,41 @@ const distance = (p,q) => Math.hypot(q?.x-p?.x, q?.y-p?.y);
 const grid = mm => Math.abs(mm/8-Math.round(mm/8)) < 1e-5;
 const count = mm => grid(mm) ? Math.round(mm/8)+1 : undefined;
 
+const heading = c => c.type==='rack' ? c.axisDeg : c.p2 && c.p1 ?
+  Math.atan2(c.p2.y-c.p1.y,c.p2.x-c.p1.x)*180/Math.PI : 0;
+function dimensions(c,params,base) {
+  const p={}, b=c.standardBlank;
+  if (b?.kind==='arms') p.arms=b.arms.map(({holes,angleDeg})=>({holes,angleDeg}));
+  if (b?.kind==='l') p.legs=[count(params[c.gParam]),count(params[c.r1Param])];
+  const angle=Number(((heading(c)-heading(base))%360).toFixed(8));
+  if (angle && c.type!=='slider') p.angle=angle;
+  if (c.stock?.widthMm && c.stock.widthMm!==13) p.width=c.stock.widthMm;
+  if (b?.rearMm!=null) p.rear=b.rearMm;
+  if (c.stock?.thicknessMm && c.stock.thicknessMm!==3) p.thickness=c.stock.thicknessMm;
+  if (c.zlift) p.lift=c.zlift;
+  if (b?.armWidthMm) p.armWidth=b.armWidthMm;
+  if (c.type==='gear' && c.module && c.module!==4) p.module=c.module;
+  if (['slider','rack'].includes(c.type) && params[c.lenParam]) p.length=params[c.lenParam];
+  if (c.type==='rack') {
+    if (c.bodyHeight) p.height=c.bodyHeight;
+    if (c.slot?.length) p.slotLength=c.slot.length;
+    if (c.slot?.width) p.slotWidth=c.slot.width;
+    if (c.slot?.offset) p.offset=c.slot.offset;
+    if (c.endMargin) p.margin=c.endMargin;
+  }
+  if (c.type==='slider') {
+    if (c.carriageLen) p.carriage=c.carriageLen;
+    if (c.railOffset!=null) p.inset=c.railOffset;
+  }
+  if (c.type==='triangle' && holeSide(c)!==(p.arms?.[1]?.angleDeg>180?-1:1)) p.flipped=true;
+  if (c.type==='rack' && c.sign===-1) p.opposite=true;
+  if (c.wheelWidthMm!=null) {
+    if (c.diameterMm) p.diameter=c.diameterMm;
+    p.wheelWidth=c.wheelWidthMm;
+  }
+  return p;
+}
+
 function shape(c, params) {
   const blank = c.standardBlank?.kind;
   if (c.type === 'bar' && c.wheelWidthMm != null) return { kind:'wheel' };
@@ -55,24 +90,54 @@ function points(c, part) {
   return out;
 }
 
+function shortName(raw, kind) {
+  const name = (raw || '').replace(/[（(].*?[）)]/g, '')
+    .split(/[，,；;：]/)[0]
+    .replace(/\d+(?:\.\d+)?(?:\s*[×xX]\s*\d+(?:\.\d+)?)+(?:\s*mm)?/gi, '')
+    .replace(/[ØøΦφ]\s*\d+(?:\.\d+)?|\d+(?:\.\d+)?\s*(?:mm|毫米|°|孔|T|齒(?!輪))/gi, '')
+    .replace(/\d+\s*齒輪/g, '齒輪')
+    .replace(/\bTT\b|\s+/g, '');
+  return name || labels[kind];
+}
+
+// 同名從 1 開始，預留原本就帶數字的名稱。
+function numberParts(parts) {
+  const counts = new Map(), next = new Map(), used = new Set();
+  for (const p of parts) {
+    if (p.name.length > 10) p.name = p.name.slice(0,4) + p.name.slice(-6);
+    counts.set(p.name, (counts.get(p.name) || 0) + 1);
+  }
+  for (const p of parts) {
+    const base = p.name;
+    if (counts.get(base) === 1) continue;
+    let i = next.get(base) || 1;
+    do {
+      const suffix = String(i++);
+      p.name = base.length + suffix.length <= 10 ? base + suffix
+        : base.slice(0,3) + base.slice(suffix.length - 7) + suffix;
+    } while (counts.has(p.name) || used.has(p.name));
+    next.set(base,i);
+    used.add(p.name);
+  }
+}
+
 export function describe(work) {
   const { comps = [], modules = [], params = {} } = work;
   const parts = [], motors = [], relations = [], unknown = [];
   const issue = (id,why) => unknown.push({id,why});
-  const bodies = new Map(), holes = new Map(), names = new Set();
+  const bodies = new Map(), holes = new Map();
   for (const c of comps) {
     if (c.type === 'motor') continue;
     const info = shape(c,params);
     if (!info) { issue(c.id,'無法描述此零件類型'); continue; }
-    const base = c.name?.trim() || labels[info.kind];
-    let name = base;
-    for (let i=1; names.has(name); i++) name = base+i;
-    names.add(name);
-    const part = { id:c.id, name, ...info, group:c.moduleId ?? null };
+    const name = shortName(c.name,info.kind);
+    const base=comps.find(q=>q.moduleId===c.moduleId && q.standardBlank?.kind==='plate' && q.p1.type==='fixed') || {};
+    const part = { id:c.id, name, ...info, ...dimensions(c,params,base), group:c.moduleId ?? null };
     parts.push(part);
     bodies.set(c.id,part);
     holes.set(c.id,points(c,part));
   }
+  numberParts(parts);
   const owners = point => parts.filter(p => holes.get(p.id).has(point));
   const at = (id,point) => holes.get(id)?.get(point) ?? null;
   const valid = (a,b) => bodies.has(a) && bodies.has(b) && a !== b;
@@ -93,6 +158,12 @@ export function describe(work) {
     const range = f.servo && [f.servo.start,f.servo.end];
     motors.push({ id, type:f.type, range:range?.every(Number.isFinite) ? range : null,
       on, drives:bodies.has(f.bodyId) ? f.bodyId : null });
+    const mount=converted.comps.find(q=>q.id===f.id).mount || {}, m=motors.at(-1);
+    if (mount.angleDeg) m.turn=Number(mount.angleDeg.toFixed(6))||0;
+    if (mount.face==='front') m.front=true;
+    if (mount.orientation==='vertical') m.vertical=true;
+    if (mount.orientation==='follow-frame') m.follow=true;
+    if (mount.reversed) m.reversed=true;
   }
   motors.sort((a,b) => Number(a.id.slice(1))-Number(b.id.slice(1)));
   for (const c of converted.comps) {
@@ -111,9 +182,13 @@ export function describe(work) {
     const slide = comps.find(c => (c.id === a || c.id === b) && c.type === 'slider'
       && shared.some(p => p !== c.p3?.id));
     if (slide) {
-      relations.push({kind:'slide',a:slide.id,b:slide.id === a ? b : a});
+      const host=slide.id===a?b:a;
+      const anchors=[slide.m1,slide.m2].map(q=>at(host,q?.id));
+      relations.push({kind:'slide',a:slide.id,b:host,...(anchors.every(Boolean)?{anchors}:{})});
     } else if (shared.length > 1) {
-      relations.push({kind:'fixed',a,b,by:'shared-holes'});
+      const pairs=shared.map(q=>[at(a,q),at(b,q)]).filter(pair=>pair.every(Boolean))
+        .sort((x,y)=>String(x).localeCompare(String(y),'en',{numeric:true}));
+      relations.push({kind:'fixed',a,b,by:'shared-holes',...(pairs.length?{pairs}:{})});
     } else {
       const pair = pinPairs({comps:joined},point).find(p => p.ownerId === a && p.otherId === b);
       const where = {a:at(a,point),b:at(b,point)};
@@ -140,7 +215,10 @@ export function describe(work) {
       if (!hosts.length) issue(a,'找不到齒條導槽的固定孔');
       for (const host of hosts) guides.add(host.id);
     }
-    for (const host of guides) relations.push({kind:'slide',a,b:host});
+    for (const host of guides) {
+      const anchors=c.framePins.map(q=>at(host,q)).filter(Boolean);
+      relations.push({kind:'slide',a,b:host,...(anchors.length?{anchors}:{})});
+    }
     if (c.type === 'syringe') {
       for (const [ref,kind] of [[c.a,c.mountMode === 'fixed-axis' ? 'fixed' : 'pivot'],[c.b,'push']]) {
         const target = ref?.componentId;
@@ -162,10 +240,40 @@ export function describe(work) {
     if (!valid(a,b) || !d.ok) { issue(m.id,'無法確認模組接合的兩端或姿態'); continue; }
     const s = d.placement?.selection;
     const axles = s?.axles || [];
-    const by = d.fastener?.kind === 'tab-nut-m3' ? 'tab-nut' : d.fastener ? 'screw'
-      : axles.length ? 'axle' : s?.pin ? 'pin' : 'face';
     const free = s?.pin?.locked === false || (axles.length === 1 && !axles[0].locked);
-    relations.push({kind:free ? 'pivot' : 'fixed',a,b,by});
+    const by = d.fastener?.kind === 'tab-nut-m3' ? 'tab-nut' : d.fastener ? 'screw'
+      : axles.length ? (free ? 'axle' : 'screw') : s?.pin ? 'pin' : 'face';
+    const r={kind:free ? 'pivot' : 'fixed',a,b,by};
+    const faces={top:'上面',bottom:'下面',front:'前面',back:'後面',left:'左面',right:'右面'};
+    if (s?.quarterTurns) r.rotation=s.quarterTurns*90;
+    if (by==='tab-nut') r.sets=s?.fastener?.setCount || 1;
+    if (s?.gap) r.spacer=Number(s.gap.toFixed(6))||0;
+    if (s?.fastener?.alongMm) r.along=s.fastener.alongMm;
+    if (s?.brackets?.enabled) {
+      r.bracket=true;
+      if (s.brackets.fitToEdge) r.fit=true;
+    }
+    if (faces[s?.childFace] && faces[s.hostFace]) r.faces=[faces[s.childFace],faces[s.hostFace]];
+    const shift=[s?.offsetU,s?.offsetV].map(v=>Number((v||0).toFixed(6))||0);
+    if (shift.some(Boolean)) r.shift=shift;
+    if (s?.faceRelations?.length) {
+      const side=list=>list.map(f=>faces[f][0]).join('');
+      r.constraints=s.faceRelations.map(q=>[({mate:'貼合',flush:'齊邊',center:'置中'})[q.kind],
+        side(q.childFaces),side(q.hostFaces),Number(q.offsetMm.toFixed(6))||0]);
+    }
+    // 輪軸以母件、子件的局部尺寸記錄；文字一律先子件再母件。
+    const axleAt=(id,end)=>end?.[0]===id ? position(bodies.get(id),end[1],end[2]) : null;
+    const pairs=(s?.pin?[s.pin]:axles).map(q=>[
+      at(a,q.childHole)??axleAt(a,q.b),at(b,q.hostHole)??axleAt(b,q.a)
+    ]).filter(pair=>pair.every(Boolean));
+    if (pairs.length) r.pairs=pairs;
+    relations.push(r);
+    for (const peer of s?.fastener?.peers||[]) {
+      if (!valid(a,peer.partId)) { issue(a,'榫槽同接板不明'); continue; }
+      const extra={kind:'fixed',a,b:peer.partId,by:'tab-nut',sets:peer.settings.setCount||1};
+      if (peer.settings.alongMm) extra.along=peer.settings.alongMm;
+      relations.push({...extra,peer:true});
+    }
   }
   return {parts,motors,relations,unknown};
 }
