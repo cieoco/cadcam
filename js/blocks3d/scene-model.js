@@ -1,3 +1,5 @@
+import {CHAIN_25,pitchDiameter} from '../core/chain-drive.js';
+import {SPROCKET_THICKNESS} from '../blocks/chain-path.js';
 import {gearLayers} from '../core/gear-train.js';
 /**
  * blocks3d / scene-model
@@ -458,7 +460,8 @@ export function buildSceneModel(links, points, opts = {}) {
     const center = points[pu.center];
     const pin = points[pu.pin];
     if (![center, pin].every(p => p && Number.isFinite(p.x) && Number.isFinite(p.y))) return;
-    const radius = Math.max(1, Number(pu.radius) || 32);
+    const sprocket = pu.kind === 'sprocket' && pu.teeth >= 3;
+    const radius = sprocket ? pitchDiameter(pu.teeth)/2 : Math.max(1, Number(pu.radius) || 32);
     const pulley = {
       id: pu.id,
       center: { x: center.x, y: center.y },
@@ -468,7 +471,7 @@ export function buildSceneModel(links, points, opts = {}) {
       angle: Math.atan2(pin.y - center.y, pin.x - center.x),
       z: gearZ,
       layer: gearLayer,
-      thickness: plateThickness,
+      thickness: sprocket ? SPROCKET_THICKNESS : plateThickness,
       rollerWidth: Math.max(0,Number(pu.rollerWidth)||0),
       color: pu.color || '#d35400',
       kind: pu.kind, teeth: pu.teeth,
@@ -480,6 +483,8 @@ export function buildSceneModel(links, points, opts = {}) {
   });
 
   const belts = [];
+  // 環帶涵蓋兩側鏈板，不把間歇突出的銷端當成整圈材料。
+  const chainThickness = CHAIN_25.innerWidth + 2 * CHAIN_25.plateThickness;
   beltDefs.forEach(b => {
     const driver = pulleyById.get(b.driver);
     const driven = pulleyById.get(b.driven);
@@ -488,8 +493,8 @@ export function buildSceneModel(links, points, opts = {}) {
       id: b.id,
       driver,
       driven,
-      z: gearZ + plateThickness + 1.2,
-      thickness: 2.2,
+      z: b.kind === 'chain' ? driver.z + (driver.thickness - chainThickness)/2 : gearZ + plateThickness + 1.2,
+      thickness: b.kind === 'chain' ? chainThickness : 2.2,
       color: b.color || '#2c3e50',
       kind: b.kind, links: b.links,
     });

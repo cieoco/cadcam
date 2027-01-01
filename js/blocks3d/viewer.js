@@ -995,14 +995,16 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
       // 鏈輪（買現成的金屬件）：薄圓盤＋滾子槽；一般皮帶輪維持原樣。
       const sprocket = p.kind === 'sprocket' && p.teeth >= 3;
       const thick = sprocket ? SPROCKET_THICKNESS : p.thickness;
-      const geo = sprocket ? sprocketGeometry(p.teeth, holeR * 1.05) : new THREE.ExtrudeGeometry(pulleyShape(p.radius, holeR * 1.05), {
-        depth: p.thickness,
-        bevelEnabled: false,
-        curveSegments: 36,
-      });
-      const disk = new THREE.Mesh(geo, plateMaterial(p.color));
-      disk.position.z = p.z;
-      group.add(disk);
+      if (!p.materialPartId) {
+        const geo = sprocket ? sprocketGeometry(p.teeth, holeR * 1.05) : new THREE.ExtrudeGeometry(pulleyShape(p.radius, holeR * 1.05), {
+          depth: p.thickness,
+          bevelEnabled: false,
+          curveSegments: 36,
+        });
+        const disk = new THREE.Mesh(geo, plateMaterial(p.color));
+        disk.position.z = p.z;
+        group.add(disk);
+      }
 
       if (!sprocket) {
         const groove = new THREE.Mesh(
@@ -1031,6 +1033,7 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
     });
 
     (model.belts || []).forEach(b => {
+      if (b.materialPartId) return;
       if (b.kind === 'chain') {   // #25 鏈條：滾子＋鏈板，放在鏈輪的中心面
         addPart(chainGroup({ ...b, zMid: b.driver.z + SPROCKET_THICKNESS / 2 }, { roller: plateMaterial('#1f2933'), plate: plateMaterial(b.color || '#34495e') }), 'belt:' + b.id);
         return;

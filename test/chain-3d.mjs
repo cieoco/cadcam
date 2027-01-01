@@ -15,4 +15,19 @@ for (const [id, t] of [['SprocketA1', 12], ['SprocketB1', 24]]) {
 if (part(a, 'SprocketA1') && part(a, 'SprocketB1')) { check('主動轉 40 度', Math.abs(Math.abs(turn('SprocketA1')) - 40) < 0.5, String(turn('SprocketA1'))); check('從動同方向轉一半（12：24）', Math.abs(turn('SprocketB1') / turn('SprocketA1') - 0.5) < 0.02, String(turn('SprocketB1'))); }
 const chain = a.solids.filter(p => String(p.partId).startsWith('Chain1')); check('鏈條有實體，會參與互撞檢查', chain.length > 0);
 { const r = checkMaterialInterference(a.model); check('鏈條和自己的鏈輪咬合不算互撞', !r.findings.some(f => /Chain1|Sprocket/.test(JSON.stringify(f))), JSON.stringify(r.findings).slice(0, 300)); }
+const band = chain.find(p => p.geometry.kind === 'chain');
+const drive = r.comps.find(c => c.kind === 'chain');
+const wheel = part(a, drive.driver), follower = part(a, drive.driven);
+if (band && wheel && follower) {
+  const x = follower.pose.matrix[12] / 2;
+  const probe = y => {
+    const matrix = [...wheel.pose.matrix];
+    matrix[12] = x;
+    matrix[13] = y;
+    const other = { ...wheel, partId: 'probe', pose: { partId: 'probe', matrix } };
+    return checkMaterialInterference({ materialParts: [other, band] });
+  };
+  check('第三顆輪在環內空處不互撞', probe(0).status === 'pass');
+  check('同層第三顆輪壓到直線鏈段會互撞', probe((pitchDiameter(12) + pitchDiameter(24)) / 4).findings.length === 1);
+}
 report('chain-3d');

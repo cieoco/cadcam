@@ -1,7 +1,7 @@
 import {openBeltTangents} from './transmission-geometry.js';
 export const SPROCKET_THICKNESS = 2.8;
-// 閉合鏈路徑（外公切線＋包角弧）；回傳均勻取樣到 links 個點（滾子中心）。
-export function chainRollerPoints(c1, r1, c2, r2, links) {
+// 閉合鏈路徑（外公切線＋包角弧），首尾不重複。
+export function chainContour(c1, r1, c2, r2) {
   const t = openBeltTangents(c1, r1, c2, r2);
   if (t.length < 2) return [];
   const arc = (c, r, from, to, away) => {
@@ -14,7 +14,11 @@ export function chainRollerPoints(c1, r1, c2, r2, links) {
     const n = Math.max(8, Math.round(Math.abs(delta) / (Math.PI * 2) * 96));
     return Array.from({ length: n }, (_, i) => ({ x: c.x + Math.cos(a0 + delta * (i + 1) / n) * r, y: c.y + Math.sin(a0 + delta * (i + 1) / n) * r }));
   };
-  const path = [t[0].a, t[0].b, ...arc(c2, r2, t[0].b, t[1].b, c1), t[1].a, ...arc(c1, r1, t[1].a, t[0].a, c2)];
+  return [t[0].a, t[0].b, ...arc(c2, r2, t[0].b, t[1].b, c1), t[1].a, ...arc(c1, r1, t[1].a, t[0].a, c2).slice(0,-1)];
+}
+export function chainRollerPoints(c1, r1, c2, r2, links) {
+  const path = chainContour(c1, r1, c2, r2);
+  if (!path.length) return [];
   const seg = path.map((p, i) => Math.hypot(path[(i + 1) % path.length].x - p.x, path[(i + 1) % path.length].y - p.y));
   const total = seg.reduce((a, b) => a + b, 0);
   const out = [];

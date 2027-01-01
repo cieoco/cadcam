@@ -10,7 +10,9 @@ function sideSpace(parts,owners,origin,n,lo,hi){let low=Infinity,high=Infinity;f
 function layerRoom(parts,owners,origin,n,lo){const own=new Set(parts.filter(p=>owners.includes(p.partId)).map(p=>p.moduleId));let low=Infinity;for(const part of parts){if(owners.includes(part.partId)||part.pivotId||!own.has(part.moduleId)||!['bar','triangle','gear','frame','mounted-frame','fusion','rack'].includes(part.geometry?.kind))continue;const P=part.pose.matrix,z=dot({x:P[8],y:P[9],z:P[10]},n);if(Math.abs(z)<.999999)continue;const a=dot(sub({x:P[12],y:P[13],z:P[14]},origin),n),end=Math.max(a,a+z*part.geometry.thicknessMm);if(end<=lo+.001)low=Math.min(low,lo-end);}return low;}
 const keys=c=>[c.p1,c.p2,c.p3,...(c.holes||[])].map(p=>p?.id).filter(Boolean);
 export function pivotHardwarePlan(model){
- const comps=model.holeDisplaySource?.comps||[],parts=model.materialParts||[],byId=new Map(parts.map(p=>[p.partId,p])),joints=[],materialParts=[],diagnostics=[],replacedAxles=new Set();
+ // 外購傳動件參與互撞，但不改變原有樞軸五金選配。
+ const parts=(model.materialParts||[]).filter(p=>!['chain','sprocket'].includes(p.geometry?.kind));
+ const comps=model.holeDisplaySource?.comps||[],byId=new Map(parts.map(p=>[p.partId,p])),joints=[],materialParts=[],diagnostics=[],replacedAxles=new Set();
  const unlockedAxles=parts.filter(p=>p.geometry?.kind==='pin'&&/^connection:[^/]+\/axle:\d+$/.test(p.partId)&&!parts.some(q=>q.partId===`${p.partId}/nut`));
  for(const scope of [{id:'',model,matrix:IDENTITY_4},...(model.orthogonal||[])]){
   const M=scope.matrix,n={x:M[8],y:M[9],z:M[10]};
