@@ -121,7 +121,7 @@
     "module-resize",
     "module-resize-more"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "B5",
