@@ -8,7 +8,11 @@ const quote = s => JSON.stringify(s).replace(/ {2,}/g, spaces => '\\u0020'.repea
 const label = s => /[\s()"\\#]|^M\d+$|^【|^自訂項$|^？$/.test(s) ? quote(s) : s;
 const hole = at => at == null ? '' : '(' + at + ')';
 
-export function format({ parts, motors, relations, unknown }) {
+export function format(model) {
+  return formatRows(model).map(row => row.text).join('\n');
+}
+
+export function formatRows({ parts, motors, relations, unknown }) {
   const names = new Map(parts.map(p => [p.id, label(p.name)]));
   const ref = id => {
     if (!names.has(id)) throw new Error('找不到零件 ' + id);
@@ -20,26 +24,26 @@ export function format({ parts, motors, relations, unknown }) {
     if (last !== p.group) {
       last = p.group;
       if (!groups.has(last)) groups.set(last, groups.size + 1);
-      lines.push(last == null ? '【未分組】' : '【模組群' + groups.get(last) + '】');
+      lines.push({ text: last == null ? '【未分組】' : '【模組群' + groups.get(last) + '】' });
     }
     const size = 'cols' in p || 'rows' in p ? (p.cols ?? '?') + '×' + (p.rows ?? '?') :
       'holes' in p ? (p.holes ?? '?') + '孔' : 'teeth' in p ? (p.teeth ?? '?') + '齒' : '';
-    lines.push([ref(p.id), kinds[p.kind], size].filter(Boolean).join(' '));
+    lines.push({ text: [ref(p.id), kinds[p.kind], size].filter(Boolean).join(' '), parts: [p.id] });
   }
   for (const m of motors) {
     const words = [m.id, m.type === 'mg995' ? '舵機' : '馬達 ' + (m.type === 'tt' ? 'TT' : m.type ?? '自訂')];
     if (m.range) words.push(m.range.join('~') + '度');
     if (m.on) words.push('裝在', ref(m.on.part) + hole(m.on.at));
     if (m.drives != null) words.push('帶動', ref(m.drives));
-    lines.push(words.join(' '));
+    lines.push({ text: words.join(' '), parts: [m.id, m.on?.part, m.drives].filter(id => id != null) });
   }
   for (const r of relations) {
     const verb = (methods[r.by] ?? '') + verbs[r.kind];
     const empty = r.at && r.at.a == null && r.at.b == null;
-    lines.push([ref(r.a) + hole(r.at?.a), verb, ref(r.b) + (empty ? '(?)' : hole(r.at?.b))].join(' '));
+    lines.push({ text: [ref(r.a) + hole(r.at?.a), verb, ref(r.b) + (empty ? '(?)' : hole(r.at?.b))].join(' '), parts: [r.a, r.b] });
   }
-  for (const u of unknown) lines.push('自訂項 ' + (names.get(u.id) ?? '？') + ' ' + quote(u.why));
-  return lines.join('\n');
+  for (const u of unknown) lines.push({ text: '自訂項 ' + (names.get(u.id) ?? '？') + ' ' + quote(u.why), parts: [u.id] });
+  return lines;
 }
 
 function fail(reason) { throw new Error(reason); }

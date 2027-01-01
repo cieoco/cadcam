@@ -375,7 +375,12 @@ export function createStage(app) {
   async function openOwn(root, at) { sim.stop(); stopMove(); stopSize(); note = hint = ''; const f = at || sel?.fn || fn, o = await ownTool(); if (stage !== 2 || fn !== f) await go(2, f); o.open(root, f); }
   const free3D = () => S.mode === 'bench' && !!S.topo.robot && !manual && !face && !sim.state()[0] && !!stage;
   const ruler = createMeasure(api, { ready: () => free3D() && !moving && !isWorking() && !!api.viewer(), changed: () => redo(), ink: () => light() ? { pick: '#0b6b7a', target: '#22303d', guide: '#5d6c7a', halo: '#ffffff' } : { pick: '#4fd1e0', target: '#ffffff', guide: '#9fb0bf', halo: '#11181f' } });
-  const canPick = () => S.mode === 'bench' && !!S.topo.robot && !manual && !!stage && !isWorking();
+  let readingPart = false;
+  const canPick = () => !readingPart && S.mode === 'bench' && !!S.topo.robot && !manual && !!stage && !isWorking();
+  document.addEventListener('mech-highlight', e => {
+    readingPart = e.detail;
+    select.sync();
+  });
   const select = createStageSelect(api, {
     edit: () => {
       const button = card.querySelector('[data-act="edit"]');

@@ -131,7 +131,7 @@
     "mech-check",
     "browser:mech-text"
    ],
-   "status": "pending"
+   "status": "done"
   }
  ]
 }
