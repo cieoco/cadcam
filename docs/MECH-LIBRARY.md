@@ -8,7 +8,7 @@
 
 ## 曲柄搖桿撥球臂
 
-[文字檔](../library/crank-rocker-sweeper.mech.txt) · 待老師確認
+[文字檔](../library/crank-rocker-sweeper.mech.txt) · 可以教
 
 - 功能　進料
 - 原理　四連桿：舵機轉短曲柄，經連桿讓長撥臂來回掃
@@ -31,7 +31,7 @@
 
 ## 交叉連桿對開爪
 
-[文字檔](../library/cross-link-gate.mech.txt) · 待老師確認
+[文字檔](../library/cross-link-gate.mech.txt) · 可以教
 
 - 功能　夾爪
 - 原理　反平行四邊形：一根斜連桿讓兩支爪臂反向擺動，不用齒輪
@@ -55,7 +55,7 @@
 
 ## 平行連桿鏟斗
 
-[文字檔](../library/parallel-scoop.mech.txt) · 待老師確認
+[文字檔](../library/parallel-scoop.mech.txt) · 可以教
 
 - 功能　進料
 - 原理　平行四邊形：兩根等長連桿，鏟板升降時保持方向
@@ -79,7 +79,7 @@
 
 ## 增速拋球臂
 
-[文字檔](../library/speedup-thrower.mech.txt) · 待老師確認
+[文字檔](../library/speedup-thrower.mech.txt) · 先不用（原因未說明）
 
 - 功能　發射
 - 原理　大齒輪帶小齒輪，手臂轉得比舵機快 2 倍
@@ -102,7 +102,7 @@
 
 ## 對開閘門
 
-[文字檔](../library/twin-gate.mech.txt) · 待老師確認
+[文字檔](../library/twin-gate.mech.txt) · 可以教
 
 - 功能　儲存與傳送
 - 原理　一對等大齒輪反向轉動，各帶一片門
@@ -125,7 +125,7 @@
 
 ## 同向雙撥桿
 
-[文字檔](../library/twin-wiper-intake.mech.txt) · 待老師確認
+[文字檔](../library/twin-wiper-intake.mech.txt) · 可以教
 
 - 功能　進料
 - 原理　中間加惰輪，兩支撥桿同方向同角度擺動，像雨刷

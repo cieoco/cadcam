@@ -67,7 +67,7 @@
     "my-robot",
     "browser:mech-menu"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "R2",

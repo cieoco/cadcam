@@ -79,6 +79,7 @@ const lines = ['# 機構範例庫','',
   '第六關列出需求與量測。行程取樣和力矩估算不能保證實物表現。',''];
 const clean = s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('|','&#124;').replace(/\s+/g,' ');
 const state = {pass:'通過',fail:'不通過',unknown:'未確認'};
+const library = [];
 let accepted = 0;
 for (const file of files) {
   const meta = {}, errors = [];
@@ -88,7 +89,7 @@ for (const file of files) {
     for (const line of source.split(/\r?\n/)) {
       if (!line.trim()) continue;
       if (!line.trimStart().startsWith('#')) break;
-      const field = line.trim().match(/^#\s+(名稱|功能|原理|難度|來源|看到|推測|可調參數)\s+(.+)$/);
+      const field = line.trim().match(/^#\s+(名稱|功能|原理|難度|老師|來源|看到|推測|可調參數)\s+(.+)$/);
       if (field) meta[field[1]] = [meta[field[1]],field[2]].filter(Boolean).join('、');
     }
     for (const key of ['名稱','功能','原理','難度','來源']) if (!meta[key]) errors.push('缺少'+key);
@@ -108,7 +109,7 @@ for (const file of files) {
   } catch (e) {
     errors.push(e.message);
   }
-  lines.push('## '+clean(meta.名稱 || file),'','[文字檔](../library/'+encodeURIComponent(file)+') · 待老師確認','');
+  lines.push('## '+clean(meta.名稱 || file),'','[文字檔](../library/'+encodeURIComponent(file)+') · '+clean(meta.老師 || '待老師確認'),'');
   for (const key of ['功能','原理','難度','來源','看到','推測','可調參數','同原理']) {
     if (key==='同原理' && !meta[key]) continue;
     lines.push('- '+key+'　'+clean(meta[key] || '未提供'));
@@ -122,6 +123,10 @@ for (const file of files) {
   }
   if (!errors.length) {
     accepted++;
+    if (meta.老師 === '可以教') library.push({
+      file, name: meta.名稱, fn: FUNCTIONS.find(f=>f.label===meta.功能).id,
+      principle: meta.原理, level: Number(meta.難度)
+    });
     known.push({name:file,role:meta.功能,nodes});
   }
   lines.push('',errors.length?'**未入庫**　'+clean(errors.join('；')):'**入庫**','');
@@ -129,5 +134,9 @@ for (const file of files) {
 const summary = '入庫 '+accepted+' / '+files.length+'，未入庫 '+(files.length-accepted)+'。';
 lines.splice(2,0,summary,'');
 await writeFile('docs/MECH-LIBRARY.md',lines.join('\n'));
+await writeFile('js/blocks/mech-lang/library-list.js', `// 由 node tools/mech-library.mjs 產生
+export const LIBRARY = ${JSON.stringify(library,null,2)};
+export const libraryFor = fn => LIBRARY.filter(e => e.fn === fn).sort((a,b) => a.level - b.level);
+`);
 console.log(summary);
 if (accepted!==files.length) process.exitCode = 1;
