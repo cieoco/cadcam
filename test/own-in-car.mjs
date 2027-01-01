@@ -3,7 +3,8 @@ import { check, report } from './_harness.mjs';
 import { startRobot } from './_robot-rig.mjs';
 import { actuatorHostPoints } from '../js/blocks/actuator-installation.js';
 import { motionIssue } from '../js/blocks/seat-rule.js';
-import { addBar, addMotor, addPlate, dropMotor, dropPart, isOwn, joinEnd, resizePart, safeSwing, settle, standOwn, startOwn, stepsOf, turnBar } from '../js/blocks/own-ops.js';
+import { addBar, addMotor, addPlate, addReduction, dropMotor, dropPart, isOwn, joinEnd, pointsOf, resizePart, safeSwing, settle, standOwn, startOwn, stepsOf, turnBar } from '../js/blocks/own-ops.js';
+import { loadCheck } from '../js/blocks/load-check.js';
 
 async function begin(fn, opts, chassis = 'four-wheel-box-chassis') {
   const rig = await startRobot({ chassis }); rig.robot = { ...rig.robot, slots: { ...rig.robot.slots, [fn]: [] } };
@@ -41,4 +42,57 @@ const link = addBar(low.work, l.id, { hostId: up.id, holeId: at(up.id), holes: 5
 check('平行連桿：第三根桿子兩端都接上，舵機帶得動，不互撞', both.ok && lift.ok && await motionIssue(lift.work, new Set(l.rig.robot.slots.lift)) === '', both.reason || lift.reason);
 const f = await begin('arm', { up: false }), fb = addBar(f.rig.work, f.id, { hostId: f.plate.id, holeId: f.hole(40, 32), holes: 12, deg: 20 }), fs = await settle(fb.work, f.rig.robot, 'arm', f.id); check('平放的板：插銷露出來就自動墊高', !fs.hit && fs.moved && /隔柱/.test(fs.said.join('')), fs.said?.join('') || fs.hit);
 check('立起來和平放只換一個標記', isOwn(standOwn(f.rig.work, f.id, true).modules.find(q => q.id === f.id)) && standOwn(f.rig.work, f.id, true).modules.find(q => q.id === f.id).source === 'own-upright');
+
+// 齒輪減速：舵機改 12 齒小齒輪接 teeth 齒大齒輪帶動桿子；大齒輪的軸 = 桿原來的孔，小齒輪放在底板另一個距離 (12+teeth)×2 mm 的孔。
+// loadCheck 也計入插銷自重，用同一片末端板和長臂比較，讓末端負載主導扭矩。
+const q = await begin('arm', { up: true, cols: 15, rows: 13 });
+const barQ = addBar(q.rig.work, q.id, { hostId: q.plate.id, holeId: q.hole(96, 64), holes: 21, deg: 0 });
+const endQ = barQ.work.comps.find(c => c.id === barQ.id).p2.id;
+const tipQ = addPlate(barQ.work, q.id, { hostId: barQ.id, holeId: endQ });
+const servoQ = await safeSwing(tipQ.work, q.rig.robot, 'arm', q.id, { nodeId: barQ.pin });
+const armNeed = w => loadCheck(w, servoQ.robot)?.rows.find(r => r.fn === 'arm' && r.motor === String(servoQ.motor))?.need;
+const needBefore = armNeed(servoQ.work);
+const originalQ = JSON.stringify(servoQ.work);
+const red = await addReduction(servoQ.work, q.id, { motor: servoQ.motor, teeth: 24 });
+check('齒輪減速：成功也不改原作品', red.ok && JSON.stringify(servoQ.work) === originalQ, red.reason);
+const needAfter = red.ok ? armNeed(red.work) : undefined;
+check('24 齒：需要力約為原來一半', red.ok && needBefore > 0 && Math.abs(needAfter / needBefore - 0.5) < 0.1, red.reason || `before=${needBefore?.toFixed(5)}, after=${needAfter?.toFixed(5)}`);
+if (red.ok) {
+  const gearFit = w => {
+    const part = id => w.comps.find(c => c.id === id);
+    const small = part(red.pinionId), large = part(red.largeId);
+    const pins = new Set(actuatorHostPoints(part(barQ.id)).map(p => p.id));
+    return small?.standardBlank?.kind === 'gear' && large?.standardBlank?.kind === 'gear' &&
+      large.mesh === small.id && large.p1.id === barQ.pin && large.p1.id !== large.p2.id &&
+      pins.has(large.p1.id) && pins.has(large.p2.id) &&
+      Math.abs(Math.hypot(small.p1.x - large.p1.x, small.p1.y - large.p1.y) - 72) < 1e-6;
+  };
+  check('齒輪減速：中心距 72 mm，桿子共用軸心與定位銷', gearFit(red.work));
+  const sameTravel = w => [servoQ.start, (servoQ.start + servoQ.end) / 2, servoQ.end].every(angle => {
+    const direct = pointsOf(servoQ.work, q.id, { [servoQ.motor]: angle })[endQ];
+    const reduced = pointsOf(w, q.id, { [servoQ.motor]: -2 * angle })[endQ];
+    return Math.hypot(direct.x - reduced.x, direct.y - reduced.y) < 0.01;
+  });
+  check('齒輪減速：反向兩倍舵角保持桿端位置', sameTravel(red.work));
+  q.rig.work = red.work;
+  const reopened = q.rig.reopen();
+  const reopenedNeed = armNeed(reopened);
+  check('齒輪減速：存檔重開不變', text(reopened, q.id) === text(red.work, q.id) && gearFit(reopened) && sameTravel(reopened) && Math.abs(reopenedNeed - needAfter) < 1e-5 && await motionIssue(reopened, new Set([q.id])) === '', `before=${needAfter}, reopened=${reopenedNeed}`);
+  check('齒輪減速：全行程不互撞', await motionIssue(red.work, new Set([q.id]), () => {}, 20) === '');
+  const redText = stepsOf(red.work, q.id).map(s => s.name + s.size).join('→');
+  check('齒輪減速的機構多列出齒輪與齒數', /12 齒/.test(redText) && /24 齒/.test(redText), redText);
+  const removed = dropPart(red.work, q.id, barQ.id), stopped = dropMotor(red.work, q.id, servoQ.motor);
+  check('拆桿連同減速組與舵機一起拿掉', removed.ok && stepsOf(removed.work, q.id).length === 1);
+  check('單拆舵機保留齒輪組', stopped.ok && !/舵機/.test(text(stopped.work, q.id)) && stepsOf(stopped.work, q.id).filter(s => s.kind === 'gear').length === 2);
+  check('縮短不能刪掉齒輪定位孔', !resizePart(red.work, q.id, barQ.id, { cols: 2 }).ok);
+}
+
+// 放不下：板子上沒有距離桿軸 72 mm 的空孔，說明原因且不改作品。
+const w = await begin('arm', { up: true });
+const barW = addBar(w.rig.work, w.id, { hostId: w.plate.id, holeId: w.hole(40, 32), holes: 6, deg: 0 });
+const servoW = await safeSwing(barW.work, w.rig.robot, 'arm', w.id, { nodeId: barW.pin });
+const beforeW = JSON.stringify(servoW.work);
+const failR = await addReduction(servoW.work, w.id, { motor: servoW.motor, teeth: 24 });
+check('齒輪減速：放不下時說明原因且不改作品', !failR.ok && JSON.stringify(servoW.work) === beforeW && /空孔|距離|格孔/.test(failR.reason || ''), failR.reason);
+
 report('own-in-car');
