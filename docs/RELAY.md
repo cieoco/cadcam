@@ -39,90 +39,88 @@
 
 ~~~ai-relay-v1
 {
- "batch": "parts8",
+ "batch": "parts9",
  "packages": [
   {
-   "id": "R1",
-   "goal": "老師認可的文字範例出現在學生的機構選單",
+   "id": "S1",
+   "goal": "有好幾片接起來的機構，也能從文字裝到車上",
    "accept": [
     "先讀 docs/SDD-MECH-LANG.md 的對應一節。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止；不可依檔名或零件名稱寫特例",
-    "照「範例庫進選單」一節。清單由 tools/mech-library.mjs 產生；選單在 js/blocks/stage-ui.js 的 partStep",
-    "沿用現成機構的流程：先建議位置、按「放這裡」、同一格換掉、可復原",
-    "390 寬不橫向捲動，卡片至少 44 px 高，文字簡短"
+    "照「重現 118 Everybot」缺口 3。做法參考：build 後用 module-operations.js 的 compositeToTemplate 再 insert，根側板來源設為 OWN_UPRIGHT，其餘沿用現有 putLibrary 的避讓與加高",
+    "單片機構的行為不變"
    ],
    "files": [
     "js/blocks/mech-lang/*.js",
-    "js/blocks/stage-ui.js",
-    "js/blocks/my-robot-ui.js",
-    "js/blocks/app.js",
-    "tools/mech-library.mjs",
-    "test/mech-list.mjs",
-    "test/browser/mech-menu.cjs",
-    "docs/MECH-LIBRARY.md",
+    "js/blocks/own-ops.js",
+    "js/blocks/robot-assemble.js",
+    "test/mech-multi.mjs",
     "docs/SDD-MECH-LANG.md"
    ],
    "tests": [
-    "mech-list",
+    "mech-multi",
     "mech-library",
-    "my-robot",
-    "browser:mech-menu"
+    "mech-build"
    ],
-   "status": "done"
+   "status": "pending"
   },
   {
-   "id": "R2",
-   "goal": "鏈輪與鏈條有立體實體，也檢查互撞",
+   "id": "S2",
+   "goal": "長滾輪是真的有長度的實體",
    "accept": [
     "先讀 docs/SDD-MECH-LANG.md 的對應一節。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止；不可依檔名或零件名稱寫特例",
-    "照「鏈條」一節的立體圖",
-    "不可改變現有鏈條作品的動作、DXF 與採購清單"
+    "照「8 mm 長軸」一節。文字的「長」就是軸向長度，立體圖、互撞檢查、存檔、讀回都用同一個值；舊作品沒有這個值時維持 3 mm",
+    "滾輪是兩端圓片加中間橡皮筋的組合件，只切兩端圓片；中間部分畫成同直徑的圓柱並標為非切割件"
    ],
    "files": [
+    "js/blocks/*.js",
     "js/blocks3d/*.js",
-    "js/blocks/material-interference.js",
-    "js/blocks/interference.js",
-    "js/blocks/seat-rule.js",
-    "js/blocks/face-candidate.js",
-    "js/blocks/part-geometry.js",
-    "js/blocks/chain-*.js",
-    "test/chain-3d.mjs",
-    "docs/SDD-MECH-LANG.md"
-   ],
-   "tests": [
-    "chain-3d",
-    "chain-drive",
-    "chain-fab",
-    "chain-fab-export",
-    "chain-ui",
-    "material-interference"
-   ],
-   "status": "done"
-  },
-  {
-   "id": "R3",
-   "goal": "機構文字可以寫鏈輪與鏈條",
-   "accept": [
-    "先讀 docs/SDD-MECH-LANG.md 的對應一節。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止；不可依檔名或零件名稱寫特例",
-    "照「鏈條」一節的文字。讀、寫、檢查、做回來、驗算都要支援",
-    "更新 docs/MECH-AUTHORING.md 的零件表與關係表"
-   ],
-   "files": [
     "js/blocks/mech-lang/*.js",
-    "js/blocks/chain-*.js",
-    "js/blocks3d/*.js",
-    "test/mech-chain.mjs",
-    "docs/MECH-AUTHORING.md",
-    "docs/MECH-LANG-REPORT.md",
-    "docs/SDD-MECH-LANG.md"
+    "test/mech-roller.mjs",
+    "docs/SDD-MECH-LANG.md",
+    "docs/MECH-AUTHORING.md"
    ],
    "tests": [
-    "mech-chain",
+    "mech-roller",
     "mech-read",
     "mech-text",
     "mech-build",
-    "mech-check"
+    "interference",
+    "material-interference"
    ],
-   "status": "done"
+   "status": "pending"
+  },
+  {
+   "id": "S3",
+   "goal": "JGA25／蝸輪馬達、聯軸器、8 mm 長軸、608ZZ、法蘭座",
+   "accept": [
+    "先讀 docs/SDD-MECH-LANG.md 的對應一節。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止；不可依檔名或零件名稱寫特例",
+    "照「8 mm 長軸」一節與「試出的缺口」5、6 的尺寸。先做 js/blocks/axle-set.js 的純資料與幾何，再接文字、立體圖、孔、採購",
+    "所有孔走 used-holes.js 同一判定，2D、3D、DXF 一致；不改 TT、MG995、N20 現有行為",
+    "更新 docs/MECH-AUTHORING.md 的零件表與動力表"
+   ],
+   "files": [
+    "js/blocks/*.js",
+    "js/blocks3d/*.js",
+    "js/core/actuator-specs.js",
+    "js/blocks/mech-lang/*.js",
+    "test/mech-axle.mjs",
+    "test/axle-buy.mjs",
+    "docs/SDD-MECH-LANG.md",
+    "docs/MECH-AUTHORING.md"
+   ],
+   "tests": [
+    "mech-axle",
+    "axle-buy",
+    "mech-roller",
+    "mech-read",
+    "mech-text",
+    "mech-build",
+    "mech-gates",
+    "load-check",
+    "actuator-installation",
+    "used-holes"
+   ],
+   "status": "pending"
   }
  ]
 }
