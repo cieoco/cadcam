@@ -108,6 +108,7 @@ function fabrication(work,m) {
   }
   if (!at) return unknown('沒有可核對的靜止姿態');
   const {model,solids} = at;
+  for(const p of solids)if(p.rollerId)names.set(p.partId,names.get(p.rollerId));
   const invalid = model.geometryDiagnostics?.find(d=>['axle_invalid','tab_nut_invalid','face_fastener_invalid'].includes(d.code));
   if (invalid) return fail('接合失效：'+(invalid.reason || invalid.code));
   if (model.materialParts.some(p=>p.geometry.thicknessMm<=0)) return fail('板厚須為正數');

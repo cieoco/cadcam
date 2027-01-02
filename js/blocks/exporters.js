@@ -4,7 +4,7 @@ import {machinedComps} from './used-holes.js';
 export * from './used-holes.js';
 import {tabNutPartGeometry} from './tab-nut-plan.js';
 import {boxPanelGeometry} from '../plugins/box-maker/box-contract.js';
-import {isDisk,diskOutline,validateDisk} from './disk-plate.js';
+import {isDisk,diskOutline,validateDisk,rollerSections} from './disk-plate.js';
 import {inspectBarFusion} from './bar-fusion-geometry.js';
 import { DEFAULT_PLATE_RADIUS_WORLD, createPlateGeometry, localToWorld } from './plate-geometry.js';
 import { createGearPath, createRackPath } from '../utils/gear-geometry.js';
@@ -91,7 +91,10 @@ export function exportableLinks(comps, pts, params) {
   return machinedComps(comps)
     .filter(c => c && c.type === 'bar' && c.p1 && c.p2 && (!c.barFusionRoot || c.barFusion))
     .map(c => ({ comp: c, length: linkLength(c, pts, params) }))
-    .filter(item => item.length > 0);
+    .filter(item => item.length > 0)
+    .flatMap(item => rollerSections(item.comp)?.far
+      ? [item,{...item,comp:{...item.comp,id:item.comp.id+'-end',rollerId:item.comp.id}}]
+      : [item]);
 }
 
 function pointForExport(comp, key, pts) {
@@ -1141,12 +1144,14 @@ ${cutouts ? cutouts + '\n' : ''}${holes}
 }
 
 function stockDescription(comp) {
+  if(rollerSections(comp))return `滾輪端片，厚 ${rollerSections(comp).end} mm。中間橡皮筋為非切割件。`;
   if(comp.wheelWidthMm!==undefined)return `外購 TT 輪子，寬 ${comp.wheelWidthMm} mm；此檔僅外形／軸孔參考，不是橡膠胎製作圖，配合與防脫未實測。`;
   if(isDisk(comp))return '圓盤；板厚沿用作品的全局製作設定。';
   return `材料與尺寸：${memberStockLabel(comp)}`;
 }
 
 function stockComment(comp) {
+  if(rollerSections(comp))return `ROLLER_END thicknessMm=${rollerSections(comp).end}`;
   if(comp.wheelWidthMm!==undefined)return `PURCHASED_TT_WHEEL width=${comp.wheelWidthMm}mm REFERENCE_ONLY fit_unverified`;
   if(isDisk(comp))return 'DISK thickness=project-fabrication-settings';
   const stock = memberStock(comp);
@@ -1238,7 +1243,7 @@ export function exportLinksAsSvg(comps, pts, params, settings, mounts = [], extr
   assertFusionFeatures(comps,mounts,extras);
   exportableGears(comps,params,settings,extras);
   const { hosted } = splitMountsByHost(comps, mounts);
-  const extraOf = comp => (extras && extras.linkHoles && extras.linkHoles[comp.id]) || [];
+  const extraOf = comp => (extras && extras.linkHoles && extras.linkHoles[comp.rollerId??comp.id]) || [];
   const plateHolesOf = comp => (extras && extras.plateHoles && extras.plateHoles[comp.id]) || [];
   const links = exportableLinks(comps, pts, params);
   links.forEach(({ comp, length }) => {
@@ -1270,7 +1275,7 @@ export function exportLinksAsDxf(comps, pts, params, settings, mounts = [], extr
   assertFusionFeatures(comps,mounts,extras);
   exportableGears(comps,params,settings,extras);
   const { hosted } = splitMountsByHost(comps, mounts);
-  const extraOf = comp => (extras && extras.linkHoles && extras.linkHoles[comp.id]) || [];
+  const extraOf = comp => (extras && extras.linkHoles && extras.linkHoles[comp.rollerId??comp.id]) || [];
   const plateHolesOf = comp => (extras && extras.plateHoles && extras.plateHoles[comp.id]) || [];
   const links = exportableLinks(comps, pts, params);
   links.forEach(({ comp, length }) => {
@@ -1302,7 +1307,7 @@ export function cncPartsForExport(comps, pts, params, settings, mounts = [], ext
   exportableGears(comps,params,settings,extras);
   assertFusionFeatures(comps,mounts,extras);
   const { hosted } = splitMountsByHost(comps, mounts);
-  const extraOf = comp => (extras && extras.linkHoles && extras.linkHoles[comp.id]) || [];
+  const extraOf = comp => (extras && extras.linkHoles && extras.linkHoles[comp.rollerId??comp.id]) || [];
   const plateHolesOf = comp => (extras && extras.plateHoles && extras.plateHoles[comp.id]) || [];
   const holesOf = g => ((g && g.holes) || []).map(h => ({ ...h, layer: h.layer || 'HOLE' }));
   const cutoutsOf = g => (g && g.cutouts) || [];

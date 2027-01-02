@@ -1,3 +1,4 @@
+import { rollerSections } from '../disk-plate.js';
 import { readConnectionDescriptor } from '../connection-descriptor.js';
 import { motorFacts, toMotorParts } from '../motor-part.js';
 import { pinPairs } from '../pin-ops.js';
@@ -39,7 +40,7 @@ function dimensions(c,params,base,kind) {
   if (c.type==='rack' && c.sign===-1) p.opposite=true;
   if (kind==='roller') {
     p.diameter=c.diameterMm;
-    p.length=c.stock?.thicknessMm??3;
+    p.length=c.rollerLengthMm??3;
   }
   if (c.wheelWidthMm!=null) {
     if (c.diameterMm) p.diameter=c.diameterMm;
@@ -51,8 +52,7 @@ function dimensions(c,params,base,kind) {
 function shape(c, params) {
   const blank = c.standardBlank?.kind;
   if (c.type === 'bar' && c.wheelWidthMm != null) return { kind:'wheel' };
-  if (c.type==='bar' && c.shape==='disk' && count(distance(c.p1,c.p2))===3 &&
-      c.holes?.length===1 && c.holes[0].u===-16 && c.holes[0].v===0) return {kind:'roller'};
+  if (rollerSections(c)) return {kind:'roller'};
   if (c.type === 'bar' && blank === 'bar')
     return { kind:'bar', holes:count(params[c.lenParam] ?? distance(c.p1,c.p2)) };
   if (c.type === 'triangle' && blank === 'plate')

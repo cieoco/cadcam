@@ -1,3 +1,4 @@
+import {rollerSections} from './disk-plate.js';
 import {planActuatorPlateHoles} from './actuator-plate-holes.js';
 import {tabNutPartGeometry} from './tab-nut-plan.js';
 import {inspectBarFusion} from './bar-fusion-geometry.js';
@@ -87,7 +88,10 @@ export function buildPartGeometryCatalog(args={}) {
   };
   for(const comp of comps) {
     try {
-      const stock={...memberStock(comp),thicknessMm:comp.wheelWidthMm??(comp.shape==='disk'?stockMm:Number(comp.stock?.thicknessMm) || stockMm)};
+      const roller=rollerSections(comp);
+      const stock={...memberStock(comp),thicknessMm:comp.wheelWidthMm??roller?.end??(comp.shape==='disk'?stockMm:Number(comp.stock?.thicknessMm) || stockMm)};
+      // 組合滾輪以近端片的內面對準層位，單片仍沿用原本的底面。
+      if(roller?.far)stock.layerOffsetMm=-roller.end;
       if(comp.type==='bar') {
         if(comp.barFusionRoot && !comp.barFusion)continue;
         if(comp.barFusion){

@@ -53,18 +53,22 @@ export function pivotHardwarePlan(model){
    const rigid=owners.length===2&&new Set(keys(owners[0]).filter(id=>keys(owners[1]).includes(id))).size>=2;
    const lo=stack[0].lo,hi=stack.at(-1).hi,span=round(hi-lo),gap=rigid?0:.2,thinNut=rigid?0:2.4,lockNut=4,underHead=lo-.5,need=hi+.5+gap+thinNut+lockNut+1-underHead;
    const length=[10,12,16,20,25,30,35,40,45,50,60].find(l=>l>=need);if(!length){diagnostics.push({id:pin.id,plane:scope.id,reason:'pivot_screw_too_long'});continue;}
-   const space=sideSpace(parts,stack.map(p=>p.partId),origin,n,lo,hi),nutRoom=.5+gap+thinNut+lockNut,tailRoom=Math.max(nutRoom,length-span-.5);
+   // 橡皮筋圓柱是外包絡，固定端片的螺帽可藏在圈內。另一端片仍限制螺絲長度。
+   const bands=parts.filter(p=>p.geometry.kind==='roller-rubber'&&primary.has(p.rollerId));
+   const space=sideSpace(parts,stack.map(p=>p.partId).concat(bands.map(p=>p.partId)),origin,n,lo,hi),nutRoom=.5+gap+thinNut+lockNut,tailRoom=Math.max(nutRoom,length-span-.5);
    // 螺帽放得下、但標準長度的螺絲尾端會戳到板件時，另一側有空間就反過來裝。
    const nutsLow=space.low>=nutRoom&&space.high>=3.5&&(layerRoom(parts,stack.map(p=>p.partId),origin,n,lo)>=tailRoom||space.high<tailRoom);
    // 螺絲頭側不到 3.5 mm（標準頭 3 mm＋墊片）但容得下圓頭時，改用 ISO 7380 圓頭。
    const headRoom=(nutsLow?space.high:space.low)-.5,button=headRoom<3&&headRoom>=1.75,headMm=button?1.65:3;
    const id=`pivot:${scope.id}:${pin.id}`,spacers=[];
+   const firstHardware=materialParts.length;
    const add=(suffix,kind,z,thickness,r,inner=0,sides=32)=>{if(thickness<.001)return;const matrix=[M[0],M[1],M[2],0,M[4],M[5],M[6],0,n.x,n.y,n.z,0,origin.x+n.x*z,origin.y+n.y*z,origin.z+n.z*z,1];materialParts.push({partId:`${id}/${suffix}`,moduleId:id,pickKey:`${id}/${suffix}`,color:kind==='pivot-spacer'?'#c5cbd1':'#64748b',geometry:{kind,thicknessMm:round(thickness),outlines:[circle(r,sides)],holes:inner?[{x:0,y:0,r:inner}]:[],cutouts:[],geometryVersion:1},pose:{matrix},pivotId:id});};
    const shaftStart=nutsLow?hi+.5-length:underHead;
    add('shaft','screw-pivot-shaft',shaftStart,length,1.5);add('head','screw-pivot-head',nutsLow?hi+.5:underHead-headMm,headMm,button?2.85:2.75);
    add('washer-low','pivot-washer',lo-.5,.5,3,1.6);add('washer-high','pivot-washer',hi,.5,3,1.6);
    const nutZ=nutsLow?lo-.5-gap-thinNut:hi+.5+gap;add('jam-nut','pivot-jam-nut',nutZ,thinNut,5.5/Math.sqrt(3),1.5,6);add('lock-nut','pivot-lock-nut',nutsLow?nutZ-lockNut:nutZ+thinNut,lockNut,5.5/Math.sqrt(3),1.5,6);
    for(let i=1;i<stack.length;i++){const a=stack[i-1].hi,b=stack[i].lo;if(b-a>.001){const mm=round(b-a);spacers.push({mm,between:[stack[i-1].partId,stack[i].partId]});add('spacer-'+i,'pivot-spacer',a,mm,2.5,1.6);}}
+   if(bands.length)for(const p of materialParts.slice(firstHardware))p.rollerBands=bands.map(b=>b.partId);
    joints.push({id:pin.id,plane:scope.id,hardwareId:id,parts:stack.map(p=>p.partId),stack,spanMm:span,screwLengthMm:length,headMm,spacers,kind:rigid?'mount-bolt':'pivot',axialClearanceMm:gap,nutsLow,shaftDiameterMm:3,spacerOuterMm:5,spacerInnerMm:3.2});
   }
  }

@@ -213,7 +213,7 @@ export function buildSceneModel(links, points, opts = {}) {
   const plates = [];
   bodies.forEach((body, i) => {
     const layer = layerOf[i];
-    const z = axial.get(body.src.id || body.joints.join(',')) ?? layer * plateGap;
+    const z = (axial.get(body.src.id || body.joints.join(',')) ?? layer * plateGap) + (stockOf(body)?.layerOffsetMm ?? 0);
     if (body.kind === 'stick') {
       const l = body.src;
       const a = points[l.p1];

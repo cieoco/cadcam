@@ -45,7 +45,7 @@ function make(p,n,params) {
     if (!(p.diameter>35.2 && p.length>0)) reject(p,'滾輪輪徑或長度不足');
     const id='Disk'+n;
     c={id,type:'bar',shape:'disk',diameterMm:p.diameter,frameSeparate:true,
-      fixedLen:true,snapLength:false,lenParam:id+'.R',stock:{thicknessMm:p.length},
+      fixedLen:true,snapLength:false,lenParam:id+'.R',rollerLengthMm:p.length,
       p1:pt(id+'.A'),p2:Object.assign(pt(id+'.B'),rotate(angle,16,0)),
       holes:[{id:id+'.H',type:'floating',u:-16,v:0,diameter:3.2}]};
     params[c.lenParam]=16;

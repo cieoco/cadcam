@@ -8,7 +8,7 @@ import { IDENTITY_4, multiply4 } from './orthogonal-3d.js';
 import {assemblyRoles} from '../blocks/assembly-roles.js';
 import {readConnectionDescriptor} from '../blocks/connection-descriptor.js';
 import { poseMatrix, moduleFramePose } from '../blocks/part-geometry.js';
-import {isDisk,diskDiameter} from '../blocks/disk-plate.js';
+import {isDisk,diskDiameter,rollerSections} from '../blocks/disk-plate.js';
 const unit=v=>{const n=Math.hypot(v.x,v.y,v.z);return {x:v.x/n,y:v.y/n,z:v.z/n};};
 const basis=(u,v,n,p)=>[u.x,u.y,u.z,0,v.x,v.y,v.z,0,n.x,n.y,n.z,0,p.x,p.y,p.z,1];
 
@@ -24,6 +24,20 @@ export function attachPartMaterials(model,catalog,{comps=[],modules=[],params={}
     materialParts.push({...(comp?.boxPanel?.chassisDeck?{chassisDeck:comp.boxPanel.chassisDeck}:{}),partId:id,moduleId:geometry.moduleId,pickKey,geometry,pose:{partId:id,matrix:multiply4(parent,localMatrix)},color:comp?.wheelWidthMm!==undefined?'#374151':color,
       ...(isDisk(comp)?comp.wheelWidthMm!==undefined?{wheelAppearance:{radius:diskDiameter(comp)/2}}:{diskMark:{radius:diskDiameter(comp)/2,fixed,angle:fixed?Math.PI/2-Math.atan2(comp.p2.y-comp.p1.y,comp.p2.x-comp.p1.x):0}}:{}),
       ...(geometry.connectionId?{connectionId:geometry.connectionId,bracketId:geometry.bracketId,holePairId:geometry.holePairId}: {})});
+    const sections=rollerSections(comp);
+    if(sections?.far){
+      const near=materialParts.at(-1);
+      const append=(suffix,z,shape,appearance)=>{
+        const partId=id+suffix;
+        const matrix=multiply4(near.pose.matrix,poseMatrix(undefined,0,z));
+        materialParts.push({partId,rollerId:id,moduleId:near.moduleId,pickKey,
+          pose:{partId,matrix},geometry:{...geometry,...shape,id:partId,partId},...appearance});
+      };
+      if(sections.middle>0)append('-rubber',sections.end,{
+        kind:'roller-rubber',thicknessMm:sections.middle,holes:[],cutouts:[],cuttable:false
+      },{color:'#374151',cuttable:false});
+      append('-end',sections.far,{}, {color,diskMark:near.diskMark});
+    }
     return true;
   };
   const visit=(scene,parent,prefix='')=>{

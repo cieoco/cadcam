@@ -1,3 +1,4 @@
+import {rollerSections} from './disk-plate.js';
 import {planActuatorPlateHoles} from './actuator-plate-holes.js';
 import {tabNutPartGeometry} from './tab-nut-plan.js';
 import {syringeClampFrameNodes} from './syringe-shape.js';
@@ -116,7 +117,7 @@ export function buildPlan({ comps, modules = [], params = {}, exportSettings = {
   const settings = normalizeExportSettings(exportSettings);
   // 直角安裝的轉接座孔（沒傳就依 comps／modules 自算）。
   const orthoExtras = extras || orthogonalExportExtras(list, modList, params, { stockMm, joint, exportSettings: settings });
-  const extraHolesOf = comp => (orthoExtras.linkHoles && orthoExtras.linkHoles[comp.id]) || [];
+  const extraHolesOf = comp => (orthoExtras.linkHoles && orthoExtras.linkHoles[comp.rollerId??comp.id]) || [];
   const plateHolesOf = comp => (orthoExtras.plateHoles && orthoExtras.plateHoles[comp.id]) || [];   // C1：三角板上的轉接座孔
   const thicknessOf = comp => {
     const t = comp?.wheelWidthMm ?? (comp && comp.stock && comp.stock.thicknessMm);
@@ -203,6 +204,8 @@ export function buildPlan({ comps, modules = [], params = {}, exportSettings = {
       if(!geometry.holes.some(q=>Math.hypot(q.x-h.x,q.y-h.y)<.001))geometry.holes.push(h);
     }
     const part = memberPart(comp, comp.wheelWidthMm!==undefined?'wheel':'member', geometry);
+    const sections=rollerSections(comp);
+    if(sections)part.thicknessMm=sections.end;
     if(fusion?.frameThicknessMm)part.thicknessMm=fusion.frameThicknessMm;
     const joints=comp.barFusion ? [...new Set([...comp.barFusion.points.map(p=>p.id),...(comp.barFusion.framePointIds||[])])].map(id=>({id,holeDiameterMm:hostGeometry?.holes.find(h=>h.id===id)?.r*2||linkHole})) : pointsOf(comp, comp.wheelWidthMm!==undefined?['p1']:['p1','p2'],linkHole);
     if(comp.barFusion){part.fusedMembers=comp.barFusion.members;for(const id of part.fusedMembers)partByComp.set(id,part);}

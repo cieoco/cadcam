@@ -182,8 +182,9 @@ export function checkMaterialInterference({materialParts=[],collisionParts=[],ge
  for(let i=0;i<ready.length;i++)for(let j=i+1;j<ready.length;j++){
   const a=ready[i],b=ready[j],pa=a.part,pb=b.part;
   if(pairFilter){if(findings.length)break;if(!pairFilter(pa)&&!pairFilter(pb))continue;}
-  if(pa.moduleId===pb.moduleId&&!hardware(pa)&&!hardware(pb))continue; // Existing in-plane checker remains responsible.
+  if(pa.moduleId===pb.moduleId&&!pa.rollerId&&!pb.rollerId&&!hardware(pa)&&!hardware(pb))continue; // Existing in-plane checker remains responsible.
   const row={pairId:[pa.partId,pb.partId].sort().join('|'),partIds:[pa.partId,pb.partId],pickKeys:[pa.pickKey,pb.pickKey]};
+  if(pa.rollerBands?.includes(pb.partId)||pb.rollerBands?.includes(pa.partId)){pairs.push({...row,status:'pass',reason:'roller_internal_fastener'});continue;}
   if(chainMesh(pa,pb)||chainMesh(pb,pa)){pairs.push({...row,status:'pass',reason:'chain_sprocket_mesh'});continue;}
   if((pa.geometry.kind.startsWith('screw')&&pb.geometry.kind.startsWith('screw')&&pairedId(pa)&&pairedId(pa)===pairedId(pb)&&pa.partId.replace(/\/head$/,'')===pb.partId.replace(/\/head$/,''))||legitimateBend(pa,pb)){pairs.push({...row,status:'pass',reason:'same_hardware_legal_contact'});continue;}
   const named=namedShaft(pa,pb);if(named){const result={...row,...named};pairs.push(result);if(result.status==='fail')findings.push(result);continue;}

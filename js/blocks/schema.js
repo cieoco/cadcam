@@ -133,6 +133,10 @@ function normalizeBar(comp, index, params, warnings) {
   const stock = normalizeMemberStock(comp.stock);
   if (stock) out.stock = stock;
   if(out.shape==='disk'&&out.stock)delete out.stock.thicknessMm;
+  if(comp.rollerLengthMm!==undefined){
+    if(out.shape!=='disk'||out.wheelWidthMm!==undefined||!Number.isFinite(comp.rollerLengthMm)||comp.rollerLengthMm<=0)throw Error('滾輪長度無效');
+    out.rollerLengthMm=comp.rollerLengthMm;
+  }
   if(out.boxPanel)out.stock={...stock,widthMm:boxPanelSize(out.boxPanel).width,thicknessMm:(out.boxPanel.role.startsWith("divider")?out.boxPanel.settings.divider:out.boxPanel.settings).thicknessMm,material:stock?.material || 'unspecified'};
   // 宿主機架桿：此桿承載該馬達接點的穿板安裝特徵（MG995 槽/耳孔、TT 孔位），
   // 匯出時特徵切進桿身、不再進自動地基 frame.dxf。
