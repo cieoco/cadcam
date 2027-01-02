@@ -429,6 +429,7 @@
     "test/axle-buy.mjs",
     "test/mech-multi.mjs",
     "test/angle-bracket.mjs",
+    "test/bracket-maker.mjs",
     "test/mech-everybot.mjs",
     "test/mech-twin-motor.mjs",
     "test/mech-everybot-car.mjs",
