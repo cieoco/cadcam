@@ -428,6 +428,8 @@
     "test/mech-axle.mjs",
     "test/axle-buy.mjs",
     "test/mech-multi.mjs",
+    "test/mech-everybot.mjs",
+    "test/mech-everybot-car.mjs",
     "test/mech-read.mjs",
     "test/mech-text.mjs",
     "test/mech-check.mjs",

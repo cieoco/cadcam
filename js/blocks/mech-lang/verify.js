@@ -42,13 +42,20 @@ function mobility(m) {
     const from = body.get(r.a), to = body.get(r.b);
     for (const [id,v] of body) if (v===from) body.set(id,to);
   }
+  // 同一根長軸上的件一起轉，只算一個轉動件和一個轉軸。
+  const axles = Map.groupBy(m.relations.filter(r=>r.kind==='longAxle'), r=>JSON.stringify([r.b,r.near]));
+  for (const group of axles.values()) for (const r of group.slice(1)) {
+    const from = body.get(r.a), to = body.get(group[0].a);
+    for (const [id,v] of body) if (v===from) body.set(id,to);
+  }
   const n = new Set(body.values()).size;
   const joints=new Set();
   const joint=(a,b,at)=> {
     if (body.get(a)!==body.get(b)) joints.add(JSON.stringify([body.get(a),body.get(b),at]));
   };
-  for (const q of m.motors) if (q.on) joint(q.on.part,q.drives,q.on.at);
+  for (const q of m.motors) if (q.on && !q.coupled) joint(q.on.part,q.drives,q.on.at);
   for (const r of m.relations) if (r.kind==='pivot') joint(r.a,r.b,r.at?.a);
+  for (const [r] of axles.values()) joint(r.a,r.b,r.near);
   const j1=joints.size+m.relations.filter(r=>r.kind==='slide').length;
   const j2 = m.relations.filter(r=>['mesh','chain'].includes(r.kind)).length;
   const M = 3*(n-1)-2*j1-j2;
@@ -99,7 +106,7 @@ function motion(work,m) {
 function fabrication(work,m) {
   const at=samples(work).next().value.at;
   const names=new Map(m.parts.map(p=>[p.id,p.name]));
-  const label=id=>names.get(id)||'五金';
+  const label=id=>names.get(id)||(/^axle-/.test(id)?'長軸組':'五金');
   const bars=new Map();
   for (const r of m.relations.filter(r=>r.kind==='fixed')) {
     const pair=[r.a,r.b].map(id=>m.parts.find(p=>p.id===id));

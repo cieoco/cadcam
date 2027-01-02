@@ -159,7 +159,7 @@ export function describe(work) {
       ...(a.length!==25?{couplerLength:a.length}:{}),
       ...(a.hub&&a.pitch!==24?{flangePitch:a.pitch}:{})});
     const m=a.motor;
-    if(m)motors.push({id:m.id,type:m.type,coupled:true,range:null,on:{part:m.part,at:grid(m)},drives:id});
+    if(m)motors.push({id:m.id,type:m.type,coupled:true,range:Number.isFinite(m.start)?[m.start,m.end]:null,on:{part:m.part,at:grid(m)},drives:id});
   }
   const converted = toMotorParts({comps:comps.filter(c=>!c.axleSet),modules,params});
   for (const c of converted.comps) {

@@ -20,6 +20,9 @@ export function normalizeAxle(a,validId) {
   if(a.motor){
     if(!Object.hasOwn(axleMotors,a.motor.type)||!/^M\d+$/.test(a.motor.id))throw Error('長軸馬達無效');
     out.motor={...end(a.motor),type:a.motor.type,id:a.motor.id};
+    // 只轉一段的機構（投球臂）：模擬與互撞只看這一段，實機要有擋塊並由程式斷電。
+    const {start,end:stop}=a.motor;
+    if([start,stop].every(v=>Number.isFinite(v)&&Math.abs(v)<=360)&&start!==stop)Object.assign(out.motor,{start,end:stop});
   }
   if(Number.isFinite(a.cut)&&a.cut>0)out.cut=a.cut;
   return out;

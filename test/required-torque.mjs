@@ -16,7 +16,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 // ---- 規格表 ----
 check('規格表換算：1 kgf·cm = 98.0665 N·mm', near(kgfcmToNmm(1), 98.0665, 1e-9) && near(nmmToKgfcm(98.0665), 1, 1e-9));
 check('MG995 4.8V 取 8.5 kgf·cm、未實測', near(nmmToKgfcm(getActuatorSpec('MG995_4_8V').stallTorqueNmm), 8.5, 1e-9) && getActuatorSpec('MG995_4_8V').measured === false);
-check('規格表含 MG995×2、SG90、TT×2、N20×3', listActuatorSpecs().length === 8 && ['MG995_6V', 'SG90_4_8V', 'TT_3V', 'TT_6V', 'N20_50_6V', 'N20_100_6V', 'N20_298_6V'].every(id => getActuatorSpec(id)));
+check('規格表含 MG995×2、SG90、TT×2、N20×3、JGA25、蝸輪', listActuatorSpecs().length === 10 && ['MG995_6V', 'SG90_4_8V', 'TT_3V', 'TT_6V', 'N20_50_6V', 'N20_100_6V', 'N20_298_6V', 'JGA25_12V', 'JGY370_12V'].every(id => getActuatorSpec(id)));
 check('N20 有齒輪箱上限 2 kgf·cm，SG90 重 9 g，TT 重 30.6 g', near(nmmToKgfcm(getActuatorSpec('N20_100_6V').gearboxLimitNmm), 2, 1e-9) && getActuatorSpec('SG90_4_8V').massG === 9 && getActuatorSpec('TT_6V').massG === 30.6);
 check('伺服 0.20 s/60° ＝ 50 rpm', near(noLoadRpmOf(getActuatorSpec('MG995_4_8V')), 50, 1e-9));
 {

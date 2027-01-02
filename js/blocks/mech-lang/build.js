@@ -101,7 +101,8 @@ function locate(p,c,at,shaft=false) {
   const delta=rotate(p.angle??0,u,v*(c.sign||1));
   const target={x:c.p1.x+delta.x,y:c.p1.y+delta.y};
   if (shaft && c.standardBlank?.kind==='plate' && typeof at[0]==='string') {
-    if (u<0 || v<0 || u>(p.cols-1)*8 || v>(p.rows-1)*8) reject(p,'鏈輪軸心超出板面');
+    if (u<0 || v<0 || u>(p.cols-1)*8 || v>(p.rows-1)*8) reject(p,'軸心超出板面');
+    if (shaft==='axle') return {slot:null,pos:target};   // 軸承孔由長軸組開，不另外留小孔
     if (!keys.some(k=>c[k] && gap(c[k],target)<.0001) && !c.holes.some(h=>Math.hypot(h.u-u,h.v-v)<.0001))
       c.holes.push({id:c.id+'.Axis'+c.holes.length,u,v,type:'floating',diameter:3.2});
   }
@@ -142,7 +143,7 @@ function assemble({parts,motors,relations,unknown},number) {
   for(const p of parts)if(p.axle){
     const {b,near,motor}=p.axle;
     if(b!==base.id)reject(p,'長軸須以同組第一片側板定位');
-    const out=body(p.id),pos=find(b,near).pos;
+    const out=body(p.id),pos=find(b,near,'axle').pos;
     move(out,pos.x-out.p1.x,pos.y-out.p1.y);
     if(motor){
       Object.assign(out.p1,{type:'motor',physicalMotor:motor.id.slice(1)});
@@ -404,7 +405,7 @@ export function build(model) {
     const sets=model.relations.filter(r=>r.kind==='longAxle');
     for(const m of model.motors){
       if(Object.hasOwn(axleMotors,m.type)!==!!m.coupled)reject(m,'JGA25 與蝸輪馬達須用聯軸器帶動');
-      if(m.coupled&&(m.turn||m.front||m.reversed||m.vertical||m.follow||m.range))reject(m,'聯軸器馬達僅支援座板背面固定方向');
+      if(m.coupled&&(m.turn||m.front||m.reversed||m.vertical||m.follow))reject(m,'聯軸器馬達僅支援座板背面固定方向');
       if(m.coupled&&(!m.on||!sets.some(r=>r.a===m.drives)||m.output!=null))reject(m,'聯軸器需指定馬達座板及長軸');
     }
     for(const r of sets){
@@ -434,7 +435,7 @@ export function build(model) {
       const end=(id,at)=>{
         const c=body(id);
         if(!part(id).cols||!Array.isArray(at)||at.length!==2)reject(part(id),'需要座板孔位');
-        locate(part(id),c,at);
+        locate(part(id),c,at,'axle');
         const [u,v]=at.map(n=>typeof n==='number'?(n-1)*8:parseFloat(n));
         return {part:c.id,u,v:v*(c.sign||1)};
       };
@@ -442,7 +443,7 @@ export function build(model) {
         const {motor:m,shared}=part(r.a).axle;
         body(r.a).axleSet={near:end(r.b,r.near),far:end(r.farPart,r.far),hub:r.hub,
           diameter:r.couplerDiameter,length:r.couplerLength,pitch:r.flangePitch,
-          ...(shared?{shared:body(shared).id}:m?{motor:{id:m.id,type:m.type,...end(m.on.part,m.on.at)}}:{})};
+          ...(shared?{shared:body(shared).id}:m?{motor:{id:m.id,type:m.type,...(m.range?{start:m.range[0],end:m.range[1]}:{}),...end(m.on.part,m.on.at)}}:{})};
       }
       // assemble 已正規化過，未指定加工設定時回傳 null，讀入時須省略該欄。
       work=normalizeSnapshot({...work,fabrication:work.fabrication??undefined});

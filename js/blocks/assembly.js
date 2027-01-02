@@ -832,7 +832,8 @@ export function worldFrameComps(comps, modules) {
 // M5a：整台機器的機架零件＝世界機架去掉「未安裝」機構的零件（底座那串的零件＋沒有 moduleId 的零件）。
 // 製作包、干涉、匯出、組立台的機架板都用它；worldFrameComps 本身不變（ownPorts 要拿來配虛擬安裝）。
 export function machineFrameComps(comps, modules) {
-  return worldFrameComps(machineComps(comps, modules), modules);
+  // 穿長軸的鏈輪由側板承接，軸心不另外長出底板。
+  return worldFrameComps(machineComps(comps, modules), modules).filter(c => !(c.type === 'pulley' && c.axleSet));
 }
 
 // 只留機器的馬達安裝座（座所在的零件屬於未安裝機構的丟掉）。

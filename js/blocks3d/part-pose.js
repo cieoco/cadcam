@@ -80,7 +80,7 @@ export function attachPartMaterials(model,catalog,{comps=[],modules=[],params={}
     const pulleys=(scene.pulleys || []).map(p=>{
       if(p.kind!=='sprocket'||!(p.teeth>=3))return p;
       return purchased(p,'pulley',poseMatrix(p.center,p.angle,p.z),{
-        outlines:[sprocketOutline(p.teeth)],holes:[{x:0,y:0,r:bores.get(p.id)?.[0].diameterMm/2 || 3.4*1.05}]});
+        outlines:[sprocketOutline(p.teeth)],holes:[{x:0,y:0,r:bores.get(p.sourceId || p.id)?.[0].diameterMm/2 || 3.4*1.05}]});
     });
     const belts=(scene.belts || []).map(b=>{
       if(b.kind!=='chain')return b;

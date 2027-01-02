@@ -39,88 +39,54 @@
 
 ~~~ai-relay-v1
 {
- "batch": "parts9",
+ "batch": "parts10",
  "packages": [
   {
-   "id": "S1",
-   "goal": "有好幾片接起來的機構，也能從文字裝到車上",
+   "id": "T1",
+   "goal": "長軸機構的組立畫面不誤報、不多畫零件",
    "accept": [
-    "先讀 docs/SDD-MECH-LANG.md 的對應一節。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止；不可依檔名或零件名稱寫特例",
-    "照「重現 118 Everybot」缺口 3。做法參考：build 後用 module-operations.js 的 compositeToTemplate 再 insert，根側板來源設為 OWN_UPRIGHT，其餘沿用現有 putLibrary 的避讓與加高",
-    "單片機構的行為不變"
+    "先讀 docs/SDD-MECH-LANG.md「118 整車」一節。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止；不可依檔名或零件名稱寫特例；不可改 library/drafts 的文字來過關",
+    "照「畫面（組立）」一段。立體圖、即時互撞、重量、採購共用同一份長軸判定",
+    "TT、MG995、N20 與舊作品的畫面不變"
    ],
    "files": [
-    "js/blocks/mech-lang/*.js",
-    "js/blocks/own-ops.js",
-    "js/blocks/robot-assemble.js",
-    "test/mech-multi.mjs",
+    "js/blocks/*.js",
+    "js/blocks3d/*.js",
+    "test/browser/mech-everybot.cjs",
     "docs/SDD-MECH-LANG.md"
    ],
    "tests": [
-    "mech-multi",
-    "mech-library",
-    "mech-build"
-   ],
-   "status": "done"
-  },
-  {
-   "id": "S2",
-   "goal": "長滾輪是真的有長度的實體",
-   "accept": [
-    "先讀 docs/SDD-MECH-LANG.md 的對應一節。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止；不可依檔名或零件名稱寫特例",
-    "照「8 mm 長軸」一節。文字的「長」就是軸向長度，立體圖、互撞檢查、存檔、讀回都用同一個值；舊作品沒有這個值時維持 3 mm",
-    "滾輪是兩端圓片加中間橡皮筋的組合件，只切兩端圓片；中間部分畫成同直徑的圓柱並標為非切割件"
-   ],
-   "files": [
-    "js/blocks/*.js",
-    "js/blocks3d/*.js",
-    "js/blocks/mech-lang/*.js",
-    "test/mech-roller.mjs",
-    "docs/SDD-MECH-LANG.md",
-    "docs/MECH-AUTHORING.md"
-   ],
-   "tests": [
-    "mech-roller",
-    "mech-read",
-    "mech-text",
-    "mech-build",
-    "interference",
-    "material-interference"
-   ],
-   "status": "done"
-  },
-  {
-   "id": "S3",
-   "goal": "JGA25／蝸輪馬達、聯軸器、8 mm 長軸、608ZZ、法蘭座",
-   "accept": [
-    "先讀 docs/SDD-MECH-LANG.md 的對應一節。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止；不可依檔名或零件名稱寫特例",
-    "照「8 mm 長軸」一節與「試出的缺口」5、6 的尺寸。先做 js/blocks/axle-set.js 的純資料與幾何，再接文字、立體圖、孔、採購",
-    "所有孔走 used-holes.js 同一判定，2D、3D、DXF 一致；不改 TT、MG995、N20 現有行為",
-    "更新 docs/MECH-AUTHORING.md 的零件表與動力表"
-   ],
-   "files": [
-    "js/blocks/*.js",
-    "js/blocks3d/*.js",
-    "js/core/actuator-specs.js",
-    "js/blocks/mech-lang/*.js",
-    "test/mech-axle.mjs",
-    "test/axle-buy.mjs",
-    "docs/SDD-MECH-LANG.md",
-    "docs/MECH-AUTHORING.md"
-   ],
-   "tests": [
+    "mech-everybot",
     "mech-axle",
     "axle-buy",
-    "mech-roller",
-    "mech-read",
-    "mech-text",
-    "mech-build",
-    "mech-gates",
-    "load-check",
-    "actuator-installation",
-    "used-holes"
+    "bench-interference",
+    "bench-material-interference",
+    "browser:mech-everybot"
    ],
-   "status": "done"
+   "status": "pending"
+  },
+  {
+   "id": "T2",
+   "goal": "118 的進料與投球臂裝上麥輪底盤",
+   "accept": [
+    "先讀 docs/SDD-MECH-LANG.md「118 整車」一節。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止；不可依檔名或零件名稱寫特例；不可改 library/drafts 的文字來過關",
+    "照「進料」「投球臂」「失敗訊息」三段。沿用現有的空間配置與接合流程，不另寫一套"
+   ],
+   "files": [
+    "js/blocks/*.js",
+    "js/blocks/mech-lang/*.js",
+    "js/blocks3d/*.js",
+    "test/mech-everybot-car.mjs",
+    "docs/SDD-MECH-LANG.md"
+   ],
+   "tests": [
+    "mech-everybot-car",
+    "mech-everybot",
+    "mech-multi",
+    "mech-library",
+    "my-robot"
+   ],
+   "status": "pending"
   }
  ]
 }

@@ -722,6 +722,7 @@ export function normalizeSnapshot(obj) {
       const c=comps.at(-1);
       c.axleSet=normalizeAxle(raw.axleSet,safeId);
       if(c.axleSet.motor)c.motorType=c.axleSet.motor.type;
+      if(Number.isFinite(c.axleSet.motor?.start))Object.assign(c,{servoStart:c.axleSet.motor.start,servoEnd:c.axleSet.motor.end});
     }
     if(raw.pinLocks!==undefined)comps.at(-1).pinLocks=normalizePinLocks(raw.pinLocks);
     if(typeof raw.name==='string'&&raw.name.trim())comps[comps.length-1].name=raw.name.trim().slice(0,80);

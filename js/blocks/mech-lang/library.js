@@ -90,6 +90,9 @@ export async function putLibrary(work, robot, fn, text, { preview = false } = {}
   // 選單只取試裝通過的未接合模板，讓既有放置流程決定最後位置。
   if (first.ok) return preview ? { ok: true, template: template(original.work) } : first;
 
+  // 長軸要穿過好幾片同心的板，不能只加高其中一片，直接說原因。
+  if (model.relations.some(r => r.kind === 'longAxle')) return first;
+
   // 行程低於板底時補足落差，另試留兩排避開接合五金。
   const extra = Math.ceil(Math.max(0, -card.active.lo[2]) / P) + 2;
   const originalRows = base.rows, originalY = holes.map(h => h[1]);

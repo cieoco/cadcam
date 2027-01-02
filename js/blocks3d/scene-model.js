@@ -492,15 +492,16 @@ export function buildSceneModel(links, points, opts = {}) {
       color: pu.color || '#d35400',
       kind: pu.kind, teeth: pu.teeth,
     };
-    const host=sprocket && plates.find(p=>opts.partJoints?.[p.id]?.includes(pu.center));
+    const host=sprocket && plates.find(p=>pu.hostPart ? p.id===pu.hostPart : opts.partJoints?.[p.id]?.includes(pu.center));
     if (host) touch(pu.center,host.layer,host.thickness,host.z);
     const lanes=new Set((incident.get(pu.id)||[]).map(b=>rows.get(b)));
     if (!lanes.size) lanes.add(0);
     for (const lane of [...lanes].sort()) {
       const p={...pulley};
       if (host) {
-        p.layer=host.layer+1+lane;
-        p.z=host.z+plateGap+lane*rowPitch;
+        const lift=Math.max(0,pu.lift || 0);   // 穿長軸的鏈輪可以抬高，讓開軸承
+        p.layer=host.layer+1+lift+lane;
+        p.z=host.z+(1+lift)*plateGap+lane*rowPitch;
       } else if (lane) {
         p.layer-=lane;
         p.z-=lane*rowPitch;

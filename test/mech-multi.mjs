@@ -5,7 +5,7 @@ import { startRobot } from './_robot-rig.mjs';
 import { motionIssue } from '../js/blocks/seat-rule.js';
 import { describe } from '../js/blocks/mech-lang/read.js';
 import { putLibrary } from '../js/blocks/mech-lang/library.js';
-const text = fs.readFileSync('library/drafts/everybot-catapult.mech.txt', 'utf8').replaceAll('\r\n', '\n').replace(/^# 等待.*\n/m, '');
+const text = fs.readFileSync('library/drafts/catapult-tt.mech.txt', 'utf8').replaceAll('\r\n', '\n').replace(/^# 等待.*\n/m, '');
 for (const chassis of ['mecanum-chassis', 'four-wheel-box-chassis']) {
   const rig = await startRobot({ chassis }), robot = { ...rig.robot, slots: { ...rig.robot.slots, shooter: [] } }, was = JSON.stringify([rig.work, robot]), r = await putLibrary(rig.work, robot, 'shooter', text);
   check(`${chassis}：不改輸入`, JSON.stringify([rig.work, robot]) === was);

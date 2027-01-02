@@ -22,6 +22,8 @@ const CONNECTIVITY_EXCLUDED_KEYS = new Set([
   'physicalMotor', 'motor', 'cuts', 'item'
 ]);
 const MOTOR_KEYS = new Set(['physicalMotor', 'motor']);
+// 長軸的馬達是物件 { part, u, v, type, id: 'M1' }：零件跟著改名，編號另外改。
+const axleMotor = v => v && typeof v === 'object' && /^M\d+$/.test(v.id || '') ? v.id.slice(1) : null;
 const BODY_COMP_TYPES = new Set(['bar', 'triangle', 'rack', 'slider']);
 
 // 零件的自有 token：它的 id、接點 id、holes 內孔 id。
@@ -663,7 +665,7 @@ function renameStrings(value, renameMap) {
   if (value && typeof value === 'object') {
     const out = {};
     Object.keys(value).forEach(k => {
-      out[k] = MOTOR_KEYS.has(k) ? value[k] : renameStrings(value[k], renameMap);
+      out[k] = MOTOR_KEYS.has(k) ? (axleMotor(value[k]) ? { ...renameStrings(value[k], renameMap), id: value[k].id } : value[k]) : renameStrings(value[k], renameMap);
     });
     return out;
   }
@@ -677,8 +679,8 @@ function renameMotors(value, motorMap) {
     const out = {};
     Object.keys(value).forEach(k => {
       if (MOTOR_KEYS.has(k) && value[k] !== undefined && value[k] !== null && value[k] !== '') {
-        const old = String(value[k]);
-        out[k] = motorMap.has(old) ? motorMap.get(old) : value[k];
+        const old = axleMotor(value[k]) ?? String(value[k]), now = motorMap.has(old) ? motorMap.get(old) : old;
+        out[k] = axleMotor(value[k]) ? { ...value[k], id: 'M' + now } : motorMap.has(old) ? now : value[k];
       } else {
         out[k] = renameMotors(value[k], motorMap);
       }
@@ -694,7 +696,7 @@ function scanMotors(value, seen, order) {
   if (value && typeof value === 'object') {
     Object.keys(value).forEach(k => {
       if (MOTOR_KEYS.has(k) && value[k] !== undefined && value[k] !== null && value[k] !== '') {
-        const s = String(value[k]);
+        const s = axleMotor(value[k]) ?? String(value[k]);
         if (!seen.has(s)) { seen.add(s); order.push(s); }
       } else {
         scanMotors(value[k], seen, order);
