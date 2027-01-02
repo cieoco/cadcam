@@ -404,13 +404,14 @@ export function build(model) {
     const parts=model.parts.map(p=>({...p})),part=id=>parts.find(p=>p.id===id);
     const sets=model.relations.filter(r=>r.kind==='longAxle');
     for(const m of model.motors){
+      if(m.farOn&&!m.coupled)reject(m,'雙座板須用聯軸器帶動長軸');
       if(Object.hasOwn(axleMotors,m.type)!==!!m.coupled)reject(m,'JGA25 與蝸輪馬達須用聯軸器帶動');
       if(m.coupled&&(m.turn||m.front||m.reversed||m.vertical||m.follow))reject(m,'聯軸器馬達僅支援座板背面固定方向');
       if(m.coupled&&(!m.on||!sets.some(r=>r.a===m.drives)||m.output!=null))reject(m,'聯軸器需指定馬達座板及長軸');
     }
     for(const r of sets){
       const p=part(r.a),drivers=model.motors.filter(m=>m.drives===r.a);
-      if(p.axle||drivers.length>1||drivers.some(m=>!m.coupled))reject(p,'長軸僅能用一個聯軸器驅動');
+      if(p.axle||drivers.length>1||drivers.some(m=>!m.coupled))reject(p,'長軸只接受一組聯軸器驅動，雙馬達請並列兩片座板');
       if(!['roller','bar','sprocket'].includes(p.kind)||r.hub&&p.kind!=='bar')reject(p,'長軸需滾輪、鏈輪或臂桿');
       p.axle={...r,motor:drivers[0]};
       if(r.hub){
@@ -423,7 +424,7 @@ export function build(model) {
     const groups=Map.groupBy(sets,r=>JSON.stringify([r.b,r.near,r.farPart,r.far]));
     for(const group of groups.values()){
       const driven=group.filter(r=>part(r.a).axle.motor);
-      if(driven.length>1)reject(part(driven[1].a),'同一根長軸只能接一顆馬達');
+      if(driven.length>1)reject(part(driven[1].a),'同一根長軸只能有一個馬達編號，雙馬達請並列兩片座板');
       const owner=(driven[0]??group[0]).a;
       for(const r of group)if(r.a!==owner){
         Object.assign(part(r.a).axle,{shared:owner,motor:part(owner).axle.motor});
@@ -443,7 +444,8 @@ export function build(model) {
         const {motor:m,shared}=part(r.a).axle;
         body(r.a).axleSet={near:end(r.b,r.near),far:end(r.farPart,r.far),hub:r.hub,
           diameter:r.couplerDiameter,length:r.couplerLength,pitch:r.flangePitch,
-          ...(shared?{shared:body(shared).id}:m?{motor:{id:m.id,type:m.type,...(m.range?{start:m.range[0],end:m.range[1]}:{}),...end(m.on.part,m.on.at)}}:{})};
+          ...(shared?{shared:body(shared).id}:m?{motor:{id:m.id,type:m.type,...(m.range?{start:m.range[0],end:m.range[1]}:{}),
+            ...end(m.on.part,m.on.at),...(m.farOn?{farSeat:end(m.farOn.part,m.farOn.at)}:{})}}:{})};
       }
       // assemble 已正規化過，未指定加工設定時回傳 null，讀入時須省略該欄。
       work=normalizeSnapshot({...work,fabrication:work.fabrication??undefined});

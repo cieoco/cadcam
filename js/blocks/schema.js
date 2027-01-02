@@ -743,7 +743,7 @@ export function normalizeSnapshot(obj) {
   for(const c of cleanComps)if(c.axleSet){
     const a=c.axleSet;
     if(c.type!=='bar'&&c.kind!=='sprocket'||a.near.part===a.far.part)return null;
-    if([a.near,a.far,a.motor].filter(Boolean).some(p=>!cleanComps.some(q=>q.id===p.part&&q.standardBlank?.kind==='plate')))return null;
+    if([a.near,a.far,a.motor,a.motor?.farSeat].filter(Boolean).some(p=>!cleanComps.some(q=>q.id===p.part&&q.standardBlank?.kind==='plate')))return null;
     if(a.shared){
       const owner=cleanComps.find(q=>q.id===a.shared)?.axleSet;
       if(!owner||owner.shared||['near','far'].some(k=>JSON.stringify(owner[k])!==JSON.stringify(a[k])))return null;

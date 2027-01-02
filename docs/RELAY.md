@@ -39,34 +39,60 @@
 
 ~~~ai-relay-v1
 {
- "batch": "parts11",
+ "batch": "parts12",
  "packages": [
   {
-   "id": "U1",
-   "goal": "同一根長軸兩端各接一顆馬達",
+   "id": "W1",
+   "goal": "角碼生成器：角度、形狀、孔數 → 可列印的 STL",
    "accept": [
-    "先讀 docs/SDD-MECH-LANG.md「雙馬達長軸」。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止；不可依檔名或零件名稱寫特例；不可改 library/drafts 的文字來過關",
-    "沿用 js/blocks/axle-set.js 的資料與判定；舊存檔的單顆馬達不變",
-    "更新 docs/MECH-AUTHORING.md 的動力表"
+    "先讀 docs/SDD-MECH-LANG.md「角碼生成器」。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止；不可依檔名或零件名稱寫特例",
+    "三角網格要封閉且面朝外；不加外部函式庫"
+   ],
+   "files": [
+    "js/blocks/*.js",
+    "blocks.html",
+    "css/*.css",
+    "js/blocks/*.css",
+    "test/bracket-maker.mjs",
+    "test/browser/bracket-maker.cjs",
+    "docs/SDD-MECH-LANG.md"
+   ],
+   "tests": [
+    "bracket-maker",
+    "adapter-stl",
+    "startup-size",
+    "browser:bracket-maker"
+   ],
+   "status": "pending"
+  },
+  {
+   "id": "W2",
+   "goal": "特定角度的列印角碼，可用在選面接合與機構文字",
+   "accept": [
+    "先讀 docs/SDD-MECH-LANG.md「特定角度角碼」。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止；不可依檔名或零件名稱寫特例",
+    "90 度的作品輸出逐字不變；角碼幾何與角碼生成器同一份，由 bracket-maker.js 產生",
+    "更新 docs/MECH-AUTHORING.md 的固定與定位說明"
    ],
    "files": [
     "js/blocks/*.js",
     "js/blocks3d/*.js",
     "js/blocks/mech-lang/*.js",
-    "test/mech-twin-motor.mjs",
+    "test/angle-bracket.mjs",
     "docs/SDD-MECH-LANG.md",
     "docs/MECH-AUTHORING.md"
    ],
    "tests": [
-    "mech-twin-motor",
-    "mech-axle",
-    "axle-buy",
-    "mech-everybot",
-    "mech-everybot-car",
-    "mech-read",
-    "mech-text",
+    "angle-bracket",
+    "bracket-maker",
+    "face-bracket-physical",
+    "face-bracket-holes",
+    "bench-bracket",
+    "bench-tilt",
+    "adapter-stl",
     "mech-build",
-    "load-check"
+    "mech-text",
+    "mech-read",
+    "mech-everybot"
    ],
    "status": "pending"
   }
