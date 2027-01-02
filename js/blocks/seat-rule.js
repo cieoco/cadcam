@@ -185,7 +185,7 @@ export function shelfSeat(work) {
     const forward = FACING.find(f => Math.hypot(f.a - a, f.b - b) < EPS);
     if (!forward) continue;
     // 子組內固定的板仍可能跟著活動桿轉動。核對各姿態，邊緣榫槽五金另由接合後互撞檢查。
-    const map = freeHoles(work, plate, { fixedPose: n });
+    const map = freeHoles(work, plate, { fixedPose: n, upMm: 60 });   // 座板先鎖好再裝上方的斜槽：只要留出起子的空間
     const inset = RULE.clearMm, contact = [inset, inset, 2 * u - inset, 2 * v - inset];
     if (!map || map.below.some(s => s.lowIn(contact) < -EPS)) continue;
     return { plate, map, forward, sign, x, z, height: dot(d, 4) + 6.5 };

@@ -83,7 +83,7 @@ export function readSpace(work, robot) {
     // 懸伸座板往車頭讓出立板位置。直立長軸的另一片座板在負 y，將小底座往正 y 移。
     if (ch?.decks && !Number.isFinite(spot.x) && !spot.turn && spot.zone !== 'wrist') {
       const front = Math.max(...ch.decks.map(d => d.x)), rear = Math.min(...ch.decks.map(d => d.x));
-      const pitch = RULE.pitchMm, limit = (DECK_GRID.rows - 3) * pitch / 2;
+      const pitch = RULE.pitchMm, limit = (DECK_GRID.rows - 1) * pitch / 2;
       if (card.shelf && f.id === 'intake') Object.assign(spot, { x: front + (DECK_GRID.cols - 1) * pitch / 2, y: 0 });
       if (own && f.id === 'shooter' && Number.isFinite(card.axleY))
         Object.assign(spot, { x: rear, y: Math.max(-limit, Math.min(limit, Math.round(-card.axleY / pitch) * pitch)) });

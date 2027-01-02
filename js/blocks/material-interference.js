@@ -153,7 +153,8 @@ function namedShaft(a,b){
  const m=screw.pose.matrix,sm=stock.pose.matrix,n=axis(m),normal=axis(sm),origin={x:m[12],y:m[13],z:m[14]},center=applyMatrix4(sm,{...hole,z:0}),d=sub(origin,center),along=dot(d,normal);
  const radius=Math.max(...screw.geometry.outlines.flat().map(p=>Math.hypot(p.x,p.y)));
  const lateral=Math.hypot(d.x-normal.x*along,d.y-normal.y*along,d.z-normal.z*along);
- const validAxis=Math.abs(Math.abs(dot(n,normal))-1)<1e-6&&(!hole.axis || Math.abs(Math.abs(hole.axis.z)-1)<1e-6);
+ // 帶 local 的孔，axis 是組立座標；螺絲與板面垂直已在前一項核對。
+ const validAxis=Math.abs(Math.abs(dot(n,normal))-1)<1e-6&&(!hole.axis || hole.local || Math.abs(Math.abs(hole.axis.z)-1)<1e-6);
  if(!validAxis)return {status:'fail',reason:'paired_fastener_axis_invalid',position:center};
  if(lateral+radius>hole.r+1e-6)return {status:'fail',reason:'paired_fastener_hits_hole_wall',position:center};
  // The head seat must remain outside the stock, including thread engagement.

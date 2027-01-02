@@ -138,3 +138,6 @@ console.log('real ES module state/geometry identity passed');`;
 const vmResult=spawnSync(process.execPath,['--experimental-vm-modules','--input-type=module','-e',vmCode],{cwd:repository,encoding:'utf8'});
 assert.equal(vmResult.status,0,vmResult.stdout+vmResult.stderr);
 console.log('load-graph: graph/source/alias/entry/query/handshake regressions and real ES module identity passed');
+
+// 合併衝突記號曾混進 HTML（2027-01-02）：頁面照樣能開，肉眼看不出來，所以在這裡擋。
+{ const { readFileSync, readdirSync } = await import('node:fs'); const pages = ['.', 'test'].flatMap(d => readdirSync(d).filter(f => f.endsWith('.html')).map(f => `${d}/${f}`)).concat('js/load-graph.js', 'js/load-graph.json'); const dirty = pages.filter(f => /^\s*(<<<<<<<|>>>>>>>) /m.test(readFileSync(f, 'utf8'))); if (dirty.length) { console.error('殘留合併衝突記號：' + dirty.join('、')); process.exit(1); } }

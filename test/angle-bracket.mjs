@@ -22,4 +22,5 @@ for (const a of [60, 75, 80, 105, 135]) {
   const s = normalizeSnapshot(JSON.parse(JSON.stringify(toSnapshot(r.work.comps, { params: r.work.params, assemblyMembers: r.work.modules.map(m => m.id) }, r.work.counter, { modules: r.work.modules })))); check(`${a} 度：存檔重開不變`, look({ comps: s.comps, modules: s.modules, params: s.topo?.params || s.params || {} }).m.every((q, i) => Math.abs(q - v.m[i]) < 1e-3));
 }
 for (const a of [72.5, 15]) { const r = await make(text(a)); check(`夾角 ${a} 度做不出來：說出可用範圍`, r.ok === false && /30/.test(r.reason) && /150/.test(r.reason), r.reason); }
+{ const r = await make(text(75).replace('【斜槽組】', '【擋邊組】\n擋邊 板 7×4\n【斜槽組】') + '擋邊 榫槽鎖在 斜槽 榫槽1組 貼後面到上面 貼合後到上距0 置中上下到左右距-37 置中左右到前後距0\n'); check('斜板上再接一片板，角碼的螺絲仍對得上孔', r.ok && verify(r.work, { model: r.model, needs: [] }).every(q => q.state !== 'fail'), r.reason || JSON.stringify(verify(r.work, { model: r.model, needs: [] }).filter(q => q.state === 'fail'))); }
 report('angle-bracket');
