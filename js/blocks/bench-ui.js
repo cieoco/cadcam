@@ -1118,6 +1118,9 @@ export function createBench(deps) {
           onChange: kind => adjust(`joint:${kind === 'bracket' ? 'bracket-m3' : kind}`),
           onSelectFaces: () => openDefaultFaceWizard(mod, true)
         }));
+        const maker = el('button', 'bench-btn', '角碼生成器');
+        maker.onclick = () => window.blocks.openBracketMaker(mod.id);
+        sec.appendChild(maker);
         if (cur === 'printed') addActions(sec, [['tilt-', '傾斜 −15°'], ['tilt+', '傾斜 +15°']]);
       } else sec.appendChild(el('div', 'bench-note', '同平面接點對鎖，不使用直角角碼。'));
       root.appendChild(sec);

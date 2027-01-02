@@ -104,6 +104,7 @@ export function renderFixingPrompt(source, member, done, choose) {
     }
     addButton(label, () => choose(kind), reason);
   }
+  addButton('角碼生成器', () => window.blocks.openBracketMaker());
   return panel;
 }
 

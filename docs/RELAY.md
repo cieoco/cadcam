@@ -63,7 +63,7 @@
     "startup-size",
     "browser:bracket-maker"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "W2",

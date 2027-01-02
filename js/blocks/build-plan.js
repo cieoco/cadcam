@@ -89,6 +89,7 @@ export function hardwareList(plan, { modules = [] } = {}) {
   const standoffRows = new Map(); // mm -> qty（L7 隔柱：螺絲中間沒有板的地方）
   let adapters = 0;
   const brackets = new Map();   // F1：角碼名稱（含尺寸）→ 片數
+  const printCounts = new Map();
   const tiltNotes = [];   // D4：傾斜的轉接座
   joints.forEach(j => {
     if(j.kind==='tab-nut'){addScrew(`M3×${j.settings.screwLengthMm}`, '榫槽鎖固',1,false);return;}
@@ -103,6 +104,8 @@ export function hardwareList(plan, { modules = [] } = {}) {
     if (j.kind === 'adapter') {
       // 每個轉接座兩翼各 holesPerFlange 顆 M3，都穿透鎖防鬆螺帽。
       adapters += 1;
+      if(j.stlName) printCounts.set(j.stlName,(printCounts.get(j.stlName)||0)+1);
+      if(j.printWarning) tiltNotes.push(j.printWarning);
       if (Number(j.tiltDeg)) tiltNotes.push(`${j.id.replace(/^ADP-/, '')}：${bracketAngleText(j.tiltDeg)}`);
       addScrew(adapterScrewSpec(j), '轉接座', 2 * (Number(j.holesPerFlange) || 2), true);
       return;
@@ -145,6 +148,7 @@ export function hardwareList(plan, { modules = [] } = {}) {
   [...standoffRows.entries()].sort((a, b) => a[0] - b[0]).forEach(([mm, qty]) => {
     rows.push({ spec: `M3 隔柱 ${fmtNum(mm)} mm`, qty, note: '對鎖螺絲中間沒有板的地方用隔柱撐住' });
   });
+  for(const [name,count] of printCounts) tiltNotes.push(name+' × '+count);
   if (adapters > 0) rows.push({ spec: '3D 列印轉接座', qty: adapters, note: `L 形，STL 另外下載列印${tiltNotes.length ? '；' + tiltNotes.join('；') : ''}` });
   brackets.forEach((qty, label) => rows.push({ spec: label, qty, note: '直角接合，依實際配置數量' }));
   const tabJoints=joints.filter(j=>j.kind==='tab-nut');

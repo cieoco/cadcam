@@ -1,3 +1,4 @@
+import { mountedBracket } from './bracket-maker.js';
 import {axleSpacerPlan} from './axle-set.js';
 import {rollerSections} from './disk-plate.js';
 import {planActuatorPlateHoles} from './actuator-plate-holes.js';
@@ -418,7 +419,7 @@ export function buildPlan({ comps, modules = [], params = {}, exportSettings = {
       standoffMm: 0,
       spacers: [],
       holesPerFlange: a.holesPerFlange,
-      ...(a.tiltDeg ? { tiltDeg: a.tiltDeg } : {}),   // D4：傾斜角（兩翼夾角＝90°＋tiltDeg）
+      ...(a.tiltDeg ? { tiltDeg: a.tiltDeg, ...printedBracketInfo(a) } : {}),   // D4：傾斜角（兩翼夾角＝90°＋tiltDeg）
       ...(a.stand ? { stand: { face: a.stand.face } } : {})   // D3：子模組立在宿主板面上
     });
   });
@@ -434,4 +435,10 @@ export function buildPlan({ comps, modules = [], params = {}, exportSettings = {
   });
 
   return { parts, joints, motors, gaps, spare,axles:modList.flatMap(m=>m.mount?.face?.selection?.axles||[]).map(r=>longSpacers.has(r)?{...r,longSpacer:true,...longSpacers.get(r)}:r),assemblyPins:modList.flatMap(m=>m.mount?.face?.selection?.pin?[m.mount.face.selection.pin]:[]),omittedGridHoles:Object.entries(orthoExtras.tabNutGeometry||{}).filter(([,g])=>g.omittedHoleIds?.length).map(([partId,g])=>({partId,ids:[...new Set(g.omittedHoleIds)]})),n20Spec:exportSettings.drive?.n20Spec===1,diagnostics:orthoExtras.diagnostics || [] };
+}
+
+function printedBracketInfo(a) {
+  const b=mountedBracket(a);
+  if(!b.ok) return {printWarning:b.reason};
+  return {stlName:b.name, ...(b.extensionMm?{printWarning:'M3 淨空不足，孔心需外移 '+b.extensionMm+' mm'}:{})};
 }
