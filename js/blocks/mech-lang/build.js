@@ -7,7 +7,8 @@ import { actuatorHostPoints, planMotorInstallation } from '../actuator-installat
 import { pinPairs, planPinLock } from '../pin-ops.js';
 import { normalizeSnapshot } from '../schema.js';
 import { holeWorld } from '../../core/local-holes.js';
-import { buildFaceCandidate } from '../face-candidate.js';
+import { axleMotors, axleGeometry } from '../axle-set.js';
+import { buildFaceCandidate, faceCandidateModel } from '../face-candidate.js';
 import { transformMatePoint } from '../face-mate.js';
 import { TAB_NUT_DEFAULTS } from '../tab-nut-geometry.js';
 
@@ -138,6 +139,22 @@ function assemble({parts,motors,relations,unknown},number) {
   frame.p1.type=frame.p2.type='fixed';
   const modules=[{id:'Mod1',base:frame.p1.id,name:base.name,outputs:[],mount:null}];
   const placed=new Set([base.id]);
+  for(const p of parts)if(p.axle){
+    const {b,near,motor}=p.axle;
+    if(b!==base.id)reject(p,'長軸須以同組第一片側板定位');
+    const out=body(p.id),pos=find(b,near).pos;
+    move(out,pos.x-out.p1.x,pos.y-out.p1.y);
+    if(motor){
+      Object.assign(out.p1,{type:'motor',physicalMotor:motor.id.slice(1)});
+      out.motorType=motor.type;
+      if(out.type==='bar')out.phaseOffset=p.angle??0;
+    }else{
+      out.p1.type='fixed';
+      if(p.kind!=='sprocket')out.p2.type='fixed';
+    }
+    out.frameSeparate=true;
+    placed.add(p.id);
+  }
   for (const m of motors) {
     if (m.type==='mg995' && !m.range?.every(Number.isFinite)) reject(m,'缺少舵機角度範圍');
     if (m.on?.part!==base.id || !m.drives || m.on.at==null) reject(m,'缺少底板安裝孔或輸出件');
@@ -382,6 +399,62 @@ function joinModules(parts,motors,relations,part) {
 }
 
 export function build(model) {
-  try { return {ok:true,work:assemble({...model,parts:model.parts.map(p=>({...p}))})}; }
+  try {
+    const parts=model.parts.map(p=>({...p})),part=id=>parts.find(p=>p.id===id);
+    const sets=model.relations.filter(r=>r.kind==='longAxle');
+    for(const m of model.motors){
+      if(Object.hasOwn(axleMotors,m.type)!==!!m.coupled)reject(m,'JGA25 與蝸輪馬達須用聯軸器帶動');
+      if(m.coupled&&(m.turn||m.front||m.reversed||m.vertical||m.follow||m.range))reject(m,'聯軸器馬達僅支援座板背面固定方向');
+      if(m.coupled&&(!m.on||!sets.some(r=>r.a===m.drives)||m.output!=null))reject(m,'聯軸器需指定馬達座板及長軸');
+    }
+    for(const r of sets){
+      const p=part(r.a),drivers=model.motors.filter(m=>m.drives===r.a);
+      if(p.axle||drivers.length>1||drivers.some(m=>!m.coupled))reject(p,'長軸僅能用一個聯軸器驅動');
+      if(!['roller','bar','sprocket'].includes(p.kind)||r.hub&&p.kind!=='bar')reject(p,'長軸需滾輪、鏈輪或臂桿');
+      p.axle={...r,motor:drivers[0]};
+      if(r.hub){
+        p.width??=29;
+        const margin=(r.flangePitch??24)/Math.sqrt(8)+2.15+0.5;
+        if(p.width/2<margin||p.rear!=null&&p.rear+8-(p.thickness??3)/2<margin)reject(p,'臂板容納不下法蘭座孔');
+      }
+    }
+    // 相同兩個支承孔代表同一根軸，只有主件記錄馬達與採購長度。
+    const groups=Map.groupBy(sets,r=>JSON.stringify([r.b,r.near,r.farPart,r.far]));
+    for(const group of groups.values()){
+      const driven=group.filter(r=>part(r.a).axle.motor);
+      if(driven.length>1)reject(part(driven[1].a),'同一根長軸只能接一顆馬達');
+      const owner=(driven[0]??group[0]).a;
+      for(const r of group)if(r.a!==owner){
+        Object.assign(part(r.a).axle,{shared:owner,motor:part(owner).axle.motor});
+      }
+    }
+    let work=assemble({...model,parts,motors:model.motors.filter(m=>!m.coupled),relations:model.relations.filter(r=>r.kind!=='longAxle')});
+    if(sets.length){
+      const body=id=>work.comps[parts.indexOf(part(id))];
+      const end=(id,at)=>{
+        const c=body(id);
+        if(!part(id).cols||!Array.isArray(at)||at.length!==2)reject(part(id),'需要座板孔位');
+        locate(part(id),c,at);
+        const [u,v]=at.map(n=>typeof n==='number'?(n-1)*8:parseFloat(n));
+        return {part:c.id,u,v:v*(c.sign||1)};
+      };
+      for(const r of sets){
+        const {motor:m,shared}=part(r.a).axle;
+        body(r.a).axleSet={near:end(r.b,r.near),far:end(r.farPart,r.far),hub:r.hub,
+          diameter:r.couplerDiameter,length:r.couplerLength,pitch:r.flangePitch,
+          ...(shared?{shared:body(shared).id}:m?{motor:{id:m.id,type:m.type,...end(m.on.part,m.on.at)}}:{})};
+      }
+      // assemble 已正規化過，未指定加工設定時回傳 null，讀入時須省略該欄。
+      work=normalizeSnapshot({...work,fabrication:work.fabrication??undefined});
+      if(!work)reject(part(sets[0].a),'長軸座板參照無效');
+      const scene=faceCandidateModel({work});
+      if(!scene.model)reject(part(sets[0].a),'長軸姿態無解');
+      for(const c of work.comps)if(c.axleSet){
+        const result=axleGeometry(c,scene.model.materialParts);
+        if(!c.axleSet.shared)c.axleSet.cut=result.cut;
+      }
+    }
+    return {ok:true,work};
+  }
   catch (e) { return {ok:false,reason:e.message,part:e.part??null}; }
 }

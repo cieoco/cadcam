@@ -21,12 +21,14 @@ export const ACTUATOR_SPECS = Object.freeze([
   s('SG90_4_8V', 'SG90 伺服 4.8 V', 'servo', 4.8, 1.8, { sec: 0.10 }, { mass: 9, src: '[3]' }),
   s('TT_3V', 'TT 減速馬達 1:48 3 V', 'dc', 3, 0.4, { rpm: 90 }, { amp: 1.1, mass: 30.6, src: '[4]', note: '轉速標示 90、實測 120；電流為實測' }),
   s('TT_6V', 'TT 減速馬達 1:48 6 V', 'dc', 6, 0.8, { rpm: 200 }, { amp: 1.5, mass: 30.6, src: '[4]', note: '轉速標示 200、實測 250；電流為實測' }),
+  s('JGA25_12V','JGA25-370B','dc',12,2.65,{rpm:201},{amp:1,mass:100,src:'icshop 368030501375 / Seeed JGA25-371',note:'同型參考，未實測'}),
+  s('JGY370_12V','蝸輪 JGY370','dc',12,5.6,{rpm:12},{mass:165,src:'使用者轉速與同外形 10 RPM 參考',note:'保守估計，未實測'}),
   s('N20_50_6V', 'N20 HP 50:1 6 V', 'dc', 6, 0.86, { rpm: 590 }, { amp: 1.6, limit: 2, src: '[5]' }),
   s('N20_100_6V', 'N20 HP 100:1 6 V', 'dc', 6, 1.7, { rpm: 310 }, { amp: 1.6, limit: 2, src: '[5][6]' }),
   s('N20_298_6V', 'N20 HP 298:1 6 V', 'dc', 6, 4.0, { rpm: 100 }, { amp: 1.6, limit: 2, src: '[5]', note: '標示扭力超過齒輪箱建議瞬間上限' })
 ]);
 
-const DEFAULT_BY_MOTOR_TYPE = Object.freeze({ mg995: 'MG995_4_8V', tt: 'TT_6V', n20: 'N20_100_6V' });
+const DEFAULT_BY_MOTOR_TYPE = Object.freeze({ mg995: 'MG995_4_8V', tt: 'TT_6V', n20: 'N20_100_6V', jga25:'JGA25_12V', jgy370:'JGY370_12V' });
 
 /** 綠／黃上限（使用率）；超過黃上限為紅。直流 25%／50%（Pololu 20–30% 建議＋專案預設），伺服 1/3、2/3（專案預設）。 */
 export const DEFAULT_THRESHOLDS = Object.freeze({ dc: Object.freeze([0.25, 0.5]), servo: Object.freeze([1 / 3, 2 / 3]) });

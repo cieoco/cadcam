@@ -1,5 +1,6 @@
 const specs = {
   angle:'朝', width:'寬', rear:'後伸', thickness:'厚', lift:'抬高', armWidth:'臂寬', module:'模數',
+  couplerDiameter:'聯軸徑',couplerLength:'聯軸長',flangePitch:'法蘭孔距',
   diameter:'輪徑', wheelWidth:'輪寬',
   length:'長', height:'身高', slotLength:'槽長', slotWidth:'槽寬', offset:'槽偏', margin:'留邊',
   carriage:'滑塊', inset:'退距', turn:'轉', rotation:'轉向', sets:'榫槽', spacer:'隔柱', along:'沿邊'
@@ -51,6 +52,7 @@ function readDetails(p,tokens,at,allowed) {
     else bad();
   }
 }
+import {axleMotors} from '../axle-set.js';
 const kinds = { plate:'板', bar:'桿', gear:'齒輪', sprocket:'鏈輪', rack:'齒條', slide:'滑軌', wheel:'輪子', roller:'滾輪', syringe:'針筒', custom:'自訂' };
 const verbs = { pivot:'轉軸在', fixed:'鎖在', slide:'滑在', mesh:'咬合', chain:'鏈條接', push:'推動' };
 const methods = { 'shared-holes':'共孔', pin:'插銷', 'tab-nut':'榫槽', screw:'螺絲', face:'面貼合', axle:'輪軸' };
@@ -129,13 +131,17 @@ export function formatRows({ parts, motors, relations, unknown, needs = [] }) {
     lines.push({ text: [ref(p.id), kinds[p.kind], size, ...details(p)].filter(Boolean).join(' '), parts: [p.id] });
   }
   for (const m of motors) {
-    const words = [m.id, m.type === 'mg995' ? '舵機' : '馬達 ' + (m.type === 'tt' ? 'TT' : m.type ?? '自訂')];
+    const words = [m.id, m.type === 'mg995' ? '舵機' : '馬達 ' + (m.type === 'tt' ? 'TT' : axleMotors[m.type]?.name ?? m.type ?? '自訂')];
     if (m.range) words.push(m.range.map(degrees).join('~') + '度');
     if (m.on) words.push('裝在', ref(m.on.part) + hole(m.on.at));
-    if (m.drives != null) words.push('帶動', ref(m.drives)+hole(m.output));
+    if (m.drives != null) words.push(m.coupled?'聯軸器帶動':'帶動', ref(m.drives)+hole(m.output));
     lines.push({ text: [...words,...details(m)].join(' '), parts: [m.id, m.on?.part, m.drives].filter(id => id != null) });
   }
   for (const r of relations) {
+    if(r.kind==='longAxle'){
+      lines.push({text:[ref(r.a),'長軸穿過',ref(r.b)+hole(r.near),ref(r.farPart)+hole(r.far),...details(r),r.hub?'法蘭座':''].filter(Boolean).join(' '),parts:[r.a,r.b,r.farPart]});
+      continue;
+    }
     const method = r.kind === 'fixed' && r.by === 'axle' ? 'screw' : r.by;
     const verb = (methods[method] ?? '') + verbs[r.kind];
     const empty = r.at && r.at.a == null && r.at.b == null;
@@ -217,13 +223,14 @@ export function parse(text) {
         if (motors.some(m => m.id === name)) fail('馬達重複 ' + name);
         const power = take();
         const type = power === '舵機' ? 'mg995' : power === '馬達' ? take() : fail('不認得 ' + power);
-        const m = { id:name, type:type === 'TT' ? 'tt' : type === '自訂' ? null : type, range:null, on:null, drives:null };
+        const m = { id:name, type:type==='JGA25'?'jga25':type==='蝸輪'?'jgy370':type === 'TT' ? 'tt' : type === '自訂' ? null : type, range:null, on:null, drives:null };
         if (/^-?\d+(?:\.\d+)?~-?\d+(?:\.\d+)?度$/.test(tokens[0])) m.range = take().slice(0,-1).split('~').map(Number);
         if (tokens[0] === '裝在') {
           tokens.shift();
           m.on = { part:lookup(take()), at:position(at()) };
         }
-        if (tokens[0] === '帶動') {
+        if (tokens[0] === '聯軸器帶動') m.coupled=true;
+        if (m.coupled || tokens[0] === '帶動') {
           tokens.shift();
           m.drives = lookup(take());
           if (tokens[0]?.startsWith('(')) m.output=position(at())??fail('缺少輸出孔位');
@@ -233,6 +240,16 @@ export function parse(text) {
         motors.push(m);
       } else {
         const a = lookup(name), left = at(), word = take();
+        if(word==='長軸穿過'){
+          const b=lookup(take()),near=position(at()),farPart=lookup(take()),far=position(at());
+          const hub=tokens.at(-1)==='法蘭座';
+          if(hub)tokens.pop();
+          if(left||![near,far].every(v=>Array.isArray(v)&&v.length===2))fail('長軸需兩片側板的孔位');
+          const r={kind:'longAxle',a,b,near,farPart,far,hub};
+          readDetails(r,tokens,at,hub?['couplerDiameter','couplerLength','flangePitch']:['couplerDiameter','couplerLength']);
+          relations.push(r);
+          continue;
+        }
         const by = Object.keys(methods).find(k => word.startsWith(methods[k]));
         const action = key(verbs, by ? word.slice(methods[by].length) : word);
         if (!action || (by && !['fixed','pivot'].includes(action))) fail('不認得 ' + word);

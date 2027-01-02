@@ -27,7 +27,7 @@ const failed=(code,reason,sourceRevision)=>freezeData({ok:false,reason,validatio
 export function buildFaceCandidate(source,{childId,hostEndpoint,childEndpoint,selection,reselect=false}={}){
  const sourceRevision=faceSourceRevision(source),work=structuredClone(source);
  if(work.comps.some(c=>c.type==='slider'&&(c.isInput||!c.m1||!c.m2)))return failed('slider_mount_missing','滑軌須有兩個安裝點並由連桿帶動，請先檢查滑軌。',sourceRevision);
- if(work.comps.some(c=>!['anchor','bar','triangle','gear','rack','slider','syringe'].includes(c.type)))return failed('candidate_format_not_supported','接合支援桿件、板件、齒輪、齒條、被動滑軌及針筒。',sourceRevision);
+ if(work.comps.some(c=>!['anchor','bar','triangle','gear','rack','slider','syringe'].includes(c.type)&&c.kind!=='sprocket'&&c.kind!=='chain'))return failed('candidate_format_not_supported','接合支援桿件、板件、齒輪、齒條、被動滑軌及針筒。',sourceRevision);
  work.topo=work.topo || {params:work.params || {}};
  work.params=work.topo.params;
  const stockMm=work.stockMm || Number(work.fabrication?.cnc?.stockThicknessMm) || FABRICATION_DEFAULTS.cnc.stockThicknessMm;

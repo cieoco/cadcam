@@ -22,6 +22,8 @@ function exportScene(source,pose){
  const candidate={ok:true,work,sourceRevision,selectionRevision:null,validation:{checks:[{status:'pass',code:'requested_fasteners_valid'}]}};
  const scene=faceCandidateModel(candidate,pose),invalid=scene.catalog?.extras.diagnostics?.find(d=>d.status==='fail');
  if(invalid)throw Error(`角碼孔暫停輸出：${invalid.reason}`);
+ const axleError=scene.model?.geometryDiagnostics?.find(d=>d.code==='axle_invalid');
+ if(axleError)throw Error(axleError.reason);
  if(!scene.solveValidity.valid)throw Error('目前姿態無有效解，材料尚未驗證。');
  return {candidate,scene};
 }

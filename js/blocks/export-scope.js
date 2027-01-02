@@ -39,12 +39,21 @@ export function resolveExportScope(source,{scope='design',focus=ROOT_TAB,selecte
   return {context,targets,scope};
 }
 
+import {axlePurchases} from './axle-set.js';
 export function prepareScopedExport(source,options,format) {
   if(!['svg','dxf'].includes(format))throw Error('不支援的格式');
   const work=structuredClone(source),{context,targets,scope}=resolveExportScope(work,options);
   // Keep cross-design pin references when exporting only one design.
   if(work.modules.some(m=>m.mount?.face?.selection.pin))context.comps=Ex.machinedComps(context.comps,work.modules,work.topo.params);
   const targetIds=new Set(targets.map(c=>c.id)),files=[],warnings=[],notices=[],cncList=[],hardware=[];
+  for(const item of axlePurchases({comps:targets})){
+    hardware.push({...item,label:item.name+' × '+item.qty+'，'+item.note});
+  }
+  for(const c of targets)if(c.axleSet?.hub){
+    const note='法蘭座對角 '+c.axleSet.pitch+' mm 為照片推算，請先量實物孔距再加工。';
+    warnings.push(note);
+    notices.push(note);
+  }
   const seats=planActuatorPlateHoles({...context,params:work.topo.params,fabrication:work.fabrication},{assembly:true});
   if(!seats.ok)throw Error(seats.message);
   const blocked=new Set((seats.issues||[]).map(i=>i.hostId));

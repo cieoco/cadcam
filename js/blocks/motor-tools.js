@@ -16,7 +16,7 @@ import {motorOfComps} from './motor-roles.js';
 // 以此接點為馬達中心的型號（馬達關係的單一來源 motor-roles.js）：預設 TT。
 export function motorTypeAt(comps, centerId) {
   const t = motorOfComps(comps, centerId)?.type;
-  return t === 'mg995' || t === 'n20' ? t : 'tt';
+  return ['mg995','n20','jga25','jgy370'].includes(t) ? t : 'tt';
 }
 // 角度面板與編輯共用同一查詢；馬達裝配的桿件查詢仍保持原用途。
 export function servoInputAt(comps, centerId) {
@@ -75,7 +75,7 @@ export function createMotorTools({
     svg.style.cursor = '';
     clearBanner();
   }
-  const motorTypeLabel = (type) => (type === 'mg995') ? 'MG995' : (type === 'linear') ? '線性致動器' : (type === 'n20') ? 'N20 減速馬達' : 'TT馬達';
+  const motorTypeLabel = (type) => type==='jga25'?'JGA25':type==='jgy370'?'蝸輪馬達':(type === 'mg995') ? 'MG995' : (type === 'linear') ? '線性致動器' : (type === 'n20') ? 'N20 減速馬達' : 'TT馬達';
   function placeMotor() {
     pause();
     exitDrawTools();

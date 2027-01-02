@@ -235,8 +235,14 @@ function standHoles(list, modList, mod, params, edge, ss, childHole, stockMm, jo
 
 // 全部直角模組的匯出附加資料：桿件孔（linkHoles）、三角板孔（plateHoles，世界座標＋板局部 u/v）、
 // 世界機架板孔（worldFrameNodes，不參與外框）、子模組底板的額外節點（frameNodes）、轉接座排版清單。
+import {axleHoles} from './used-holes.js';
 export function orthogonalExportExtras(comps, modules, params, opts = {}) {
   const linkHoles = {}, plateHoles = {}, frameNodes = {}, worldFrameNodes = [], adapters = [], extrasDiagnostics = [];
+  for(const [id,holes] of axleHoles(comps||[])){
+    const c=comps.find(q=>q.id===id);
+    if(c?.type==='triangle')plateHoles[id]=holes;
+    if(c?.type==='bar')linkHoles[id]=holes;
+  }
   // Named output bolt holes are real features of the host bar, even before a
   // child is attached. Use the same named points as moduleFrameExports.
   for(const mod of modules || [])for(const output of mod.outputs || []){

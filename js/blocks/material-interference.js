@@ -143,7 +143,7 @@ function prepared(p){
  let outer,inner;
  return {part:p,get outer(){return outer ||= l.outer.map(s=>prism(s,m));},get inner(){return inner ||= l.inner.map(s=>prism(s,m));},box};
 }
-const hardware=p=>['bracket-wing','screw','screw-head','nut','washer','pin','motor-body','servo-body-envelope','motor-horn','sprocket','chain'].includes(p.geometry.kind);
+const hardware=p=>['axle','bracket-wing','screw','screw-head','nut','washer','pin','motor-body','servo-body-envelope','motor-horn','sprocket','chain'].includes(p.geometry.kind);
 const chainMesh=(a,b)=>a.geometry.kind==='chain'&&b.geometry.kind==='sprocket'&&a.geometry.sprocketIds?.includes(b.partId);
 const pairedId=p=>p.holePairId || p.geometry.holePairId;
 function namedShaft(a,b){

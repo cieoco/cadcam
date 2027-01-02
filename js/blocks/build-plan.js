@@ -172,6 +172,7 @@ export function hardwareList(plan, { modules = [] } = {}) {
 const escHtml = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const KIND_LABEL = { frame: '機架板', gear: '齒輪', rack: '齒條', member: '桿件／板件', wheel: '外購 TT 輪子（輪廓參考，非胎體加工圖）' };
 
+import {axlePurchases} from './axle-set.js';
 export function buildPackHtml(plan, { title = '機構作品', cnc, warnings = [], interference = [], suggestions = [], modules = [],comps=[],validation,validationRevision } = {}) {
   const invalid=plan?.diagnostics?.find(d=>['face_fastener_invalid','tab_nut_invalid'].includes(d.code));if(invalid)throw Error(`${invalid.code==='tab_nut_invalid'?'榫槽暫停輸出':'角碼孔暫停輸出'}：${invalid.reason}`);
   const currentReport=validation?.scope==='single_pose'&&['pass','fail','not_supported'].includes(validation.status)&&validationRevision&&['sourceRevision','geometryKey','poseRevision'].every(k=>typeof validation[k]==='string'&&validation[k]===validationRevision[k]);
@@ -346,6 +347,7 @@ ${warnList}
 ${interferenceList}
 ${suggestList}
 
+${comps.some(c=>c.axleSet)?'<h2>長軸採購</h2><ul>'+axlePurchases({comps}).map(h=>'<li>'+h.name+' × '+h.qty+'，'+h.note+'</li>').join('')+'</ul>':''}
 <h2>尚未驗證</h2>
 <ul>
   <li>TT 輪轂與 MG995 舵盤的孔位用的是常見值，需實量後修改。</li>

@@ -41,7 +41,10 @@ export function relationIssues({ parts, motors, relations, unknown = [] }) {
     links.get(a).push({ id:b, kind });
     links.get(b).push({ id:a, kind });
   }
-  for (const r of relations) connect(r.a, r.b, r.kind);
+  for (const r of relations) {
+    connect(r.a,r.b,r.kind);
+    if(r.kind==='longAxle')connect(r.a,r.farPart,r.kind);
+  }
   for (const m of motors) connect(m.on?.part, m.drives, 'motor');
   const hasCustom = parts.some(p => p.kind === 'custom');
   for (const m of motors) {

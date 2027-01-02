@@ -1,3 +1,5 @@
+import {axleGeometry} from '../blocks/axle-set.js';
+import {axleHoles} from '../blocks/used-holes.js';
 import {attachTabNutHardware} from './tab-nut-hardware.js';
 import {mecanumBodies} from './mecanum-solids.js';
 import {chainContour} from '../blocks/chain-path.js';
@@ -18,6 +20,8 @@ export function attachPartMaterials(model,catalog,{comps=[],modules=[],params={}
   const fixedIds=new Set(comps.flatMap(c=>[c.p1,c.p2,c.p3].filter(p=>p&&['fixed','motor'].includes(p.type)).map(p=>p.id)));
   const usedElsewhere=(owner,id)=>comps.some(o=>o!==owner&&(['p1','p2','p3','m1','m2'].some(k=>o[k]?.id===id)||(o.holes||[]).some(h=>h?.id===id)||(o.standardBlank?.mountHoles||[]).some(h=>h?.id===id)||o.motorMount?.center===id));
   const boxReferences=new Set(comps.flatMap(c=>c.boxPanel?[c.p1.id,c.p2.id]:c.wheelWidthMm!==undefined?[c.p2.id]:c.type==='gear'&&c.standardBlank?.kind==='gear'?[c.p2,...(c.holes||[])].filter(p=>p?.id&&!usedElsewhere(c,p.id)).map(p=>p.id):c.type==='triangle'&&c.standardBlank?.kind==='plate'?['p1','p2','p3'].map(k=>c[k]).filter(p=>p?.id&&!p.physicalMotor&&c.motorMount?.center!==p.id&&!usedElsewhere(c,p.id)).map(p=>p.id):[]));
+  const bores=axleHoles(comps);
+  for(const c of comps)if(c.axleSet)boxReferences.add(c.p1.id);
   const add=(id,localMatrix,parent,pickKey,color,geometry=catalog.parts[id])=>{
     if(!geometry||!localMatrix||!localMatrix.every(Number.isFinite)){diagnostics.push({status:'not_supported',code:'material_pose_or_geometry_missing',sourceIds:[id],pickKey});return false;}
     const comp=comps.find(c=>c.id===id),fixed=isDisk(comp)&&fixedIds.has(comp.p1.id)&&fixedIds.has(comp.p2.id);
@@ -34,7 +38,7 @@ export function attachPartMaterials(model,catalog,{comps=[],modules=[],params={}
           pose:{partId,matrix},geometry:{...geometry,...shape,id:partId,partId},...appearance});
       };
       if(sections.middle>0)append('-rubber',sections.end,{
-        kind:'roller-rubber',thicknessMm:sections.middle,holes:[],cutouts:[],cuttable:false
+        kind:'roller-rubber',thicknessMm:sections.middle,holes:comp.axleSet?geometry.holes.filter(h=>Math.hypot(h.x,h.y)<.001):[],cutouts:[],cuttable:false
       },{color:'#374151',cuttable:false});
       append('-end',sections.far,{}, {color,diskMark:near.diskMark});
     }
@@ -76,7 +80,7 @@ export function attachPartMaterials(model,catalog,{comps=[],modules=[],params={}
     const pulleys=(scene.pulleys || []).map(p=>{
       if(p.kind!=='sprocket'||!(p.teeth>=3))return p;
       return purchased(p,'pulley',poseMatrix(p.center,p.angle,p.z),{
-        outlines:[sprocketOutline(p.teeth)],holes:[{x:0,y:0,r:3.4*1.05}]});
+        outlines:[sprocketOutline(p.teeth)],holes:[{x:0,y:0,r:bores.get(p.id)?.[0].diameterMm/2 || 3.4*1.05}]});
     });
     const belts=(scene.belts || []).map(b=>{
       if(b.kind!=='chain')return b;
@@ -123,6 +127,10 @@ export function attachPartMaterials(model,catalog,{comps=[],modules=[],params={}
       const connection=readConnectionDescriptor({comps,modules,childId:mod.id});
       if(!connection.capabilities.geometry)for(const d of connection.diagnostics)diagnostics.push({...d,status:'not_supported',sourceIds:[d.partId || mod.id]});
     }
+  }
+  for(const c of comps)if(c.axleSet){
+    try {materialParts.push(...axleGeometry(c,materialParts).solids);}
+    catch(e){diagnostics.push({status:'fail',code:'axle_invalid',sourceIds:[c.id],reason:e.message});}
   }
   attachTabNutHardware(materialParts,catalog.extras?.tabNutPlans,comps);
   const base=materialParts.find(p=>p.chassisDeck===1),collisionParts=base?mecanumBodies(base):[];

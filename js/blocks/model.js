@@ -92,7 +92,7 @@ export function pointIsGround(comps, id) {
   return pointRefs(comps, id).some(ref => isGroundPoint(ref.point));
 }
 
-export const motorPointIds = comps => new Set(motorRecords(comps).map(r => r.centerId).filter(Boolean));
+export const motorPointIds = comps => new Set(motorRecords(comps.filter(c=>!c.axleSet)).map(r => r.centerId).filter(Boolean));
 
 export function sliderMountInfo(comps, id) {
   const sl = comps.find(c => c.type === 'slider' && (c.m1?.id === id || c.m2?.id === id));

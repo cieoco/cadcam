@@ -120,7 +120,7 @@
     "actuator-installation",
     "used-holes"
    ],
-   "status": "pending"
+   "status": "done"
   }
  ]
 }

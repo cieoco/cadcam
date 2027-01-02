@@ -149,7 +149,19 @@ export function describe(work) {
   const at = (id,point) => holes.get(id)?.get(point) ?? null;
   const valid = (a,b) => bodies.has(a) && bodies.has(b) && a !== b;
   const links = (r,a,b) => (r.a === a && r.b === b) || (r.a === b && r.b === a);
-  const converted = toMotorParts({comps,modules,params});
+  const grid=p=>{
+    const uv=[p.u,p.v*(comps.find(c=>c.id===p.part)?.sign||1)];
+    return uv.every(gridValue=>gridValue%8===0)?uv.map(v=>v/8+1):uv.map(v=>v+'mm');
+  };
+  for(const {id,axleSet:a} of comps)if(a){
+    relations.push({kind:'longAxle',a:id,b:a.near.part,near:grid(a.near),farPart:a.far.part,far:grid(a.far),hub:a.hub,
+      ...(a.diameter!==19?{couplerDiameter:a.diameter}:{}),
+      ...(a.length!==25?{couplerLength:a.length}:{}),
+      ...(a.hub&&a.pitch!==24?{flangePitch:a.pitch}:{})});
+    const m=a.motor;
+    if(m)motors.push({id:m.id,type:m.type,coupled:true,range:null,on:{part:m.part,at:grid(m)},drives:id});
+  }
+  const converted = toMotorParts({comps:comps.filter(c=>!c.axleSet),modules,params});
   for (const c of converted.comps) {
     if (c.type === 'motor' && (!c.p1?.id || c.motor == null)) issue(c.id,'馬達缺少軸心或編號');
   }

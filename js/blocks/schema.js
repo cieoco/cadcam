@@ -673,6 +673,7 @@ function normalizeWorkpiece(comp,index,warnings){
   return {type:'workpiece',id:safeId(comp.id)?comp.id:`Workpiece${index+1}`,p1:normalizePoint(comp.p1,`WP${index+1}`,warnings),width:Math.max(4,roundTenth(comp.width,48)),height:Math.max(4,roundTenth(comp.height,48)),color:SAFE_COLOR.test(comp.color||'')?comp.color:'#d97706'};
 }
 
+import {normalizeAxle} from './axle-set.js';
 export function normalizeSnapshot(obj) {
   obj=readStoredProject(obj);
   if (!obj || typeof obj !== 'object') return null;
@@ -686,6 +687,9 @@ export function normalizeSnapshot(obj) {
   if(sourceComps.some(c=>c?.standardBlank?.mountHoles?.length&&((c.holes?.length || 0)+c.standardBlank.mountHoles.length>BLANK_HOLE_LIMIT||new Set([...(c.holes || []),...c.standardBlank.mountHoles].map(h=>h?.id)).size!==(c.holes?.length || 0)+c.standardBlank.mountHoles.length)))return null;
   if(sourceComps.some(c=>c?.boxPanel && (c.type!=='bar'||!normalizeBoxPanel(c.boxPanel))))return null;
 
+  try {
+    for(const c of sourceComps)if(c?.axleSet!==undefined)normalizeAxle(c.axleSet,safeId);
+  } catch { return null; }
   const warnings = [];
   const fabricationResult = normalizeFabricationProfile(obj.fabrication);
   if (!fabricationResult.ok) return null;
@@ -714,6 +718,11 @@ export function normalizeSnapshot(obj) {
     else if (raw.type === 'workpiece') comps.push(normalizeWorkpiece(raw,index,warnings));
     else if (raw.type === 'belt') comps.push(normalizeBelt(raw, index, params, warnings));
     else { warnings.push(`不支援的零件 ${raw.type || '(unknown)'}，已略過。`); return; }
+    if(raw.axleSet){
+      const c=comps.at(-1);
+      c.axleSet=normalizeAxle(raw.axleSet,safeId);
+      if(c.axleSet.motor)c.motorType=c.axleSet.motor.type;
+    }
     if(raw.pinLocks!==undefined)comps.at(-1).pinLocks=normalizePinLocks(raw.pinLocks);
     if(typeof raw.name==='string'&&raw.name.trim())comps[comps.length-1].name=raw.name.trim().slice(0,80);
     // 模組標記：只在這裡加一次，不動十個 normalizeXxx（SDD-ASSEMBLY-MODULES §3.3）。
@@ -730,6 +739,16 @@ export function normalizeSnapshot(obj) {
   const modulesResult = normalizeModules(obj.modules, cleanComps);
   if (!modulesResult.ok) return null;
   cleanComps = modulesResult.comps;
+  for(const c of cleanComps)if(c.axleSet){
+    const a=c.axleSet;
+    if(c.type!=='bar'&&c.kind!=='sprocket'||a.near.part===a.far.part)return null;
+    if([a.near,a.far,a.motor].filter(Boolean).some(p=>!cleanComps.some(q=>q.id===p.part&&q.standardBlank?.kind==='plate')))return null;
+    if(a.shared){
+      const owner=cleanComps.find(q=>q.id===a.shared)?.axleSet;
+      if(!owner||owner.shared||['near','far'].some(k=>JSON.stringify(owner[k])!==JSON.stringify(a[k])))return null;
+      if(owner.motor)c.motorType=owner.motor.type;
+    }
+  }
   if(!fixedDecksValid(cleanComps,params))return null;
   // Each free-sheet slot belongs to exactly one perpendicular mount.
   const paired=new Set(),slotted=cleanComps.filter(c=>c.boxPanel?.settings.lap);

@@ -1,5 +1,6 @@
 import {freezePowerWork} from './power-check-snapshot.js';
 import {hiddenGridHoles} from './grid-hole-display.js';
+import {axleHoles} from './used-holes.js';
 import {planActuatorPlateHoles} from './actuator-plate-holes.js';
 import {pointDisplayName} from './display-labels.js';
 import {fusionRoot} from '../core/bar-fusion.js';
@@ -2238,6 +2239,33 @@ function drawNow() {
     project:p=>new DOMPoint(TX(p.x),TY(p.y)).matrixTransform(screenMatrix)}))hiddenPointIds.add(id);
   vComps.filter(c=>c.boxPanel).forEach(c=>[c.p1,c.p2].forEach(p=>hiddenPointIds.add(p.id)));
   vComps.filter(c=>c.wheelWidthMm!==undefined).forEach(c=>hiddenPointIds.add(c.p2.id));
+  // 軸承與法蘭的非格孔沿用加工孔表，隨當前解更新。
+  for(const [id,holes] of axleHoles(S.comps)){
+    const c=vComps.find(q=>q.id===id);
+    if(!c)continue;
+    const circles=holes.map(()=>{
+      const el=document.createElementNS(SVG_NS,'circle');
+      el.setAttribute('fill','#fff');
+      el.setAttribute('stroke','#334155');
+      el.setAttribute('pointer-events','none');
+      svg.append(el);
+      return el;
+    });
+    const update=points=>{
+      const a=points[c.p1.id],b=points[c.p2.id];
+      if(!a||!b)return;
+      const t=Math.atan2(b.y-a.y,b.x-a.x),cos=Math.cos(t),sin=Math.sin(t);
+      holes.forEach(({u,v,diameterMm},i)=>{
+        const el=circles[i];
+        el.setAttribute('cx',TX(a.x+u*cos-v*sin));
+        el.setAttribute('cy',TY(a.y+u*sin+v*cos));
+        el.setAttribute('r',Math.abs(TX(diameterMm/2)-TX(0)));
+      });
+    };
+    update(pts);
+    frameUpdaters.push(update);
+    for(const p of [c.p1,...c.holes||[]])if(holes.some(h=>Math.hypot((p.u??0)-h.u,(p.v??0)-h.v)<h.diameterMm/2))hiddenPointIds.add(p.id);
+  }
   const nodeHoleRadii = new Map();
   for(const c of vComps.filter(c=>['bar','triangle'].includes(c.type))){
     for(const p of [c.p1,c.p2,c.p3].filter(Boolean))nodeHoleRadii.set(p.id,Math.max(nodeHoleRadii.get(p.id)||0,memberHoleDiameter(c,Settings.exportSettings())/2));

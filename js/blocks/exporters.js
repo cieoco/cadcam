@@ -232,12 +232,20 @@ export function actuatorHubHoles(type,settings={},x=0,angle=0){
  return [];
 }
 
+// 選面附加孔與直接單件匯出共用五金孔表，同一孔只切一次。
+function withAxleBores(comp,extra=[]){
+  if(!comp.axleBores)return extra;
+  const rows=extra||[];
+  return [...rows,...comp.axleBores.filter(h=>!rows.some(p=>p.id===h.id))];
+}
 function linkHoleSpecs(comp, length, settings, extraHoles = []) {
+  extraHoles=withAxleBores(comp,extraHoles);
   const { holeDiameterMm, ttShaftFlatDiameterMm, ttShaftFlatThicknessMm } = normalizeExportSettings(settings);
   const holeR = round(holeDiameterMm / 2, 3);
   const flat = { ttShaftFlatDiameterMm, ttShaftFlatThicknessMm };
   if(comp.wheelWidthMm!==undefined){if(extraHoles.length||localHoles(comp).length)throw Error('外購輪子不支援新增加工孔，請解除額外接合。');return [{kind:'tt-shaft-flat',x:0,y:0,settings:flat}];}
   const endHoles = (key, x) => {
+    if(comp.axleSet&&key==='p1')return [];
     if(comp.undrilled?.includes(key))return [];
     if(isOutputBlank(comp)&&comp.isInput&&comp[key]?.physicalMotor&&['tt','n20'].includes(comp.motorType || 'tt')&&!((comp.motorType || 'tt')==='tt'&&comp.ttOutput==='shaft')){const h=actuatorHubHoles(comp.motorType || 'tt',settings,x);if(h.length)return h;}
     if (comp.isInput && comp.motorType === 'mg995' && comp[key]?.physicalMotor) return servoHornHoles(settings, x, 0, comp.shape === 'disk' ? null : {halfWidth:memberStock(comp).widthMm/2,length,...(isOutputBlank(comp)?{rect:true,minX:-comp.standardBlank.rearMm-(8-memberStock(comp).thicknessMm/2),maxX:length+(8-memberStock(comp).thicknessMm/2)}:{})});
@@ -603,7 +611,7 @@ function plateAdapterHoles(points, adapterHoles) {
   return (Array.isArray(adapterHoles) ? adapterHoles : []).map(h => {
     let w = (Number.isFinite(h.u) && Number.isFinite(h.v)) ? localToWorld(points, h) : null;
     if (!w) w = { x: h.x, y: h.y };
-    return { ...holeMetadata(h), x: w.x, y: w.y, r: (Number(h.diameterMm) || 3.2) / 2, layer: 'ADAPTER_HOLE' };
+    return { ...holeMetadata(h), x: w.x, y: w.y, r: (Number(h.diameterMm) || 3.2) / 2, layer: ['M3_COUNTERSINK','M3_CLEARANCE','AXLE_HOLE'].includes(h.layer)?h.layer:'ADAPTER_HOLE' };
   }).filter(h => Number.isFinite(h.x) && Number.isFinite(h.y));
 }
 
@@ -651,7 +659,7 @@ function plateGeometry(comp, points, settings, mounts = [], adapterHoles = []) {
     extraCutouts: [...hostExtras.extraCutouts, ...hubExtras.extraCutouts],
     extraHoles: [...hostExtras.extraHoles, ...hubExtras.extraHoles]
   });
-  const extra = plateAdapterHoles(points, adapterHoles);
+  const extra = plateAdapterHoles(points, withAxleBores(comp,adapterHoles));
   return extra.length ? { ...g, holes: [...g.holes, ...extra] } : g;
 }
 
