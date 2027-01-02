@@ -39,54 +39,36 @@
 
 ~~~ai-relay-v1
 {
- "batch": "parts10",
+ "batch": "parts11",
  "packages": [
   {
-   "id": "T1",
-   "goal": "長軸機構的組立畫面不誤報、不多畫零件",
+   "id": "U1",
+   "goal": "同一根長軸兩端各接一顆馬達",
    "accept": [
-    "先讀 docs/SDD-MECH-LANG.md「118 整車」一節。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止；不可依檔名或零件名稱寫特例；不可改 library/drafts 的文字來過關",
-    "照「畫面（組立）」一段。立體圖、即時互撞、重量、採購共用同一份長軸判定",
-    "TT、MG995、N20 與舊作品的畫面不變"
+    "先讀 docs/SDD-MECH-LANG.md「雙馬達長軸」。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止；不可依檔名或零件名稱寫特例；不可改 library/drafts 的文字來過關",
+    "沿用 js/blocks/axle-set.js 的資料與判定；舊存檔的單顆馬達不變",
+    "更新 docs/MECH-AUTHORING.md 的動力表"
    ],
    "files": [
     "js/blocks/*.js",
     "js/blocks3d/*.js",
-    "test/browser/mech-everybot.cjs",
-    "docs/SDD-MECH-LANG.md"
+    "js/blocks/mech-lang/*.js",
+    "test/mech-twin-motor.mjs",
+    "docs/SDD-MECH-LANG.md",
+    "docs/MECH-AUTHORING.md"
    ],
    "tests": [
-    "mech-everybot",
+    "mech-twin-motor",
     "mech-axle",
     "axle-buy",
-    "bench-interference",
-    "bench-material-interference",
-    "browser:mech-everybot"
-   ],
-   "status": "done"
-  },
-  {
-   "id": "T2",
-   "goal": "118 的進料與投球臂裝上麥輪底盤",
-   "accept": [
-    "先讀 docs/SDD-MECH-LANG.md「118 整車」一節。指定的測試檔是規格，可以增加檢查，不可刪改或放寬，認為有錯就說明並停止；不可依檔名或零件名稱寫特例；不可改 library/drafts 的文字來過關",
-    "照「進料」「投球臂」「失敗訊息」三段。沿用現有的空間配置與接合流程，不另寫一套"
-   ],
-   "files": [
-    "js/blocks/*.js",
-    "js/blocks/mech-lang/*.js",
-    "js/blocks3d/*.js",
-    "test/mech-everybot-car.mjs",
-    "docs/SDD-MECH-LANG.md"
-   ],
-   "tests": [
-    "mech-everybot-car",
     "mech-everybot",
-    "mech-multi",
-    "mech-library",
-    "my-robot"
+    "mech-everybot-car",
+    "mech-read",
+    "mech-text",
+    "mech-build",
+    "load-check"
    ],
-   "status": "done"
+   "status": "pending"
   }
  ]
 }
