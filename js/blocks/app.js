@@ -361,6 +361,8 @@ function applySnapshot(norm, { recordUndo = true, fit = true, source = 'external
     ? '舊本機自存已帶入本機加工偏好；下次保存會隨作品帶走'
     : '舊作品未附加工設定，已套用固定預設，請核對孔徑');
   else if (norm.warnings?.length) transient('⚠ ' + norm.warnings[0]);
+  // 整台機器人的範例或檔案：直接看整台，不停在單一零件的圖。
+  if (norm.robot && S.comps.length && S.mode === 'design' && !['undo', 'local-autosave'].includes(source)) setTimeout(() => bench.setMode('bench'), 0);
 }
 
 function normalizeIncomingSnapshot(raw) {

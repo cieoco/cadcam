@@ -324,6 +324,7 @@ function getSession(workId) {
 
 function buildSnapshotObject(work) {
   const snap = toSnapshot(work.comps, {
+    robot: work.robot, sizeLimit: work.sizeLimit,
     params: work.params,
     tracePoint: work.tracePoints?.[0] || '',
     tracePoints: work.tracePoints || [],
@@ -388,6 +389,7 @@ export async function loadWork({ path: filePath, json } = {}) {
     counter: norm.counter || 0,
     fabrication: norm.fabrication || freshFabrication(),
     projectName: norm.projectName || '載入作品',
+    ...(norm.robot ? { robot: norm.robot } : {}), ...(norm.sizeLimit ? { sizeLimit: norm.sizeLimit } : {}),
     rootDesignName: norm.rootDesignName || '',
     assemblyMembers: norm.assemblyMembers || [],
     tracePoints: norm.tracePoints || [],

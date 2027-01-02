@@ -933,6 +933,26 @@
           "把下連桿改短一格，看末端座板會怎麼傾斜，再復原。"
         ]
       }
+    },
+    {
+      "id": "everybot-118",
+      "task": "drive",
+      "title": "118 Everybot 板件版",
+      "file": "examples/everybot-118.json",
+      "catalog": "blocks",
+      "capability": "組立試作",
+      "checkMode": "motion",
+      "note": "參考 Robonauts 118 FTC Everybot，改用雷切板、自備馬達、三板控制與 42 mm 球。實物未測。",
+      "lesson": {
+        "group": "challenge",
+        "level": "積木範例",
+        "use": "看一台會吸球、投球的整車怎麼分工",
+        "learn": "底盤、進料、投球與三塊控制板如何接在同一台車",
+        "try": [
+          "切換到「組立」，播放投球臂",
+          "找出主控、底盤控制板、Blockly 板和電源板各鎖在哪裡"
+        ]
+      }
     }
   ],
   "native": [

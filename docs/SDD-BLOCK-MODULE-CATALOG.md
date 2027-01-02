@@ -64,7 +64,7 @@
 |---|---|---|---|
 | block-gear-gripper 積木夾爪 | 單模組 | 通過 | 第 1 輪 |
 | four-wheel-chassis 四輪雙層底盤 | 複合模組，4 個設計 | 通過 | 第 1 輪，作為承接底盤及反向順序的加入對象 |
-| four-wheel-gripper-car、compact-claw-car | 僅供開啟 | 不適用 | 整車，底盤與夾爪已各自登記 |
+| four-wheel-gripper-car、compact-claw-car、everybot-118 | 僅供開啟 | 不適用 | 整車，底盤與各機構已各自登記 |
 | roller-frame 四軸輸送架 | 複合模組，5 個設計 | 通過 | 第 2 輪。第 0 輪時受阻，因軸組狀態沒有零件引用，轉成範本會遺失 |
 | lifting-claw-car | 僅供開啟，兩個子組件為單模組 | 子組件通過 | 第 3 輪。升降臂與一體夾爪可單獨加入 |
 | vex-iq-armbot-desktop-3d | 僅供開啟 | 不適用 | 已有 16 個設計，達上限，加不進已有作品 |

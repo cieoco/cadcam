@@ -20,6 +20,7 @@ export const MODULE_SOURCES = {
   'four-wheel-chassis': { kind: 'composite', module: 'four-wheel-chassis', status: '通過' },
   'four-wheel-gripper-car': { kind: 'open', status: '不適用', note: '整車；底盤與夾爪已各自登記，不重複列作夾爪。' },
   'compact-claw-car': { kind: 'open', status: '不適用', note: '整車；底盤與夾爪已各自登記，不重複列作夾爪。' },
+  'everybot-118': { kind: 'open', status: '不適用', note: '整車；底盤、進料與投球各自有描述檔，不重複列作模組。' },
   'lifting-claw-car': {
     kind: 'open', status: '不適用', note: '整車；右軸座與補強板要同時接上板和升降臂，拆開會留下外部引用，不列入。',
     parts: { 'fused-gear-gripper': { kind: 'single', status: '通過' } }

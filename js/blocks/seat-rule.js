@@ -79,6 +79,9 @@ export function solidsAt(work, angles) {
   return { model, solids: [...model.materialParts, ...(model.collisionParts || []), ...motorCollisionParts(model, work.fabrication).filter(p => !have.has(p.partId)),
     ...(model.syringes || []).filter(s => s.fixed || s.pivot).flatMap(syringeEnvelopes)] };
 }
+const lostJoint = model => (model.geometryDiagnostics || []).find(d => ['axle_invalid', 'tab_nut_invalid', 'face_fastener_invalid'].includes(d.code));
+/** 靜止時還接得住：長軸、榫槽與面的螺絲都成立（加鑽孔之後用）。 */
+export const jointsHold = work => { const s = solidsAt(work, poses(motorRanges(work.comps))[0]); return !!s && !lostJoint(s.model); };
 const still = ranges => [...ranges.values()].every(([lo, hi]) => lo === hi);
 export const poses = (ranges, n = RULE.samples) => ranges.size ? Array.from({ length: still(ranges) ? 1 : n }, (_, i) => Object.fromEntries([...ranges].map(([m, [lo, hi]]) => [m, lo + (hi - lo) * i / Math.max(1, n - 1)]))) : [{}];
 
@@ -239,7 +242,7 @@ export async function motionIssue(work, mine, tick = () => {}, dense = 0) {   //
   for (const pose of strokes()) for (const a of grid(rest)) for (const b of mineAt) {
     await tick();
     const at = solidsAt(pose, { ...a, ...b }); if (!at) return '有姿態解不出來';
-    const lost = (at.model.geometryDiagnostics || []).find(d => ['axle_invalid', 'tab_nut_invalid', 'face_fastener_invalid'].includes(d.code)); if (lost) return lost.reason;
+    const lost = lostJoint(at.model); if (lost) return lost.reason;
     const near = nearby(at.solids, mine), n = at.model.materialParts.length;
     // 同一模組的板件預設略過；比照齒條平行夾爪配方，逐片檢查。
     const materialParts = at.model.materialParts.filter(p => near.has(p)).map(p => internal.has(p.moduleId) ? { ...p, moduleId: p.partId } : p);

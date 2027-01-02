@@ -7,7 +7,7 @@ import { compositeToTemplate, instantiateComposite, instantiateTemplate } from '
 import { normalizeSnapshot } from './schema.js';
 import { prepareMotorParts, readStoredProject } from './project-envelope.js';
 import { buildFaceCandidate } from './face-candidate.js';
-import { joinBySeat, quartersFor, seatable, motorRanges, motionIssue, solidsAt, poses, takeOff, twins, templateWork } from './seat-rule.js';
+import { joinBySeat, quartersFor, seatable, motorRanges, motionIssue, jointsHold, solidsAt, poses, takeOff, twins, templateWork } from './seat-rule.js';
 import { hostPlates, joinGroup, release, riders, wayText } from './my-robot-join.js';
 import { placeAside } from './my-robot-place.js';
 import { renameHolds } from './align.js';
@@ -110,7 +110,7 @@ async function mountBoards(work, robot, read, plan, said) {
 function mountCarried(work, robot, plan, said) {
   const rows = [], shown = [], lost = [], place = { ...robot.space.place }, taken = new Map(); let next = work;
   for (const c of plan.carried || []) {
-    const now = readSpace(next, { ...robot, electronics: undefined }).items.find(i => i.key === c.hostKey), done = taken.get(c.hostKey) || [], got = now && carry(next, now, { ...boardById(c.key.slice(6)), standMm: c.board.standMm }, { ...c, stand: c.stand }, done), list = got ? [got.spot, ...got.spots.filter(s => done.every(b => [0, 1, 2].some(k => b.lo[k] >= s.box.hi[k] || s.box.lo[k] >= b.hi[k])))].filter(Boolean) : [], spot = list.slice(0, 40).find(s => !carryHits(next, now.ids, s).length);
+    const now = readSpace(next, { ...robot, electronics: undefined }).items.find(i => i.key === c.hostKey), done = taken.get(c.hostKey) || [], got = now && carry(next, now, { ...boardById(c.key.slice(6)), standMm: c.board.standMm }, { ...c, stand: c.stand }, done), list = got ? [got.spot, ...got.spots.filter(s => done.every(b => [0, 1, 2].some(k => b.lo[k] >= s.box.hi[k] || s.box.lo[k] >= b.hi[k])))].filter(Boolean) : [], spot = list.slice(0, 40).find(s => !carryHits(next, now.ids, s).length && jointsHold(setDrill(next, [{ part: s.part, holes: s.sites }], true)));
     if (!spot) { lost.push(c); continue; }
     taken.set(c.hostKey, [...done, spot.box]); rows.push({ part: spot.part, holes: spot.sites }); next = setDrill(next, [rows.at(-1)], true); place[c.key] = carryPlace({ ...c, ...spot });
     shown.push({ id: c.key.slice(6), part: spot.part, x: spot.x, y: spot.y, w: spot.w, h: spot.h, ...carryHeading(spot), ...(spot.under ? { under: true } : {}), stand: spot.stand, note: `鎖在「${c.hostName}」的${spot.name}（${spot.face}），4 顆 M3，銅柱 ${spot.stand} mm；跟著這個機構一起拆裝` });

@@ -433,6 +433,7 @@
     "test/mech-everybot.mjs",
     "test/mech-twin-motor.mjs",
     "test/mech-everybot-car.mjs",
+    "test/everybot-118-example.mjs",
     "test/mech-read.mjs",
     "test/mech-text.mjs",
     "test/mech-check.mjs",
