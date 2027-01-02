@@ -1,4 +1,5 @@
 import {motorCollisionParts} from './motor-collision.js';
+import {axleSpacer,axleSpacerPlan} from '../blocks/axle-set.js';
 
 const ring = radius => Array.from({length:32}, (_,i) => ({
   x:radius*Math.cos(i*Math.PI/16), y:radius*Math.sin(i*Math.PI/16)
@@ -21,7 +22,7 @@ function seat(parts,[id,x,y]){
   return {m:shifted(p.pose.matrix,x,y,t/2),t};
 }
 // Each end must actually seat on the specified hole, including after edits.
-function attachAxle(model,mod,r,index){
+function attachAxle(model,mod,r,index,longSpacer){
   const a=seat(model.materialParts,r.a),b=seat(model.materialParts,r.b);
   const id='connection:'+mod.id+'/axle:'+index;
   const invalid=reason=>model.geometryDiagnostics.push({status:'not_supported',code:'axle_invalid',reason,sourceIds:[r.a[0],r.b[0]]});
@@ -34,13 +35,18 @@ function attachAxle(model,mod,r,index){
   const dir=sign(a.m),at=z=>shifted(a.m,0,0,dir*z);
   const add=(suffix,start,length,radius,kind,bore)=>model.materialParts.push(cylinder(id+suffix,mod.id,
     at(start+(dir<0?length:0)),length,radius,kind,bore));
-  add('',-a.t/2-1.5,a.t+b.t+r.gap+(r.locked?3.9:3),1.5);
-  if(r.gap)add('/spacer',a.t/2,r.gap,3,'washer',1.6);
+  const other=longSpacer?.through;
+  const outer=other&&seat(model.materialParts,other.b);
+  if(other&&!outer)return invalid('轉軸孔遺失或過小');
+  const extension=other?other.gap+outer.t:0;
+  if(!longSpacer?.shared)add('',-a.t/2-1.5-extension,a.t+b.t+r.gap+(r.locked?3.9:3)+extension,1.5);
+  if(r.gap)add('/spacer',a.t/2,r.gap,longSpacer?axleSpacer.outer/2:3,'washer',longSpacer?axleSpacer.inner/2:1.6);
+  if(longSpacer?.shared)return;
   if(!r.locked){
     add('/stopA',-a.t/2-1.5,1,2.5,'washer',1.6);
     add('/stopB',a.t/2+r.gap+b.t+0.5,1,2.5,'washer',1.6);
   }else{
-    add('/head',-a.t/2-1.5,1.5,2.8,'washer',1.6);
+    add('/head',-a.t/2-1.5-extension,1.5,2.8,'washer',1.6);
     add('/nut',a.t/2+r.gap+b.t,2.4,3.2,'nut',1.6);
   }
 }
@@ -48,8 +54,9 @@ function attachAxle(model,mod,r,index){
 // For pin-equipped assemblies use the actual shared joints; free endpoints
 // and support symbols do not represent extra pieces of metal.
 export function attachJointHardware(model,modules) {
-  for(const mod of modules)mod.mount?.face?.selection?.axles?.forEach((r,i)=>attachAxle(model,mod,r,i));
   const comps=model.holeDisplaySource?.comps||[];
+  const spacers=axleSpacerPlan(comps,modules);
+  for(const mod of modules)mod.mount?.face?.selection?.axles?.forEach((r,i)=>attachAxle(model,mod,r,i,spacers.get(r)));
   const represented=new Set();
   const mark=(kind,id)=>represented.add(kind+':'+id);
   for(const {id,matrix,model:child} of model.orthogonal||[]){

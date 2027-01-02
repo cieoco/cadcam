@@ -1,8 +1,8 @@
 /** Standard parts drill used lattice holes only, unless drill='all'. */
 import {attachmentPoint} from '../core/syringe.js';
-import {holeWorld,idCounts} from '../core/local-holes.js';
+import {holeWorld,holeSide,idCounts} from '../core/local-holes.js';
 import {pointKeysFor} from './part-types.js';
-import {axleMotors,flangeBolts} from './axle-set.js';
+import {axleMotors,flangeBolts,axleSpacers} from './axle-set.js';
 
 // 五金的非格孔與軸孔同源。只在加工與顯示時展開，不增加求解節點。
 export function axleHoles(comps){
@@ -34,9 +34,26 @@ const faceAssemblyAnchor=(c,p,modules)=>c?.type==='triangle'&&c.standardBlank?.k
 // The one machining rule (relations.holeRoles delegates here). Used = id seen beyond itself, ground, motor or syringe joint.
 // refs：針筒等元件掛在零件上的接點（a／b）；孔位只在有接點掛在此零件時才換算（大作品逐孔逐件換算會很慢）。
 const attachRefs=comps=>comps.flatMap(o=>[o?.a,o?.b]).filter(r=>r?.componentId);
-export const isHoleUsed=(c,p,comps,{modules,params,use=idCounts(comps,physicalModules(modules)),refs=attachRefs(comps)}={})=>p.manufactured===true||(!faceAssemblyAnchor(c,p,modules)&&['fixed','motor','linear'].includes(p.type))||!!p.physicalMotor||use.get(p.id)>1||refs.some(r=>{const a=r.componentId==c.id&&attachmentPoint(r,comps,params);if(!a)return false;const q=p.u==null?p:holeWorld(c,p);return Math.hypot(a.x-q.x,a.y-q.y)<.001});
+function spacerSites(comps,modules){
+  const sites=new Map();
+  for(const {a,b} of axleSpacers(comps,modules||[]))for(const [id,u,v] of [a,b]){
+    if(!sites.has(id))sites.set(id,[]);
+    sites.get(id).push({u,v});
+  }
+  return sites;
+}
+function seatsSpacer(c,p,sites){
+  if(!sites?.length)return false;
+  const side=holeSide(c);
+  if(p.u!=null)return sites.some(q=>Math.hypot(q.u-p.u,q.v-p.v*side)<.001);
+  return sites.some(({u,v})=>{
+    const q=holeWorld(c,{u,v:v*side});
+    return Math.hypot(q.x-p.x,q.y-p.y)<.001;
+  });
+}
+export const isHoleUsed=(c,p,comps,{modules,params,use=idCounts(comps,physicalModules(modules)),refs=attachRefs(comps),sites}={})=>p.manufactured===true||(!faceAssemblyAnchor(c,p,modules)&&['fixed','motor','linear'].includes(p.type))||!!p.physicalMotor||use.get(p.id)>1||refs.some(r=>{const a=r.componentId==c.id&&attachmentPoint(r,comps,params);if(!a)return false;const q=p.u==null?p:holeWorld(c,p);return Math.hypot(a.x-q.x,a.y-q.y)<.001})||seatsSpacer(c,p,(sites??spacerSites(comps,modules)).get(c.id));
 export function machinedComps(comps=[],modules,params){
-  const o={modules,params,use:idCounts(comps,physicalModules(modules)),refs:attachRefs(comps)};
+  const o={modules,params,use:idCounts(comps,physicalModules(modules)),refs:attachRefs(comps),sites:spacerSites(comps,modules)};
   const u=(c,p)=>isHoleUsed(c,p,comps,o),bores=axleHoles(comps);
   return comps.map(c=>{
     const cut=!c?.standardBlank||c.drilled||c.standardBlank.drill==='all'?c:

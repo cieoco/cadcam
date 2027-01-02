@@ -11,6 +11,9 @@ export const nonBlockingMaterialCoverage = (row,positioning=false,rows=[]) => ['
 
 export function materialName(id,model,displayName,comps,modules,labelOpts){
  const part=model?.materialParts?.find(p=>p.partId===id);if(!part)return id;
+ if(part.displayName)return part.displayName;
+ if(part.rollerId&&comps?.some(c=>c.id===part.rollerId&&c.axleSet))return part.geometry.kind==='roller-rubber'?'滾輪橡皮筋':'滾輪端板';
+ if(part.geometry.kind==='washer'&&id.endsWith('/spacer'))return '隔柱';
  if(part.geometry.kind==='pin')return `${displayName(part.moduleId)}的插銷`;
  if(part.geometry.kind==='bracket-wing')return `${displayName(part.moduleId)}的角碼`;
  if(part.geometry.kind.startsWith('screw')||part.geometry.kind==='washer')return `${displayName(part.moduleId)}的固定螺絲`;

@@ -139,6 +139,7 @@ export function mountLocatorPointIds(comps) {
 export function frameConnectorNodes(comps) {
   const locators = mountLocatorPointIds(comps);
   const separateIds=new Set();
+  for(const c of comps || [])if(c.axleSet)separateIds.add(c.p1.id);
   (comps||[]).forEach(c=>c.barFusion?.framePointIds?.forEach(id=>separateIds.add(id)));
   (comps||[]).filter(c=>c?.frameSeparate).forEach(c=>pointKeysFor(c).forEach(k=>{if(c[k]?.id)separateIds.add(c[k].id);}));
   for(const c of comps || [])if(c.motorMount?.frameBody&&comps.some(h=>h.id===c.motorMount.frameBody&&h.standardBlank&&h.type==='triangle'))separateIds.add(c.motorMount.center);

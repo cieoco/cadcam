@@ -63,7 +63,7 @@
     "bench-material-interference",
     "browser:mech-everybot"
    ],
-   "status": "pending"
+   "status": "done"
   },
   {
    "id": "T2",

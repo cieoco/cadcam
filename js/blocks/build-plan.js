@@ -160,9 +160,11 @@ export function hardwareList(plan, { modules = [] } = {}) {
   if (ttCount) rows.push({ spec: 'TT 減速馬達', qty: ttCount, note: '動力來源，裝在機架板背面' });
   if (servoCount) rows.push({ spec: 'MG995 伺服', qty: servoCount, note: '動力來源，從機架板槽穿入' });
   for(const p of plan.axles||[]){
-    rows.push({spec:p.locked?'M3 穿孔鎖固組':'Ø3 轉軸銷',qty:1,note:`${p.a[0]} ↔ ${p.b[0]}，長度及止擋須依板厚實量`});
+    if(!p.shared)rows.push({spec:p.locked?'M3 穿孔鎖固組':'Ø3 轉軸銷',qty:1,note:p.through
+      ? `貫穿三片板與 ${p.through.gap}、${p.gap} mm 隔柱，長度須依板厚實量`
+      : `${p.a[0]} ↔ ${p.b[0]}，長度及止擋須依板厚實量`});
     if(!p.locked)rows.push({spec:'Ø3 軸端止擋',qty:2,note:'配合轉軸銷，止擋槽與間隙待實量'});
-    if(p.gap)rows.push({spec:`隔柱 Ø6／內孔 Ø3.2 × ${p.gap} mm`,qty:1,note:'穿孔鎖固'});
+    if(p.gap)rows.push({spec:p.longSpacer?axleSpacerName(p.gap):`隔柱 Ø6／內孔 Ø3.2 × ${p.gap} mm`,qty:1,note:'穿孔鎖固'});
   }
   for(const p of plan.assemblyPins || [])rows.push({spec:`插銷 Ø${fmtNum(p.diameterMm)} mm`,qty:1,note:`${p.locked?"鎖固":"可轉"}；使用原孔，長度、止擋與配合需實量`});
   return rows.concat(plan?.extraHardware||[]);
@@ -172,7 +174,7 @@ export function hardwareList(plan, { modules = [] } = {}) {
 const escHtml = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const KIND_LABEL = { frame: '機架板', gear: '齒輪', rack: '齒條', member: '桿件／板件', wheel: '外購 TT 輪子（輪廓參考，非胎體加工圖）' };
 
-import {axlePurchases} from './axle-set.js';
+import {axlePurchases,axleSpacerName} from './axle-set.js';
 export function buildPackHtml(plan, { title = '機構作品', cnc, warnings = [], interference = [], suggestions = [], modules = [],comps=[],validation,validationRevision } = {}) {
   const invalid=plan?.diagnostics?.find(d=>['face_fastener_invalid','tab_nut_invalid'].includes(d.code));if(invalid)throw Error(`${invalid.code==='tab_nut_invalid'?'榫槽暫停輸出':'角碼孔暫停輸出'}：${invalid.reason}`);
   const currentReport=validation?.scope==='single_pose'&&['pass','fail','not_supported'].includes(validation.status)&&validationRevision&&['sourceRevision','geometryKey','poseRevision'].every(k=>typeof validation[k]==='string'&&validation[k]===validationRevision[k]);

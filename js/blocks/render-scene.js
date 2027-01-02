@@ -8,9 +8,10 @@ export function collectSceneIds({ compiled, comps, motorPointIds }) {
   const steps = compiled.steps || [];
   const groundIds = new Set(steps.filter(step => step.type === 'ground').map(step => step.id));
   const motorCenterIds = new Set(steps.filter(step => step.type === 'input_crank').map(step => step.center));
+  // 長軸的 input_crank 只描述運動。實體馬達由 axleGeometry 放在馬達座板上。
+  for (const c of comps) if (c.axleSet) motorCenterIds.delete(c.p1.id);
   motorPointIds.forEach(id => motorCenterIds.add(id));
   const modelMotorCenterIds = new Set(motorCenterIds);
-  motorPointIds.forEach(id => modelMotorCenterIds.add(id));
   const camCenterIds = new Set(comps.filter(comp => comp.type === 'cam' && comp.p1).map(comp => comp.p1.id));
   return { groundIds, motorCenterIds, modelMotorCenterIds, camCenterIds };
 }

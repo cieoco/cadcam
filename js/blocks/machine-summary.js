@@ -30,7 +30,27 @@ export function summarizeMachine(model, comps = [], fabrication) {
     return { volume: props.areaMm2 * t, at: at(m, { x: props.u, y: props.v }, t / 2) };
   };
   for (const part of full.materialParts) {
-    const s = solid(part), id = String(part.partId), c = byId.get(id) || byId.get(id.split('/')[0]);
+    const s = solid(part), id = String(part.partId), roller = byId.get(part.rollerId);
+    const c = byId.get(id) || byId.get(id.split('/')[0]) || (roller?.axleSet && roller);
+    if (roller?.axleSet && part.geometry.kind === 'roller-rubber') {
+      missing.add('滾輪橡皮筋');
+      continue;
+    }
+    if (part.axleRole) {
+      // 馬達整組估重一次，輸出軸、凸台與外筒仍參與外形及互撞。
+      const role = part.axleRole;
+      if (role === 'motor-body') {
+        assumed.add('長軸馬達含輸出軸每組估 100 g');
+        items.push({ g: 100, at: s.at });
+      } else if (role.startsWith('608-')) {
+        assumed.add('608ZZ 軸承每顆估 12 g');
+        items.push({ g: 12, at: s.at });
+      } else if (['shaft', 'coupler', 'flange', 'flange-sleeve'].includes(role)) {
+        assumed.add('長軸按鋼材、聯軸器與法蘭座按鋁材估重');
+        items.push({ g: s.volume * (role === 'shaft' ? STEEL_KG_M3 : 2700) * 1e-6, at: s.at });
+      }
+      continue;
+    }
     if (c) {
       shown.add(c.id); outline.push({ rings: part.geometry.outlines, matrix: part.pose.matrix, thickness: part.geometry.thicknessMm });
       if (c.wheelWidthMm !== undefined) {

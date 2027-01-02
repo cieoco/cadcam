@@ -1,3 +1,4 @@
+import {axleSpacerPlan} from './axle-set.js';
 import {rollerSections} from './disk-plate.js';
 import {planActuatorPlateHoles} from './actuator-plate-holes.js';
 import {tabNutPartGeometry} from './tab-nut-plan.js';
@@ -111,6 +112,7 @@ export function buildPlan({ comps, modules = [], params = {}, exportSettings = {
   const allComps = Array.isArray(comps) ? comps : [], allMods = Array.isArray(modules) ? modules : [];
   const list = machinedComps(machineComps(allComps, allMods), allMods, params);
   const modList = machineModules(allMods);
+  const longSpacers = axleSpacerPlan(allComps,modList);
   if (spare.length) { mounts = Array.isArray(mounts) ? machineMounts(mounts, allComps, allMods) : mounts; extras = undefined; }   // 傳進來的馬達座／接合孔可能含未安裝機構的，重算
   const modById = new Map(modList.map(m => [m.id, m]));
   const stockMm = finitePos(cnc && cnc.stockThicknessMm) ? Number(cnc.stockThicknessMm) : DEFAULT_STOCK_THICKNESS_MM;
@@ -431,5 +433,5 @@ export function buildPlan({ comps, modules = [], params = {}, exportSettings = {
     return { type: motorTypeAt(list, centerId), centerId, plate: partPoints.has(plateName) ? plateName : null };
   });
 
-  return { parts, joints, motors, gaps, spare,axles:modList.flatMap(m=>m.mount?.face?.selection?.axles||[]),assemblyPins:modList.flatMap(m=>m.mount?.face?.selection?.pin?[m.mount.face.selection.pin]:[]),omittedGridHoles:Object.entries(orthoExtras.tabNutGeometry||{}).filter(([,g])=>g.omittedHoleIds?.length).map(([partId,g])=>({partId,ids:[...new Set(g.omittedHoleIds)]})),n20Spec:exportSettings.drive?.n20Spec===1,diagnostics:orthoExtras.diagnostics || [] };
+  return { parts, joints, motors, gaps, spare,axles:modList.flatMap(m=>m.mount?.face?.selection?.axles||[]).map(r=>longSpacers.has(r)?{...r,longSpacer:true,...longSpacers.get(r)}:r),assemblyPins:modList.flatMap(m=>m.mount?.face?.selection?.pin?[m.mount.face.selection.pin]:[]),omittedGridHoles:Object.entries(orthoExtras.tabNutGeometry||{}).filter(([,g])=>g.omittedHoleIds?.length).map(([partId,g])=>({partId,ids:[...new Set(g.omittedHoleIds)]})),n20Spec:exportSettings.drive?.n20Spec===1,diagnostics:orthoExtras.diagnostics || [] };
 }

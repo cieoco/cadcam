@@ -46,7 +46,7 @@ export function prepareScopedExport(source,options,format) {
   // Keep cross-design pin references when exporting only one design.
   if(work.modules.some(m=>m.mount?.face?.selection.pin))context.comps=Ex.machinedComps(context.comps,work.modules,work.topo.params);
   const targetIds=new Set(targets.map(c=>c.id)),files=[],warnings=[],notices=[],cncList=[],hardware=[];
-  for(const item of axlePurchases({comps:targets})){
+  for(const item of axlePurchases({comps:targets,modules:work.modules})){
     hardware.push({...item,label:item.name+' × '+item.qty+'，'+item.note});
   }
   for(const c of targets)if(c.axleSet?.hub){

@@ -34,6 +34,46 @@ const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
 const diff=(a,b)=>a.map((v,i)=>v-b[i]);
 const point=(m,x,y,z)=>[0,1,2].map(i=>m[12+i]+m[i]*x+m[4+i]*y+m[8+i]*z);
 const bore=r=>({x:0,y:0,r});
+const labels={
+  shaft:'長軸','608-near':'608ZZ 軸承','608-far':'608ZZ 軸承',coupler:'聯軸器',
+  flange:'法蘭座','flange-sleeve':'法蘭座套筒','motor-body':'馬達','motor-can':'馬達筒',
+  drive:'馬達輸出軸','drive-round':'馬達輸出軸',boss:'馬達定位凸台'
+};
+
+// 只取長軸支撐板與馬達座板之間實際指定的固定孔對。
+export const axleSpacer = {outer:5,inner:3.2};
+export const axleSpacerName = gap => `隔柱 Ø${axleSpacer.outer}／內孔 Ø${axleSpacer.inner} × ${gap} mm`;
+export function axleSpacers(comps,modules=[]){
+  const groups=[];
+  for(const {axleSet:a} of comps)if(a){
+    groups.push(new Set([a.near.part,a.far.part,a.motor?.part]));
+  }
+  return groups.length?modules.flatMap(m=>m.mount?.face?.selection?.axles||[])
+    .filter(r=>r.locked&&r.gap>0&&groups.some(ids=>ids.has(r.a[0])&&ids.has(r.b[0]))):[];
+}
+
+// 同一座板孔兩面各接一段隔柱時，兩段共用一支貫穿螺絲。
+export function axleSpacerPlan(comps,modules){
+  const plan=new Map(axleSpacers(comps,modules).map(r=>[r,{}]));
+  const holes=new Map();
+  for(const m of modules){
+    const s=m.mount?.face?.selection;
+    for(const r of s?.axles||[])if(plan.has(r)){
+      const key=JSON.stringify(r.a);
+      if(!holes.has(key))holes.set(key,[]);
+      holes.get(key).push({r,face:s.hostFace});
+    }
+  }
+  for(const ends of holes.values()){
+    if(ends.length!==2)continue;
+    const top=ends.find(e=>e.face==='top')?.r,bottom=ends.find(e=>e.face==='bottom')?.r;
+    if(top&&bottom&&top.b[0]!==bottom.b[0]){
+      plan.set(top,{through:bottom});
+      plan.set(bottom,{shared:true});
+    }
+  }
+  return plan;
+}
 
 export function axleGeometry(c,parts) {
   const a=c.axleSet, solids=[];
@@ -57,6 +97,7 @@ export function axleGeometry(c,parts) {
     const partId='axle-'+c.id+'/'+key,matrix=basis.slice();
     matrix.splice(12,3,...point(near.m,a.near.u,a.near.v,start));
     solids.push({partId,pickKey:partId,moduleId:c.moduleId,pose:{partId,matrix},cuttable:false,color:'#8997a4',
+      axleRole:key,displayName:labels[key],
       geometry:{partId,kind:'axle',cuttable:false,thicknessMm:t,outlines:[typeof shape==='number'?circle(shape):shape],holes,cutouts:[]}});
   }
   if(!a.shared){
@@ -102,7 +143,7 @@ export function axleGeometry(c,parts) {
   return {solids,cut:far+9-start};
 }
 
-export function axlePurchases({comps=[]}) {
+export function axlePurchases({comps=[],modules=[]}) {
   const rows=[],buy=(name,qty,note)=>rows.push({name,qty,note});
   for(const {axleSet:a} of comps)if(a){
     if(!a.shared)buy('8 mm 軸',1,a.cut?'切長 '+Number(a.cut.toFixed(3))+' mm':'請先核對板距');
@@ -114,5 +155,8 @@ export function axlePurchases({comps=[]}) {
     }
     if(a.hub)buy('法蘭座',1,'對角 '+a.pitch+' mm，照片推算，未量實物，加工前請量孔距');
   }
+  const counts=new Map();
+  for(const {gap} of axleSpacers(comps,modules))counts.set(gap,(counts.get(gap)||0)+1);
+  for(const [gap,qty] of counts)buy(axleSpacerName(gap),qty,'穿孔鎖固，請核對外徑與裝配餘量');
   return rows;
 }
