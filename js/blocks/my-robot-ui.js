@@ -99,9 +99,7 @@ export async function addMechanism(f, entry, api, box) {
       notice = candidate.notice || '';
     } else if (await api.insert(entry.id) === false) return false;
     const ids = S.modules.filter(m => !had.has(m.id)).map(m => m.id);
-    // 每組只登記根模組，子模組由 owners 沿安裝關係歸入同一格。搬移與組立仍使用整組 ids。
-    const roots = S.modules.filter(m => ids.includes(m.id) && !ids.includes(m.mount?.to?.module)).map(m => m.id);
-    S.topo.assemblyMembers = members; S.topo.robot = assign(S.topo.robot, f.id, roots);
+    S.topo.assemblyMembers = members; S.topo.robot = assign(S.topo.robot, f.id, ids);
     let text = await setIn(f.id, ids, swap?.ids);
     // 有車體就立刻裝上；中途按「先放旁邊」只略過接合，機構還是放進來。
     const others = FUNCTIONS.some(k => k.id !== 'chassis' && groupsOf(S.modules, S.topo.robot, k.id).length);
