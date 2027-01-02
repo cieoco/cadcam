@@ -10,8 +10,8 @@ import { motorRanges, solidsAt } from '../js/blocks/seat-rule.js';
 import { axlePurchases } from '../js/blocks/axle-set.js';
 import { compositeToTemplate } from '../js/blocks/module-operations.js';
 import { insert } from '../js/blocks/robot-assemble.js';
-const load = async n => { const p = parse(fs.readFileSync(`library/drafts/${n}.mech.txt`, 'utf8').replaceAll('\r\n', '\n')); return { ...(p.ok ? await build(p.model) : p), model: p.model }; };
-for (const [n, axles, range] of [['everybot-three-roller-intake', 3, [0, 360]], ['everybot-catapult', 1, [0, 100]]]) {
+const load = async n => { const p = parse(fs.readFileSync(`library/${n}.mech.txt`, 'utf8').replaceAll('\r\n', '\n')); return { ...(p.ok ? await build(p.model) : p), model: p.model }; };
+for (const [n, axles, range] of [['three-roller-intake', 3, [0, 360]], ['drafts/everybot-catapult', 1, [0, 100]]]) {
   const r = await load(n); check(`${n}：做得出來`, r.ok, r.reason); if (!r.ok) continue;
   const g = verify(r.work, { model: r.model, needs: r.model.needs }); check(`${n}：六關沒有不過`, g.every(q => q.state !== 'fail'), JSON.stringify(g.filter(q => q.state === 'fail'))); check(`${n}：自由度 1，和馬達數相同`, /＝1，與馬達數 1 相同/.test(g[1].text), g[1].text);
   check(`${n}：${axles} 根長軸`, axlePurchases(r.work).filter(x => /8 mm 軸/.test(x.name)).length === axles); check(`${n}：馬達範圍 ${range}`, JSON.stringify([...motorRanges(r.work.comps).values()]) === JSON.stringify([range]));

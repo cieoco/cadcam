@@ -34,6 +34,6 @@ for (const [t1, t2, n] of [[12, 12, 44], [12, 24, 50]]) {
 { const r = await make(two(12, 12, 44).replace('從動鏈輪 鏈輪 12齒', '從動鏈輪 齒輪 12齒')); check('鏈條不能接在齒輪上', r.ok === false && /鏈輪/.test(r.reason), r.reason); }
 { const r = await make(two(12, 12, 44).replace(/12齒/g, '5齒')); check('齒數太少：說出範圍', r.ok === false && /齒/.test(r.reason) && /9/.test(r.reason), r.reason); }
 // 一顆馬達帶三根軸：中間的鏈輪同時接兩條鏈條（改給 42 mm 球的三滾輪進料草稿）
-{ const t = fs.readFileSync('library/drafts/everybot-three-roller-intake.mech.txt', 'utf8'), r = await make(t); check('三根軸兩條鏈條做得出來', r.ok, r.reason);
+{ const t = fs.readFileSync('library/three-roller-intake.mech.txt', 'utf8'), r = await make(t); check('三根軸兩條鏈條做得出來', r.ok, r.reason);
   if (r.ok) { check('三根軸同方向、同轉速', Math.abs(spin(r.work, '上鏈輪') / spin(r.work, '下鏈輪') - 1) < 0.02); const g = verify(r.work, { model: r.model, needs: r.model.needs }); check('兩條鏈條錯開一層，不互撞', g.every(q => q.state !== 'fail'), JSON.stringify(g.filter(q => q.state === 'fail'))); } }
 report('mech-chain');

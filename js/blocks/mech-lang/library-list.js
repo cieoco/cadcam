@@ -22,6 +22,13 @@ export const LIBRARY = [
     "level": 2
   },
   {
+    "file": "three-roller-intake.mech.txt",
+    "name": "三滾輪直送進料（42 mm 球）",
+    "fn": "intake",
+    "principle": "三根滾輪同向轉動，把球貼著背板由地面往上送",
+    "level": 3
+  },
+  {
     "file": "twin-gate.mech.txt",
     "name": "對開閘門",
     "fn": "storage",
