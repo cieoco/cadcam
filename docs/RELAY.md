@@ -86,7 +86,7 @@
     "mech-library",
     "my-robot"
    ],
-   "status": "pending"
+   "status": "done"
   }
  ]
 }

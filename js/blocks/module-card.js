@@ -1,7 +1,7 @@
 /** 模組卡（docs/SDD-ROBOT-MODULE-SPACE.md 第 3 節）：一個機構占多大、多重、幾顆馬達、放哪一區。純資料，無 DOM。
  *  尺寸、重量、馬達與能否承接都由立體模型算出；機構只說明區域、前方與平放或直立。
  *  座標：x 朝前、y 朝左、z 朝上；原點在座板孔格中心，z＝0 是座板貼著承接板的那一面。 */
-import { solidsAt, motorRanges, basePlate, SEAT_HINTS, RULE } from './seat-rule.js';
+import { solidsAt, motorRanges, basePlate, shelfSeat, SEAT_HINTS, RULE } from './seat-rule.js';
 import { summarizeMachine } from './machine-summary.js';
 import { wheelMotors, decksOf, deckFrame } from '../blocks3d/mecanum-solids.js';
 export { wheelMotors };
@@ -71,8 +71,9 @@ export function cardPoses(comps) {
  *  tips：會動的標準板在各姿態的位置（模組座標），供手臂末端承接夾爪時換算占用。 */
 export function cardOf(source, ids = source.modules.map(m => m.id), { moduleId = '', zone = 'deck' } = {}) {
   const mine = new Set(ids), work = { ...source, comps: source.comps.filter(c => mine.has(c.moduleId)), modules: source.modules.filter(m => mine.has(m.id)).map(m => m.mount && !mine.has(m.mount.to?.module) ? { ...m, mount: null } : m) };
-  const plate = basePlate(work.comps, work.modules) || (zone === 'chassis' ? decksOf(work.comps)[0] : null); if (!plate) return null;   // 固定底盤沒有標準板，以橫板定座標
-  const params = work.params || work.topo?.params || {}, how = { posture: postureFor(moduleId, zone), forward: forwardOf(moduleId) }, active = empty(), parts = [empty(), empty()], edge = (params[how.posture === 'flat' && how.forward.b ? plate.r1Param : plate.gParam] + 13) / 2, posed = { ...work, params };
+  const shelf = moduleId === OWN_UPRIGHT && zone !== 'wrist' && shelfSeat(work);
+  const plate = shelf?.plate || basePlate(work.comps, work.modules) || (zone === 'chassis' ? decksOf(work.comps)[0] : null); if (!plate) return null;   // 固定底盤沒有標準板，以橫板定座標
+  const params = work.params || work.topo?.params || {}, how = shelf ? { posture: 'flat', forward: shelf.forward, shelf: { turn: shelf.sign > 0 ? 2 : 0 } } : { posture: postureFor(moduleId, zone), forward: forwardOf(moduleId) }, active = empty(), parts = [empty(), empty()], edge = (params[how.posture === 'flat' && how.forward.b ? plate.r1Param : plate.gParam] + 13) / 2, posed = { ...work, params };
   let rest = null, frame = null, sum = null, seen = 0; const plates = work.comps.filter(c => c.standardBlank?.kind === 'plate' && c.id !== plate.id), tracks = new Map(plates.map(c => [c.id, []]));
   for (const angles of cardPoses(work.comps)) {   // 靜止占用取行程起點
     const s = solidsAt(posed, angles); if (!s) continue;
@@ -88,6 +89,12 @@ export function cardOf(source, ids = source.modules.map(m => m.id), { moduleId =
   const sweep = zone !== 'chassis' && active.lo[2] < -RULE.gapsMm.at(-1) && Number.isFinite(parts[1].lo[0]) && parts[0].lo[2] > active.lo[2] + 1 ? parts : null;   // 往下擺到座板以下：座板上方與車頭外側分開算
   if (gapMm) { for (const b of [rest, active, ...(sweep || [])]) { b.lo[2] += gapMm; b.hi[2] += gapMm; } for (const t of tracks.values()) for (const q of t) q[2] += gapMm; }
   const moves = t => t.some(q => q.some((v, i) => Math.abs(v - t[0][i]) > 1e-3)), tips = plates.filter(c => moves(tracks.get(c.id))).map(c => ({ id: c.id, name: c.name, cols: Math.round(params[c.gParam] / 8) + 1, rows: Math.round(params[c.r1Param] / 8) + 1, at: tracks.get(c.id) }));
+  // 用長軸兩端座板的位置估算橫向中心，讓偏在一側的小底座避開車輪。
+  const axle = work.comps.find(c => c.axleSet && !c.axleSet.shared)?.axleSet;
+  if (axle) {
+    const near = tracks.get(axle.near.part)?.[0], far = tracks.get(axle.far.part)?.[0];
+    if (near && far) how.axleY = (near[1] + far[1]) / 2;
+  }
   const c = sum.cgAt?.map((v, i) => v - frame.o[i]), cg = c ? [frame.x, frame.y, frame.z].map((e, i) => Math.round((dot(c, e) + (i === 2 ? gapMm : 0)) * 10) / 10) : null;
   return { rest: round(rest), active: round(active), ...(sweep ? { sweep: sweep.map(round) } : {}), cg, massG: Math.round(sum.massG), massAtLeast: sum.missing.length > 0, motors: sum.motors.tt + sum.motors.n20 + wheelMotors(work.comps), servos: sum.motors.mg995,
     ...how, zone, gapMm, seatMm: plate.boxPanel ? [278, 208.2] : [params[plate.gParam] + 13, params[plate.r1Param] + 13], hosts: tips.length > 0, tips };

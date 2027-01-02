@@ -1,8 +1,8 @@
 /** 我的機器人的空間資料：把作品裡的各組機構、電控選擇與底盤換成 space.js 的方塊。純資料，無 DOM。
  *  存檔：robot.space = { place:{ 根設計 id 或 board-<板子>：{zone,x,y,turn,auto,hold,wait} }（機構的 turn：0 朝車頭、1 左、2 車尾、3 右；wait＝還沒確認位置）, lock:{cols,rows,wall}, layerMm, built, grow:{cols,rows,key}, drilled:[{part,holes}], boards:[{id,part,x,y,w,h}] }。grow＝組立接不上時加大過的下限。 */
-import { solidsAt, poses, motorRanges } from './seat-rule.js';
+import { solidsAt, poses, motorRanges, RULE } from './seat-rule.js';
 import { hostPlates } from './my-robot-join.js';
-import { deckCentre, deckFrame, decksOf, wallSeat } from '../blocks3d/mecanum-solids.js';
+import { deckCentre, deckFrame, decksOf, wallSeat, DECK_GRID } from '../blocks3d/mecanum-solids.js';
 import { FUNCTIONS, functionById, groupsOf, sourceEntry } from './my-robot.js';
 import { cardOf, defaultZone, seatFrame, growBox, cannotMount, OWN_UPRIGHT, OWN_FLAT, tooLow, hangsFrom, turnBox, turnCard } from './module-card.js';
 import { MODULE_CARDS } from './module-card-data.js';
@@ -80,6 +80,14 @@ export function readSpace(work, robot) {
     if (saved[g.root]?.wait) { waiting.push(g.root); continue; }   // 還在等使用者確認位置：先不排
     const host = work.modules.find(m => m.id === g.root)?.mount?.to?.module, now = chassis?.ids.includes(host) ? seatedAt(work, g.root) : null, entry = g.ids.map(id => sourceEntry(work.modules.find(m => m.id === id))).find(Boolean), spot = { ...at(g.root, defaultZone(f.id, fns, entry?.id) || 'deck'), ...(now && !saved[g.root] ? { ...now, auto: true } : {}) }, own = work.modules.find(m => m.id === g.root)?.source === SEAT_SOURCE, made = g.ids.map(id => work.modules.find(m => m.id === id)?.source).find(q => q === OWN_UPRIGHT || q === OWN_FLAT), moduleId = entry?.id || (made ? made === OWN_UPRIGHT && spot.zone !== 'wrist' ? made : '' : !own && spot.zone !== 'wrist' && tooLow(liveCard(work, g.ids, { moduleId: '', zone: spot.zone })) ? OWN_UPRIGHT : '');
     if (spot.zone === 'wrist') delete spot.turn; const card = turnCard(liveCard(work, g.ids, { moduleId: own ? '' : moduleId, zone: spot.zone }), spot.turn); if (!card) { skipped.push(g.name); continue; }
+    // 懸伸座板往車頭讓出立板位置。直立長軸的另一片座板在負 y，將小底座往正 y 移。
+    if (ch?.decks && !Number.isFinite(spot.x) && !spot.turn && spot.zone !== 'wrist') {
+      const front = Math.max(...ch.decks.map(d => d.x)), rear = Math.min(...ch.decks.map(d => d.x));
+      const pitch = RULE.pitchMm, limit = (DECK_GRID.rows - 3) * pitch / 2;
+      if (card.shelf && f.id === 'intake') Object.assign(spot, { x: front + (DECK_GRID.cols - 1) * pitch / 2, y: 0 });
+      if (own && f.id === 'shooter' && Number.isFinite(card.axleY))
+        Object.assign(spot, { x: rear, y: Math.max(-limit, Math.min(limit, Math.round(-card.axleY / pitch) * pitch)) });
+    }
     need.motors += card.motors; need.servos += card.servos;
     items.push({ key: g.root, ids: g.ids, fn: f.id, label: g.name, moduleId, card, ...(own ? { seated: true } : {}), ...spot, ...(ch?.resizable && !ch.spec.kind && isFitted(work, g, moduleId) ? { fitted: true } : {}), ...((ch?.decks || ch?.spec?.kind === 'double') && moduleId === FITTED ? { alone: '要夾在「外包側板底盤」的兩片側板之間；這台底盤請改用「收放滾輪進料」' } : cannotMount(moduleId, spot.zone) ? { alone: cannotMount(moduleId, spot.zone) } : {}) });
   }

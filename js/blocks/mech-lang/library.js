@@ -45,7 +45,7 @@ async function mount(work, robot, fn, built) {
   if (!placed) return fail('找不到可承接立板的底盤。');
   const group = groupsOf(placed.work.modules, placed.robot, fn).find(g => g.ids.includes(id));
   if (!group || !placed.work.modules.find(m => m.id === group.root)?.mount)
-    return fail(placed.said.join('') || '立板或小底座沒有可固定的位置。');
+    return fail(placed.failures.get(group?.root || id) || '立板或小底座沒有可固定的位置。');
   const result = await settle(placed.work, placed.robot, fn, id);
   if (result.hit) return fail(result.hit);
   // 重排可能換掉小底座。分別取樣立板和目前的承接模組。

@@ -167,9 +167,9 @@ export async function assembleRobot(source, sourceRobot, { tick = () => {} } = {
   }
 }
 /** 直立的機構沒有孔可鎖，座板孔位湊不上 16 mm 孔距的也不行：先裝在一片小底座上，之後整組照平放機構處理。改放手臂末端時拿掉底座。 */
-async function fitSeats(work, robot, read, said, tick) {
+async function fitSeats(work, robot, read, said, tick, failures) {
   for (const i of read.items) {
-    if (i.board || i.alone) continue;
+    if (i.board || i.alone || i.card.shelf) continue;
     if (i.zone === 'wrist') {
       if (!i.seated) continue; const rider = riders(work.modules, [i.key])[0]; let next = rider && release(work, rider); if (!next) continue; if (next.modules.find(m => m.id === i.key).mount) next = release(next, i.key);
       const keep = i.ids.filter(id => id !== i.key); robot = swapSlot(robot, i.fn, i.ids, keep); work = takeOff(next, [i.key]); continue;
@@ -179,15 +179,20 @@ async function fitSeats(work, robot, read, said, tick) {
     let base = work.modules.find(m => m.id === i.key).mount ? release(work, i.key) : work; const added = insert(base, t), seat = added.ids[0];
     added.work.modules.find(m => m.id === seat).source = SEAT_SOURCE;
     const r = await among(added.work, [seat], i.ids, w => joinBySeat(w, { hostPart: w.comps.find(c => c.moduleId === seat).id, group: i.ids, posture: up ? 'upright' : 'flat', tick, aim: { forward: forwardOf(i.moduleId), to: { a: 1, b: 0 }, at: { x: 0, y: 0 } } }));
-    if (!r.ok) { said.push(`${functionById(i.fn).label}的小底座沒裝上：${r.reason}`); continue; }
+    if (!r.ok) {
+      // 直立件必須先接小底座，不能再拿薄橫板試榫槽而覆蓋原本的失敗原因。
+      if (up) failures.set(i.key, r.reason);
+      said.push(`${functionById(i.fn).label}的小底座沒裝上：${r.reason}`);
+      continue;
+    }
     work = r.work; robot = swapSlot(robot, i.fn, i.ids, [seat, ...i.ids]);
   }
   return { work, robot };
 }
 async function once(work, robot, grown, tick) {
-  const said = [], failed = []; let canGrow = false; if (grown) { robot.space = { ...robot.space, grow: grown, built: false }; }
+  const said = [], failed = [], failures = new Map(); let canGrow = false; if (grown) { robot.space = { ...robot.space, grow: grown, built: false }; }
   let read = readSpace(work, robot); if (!read.ch) return null;
-  if (read.ch.decks || read.items.some(i => i.seated && i.zone === 'wrist')) { const r = await fitSeats(work, robot, read, said, tick); if (r.work !== work) { work = r.work; robot = r.robot; read = readSpace(work, robot); } }
+  if (read.ch.decks || read.items.some(i => i.seated && i.zone === 'wrist')) { const r = await fitSeats(work, robot, read, said, tick, failures); failed.push(...failures.keys()); if (r.work !== work) { work = r.work; robot = r.robot; read = readSpace(work, robot); } }
   let state = planRobot(work, robot, read); if (!state.plan) return null; await tick();
   let fixed = !read.ch.resizable || !!robot.space.lock;
   if (state.resize) {
@@ -197,22 +202,23 @@ async function once(work, robot, grown, tick) {
   }
   const plan = state.plan, chassis = groupsOf(work.modules, robot, 'chassis')[0], b = await mountBoards(work, robot, { ...read, chassis }, plan, said); work = b.work; robot = b.robot; await tick();
   const chassisIds = () => groupsOf(work.modules, robot, 'chassis')[0].ids, deck = () => hostPlates(work, chassisIds(), 'chassis')[0].id, root = id => work.modules.find(m => m.id === id), mods = plan.items.filter(i => !i.board && !i.alone), keys = new Map();
-  const seatOk = i => { const m = root(i.key)?.mount; if (!m) return false; if (i.on) return familyOf(work.modules, mods.find(k => k.key === i.on).ids).includes(m.to.module) && !chassisIds().includes(m.to.module); if (m.to.module !== work.comps.find(c => c.id === deck()).moduleId) return false; const gap = m.face?.selection?.gap || 0; if (read.ch.decks && (i.lift ? gap !== i.lift : gap > 10)) return false; const q = m.face?.selection; if ((q?.quarterTurns || 0) !== (q?.faceRelations ? i.turn || 0 : quartersFor(i.seated ? { a: 1, b: 0 } : forwardOf(i.moduleId), i.turn || 0))) return false;   // 換了朝向
+  const seatOk = i => { const m = root(i.key)?.mount; if (!m) return false; if (i.on) return familyOf(work.modules, mods.find(k => k.key === i.on).ids).includes(m.to.module) && !chassisIds().includes(m.to.module); if (m.to.module !== work.comps.find(c => c.id === deck()).moduleId) return false; const gap = m.face?.selection?.gap || 0; if (read.ch.decks && (i.lift ? gap !== i.lift : gap > 10)) return false; const q = m.face?.selection; if ((q?.quarterTurns || 0) !== (i.card.shelf ? ((i.turn || 0) + i.card.shelf.turn) % 4 : q?.faceRelations ? i.turn || 0 : quartersFor(i.seated ? { a: 1, b: 0 } : forwardOf(i.moduleId), i.turn || 0))) return false;   // 換了朝向
     const p = seatedAt(work, i.key); return Math.max(Math.abs(p.x - i.x), Math.abs(p.y - i.y)) <= NEAR; };
   const move = mods.filter(i => !i.fitted && !seatOk(i)); for (const i of move) if (root(i.key).mount) work = release(work, i.key);
   for (const i of [...mods].sort((p, q) => !!p.on - !!q.on || !!q.fitted - !!p.fitted)) {
     const label = functionById(i.fn).label; let r;
+    if (failed.includes(i.key)) continue;
     if (i.fitted) { r = await joinIntake(work, robot, i, plan.at.get(i.key).cells, deck(), tick, chassisIds()); if (r.work) { work = r.work; robot = r.robot; } if (r.same) continue; keys.set(i.key, groupsOf(work.modules, robot, 'intake').at(-1).root); }
     else if (!move.includes(i)) continue;
-    else { const ids = familyOf(work.modules, i.ids); r = await among(work, chassisIds(), i.on ? familyOf(work.modules, [...mods.find(k => k.key === i.on).ids, ...ids]) : ids, w => joinGroup(w, robot, { root: i.key, ids }, i.fn, { tick, at: i.on ? null : { x: i.x, y: i.y }, posture: i.seated ? 'flat' : postureFor(i.moduleId, i.zone), ...(i.seated ? { forward: { a: 1, b: 0 } } : {}), hostFn: i.on ? 'arm' : 'chassis', turn: i.on ? 0 : i.turn || 0, lift: i.on ? 0 : i.lift || 0 })); if (r.ok) work = r.work; if (r.moved) Object.assign(i, seatedAt(work, i.key)); }
-    if (r.ok) said.push(`${label}已裝在${i.on ? '手臂末端' : '底盤'}（${i.seated ? '先鎖在小底座，' : ''}${wayText(r)}）。`); else { failed.push(i.key); canGrow ||= !i.on && /空孔|互撞/.test(r.reason); said.push(`${label}先放在旁邊：${r.reason}`); }
+    else { const ids = familyOf(work.modules, i.ids); r = await among(work, chassisIds(), i.on ? familyOf(work.modules, [...mods.find(k => k.key === i.on).ids, ...ids]) : ids, w => joinGroup(w, robot, { root: i.key, ids }, i.fn, { tick, at: i.on ? null : { x: i.x, y: i.y }, posture: i.seated || i.card.shelf ? 'flat' : postureFor(i.moduleId, i.zone), ...(i.seated ? { forward: { a: 1, b: 0 } } : {}), hostFn: i.on ? 'arm' : 'chassis', turn: i.on ? 0 : i.turn || 0, lift: i.on ? 0 : i.lift || 0 })); if (r.ok) work = r.work; if (r.moved) Object.assign(i, seatedAt(work, i.key)); }
+    if (r.ok) said.push(`${label}已裝在${i.on ? '手臂末端' : '底盤'}（${i.seated ? '先鎖在小底座，' : ''}${wayText(r)}）。`); else { failed.push(i.key); failures.set(i.key, r.reason); canGrow ||= !i.on && /空孔|互撞/.test(r.reason); said.push(`${label}先放在旁邊：${r.reason}`); }
   }
-  for (const i of plan.items) if (i.alone) { failed.push(i.key); said.push(`「${i.label}」${i.alone}。`); if (root(i.key).mount) work = release(work, i.key); }
+  for (const i of plan.items) if (i.alone) { failures.set(i.key, i.alone); failed.push(i.key); said.push(`「${i.label}」${i.alone}。`); if (root(i.key).mount) work = release(work, i.key); }
   for (const id of failed) { const key = keys.get(id) || id; if (!root(key).mount) work = placeAside(work, familyOf(work.modules, [key])); }
   // 車頭標示：寫在頂板名稱，畫面、零件清單與輸出檔都看得到。
   const marked = work.comps.find(c => c.id === deck()), all = twins(work, marked); if (!marked.boxPanel && !marked.name?.includes('車頭')) work = { ...work, comps: work.comps.map(c => all.has(c.id) ? { ...c, name: `${c.name || '頂板'}${FRONT_MARK}` } : c) };
   const place = placeOf(plan, robot.space.place); for (const [a, z] of keys) { place[z] = place[a]; if (a !== z) { delete place[a]; renameHolds(place, a, z); } }
   robot = { ...robot, space: JSON.parse(JSON.stringify({ ...robot.space, place, built: !failed.length })) }; await tick();
   const c = mountCarried(work, robot, plan, said); work = c.work; robot = c.robot;
-  return { work, robot, said, failed, plan, lost: [...read.lost, ...c.lost], fixed, canGrow, key: growKey(read.items) };
+  return { work, robot, said, failed, failures, plan, lost: [...read.lost, ...c.lost], fixed, canGrow, key: growKey(read.items) };
 }
