@@ -3228,7 +3228,7 @@ async function downloadAdapterStl() {
     if(bracket&&printed.has(bracket.name)) return;
     if(bracket){
       printed.add(bracket.name);
-      if(bracket.extensionMm) warnings.push(bracket.name+' 沿用板孔，M3 淨空不足，孔心需外移 '+bracket.extensionMm+' mm');
+      if(!a.facePrint&&bracket.extensionMm) warnings.push(bracket.name+' 沿用板孔，M3 淨空不足，孔心需外移 '+bracket.extensionMm+' mm');
     }
     const name = bracket ? bracket.name.slice(0,-4) : `adapter-${a.moduleId}${a.tiltDeg ? `-tilt${a.tiltDeg}` : ''}`;   // D4：傾斜的轉接座檔名帶角度
     const stl = meshToStl(bracket?.mesh ?? adapterMesh({ lengthMm: a.lengthMm, wallMm: a.wallMm, flangeMm: a.flangeMm, flangeBMm: a.flangeBMm, holeDiameterMm: a.holeDiameterMm, holesPerFlange: a.holesPerFlange, tiltDeg: a.tiltDeg }), name);

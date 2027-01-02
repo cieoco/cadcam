@@ -67,7 +67,7 @@ export function openBracketMaker(layout){
     const n=result.holes?.length, extra=result.extensionMm;
     get('p').textContent=result.ok?
       `螺絲、螺帽各 ${n} 顆${values.holeMm===3.2?'（M3）':'（請核對孔徑）'}。建議${shape==='corner'?'最大平面':shape==='l-rib'?'肋面':'接合線端面'}朝下列印。${extra?'為避讓 M3 五金，兩翼各加長 '+extra+' mm。':''}`:result.reason;
-    if(layout&&result.ok) get('p').textContent='作品原孔位 · 修改參數可另製新件。螺絲、螺帽各 '+n+' 顆，接合線端面朝下。'+(extra?'M3 淨空不足，孔心需外移 '+extra+' mm。':'');
+    if(layout&&!layout.facePrint&&result.ok) get('p').textContent='作品原孔位 · 修改參數可另製新件。螺絲、螺帽各 '+n+' 顆，接合線端面朝下。'+(extra?'M3 淨空不足，孔心需外移 '+extra+' mm。':'');
     render(result.mesh);
   }
   d.oninput=()=>{ layout=null; update(); };

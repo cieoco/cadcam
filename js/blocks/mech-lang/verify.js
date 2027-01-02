@@ -137,11 +137,12 @@ function fabrication(work,m) {
         ![c.p1,c.p2,...c.holes||[]].some(h=>h.id===axis))
       return fail(label(bar)+' 蓋住'+label(gear)+'的轉軸，請補上共軸孔連接');
   }
+  const printed=new Set((work.modules||[]).filter(q=>q.mount?.face?.selection?.brackets?.angle).map(q=>'connection:'+q.id));
   let count=0;
   for (const {angles,at:pose} of samples(work)) {
     if (!pose) return unknown('姿態無解，無法檢查行程');
     const angle=Object.values(angles).map(a=>Number(a.toFixed(2))+'度').join('、');
-    const pieces=pose.solids.filter(p=>names.has(p.partId) || ['sprocket','chain','axle'].includes(p.geometry.kind));
+    const pieces=pose.solids.filter(p=>printed.has(p.connectionId) || names.has(p.partId) || ['sprocket','chain','axle'].includes(p.geometry.kind));
     if (m.parts.some(q=>!pieces.some(p=>p.partId===q.id))) return unknown('缺少實體外形');
     // 材料檢查預設略過同組，為每片建立獨立的檢查群組，保留原世界姿態。
     const materialParts=pieces.map(p=>({...p,moduleId:p.partId}));
@@ -167,7 +168,7 @@ function principle(m) {
     const pair = [ids.get(r.a),ids.get(r.b)];
     if (['fixed','pivot','mesh'].includes(r.kind)) pair.sort();
     if(r.kind==='longAxle')return [r.kind,...pair,ids.get(r.farPart),r.near,r.far,!!r.hub];
-    return [r.kind,r.by,...pair,r.links];
+    return [r.kind,r.by,...pair,r.links,...(r.bracketAngle && r.bracketAngle!==90?[r.bracketAngle]:[])];
   }).sort();
   return JSON.stringify([parts,motors,links]);
 }

@@ -20,6 +20,7 @@ export function buildFacePlacement({ host, child, selection } = {}) {
   if(selection.edgeRelations!==undefined){chosen.edgeRelations=normalizeEdgeRelations(selection.edgeRelations);if(!chosen.edgeRelations)return {ok:false,reason:'接合邊關係無效。'};}
   if (selection.brackets !== undefined) {
     chosen.brackets = normalizeBracketSelection(selection.brackets);
+    if (!chosen.brackets && selection.brackets?.angle!==undefined) return {ok:false,reason:'夾角須為 30～150 度整數'};
     if (!chosen.brackets) return { ok: false, reason: '角碼固定設定不合法' };
   }
   if(selection.fastener!==undefined){chosen.fastener=normalizeTabNut(selection.fastener);if(!chosen.fastener||chosen.brackets)return {ok:false,reason:'榫槽設定不合法或與角碼重複。'};}
@@ -41,6 +42,25 @@ export function buildFacePlacement({ host, child, selection } = {}) {
     hc[k] + mate.translation[k] - mate.rotation[i].reduce((s, v, j) => s + v * cc[axes[j]], 0)
   ]));
   if (!Object.values(translation).every(Number.isFinite)) return { ok: false, reason: '擺放座標超出有效範圍' };
+  if (chosen.brackets?.angle) {
+    if (!['top','bottom'].includes(chosen.hostFace) || Math.abs(mate.rotation[2][2])>1e-6 || chosen.gap)
+      return {ok:false,reason:'列印角碼需將子板側邊貼齊母板上面或下面'};
+    // 在直角定位完成後，繞最靠母面的板角旋轉。銳角以下緣為軸，鈍角以上緣為軸。
+    const sign=chosen.hostFace==='top'?1:-1, t=chosen.brackets.angle*Math.PI/180;
+    const c=Math.cos(t), s=Math.sin(t), R=mate.rotation;
+    const under=R.map(row=>-row[2]), up=[0,0,sign];
+    const pivot=[translation.x,translation.y,translation.z];
+    const edge=Math.min(...child.surface.outlines.flat().map(p=>sign*(R[2][0]*p.x+R[2][1]*p.y)));
+    const level=c>0?child.surface.box.min.z:child.surface.box.max.z;
+    const turn=v=>{
+      const a=v.reduce((sum,x,i)=>sum+x*under[i],0), b=sign*v[2];
+      return v.map((x,i)=>x+under[i]*((s-1)*a+c*b)+up[i]*((s-1)*b-c*a));
+    };
+    const delta=turn(under.map((x,i)=>x*level-up[i]*edge));
+    axes.forEach((k,i)=>translation[k]=pivot[i]+delta[i]-under[i]*level+up[i]*edge);
+    const columns=axes.map((_,j)=>turn(R.map(row=>row[j])));
+    mate.rotation=axes.map((_,i)=>columns.map(col=>col[i]));
+  }
   const r = mate.rotation, eps = 1e-8;
   const planar = Math.abs(r[2][0]) < eps && Math.abs(r[2][1]) < eps && Math.abs(r[0][2]) < eps && Math.abs(r[1][2]) < eps && Math.abs(r[2][2] - 1) < eps;
   const reason = !planar ? '此接法需要完整 3D 安裝姿態，尚不能轉成現有 mount。'

@@ -97,10 +97,11 @@ export function appendFaceBracketHoles(extras, comps, modules, params, opts={}) 
   for(const mod of modules || []) {
     const plan=planOf(mod);
     if (!plan?.ok) {if(plan)(extras.diagnostics ||= []).push({status:'fail',code:'face_fastener_invalid',moduleId:mod.id,reason:plan.reason});continue;}
-    extras.adapters.push({moduleId:mod.id,connectionId:`connection:${mod.id}`,kind:'bracket-m3',
+    extras.adapters.push({moduleId:mod.id,connectionId:`connection:${mod.id}`,kind:plan.spec.facePrint?'printed':'bracket-m3',
+      ...(plan.spec.facePrint?{facePrint:plan.spec.facePrint,tiltDeg:plan.spec.facePrint.angle-90,wallMm:plan.spec.thicknessMm}:{}),
       hostCompId:plan.host.compId,hostPartName:plan.host.kind==='frame'?plan.host.framePartId:null,
       childPart:plan.child.kind==='frame'?`${mod.id}-frame`:plan.child.compId,
-      holesPerFlange:plan.physical.length,holeDiameterMm:plan.spec.diameter,physical:plan.physical,spec:plan.spec});
+      holesPerFlange:plan.spec.facePrint?1:plan.physical.length,holeDiameterMm:plan.spec.diameter,physical:plan.physical,spec:plan.spec});
     for(const [role,holes] of [['host',plan.hostHoles],['child',plan.childHoles]]) {
       const surface=plan[role], omitted=plan.omittedHoles?.[role];
       if(omitted?.length){
@@ -129,7 +130,7 @@ export function appendFaceBracketHoles(extras, comps, modules, params, opts={}) 
 export function faceBracketStatus(comps, modules, params, mod, opts={}) {
   if(mod?.mount?.face?.selection?.fastener){const plans=tabNutPlans(comps,modules,params,opts).filter(p=>p.moduleId===mod.id),p=plans.find(p=>!p.ok)||plans[0];return {fixed:!!p?.ok,configurable:false,reason:p?.ok?'榫槽／M3：幾何已檢查，實物試切待驗證':`榫槽暫停輸出：${p?.reason || '接合不存在'}`};}
   const confirmed=faceBracketPlan(comps,modules,params,mod,opts);
-  if(confirmed)return {fixed:confirmed.ok,reason:confirmed.ok?`角碼 ${confirmed.brackets.length} 顆 · 兩板固定孔已生成 Ø3.2 mm`:`角碼孔暫停輸出：${confirmed.reason}`};
+  if(confirmed)return {fixed:confirmed.ok,reason:confirmed.ok?`${confirmed.spec.facePrint?confirmed.spec.label:'角碼'} ${confirmed.brackets.length} 顆 · 兩板固定孔已生成 Ø3.2 mm`:`角碼孔暫停輸出：${confirmed.reason}`};
   if(!mod?.mount?.face)return {fixed:false,reason:'尚未設定接合面'};
   const descriptor=readConnectionDescriptor({comps,modules,childId:mod.id,mount:mod.mount});
   if(!descriptor.capabilities.drilling)return {fixed:false,configurable:false,reason:descriptor.diagnostics[0]?.message || '找不到支援開孔的接合板',diagnostics:descriptor.diagnostics};

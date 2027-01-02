@@ -94,7 +94,7 @@
     "mech-read",
     "mech-everybot"
    ],
-   "status": "pending"
+   "status": "done"
   }
  ]
 }

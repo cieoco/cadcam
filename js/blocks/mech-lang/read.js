@@ -278,6 +278,7 @@ export function describe(work) {
     if (s?.fastener?.alongMm) r.along=s.fastener.alongMm;
     if (s?.brackets?.enabled) {
       r.bracket=true;
+      if (s.brackets.angle) r.bracketAngle=s.brackets.angle;
       if (s.brackets.fitToEdge) r.fit=true;
     }
     if (faces[s?.childFace] && faces[s.hostFace]) r.faces=[faces[s.childFace],faces[s.hostFace]];

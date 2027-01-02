@@ -3,19 +3,22 @@ const specs = {
   couplerDiameter:'聯軸徑',couplerLength:'聯軸長',flangePitch:'法蘭孔距',
   diameter:'輪徑', wheelWidth:'輪寬',
   length:'長', height:'身高', slotLength:'槽長', slotWidth:'槽寬', offset:'槽偏', margin:'留邊',
-  carriage:'滑塊', inset:'退距', turn:'轉', rotation:'轉向', sets:'榫槽', spacer:'隔柱', along:'沿邊'
+  carriage:'滑塊', inset:'退距', turn:'轉', rotation:'轉向', sets:'榫槽', spacer:'隔柱', along:'沿邊', bracketAngle:'夾角'
 };
 const flags = { flipped:'翻面', opposite:'反側', front:'正面', vertical:'直立', follow:'隨板', reversed:'反向',
   bracket:'角碼', fit:'靠邊', peer:'同接' };
-const suffix = k => ['angle','turn','rotation'].includes(k) ? '度' : k === 'sets' ? '組' : '';
+const suffix = k => ['angle','turn','rotation','bracketAngle'].includes(k) ? '度' : k === 'sets' ? '組' : '';
 const degrees=n=>Number(n.toFixed(1));
 function details(p) {
   const words = [];
   if (p.kind==='chain') words.push(p.links+'節');
   if (p.arms) words.push('折臂'+p.arms.map((a,i)=>a.holes+'孔'+(i?degrees(a.angleDeg)+'度':'')).join('/'));
   if (p.legs) words.push('L形'+p.legs.join('×'));
-  for (const [k,v] of Object.entries(specs)) if (p[k] != null) words.push(v+(suffix(k)==='度'?degrees(p[k]):p[k])+suffix(k));
-  for (const [k,v] of Object.entries(flags)) if (p[k]) words.push(v);
+  for (const [k,v] of Object.entries(specs)) if (k!=='bracketAngle' && p[k] != null) words.push(v+(suffix(k)==='度'?degrees(p[k]):p[k])+suffix(k));
+  for (const [k,v] of Object.entries(flags)) if (p[k]) {
+    words.push(v);
+    if (k==='bracket' && p.bracketAngle!=null && p.bracketAngle!==90) words.push('夾角'+p.bracketAngle+'度');
+  }
   if (p.faces) words.push('貼'+p.faces.join('到'));
   if (p.shift) words.push('偏移'+p.shift.join(','));
   for (const [kind,a,b,d] of p.constraints||[]) words.push(kind+a+'到'+b+'距'+d);
@@ -265,7 +268,12 @@ export function parse(text) {
         }
         if (left || right) r.at = { a:position(left), b:position(right) };
         if (by) r.by = by;
-        readDetails(r,tokens,at,['rotation','sets','spacer','along','faces','shift','anchors','pairs','constraints','bracket','fit','peer']);
+        readDetails(r,tokens,at,['rotation','sets','spacer','along','faces','shift','anchors','pairs','constraints','bracket','fit','peer','bracketAngle']);
+        if (r.bracketAngle!==undefined) {
+          if (!Number.isInteger(r.bracketAngle)||r.bracketAngle<30||r.bracketAngle>150) fail('夾角須為 30～150 度整數');
+          if (!r.bracket || by!=='screw') fail('夾角請搭配螺絲鎖在與角碼');
+          if (r.bracketAngle===90) delete r.bracketAngle;
+        }
         relations.push(r);
       }
       if (tokens.length) fail('不認得 ' + tokens.join(' '));

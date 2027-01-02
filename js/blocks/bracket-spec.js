@@ -13,7 +13,7 @@ export function metalBracketSpec(joint = FABRICATION_DEFAULTS.joint) {
 }
 
 export function bracketSpecIssue(spec) {
-  const radius=spec.threadedHoleDiameterMm/2;
+  const radius=(spec.threadedHoleDiameterMm??spec.plateHoleDiameterMm)/2;
   if(spec.widthMm < 2*radius || [spec.longLegMm,spec.shortLegMm].some(l=>spec.holeEndMm < radius || l-spec.holeEndMm < radius)) return '角碼牙孔超出翼材，請調整角碼尺寸與孔距';
   return '';
 }

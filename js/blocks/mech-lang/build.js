@@ -365,7 +365,7 @@ function joinModules(parts,motors,relations,part) {
       const peers=cross.filter(q=>q.peer&&q.a===a).map(q=>({...endpoint(q.b),settings:tab(q)}));
       if (peers.length) selection.fastener.peers=peers;
     } else if (r.bracket) {
-      selection.brackets={enabled:true,childPart:body(a).id,fitToEdge:!!r.fit,offsets:{L1:0,R1:0,L2:0}};
+      selection.brackets={enabled:true,...(r.bracketAngle!==undefined?{angle:r.bracketAngle}:{}),childPart:body(a).id,fitToEdge:!!r.fit,offsets:{L1:0,R1:0,L2:0}};
     } else if (r.by==='pin' && r.pairs?.length===1) {
       const [[x,y]]=r.pairs;
       selection.pin={childHole:locate(part(a),body(a),x).slot.id,hostHole:locate(part(b),body(b),y).slot.id,

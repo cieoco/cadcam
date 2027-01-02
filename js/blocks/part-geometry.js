@@ -146,11 +146,21 @@ export function buildPartGeometryCatalog(args={}) {
   }
   for(const h of homes)add(h.name,'mounted-frame',h.geometry,h.stockMm,[h.moduleId,'frame'],{kind:'module-frame'},h.moduleId);
   for(const adapter of extras.adapters)for(const b of adapter.physical || [])for(const w of b.wings) {
+    if(b.bend && w===b.wings[0]){
+      const bend=b.bend;
+      add(bend.id,'bracket-wing',{outlines:[bend.outline]},bend.size.z,[b.connectionId],{kind:'bracket'},adapter.moduleId);
+      Object.assign(parts[bend.id],{connectionId:b.connectionId,bracketId:b.id});
+    }
     const box=w.box,th=box.size.z;
     const holeDelta={x:box.hole.center.x-box.center.x,y:box.hole.center.y-box.center.y,z:box.hole.center.z-box.center.z};
-    add(box.id,'bracket-wing',{outlines:[[{x:-box.size.x/2,y:-box.size.y/2},{x:box.size.x/2,y:-box.size.y/2},{x:box.size.x/2,y:box.size.y/2},{x:-box.size.x/2,y:box.size.y/2}]],holes:[{id:box.hole.id,connectionId:b.connectionId,holePairId:box.holePairId,wingId:box.id,x:dot(holeDelta,box.axes[0]),y:dot(holeDelta,box.axes[1]),r:box.hole.diameterMm/2,layer:'M3_THREAD'}]},th,[b.connectionId],{kind:'bracket'},adapter.moduleId);
+    add(box.id,'bracket-wing',{outlines:[[{x:-box.size.x/2,y:-box.size.y/2},{x:box.size.x/2,y:-box.size.y/2},{x:box.size.x/2,y:box.size.y/2},{x:-box.size.x/2,y:box.size.y/2}]],holes:[{id:box.hole.id,connectionId:b.connectionId,holePairId:box.holePairId,wingId:box.id,x:dot(holeDelta,box.axes[0]),y:dot(holeDelta,box.axes[1]),r:box.hole.diameterMm/2,layer:b.spec.facePrint?'M3_THROUGH':'M3_THREAD'}]},th,[b.connectionId],{kind:'bracket'},adapter.moduleId);
     Object.assign(parts[box.id],{connectionId:b.connectionId,bracketId:b.id,holePairId:box.holePairId});
     const s=w.screw;
+    if(s.nut){
+      const outline=Array.from({length:6},(_,i)=>({x:3.175*Math.cos(i*Math.PI/3),y:3.175*Math.sin(i*Math.PI/3)}));
+      add(s.nut.id,'nut',{outlines:[outline],holes:[{x:0,y:0,r:1.5,holePairId:s.holePairId}]},s.nut.thickness,[s.connectionId],{kind:'nut'},adapter.moduleId);
+      Object.assign(parts[s.nut.id],{connectionId:b.connectionId,bracketId:b.id,holePairId:s.holePairId});
+    }
     add(s.id,'screw',{outlines:[circle(s.diameterMm/2)]},s.lengthMm,[s.connectionId],{kind:'screw'},adapter.moduleId);
     add(`${s.id}/head`,'screw-head',{outlines:[circle(s.headDiameterMm/2)]},s.headHeightMm,[s.connectionId],{kind:'screw-head'},adapter.moduleId);
     Object.assign(parts[`${s.id}/head`],{solid:{kind:'pan-head',profile:[[0,s.headHeightMm],[s.headDiameterMm/2,s.headHeightMm],[s.headDiameterMm/2,s.headHeightMm*.45],[s.headDiameterMm*.43,s.headHeightMm*.15],[s.headDiameterMm*.25,0],[0,0]],radiusMm:s.headDiameterMm/2,heightMm:s.headHeightMm}});

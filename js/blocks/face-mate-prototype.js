@@ -50,6 +50,19 @@ $('previewToggle').addEventListener('click', () => {
 let hasConfirmed = false, roughPlaced = false, configured = false, childConfirmed = false;
 let workflowPhase='combined';
 let bracketPlan = null, jointSettings, fastenerKind='bracket', tabNutSettings={...TAB_NUT_DEFAULTS};
+const angleLabel=document.createElement('label'), includedAngle=document.createElement('input');
+angleLabel.textContent='子板下面夾角（30～150°，90° 用金屬角碼）';
+Object.assign(includedAngle,{type:'number',min:'30',max:'150',step:'1',value:'75',required:true});
+const presets=document.createElement('datalist');
+presets.id='bracketAngles';
+for(const a of [30,45,60,75,90,105,120,135,150]) presets.append(new Option(String(a),String(a)));
+includedAngle.setAttribute('list',presets.id);
+includedAngle.oninput=()=>{
+ includedAngle.setAttribute('aria-invalid',String(!includedAngle.validity.valid));
+ render();
+};
+angleLabel.append(includedAngle,presets);
+$('fastenerChoice').append(angleLabel);
 $('fastenerKind').addEventListener('change',()=>{fastenerKind=$('fastenerKind').value;if(fastenerKind==='tab-nut')tabNutSettings.contactMode='actual';render();});
 for(const format of ['svg','dxf']){
  const button=document.createElement('button');button.type='button';button.textContent=`下載 3 mm 試片 ${format.toUpperCase()}`;button.style.minHeight='44px';
@@ -99,7 +112,7 @@ function renderTabContacts(plan){
 let parentCandidate=null,previewRequest=0,previewResultRequest=0,previewSignature='',previewTimer=null,candidateClosed=false;
 // 角碼撞到既有孔或太靠邊時，請主畫面就近（每 1 mm、最多 12 mm）試移那一顆；找到就填進「角碼位置」，學生仍可再改，存檔的是填入的數值。
 let bracketTouched=false;
-function integratedSelection(mate){return faceFastenerSelection(draft,workflowPhase==='position'?'none':fastenerKind,{offsets:bracketOffsets,childPart:children[draft.child].surface?.compId || 'frame',tabNut:tabNutSettings});}
+function integratedSelection(mate){return faceFastenerSelection(draft,workflowPhase==='position'?'none':fastenerKind,{offsets:bracketOffsets,childPart:children[draft.child].surface?.compId || 'frame',tabNut:tabNutSettings,angle:includedAngle.valueAsNumber});}
 function requestCandidate(mate){
  if(!integrated||step!==3||!loadSession.ready)return;
  const selection=integratedSelection(mate),signature=JSON.stringify(selection);
@@ -352,7 +365,7 @@ function drawCandidateScene(mate){
  if(docked){
   let fields=document.getElementById('inlineBracketOffsets');
   if(!fields){fields=document.createElement('details');fields.id='inlineBracketOffsets';const label=document.createElement('summary');label.textContent='角碼位置（mm）';fields.append(label);$('fastenerChoice').after(fields);}
-  fields.hidden=fastenerKind!=='bracket'||!bracketPlan?.brackets?.length;
+  fields.hidden=!['bracket','printed'].includes(fastenerKind)||!bracketPlan?.brackets?.length;
   const slots=bracketPlan?.brackets || [],signature=slots.map(s=>s.id).join(',');
   if(fields.dataset.slots!==signature){fields.dataset.slots=signature;for(const e of [...fields.querySelectorAll('label')])e.remove();
    for(const slot of slots){const label=document.createElement('label');label.textContent=`${slot.id.startsWith('L')?'左':'右'} ${slot.id.slice(1)} `;const input=document.createElement('input');input.type='number';input.step='any';input.dataset.slot=slot.id;input.setAttribute('aria-label',`角碼 ${label.textContent.trim()} 偏移（mm）`);input.value=bracketOffsets[slot.id] || 0;
@@ -545,11 +558,13 @@ function preview() {
   $('mateVChip').textContent = dimensionText.offsetV(Number(draft.offsetV.toFixed(2)));
   $('mateGapChip').textContent = dimensionText.gap(Number(draft.gap.toFixed(2)));
   const broad = f => f === 'top' || f === 'bottom';
-  const relation = broad(draft.hostFace) && broad(draft.childFace) ? '板面平行' : broad(draft.hostFace) !== broad(draft.childFace) ? '板面垂直' : '外框邊對齊';
+  const relation = fastenerKind==='printed'&&includedAngle.validity.valid ? `子板下面夾角 ${includedAngle.value}°` : broad(draft.hostFace) && broad(draft.childFace) ? '板面平行' : broad(draft.hostFace) !== broad(draft.childFace) ? '板面垂直' : '外框邊對齊';
   faceRelation.textContent = `${relation} · 間距 ${draft.gap} mm`;
   $('summary').textContent = `${relation}：${children[draft.child].name}・${names[draft.childFace]} → ${hosts[draft.host].name}・${names[draft.hostFace]}。${align}；偏置 ${draft.offsetU} / ${draft.offsetV} mm；間距 ${draft.gap} mm。`;
   const blocked=integrated && (docked ? step>=2 && (!!children[draft.child].blockedReason || (step===3&&!childConfirmed)) : (step > 0 || choosingChild) && (!childConfirmed || !!children[draft.child].blockedReason));
-  const mate = solve();$('fastenerChoice').hidden=!integrated||step!==3;fillFastenerChoices($('fastenerKind'),fastenerKind,{printed:'僅支援直角接口'});$('fastenerHelp').textContent=fastenerKind==='none'?'只記錄組立位置，不新增固定孔或五金。':fastenerKind==='tab-nut'?'榫頭插入槽口，再用 M3 螺絲與螺母鎖固；尺寸與板厚需核對。'+(workflowPhase==='fixing'?'確認後兩片板會加開榫槽與 M3 孔；已加工的板件不會自動改孔。':''):(docked?'調整位置後，角碼與固定孔一起更新。':'在圖上拖曳角碼調位置，或點角碼輸入偏移；確認後加入兩板固定孔。');$('tabNutSettings').hidden=fastenerKind!=='tab-nut';if(fastenerKind!=='tab-nut')$('tabNutFeedback').hidden=true;if(mate.ok && !blocked)requestCandidate(mate);$('next').disabled = blocked || !mate.ok || (integrated&&step===3&&(!parentCandidate?.saveable || parentCandidate.selectionRevision!==JSON.stringify(integratedSelection(mate)))) || (integrated && !loadSession.ready) || [...document.querySelectorAll('input[aria-invalid="true"]')].some(input=>input.getClientRects().length);
+  const mate = solve();$('fastenerChoice').hidden=!integrated||step!==3;fillFastenerChoices($('fastenerKind'),fastenerKind);
+  angleLabel.hidden=fastenerKind!=='printed';
+  $('fastenerHelp').textContent=fastenerKind==='printed'?'改夾角會繞接合邊轉動子板。確認前請檢查立體預覽與 M3 螺帽空間。':fastenerKind==='none'?'只記錄組立位置，不新增固定孔或五金。':fastenerKind==='tab-nut'?'榫頭插入槽口，再用 M3 螺絲與螺母鎖固；尺寸與板厚需核對。'+(workflowPhase==='fixing'?'確認後兩片板會加開榫槽與 M3 孔；已加工的板件不會自動改孔。':''):(docked?'調整位置後，角碼與固定孔一起更新。':'在圖上拖曳角碼調位置，或點角碼輸入偏移；確認後加入兩板固定孔。');$('tabNutSettings').hidden=fastenerKind!=='tab-nut';if(fastenerKind!=='tab-nut')$('tabNutFeedback').hidden=true;if(mate.ok && !blocked)requestCandidate(mate);$('next').disabled = blocked || !mate.ok || (integrated&&step===3&&(!parentCandidate?.saveable || parentCandidate.selectionRevision!==JSON.stringify(integratedSelection(mate)))) || (integrated && !loadSession.ready) || [...document.querySelectorAll('input[aria-invalid="true"]')].some(input=>input.getClientRects().length);
   if(integrated&&step===3){const warning=candidateConfirmLabel(parentCandidate,parentCandidate?.selectionRevision!==previewSignature).includes('有干涉')?'（有干涉）':'';$('next').textContent=(workflowPhase==='position'?'確認定位':workflowPhase==='fixing'?'確認固定':'接上')+warning;}
   if(docked){
    document.querySelector('section[data-step="1"] h2').textContent='① 選第一個面';
@@ -591,6 +606,7 @@ if (integrated) {
     mode = 'wizard';workflowPhase=e.data.phase || 'combined';
     assemblyKind=e.data.assemblyKind; solveKey=''; jointSettings = e.data.joint; hosts = e.data.hosts; children = e.data.children; draft = { ...initial, ...(e.data.selection || {}), host: e.data.host >= 0 ? e.data.host : 0 }; saved = { ...draft }; step = 0; choosingChild = false; configured = !!e.data.configured; childConfirmed=!!e.data.childConfirmed; roughPlaced = configured;
     bracketOffsets = { ...(draft.brackets?.offsets || {}) };bracketTouched=Object.values(bracketOffsets).some(Boolean);
+    includedAngle.value=draft.brackets?.angle??75;
     fastenerKind=faceFastenerKind(draft,configured);tabNutSettings={...TAB_NUT_DEFAULTS,...draft.fastener};syncTabCount();for(const input of $('tabNutSettings').querySelectorAll('input'))input.value=tabNutSettings[input.id.replace('tabNut-','')];
     // 預設面僅作預選；只有明確重新調整位置才略過選面。
     if (e.data.startAtPlacement) step = 3;
@@ -598,7 +614,7 @@ if (integrated) {
      step=3;childConfirmed=true;
      if(!draft.faceRelations)draft.faceRelations=e.data.childConfirmed?[{kind:'mate',hostFaces:[draft.hostFace],childFaces:[draft.childFace],offsetMm:draft.gap}]:[];
      if(workflowPhase==='position'||!e.data.selection?.brackets&&!e.data.selection?.fastener)fastenerKind='none';
-     if(workflowPhase==='fixing'&&['tab-nut','bracket'].includes(e.data.initialFastener)){
+     if(workflowPhase==='fixing'&&['tab-nut','bracket','printed'].includes(e.data.initialFastener)){
       fastenerKind=e.data.initialFastener;
       if(fastenerKind==='tab-nut')tabNutSettings.contactMode='actual';
      }

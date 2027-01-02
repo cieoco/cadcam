@@ -104,6 +104,9 @@ export function renderFixingPrompt(source, member, done, choose) {
     }
     addButton(label, () => choose(kind), reason);
   }
+  const contact=contactFaceSelection(source,member);
+  if(['top','bottom'].includes(contact.hostFace)&&!['top','bottom'].includes(contact.childFace))
+    addButton('列印角碼（指定夾角）',()=>choose('printed'));
   addButton('角碼生成器', () => window.blocks.openBracketMaker());
   return panel;
 }
@@ -282,7 +285,16 @@ export function openFaceWizard({ comps, modules, params, childId, exportSettings
         if(transaction.snapshot().closed)return;
       }
       if(assemblyKind==='vertical'&&!initialMount&&result.ok&&Math.abs(result.work.modules.find(m=>m.id===childId).mount.face.rotation[2][2])>1e-6){frame.contentWindow.postMessage({type:'face-wizard-error',reason:'垂直接合請選板面與另一片板的側面；平行請使用插銷。'},location.origin);return;}
-      if(phase==='fixing'&&result.work&&!sameFacePlacement(initialMount,result.work.modules.find(m=>m.id===childId)?.mount)){frame.contentWindow.postMessage({type:'face-wizard-error',reason:'這個固定方式會改變已確認的位置；請取消，先修改定位。'},location.origin);return;}
+      // 比對調角前的定位，仍禁止在固定步驟偷換板件或平移接合線。
+      const reference=mount=>{
+        if(!mount?.face?.selection.brackets?.angle)return mount;
+        const {brackets,...base}=mount.face.selection;
+        const flat=buildFaceCandidate(readSource?.() || {comps,modules,params,fabrication,exportSettings,stockMm,joint},{
+          childId,reselect:true,selection:base,hostEndpoint:{...mount.to,moduleId:mount.to.module},childEndpoint:{partId:mount.face.childPart}
+        });
+        return flat.work?.modules.find(m=>m.id===childId)?.mount;
+      };
+      if(phase==='fixing'&&result.work&&!sameFacePlacement(reference(initialMount),reference(result.work.modules.find(m=>m.id===childId)?.mount))){frame.contentWindow.postMessage({type:'face-wizard-error',reason:'這個固定方式會改變已確認的位置；請取消，先修改定位。'},location.origin);return;}
       phaseCandidateAllowed=!!result.saveable;
       if(dock&&previewStep===3)onPreview(result);
       activeModel=result.model || sourceModel;

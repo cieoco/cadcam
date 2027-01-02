@@ -114,6 +114,10 @@ export function attachPartMaterials(model,catalog,{comps=[],modules=[],params={}
     const helper=Math.abs(n.z)<.9?{x:0,y:0,z:1}:{x:0,y:1,z:0};
     const u=unit({x:helper.y*n.z-helper.z*n.y,y:helper.z*n.x-helper.x*n.z,z:helper.x*n.y-helper.y*n.x});
     const v={x:n.y*u.z-n.z*u.y,y:n.z*u.x-n.x*u.z,z:n.x*u.y-n.y*u.x};
+    if(s.nut){
+      const p={x:s.head.x+n.x*s.nut.offset,y:s.head.y+n.y*s.nut.offset,z:s.head.z+n.z*s.nut.offset};
+      add(s.nut.id,basis(u,v,n,p),IDENTITY_4,`${s.moduleId}/nut:${i}`,'#777e86');
+    }
     add(s.id,basis(u,v,n,s.head),IDENTITY_4,`${s.moduleId}/screw:${i}`,'#414952');
     add(`${s.id}/head`,basis(u,v,n,{x:s.head.x-n.x*s.headHeightMm,y:s.head.y-n.y*s.headHeightMm,z:s.head.z-n.z*s.headHeightMm}),IDENTITY_4,`${s.moduleId}/screw:${i}`,'#414952');
   }

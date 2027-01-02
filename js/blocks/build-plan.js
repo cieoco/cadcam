@@ -52,6 +52,7 @@ const bracketOf = j => {
 export function adapterScrewSpec(joint) {
   if (!joint || joint.kind !== 'adapter') return null;
   // E1：角碼不用螺帽，螺絲穿過板（spanMm 已含角碼 1.2 mm 螺牙厚）後鎖進螺牙；一般板厚 3 mm → M3×6。
+  if (joint.printCount) return [...new Set(joint.hardware.filter(h=>h.kind==='screw').map(h=>h.spec))].join('／');
   if (isBracketJoint(joint)) {
     if(joint.physical)return [...new Set(joint.physical.flatMap(b=>b.wings.map(w=>w.screw.spec)))].join('／');
     const need = Number(joint.spanMm);
@@ -103,11 +104,12 @@ export function hardwareList(plan, { modules = [] } = {}) {
     }
     if (j.kind === 'adapter') {
       // 每個轉接座兩翼各 holesPerFlange 顆 M3，都穿透鎖防鬆螺帽。
-      adapters += 1;
-      if(j.stlName) printCounts.set(j.stlName,(printCounts.get(j.stlName)||0)+1);
+      adapters += j.printCount || 1;
+      if(j.stlName) printCounts.set(j.stlName,(printCounts.get(j.stlName)||0)+(j.printCount||1));
       if(j.printWarning) tiltNotes.push(j.printWarning);
       if (Number(j.tiltDeg)) tiltNotes.push(`${j.id.replace(/^ADP-/, '')}：${bracketAngleText(j.tiltDeg)}`);
-      addScrew(adapterScrewSpec(j), '轉接座', 2 * (Number(j.holesPerFlange) || 2), true);
+      if(j.printCount) j.hardware.filter(h=>h.kind==='screw').forEach(h=>addScrew(h.spec,'轉接座',1,true));
+      else addScrew(adapterScrewSpec(j), '轉接座', 2 * (Number(j.holesPerFlange) || 2), true);
       return;
     }
     const spec = jointScrewSpec(j);
@@ -201,9 +203,9 @@ export function buildPackHtml(plan, { title = '機構作品', cnc, warnings = []
   const traceRows=joints.filter(j=>j.physical).flatMap(j=>j.physical.flatMap(b=>b.wings.map(w=>{
     const plate=j.parts[w.role==='host'?0:1],thread=w.box.hole,hole=w.plateHole,screw=w.screw;
     const attrs={'connection-id':b.connectionId,'instance-id':b.id,'wing-id':w.id,'hole-pair-id':hole.holePairId,'part-id':plate,'plate-hole-id':hole.id,'thread-hole-id':thread.id,'screw-id':screw.id,'screw-spec':screw.spec,'plate-diameter-mm':hole.diameterMm,'thread-diameter-mm':thread.diameterMm,'screw-length-mm':screw.lengthMm,'geometry-version':b.geometryVersion};
-    return `<tr${Object.entries(attrs).map(([k,v])=>` data-${k}="${attribute(v)}"`).join('')}><td>${e(b.slotId)}／${w.role==='host'?'宿主':'子模組'}翼<br>${e(w.id)}</td><td>${e(plate)}.dxf<br>Ø${fmtNum(hole.diameterMm)} · ${e(hole.id)}</td><td>M3 牙孔 Ø${fmtNum(thread.diameterMm)}<br>${e(thread.id)}</td><td>${e(screw.spec)} ×1<br>${e(screw.id)}</td></tr>`;
+    return `<tr${Object.entries(attrs).map(([k,v])=>` data-${k}="${attribute(v)}"`).join('')}><td>${e(b.slotId)}／${w.role==='host'?'宿主':'子模組'}翼<br>${e(w.id)}</td><td>${e(plate)}.dxf<br>Ø${fmtNum(hole.diameterMm)} · ${e(hole.id)}</td><td>M3 ${j.printCount?'穿孔':'牙孔'} Ø${fmtNum(thread.diameterMm)}<br>${e(thread.id)}</td><td>${e(screw.spec)} ×1<br>${e(screw.id)}</td></tr>`;
   }))).join('');
-  const traceSection=traceRows?`<h2>角碼、板孔與螺絲逐件對照</h2><table id="physicalTrace"><thead><tr><th>角碼／翼 ID</th><th>板件／板孔 ID</th><th>角碼牙孔 ID</th><th>螺絲規格／ID</th></tr></thead><tbody>${traceRows}</tbody></table>`:'';
+  const traceSection=traceRows?`<h2>角碼、板孔與螺絲逐件對照</h2><table id="physicalTrace"><thead><tr><th>角碼／翼 ID</th><th>板件／板孔 ID</th><th>${joints.some(j=>j.printCount)?'角碼孔':'角碼牙孔'} ID</th><th>螺絲規格／ID</th></tr></thead><tbody>${traceRows}</tbody></table>`:'';
   const machineJson=value=>JSON.stringify(value).replace(/</g,'\\u003c');
   const traceData=`<script type="application/json" id="manufacturingTrace">${machineJson({physical:joints.filter(j=>j.physical).map(j=>({connectionId:j.connectionId,parts:j.parts,instances:j.physical})),validation:currentReport?validation:{status:'not_checked',scope:'single_pose',reason:validation?'report_revision_mismatch':'report_missing'}})}</script>`;
 
@@ -253,13 +255,15 @@ export function buildPackHtml(plan, { title = '機構作品', cnc, warnings = []
   const anyPrinted = adapterJoints.some(j => !isBracketJoint(j));
   const anyBracket = adapterJoints.some(isBracketJoint);
   const tabSection = joints.filter(j=>j.kind==='tab-nut').map(j=>`<section><h2>榫槽鎖固（試作）</h2><p>${e(j.parts[1])} 的兩榫插入 ${e(j.parts[0])} 配對槽，肩部貼合。從立板側面放入一般 M3 六角螺母；底板下方放入平墊片與 M3×${e(j.settings.screwLengthMm)} 螺絲並鎖緊。螺母可能掉落，鎖緊前需扶住。</p><p>先試切、量測並檢查裂損；未補償雷射切縫，未驗證承載或工具空間。</p></section>`).join('');
+  const angled=adapterJoints.some(j=>j.printCount);
   const orthoSection = adapterJoints.length
-    ? `<h2>直角組裝</h2>
-<p class="muted">兩個平面各自疊層組好後，用${anyBracket && anyPrinted ? ' M3 帶牙金屬角碼或 3D 列印的轉接座' : anyBracket ? ' M3 帶牙金屬角碼' : ' 3D 列印的轉接座'}把它們接成 90°。</p>
+    ? `<h2>${angled?'角碼組裝':'直角組裝'}</h2>
+<p class="muted">兩個平面各自疊層組好後，用${anyBracket && anyPrinted ? ' M3 帶牙金屬角碼或 3D 列印的轉接座' : anyBracket ? ' M3 帶牙金屬角碼' : ' 3D 列印的轉接座'}${angled?'依各接合的指定角度組裝':'把它們接成 90°'}。</p>
 ${adapterJoints.map(j => {
     const spec = adapterScrewSpec(j);
     const n = Number(j.holesPerFlange) || 2;
     const [hostName, childName] = j.parts;
+    if(j.printCount) return `<section class="step"><h3>${e(hostName)} 與 ${e(childName)} · ${90+j.tiltDeg}°</h3><p>列印 ${e(j.stlName)} × ${j.printCount}，放在子板下面。每翼用一顆 ${e(spec)} 穿過板件與角碼 Ø3.2 孔，從內側鎖 M3 螺帽。</p></section>`;
     if (isBracketJoint(j)) {
       const K = bracketOf(j);
       if(j.physical) {

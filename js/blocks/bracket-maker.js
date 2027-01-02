@@ -69,20 +69,27 @@ function builder(diameter) {
 }
 
 const fail=reason=>({ok:false,reason});
-export function makeBracket({shape='l',angle=90,along=2,out=1,gap=20,wallMm=3,holeMm=3.2}={}, layout=null) {
+export function makeBracket({shape='l',angle=90,along=2,out=1,gap=20,wallMm=3,holeMm=3.2,seatMm}={}, layout=null) {
   if(!BRACKET_SHAPES.some(s=>s.id===shape)) return fail('請選擇角碼形狀');
   if(![along,out].every(n=>Number.isInteger(n)&&n>=1&&n<=16)) return fail('孔數須為 1～16 的整數');
   if(!(Number.isFinite(wallMm)&&wallMm>=1&&wallMm<=10)) return fail('壁厚須為 1～10 mm');
   if(!(Number.isFinite(holeMm)&&holeMm>=1&&holeMm<=6)) return fail('孔徑須為 1～6 mm');
   const w=wallMm, {prism,holes,mesh}=builder(holeMm);
+  let section;
   let tag=shape, extensionMm=0;
   if(shape==='l'||shape==='l-rib'){
     if(!Number.isInteger(angle)||angle<30||angle>150) return fail('夾角須為 30～150 度整數');
     tag+='-'+angle;
     const t=angle*Math.PI/180, rib=shape==='l-rib';
     // 從內角沿翼量起，M3 五金保留半寬 3.5、高 4 mm，避開角平分面。
-    const inset=w/Math.tan(t/2), extra=Math.ceil(4/Math.tan(t/2)-1e-9);
+    const inset=w/Math.tan(t/2), clearance=Math.ceil(4/Math.tan(t/2)-1e-9);
+    if(seatMm!==undefined && (!Number.isFinite(seatMm)||seatMm<0)) return fail('角碼孔列退距無效');
+    const extra=Math.max(clearance,Math.ceil((seatMm??0)-inset));
+    if(extra>clearance) tag+='-seat'+extra;
     extensionMm=extra;
+    // 直翼從斜接末端起算，中間的折角沿接合線擠出。
+    if (seatMm!==undefined && !layout && !rib) section={inset,length:inset+extra+8*out,width:8*along,
+      bend:[[0,0],[inset,0],[inset,w],[inset*Math.cos(t),inset*Math.sin(t)]]};
     const xs=grid(along);
     // 舊桿邊安裝以內角為旋轉軸，保留板上已鑽的孔距與兩端邊距。
     if(layout){
@@ -148,10 +155,11 @@ export function makeBracket({shape='l',angle=90,along=2,out=1,gap=20,wallMm=3,ho
       prism(cap(0),cap(1),bore?(u&&d===1&&j>1?'C':'CBA'[d]):null);
     }
   }
-  return {ok:true,mesh:mesh(),holes,wallMm,extensionMm,name:'bracket-'+tag+'-'+along+'x'+out+'-w'+w+'-d'+holeMm+'.stl'};
+  return {ok:true,...(section?{section}:{}),mesh:mesh(),holes,wallMm,extensionMm,name:'bracket-'+tag+'-'+along+'x'+out+'-w'+w+'-d'+holeMm+'.stl'};
 }
 
 export function mountedBracket(a) {
+  if(a.facePrint) return makeBracket(a.facePrint);
   return makeBracket({angle:90+Number(a.tiltDeg),along:a.holesPerFlange,
     wallMm:a.wallMm,holeMm:a.holeDiameterMm},a);
 }

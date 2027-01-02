@@ -579,6 +579,10 @@ export function createViewer(container, {rendererFactory=()=>new THREE.WebGLRend
   // G2：角碼一翼的幾何。有 hole：板面（兩個大尺寸軸）的矩形擠出厚度、挖一個圓孔（孔心依 hole.center 換算到板面座標），
   // 擠出後對中（z∈[−厚/2, +厚/2]）；沒有 hole：實心方塊（舊行為）。
   function bracketLegGeometry(b, ax, dims) {
+    if (b.outline) {
+      const shape=new THREE.Shape(b.outline.map(p=>new THREE.Vector2(p.x,p.y)));
+      return new THREE.ExtrudeGeometry(shape,{depth:b.size.z,bevelEnabled:false}).translate(0,0,-b.size.z/2);
+    }
     if (!b.hole || !b.hole.center) return new THREE.BoxGeometry(b.size.x, b.size.y, b.size.z);
     const ti = Number.isInteger(b.thicknessAxis) ? b.thicknessAxis : dims.indexOf(Math.min(...dims)), [ia, ib] = [0, 1, 2].filter(k => k !== ti);
     const hc = new THREE.Vector3(b.hole.center.x - b.center.x, b.hole.center.y - b.center.y, b.hole.center.z - b.center.z);

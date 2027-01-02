@@ -419,6 +419,7 @@ export function buildPlan({ comps, modules = [], params = {}, exportSettings = {
       standoffMm: 0,
       spacers: [],
       holesPerFlange: a.holesPerFlange,
+      ...(a.facePrint?{printCount:a.physical.length,connectionId:a.connectionId,physical:a.physical,hardware:a.physical.flatMap(b=>b.hardware)}:{}),
       ...(a.tiltDeg ? { tiltDeg: a.tiltDeg, ...printedBracketInfo(a) } : {}),   // D4：傾斜角（兩翼夾角＝90°＋tiltDeg）
       ...(a.stand ? { stand: { face: a.stand.face } } : {})   // D3：子模組立在宿主板面上
     });
@@ -440,5 +441,5 @@ export function buildPlan({ comps, modules = [], params = {}, exportSettings = {
 function printedBracketInfo(a) {
   const b=mountedBracket(a);
   if(!b.ok) return {printWarning:b.reason};
-  return {stlName:b.name, ...(b.extensionMm?{printWarning:'M3 淨空不足，孔心需外移 '+b.extensionMm+' mm'}:{})};
+  return {stlName:b.name, ...(!a.facePrint&&b.extensionMm?{printWarning:'M3 淨空不足，孔心需外移 '+b.extensionMm+' mm'}:{})};
 }
