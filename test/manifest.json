@@ -428,7 +428,7 @@
     "test/mech-axle.mjs",
     "test/axle-buy.mjs",
     "test/mech-multi.mjs",
-    "test/face-tilt.mjs",
+    "test/angle-bracket.mjs",
     "test/mech-everybot.mjs",
     "test/mech-twin-motor.mjs",
     "test/mech-everybot-car.mjs",
