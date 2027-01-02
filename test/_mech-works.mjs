@@ -20,7 +20,8 @@ export const drawn = w => { const r = planActuatorPlateHoles(w, { assembly: true
 /** 去掉 id，只留名稱，用來比對「除了 id 以外相同」。 */
 export function noIds(m) {
   const name = new Map(m.parts.map(p => [p.id, p.name])), n = id => name.get(id) ?? id;
-  return { parts: m.parts.map(({ id, group, ...p }) => p), motors: m.motors.map(q => ({ ...q, on: q.on && { ...q.on, part: n(q.on.part) }, drives: n(q.drives) })), relations: m.relations.map(r => ({ ...r, a: n(r.a), b: n(r.b) })), unknown: m.unknown.length };
+  const sorted = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined).sort(([p], [q]) => p < q ? -1 : 1)), at = o => o && { ...o, part: n(o.part) };   // 欄位順序不算差異；另一端的板（farOn、farPart）也換成名稱
+  return { parts: m.parts.map(({ id, group, ...p }) => p), motors: m.motors.map(q => sorted({ ...q, on: at(q.on), farOn: at(q.farOn), drives: n(q.drives) })), relations: m.relations.map(r => sorted({ ...r, a: n(r.a), b: n(r.b), ...(r.farPart ? { farPart: n(r.farPart) } : {}) })), unknown: m.unknown.length };
 }
 
 /** 兩份作品是不是同一個機構：逐片比面積與厚度，再把每顆馬達轉過整個範圍，比對所有零件中心的相對位置（誤差 0.1 mm）。零件用描述裡的名稱對應，不看 id。回傳空字串＝相同，否則說出哪裡不同。 */

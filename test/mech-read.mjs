@@ -21,7 +21,8 @@ check('重畫後結果相同', same(noIds(describe(drawn(rig.work))), noIds(m)))
 check('存檔重開後結果相同', same(noIds(describe(rig.reopen())), noIds(m)));
 for (const [name, w] of exampleWorks()) {
   const raw = JSON.stringify(w), q = describe(w), ids = new Set([...q.parts.map(p => p.id), ...q.unknown.map(u => u.id)]), names = q.parts.map(p => p.name);
-  const lost = w.comps.filter(c => c.type !== 'motor' && !ids.has(c.id)).map(c => c.id), ends = q.relations.filter(r => !ids.has(r.a) || !ids.has(r.b) || r.a === r.b), count = new Set(w.comps.flatMap(c => c.motorMount ? [String(c.motorMount.motor)] : [])).size;
+  const linked = c => c.type === 'belt' && q.relations.some(r => /chain/i.test(r.kind) && [c.driver, c.driven].every(k => k === r.a || k === r.b));   // 鏈條寫成兩顆鏈輪的關係
+  const lost = w.comps.filter(c => c.type !== 'motor' && !ids.has(c.id) && !linked(c)).map(c => c.id), ends = q.relations.filter(r => !ids.has(r.a) || !ids.has(r.b) || r.a === r.b), count = new Set(w.comps.flatMap(c => c.motorMount ? [String(c.motorMount.motor)] : [])).size;
   check(`${name}：零件不遺漏、名稱不重複、關係兩端都在`, !lost.length && new Set(names).size === names.length && !ends.length && q.motors.length >= count && q.unknown.every(u => u.why) && JSON.stringify(w) === raw, JSON.stringify({ lost: lost.slice(0, 4), ends: ends.slice(0, 2), motors: [q.motors.length, count] }));
 }
 report('mech-read');
