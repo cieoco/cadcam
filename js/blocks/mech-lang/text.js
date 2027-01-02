@@ -134,8 +134,9 @@ export function formatRows({ parts, motors, relations, unknown, needs = [] }) {
     const words = [m.id, m.type === 'mg995' ? '舵機' : '馬達 ' + (m.type === 'tt' ? 'TT' : axleMotors[m.type]?.name ?? m.type ?? '自訂')];
     if (m.range) words.push(m.range.map(degrees).join('~') + '度');
     if (m.on) words.push('裝在', ref(m.on.part) + hole(m.on.at));
+    if (m.farOn) words.push(ref(m.farOn.part) + hole(m.farOn.at));
     if (m.drives != null) words.push(m.coupled?'聯軸器帶動':'帶動', ref(m.drives)+hole(m.output));
-    lines.push({ text: [...words,...details(m)].join(' '), parts: [m.id, m.on?.part, m.drives].filter(id => id != null) });
+    lines.push({ text: [...words,...details(m)].join(' '), parts: [m.id, m.on?.part, m.farOn?.part, m.drives].filter(id => id != null) });
   }
   for (const r of relations) {
     if(r.kind==='longAxle'){
@@ -228,6 +229,8 @@ export function parse(text) {
         if (tokens[0] === '裝在') {
           tokens.shift();
           m.on = { part:lookup(take()), at:position(at()) };
+          if (tokens[2] === '聯軸器帶動' && tokens[1]?.startsWith('('))
+            m.farOn = { part:lookup(take()), at:position(at()) };
         }
         if (tokens[0] === '聯軸器帶動') m.coupled=true;
         if (m.coupled || tokens[0] === '帶動') {

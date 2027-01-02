@@ -20,6 +20,7 @@ export function normalizeAxle(a,validId) {
   if(a.motor){
     if(!Object.hasOwn(axleMotors,a.motor.type)||!/^M\d+$/.test(a.motor.id))throw Error('長軸馬達無效');
     out.motor={...end(a.motor),type:a.motor.type,id:a.motor.id};
+    if(a.motor.farSeat!==undefined)out.motor.farSeat=end(a.motor.farSeat);
     // 只轉一段的機構（投球臂）：模擬與互撞只看這一段，實機要有擋塊並由程式斷電。
     const {start,end:stop}=a.motor;
     if([start,stop].every(v=>Number.isFinite(v)&&Math.abs(v)<=360)&&start!==stop)Object.assign(out.motor,{start,end:stop});
@@ -46,7 +47,7 @@ export const axleSpacerName = gap => `隔柱 Ø${axleSpacer.outer}／內孔 Ø${
 export function axleSpacers(comps,modules=[]){
   const groups=[];
   for(const {axleSet:a} of comps)if(a){
-    groups.push(new Set([a.near.part,a.far.part,a.motor?.part]));
+    groups.push(new Set([a.near.part,a.far.part,a.motor?.part,a.motor?.farSeat?.part].filter(Boolean)));
   }
   return groups.length?modules.flatMap(m=>m.mount?.face?.selection?.axles||[])
     .filter(r=>r.locked&&r.gap>0&&groups.some(ids=>ids.has(r.a[0])&&ids.has(r.b[0]))):[];
@@ -91,10 +92,10 @@ export function axleGeometry(c,parts) {
     if(dot(s.m.slice(8,11),axis)<.999999)throw Error('長軸座板須平行同向');
     return z;
   }
-  const far=height(seat(a.far)), rider=seat({part:c.id,u:0,v:0}),z=height(rider);
+  const farPlate=seat(a.far),far=height(farPlate), rider=seat({part:c.id,u:0,v:0}),z=height(rider);
   if(far<=near.t)throw Error('長軸第二片側板須在第一片上方');
-  function add(key,start,t,shape,holes=[],basis=near.m){
-    const partId='axle-'+c.id+'/'+key,matrix=basis.slice();
+  function add(key,start,t,shape,holes=[],basis=near.m,suffix=''){
+    const partId='axle-'+c.id+'/'+key+suffix,matrix=basis.slice();
     matrix.splice(12,3,...point(near.m,a.near.u,a.near.v,start));
     solids.push({partId,pickKey:partId,moduleId:c.moduleId,pose:{partId,matrix},cuttable:false,color:'#8997a4',
       axleRole:key,displayName:labels[key],
@@ -104,43 +105,51 @@ export function axleGeometry(c,parts) {
     add('608-near',near.t-7,7,11,[bore(4)]);
     add('608-far',far,7,11,[bore(4)]);
   }
-  let start=near.t-9;
-  if(a.motor){
-    const m=seat(a.motor),base=height(m),spec=axleMotors[a.motor.type];
+  // 兩端都從座板外表面朝軸內量，遠端繞局部 Y 軸翻轉半圈。
+  function drive(p,reverse){
+    const m=seat(p),spec=axleMotors[a.motor.type],dir=reverse?-1:1;
+    const base=height(m)+(reverse?m.t:0),support=reverse?farPlate:near;
+    const gap=(reverse?base-far-farPlate.t:-base)-m.t;
+    const orient=b=>reverse?b.map((v,i)=>i<3||i>=8&&i<11?-v:v):b;
+    function piece(key,d,t,shape,holes=[],basis=near.m){
+      add(key,base+dir*d,t,shape,holes,orient(basis),reverse?'-far':'');
+    }
     const offset=Math.max(m.t,spec.boss,spec.reach-a.length/2);
-    const required=offset-m.t+a.length+Math.max(0,7-near.t);
-    if(-base-m.t<required-.0001)throw Error('聯軸器需要板間距至少 '+required+' mm');
+    const required=offset-m.t+a.length+Math.max(0,7-support.t);
+    if(gap<required-.0001)throw Error('聯軸器需要板間距至少 '+required+' mm');
     if(offset>=spec.reach)throw Error('馬達軸長不足以接入聯軸器');
-    start=base+offset+a.length/2;
-    add('coupler',base+offset,a.length,a.diameter/2,[bore(4)]);
+    piece('coupler',offset,a.length,a.diameter/2,[bore(4)]);
     const round=spec.reach-spec.dLength,r=spec.shaft/2,flat=spec.flat-r;
-    if(round>0)add('drive-round',base,round,r);
+    if(round>0)piece('drive-round',0,round,r);
     const angle=Math.acos(flat/r);
     const profile=Array.from({length:65},(_,i)=>{
       const t=angle+(2*Math.PI-2*angle)*i/64;
       return {x:r*Math.cos(t),y:r*Math.sin(t)};
     });
-    add('drive',base+round,spec.dLength,profile,[],rider.m);
-    add('boss',base,spec.boss,3.5,[bore(spec.shaft/2)]);
+    piece('drive',round,spec.dLength,profile,[],rider.m);
+    piece('boss',0,spec.boss,3.5,[bore(spec.shaft/2)]);
     // 軸向包絡長度沿用 examples/roller-layout.js 的同系列估值。
-    if(a.motor.type==='jga25')add('motor-body',base-53,53,12.5);
+    if(a.motor.type==='jga25')piece('motor-body',-53,53,12.5);
     else {
       const rect=(l,r,b,t)=>[{x:l,y:b},{x:r,y:b},{x:r,y:t},{x:l,y:t}];
-      add('motor-body',base-25.2,25.2,rect(-16,16,-31,15),[],m.m);
+      piece('motor-body',-25.2,25.2,rect(-16,16,-31,15),[],m.m);
       // 馬達筒的軸向沿減速箱局部 -Y，與輸出軸正交。
-      add('motor-can',base,30.8,12.2);
-      const b=m.m;
+      piece('motor-can',0,30.8,12.2);
+      const b=orient(m.m);
       solids.at(-1).pose.matrix=[...b.slice(0,4),...b.slice(8,12),...b.slice(4,8).map(v=>-v),
-        ...point(b,a.motor.u-3.8,a.motor.v-31,-12.6),1];
+        ...point(m.m,p.u-dir*3.8,p.v-31,(reverse?m.t:0)-dir*12.6),1];
     }
+    return base+dir*(offset+a.length/2);
   }
-  if(!a.shared)add('shaft',start,far+9-start,4);
+  const start=a.motor?drive(a.motor,false):near.t-9;
+  const stop=a.motor?.farSeat?drive(a.motor.farSeat,true):far+9;
+  if(!a.shared)add('shaft',start,stop-start,4);
   if(a.hub){
     const top=z+rider.t;
     add('flange',top,3,16,[bore(4),...flangeBolts(a.pitch).map(([x,y])=>({x,y,r:2.15}))],rider.m);
     add('flange-sleeve',top+3,10,8,[bore(4)]);
   }
-  return {solids,cut:far+9-start};
+  return {solids,cut:stop-start};
 }
 
 export function axlePurchases({comps=[],modules=[]}) {
@@ -150,8 +159,10 @@ export function axlePurchases({comps=[],modules=[]}) {
     if(!a.shared)buy('608ZZ',2,'Ø22 × Ø8 × 7 mm');
     if(a.motor){
       const s=axleMotors[a.motor.type];
-      buy(s.name+' 馬達',1,a.motor.type==='jga25'?'12 V，M3 沉頭，孔深 4.5 mm，未實測':'12 V，M3 有效深 12 mm，未實測');
-      buy('彈性聯軸器 '+s.shaft+' 對 8 mm',1,'Ø'+a.diameter+' × '+a.length+' mm');
+      const qty=a.motor.farSeat?2:1;
+      const note=a.motor.type==='jga25'?'12 V，M3 沉頭，孔深 4.5 mm，未實測':'12 V，M3 有效深 12 mm，未實測';
+      buy(s.name+' 馬達',qty,note+(qty===2?'，面對面安裝，遠端馬達須反接':''));
+      buy('彈性聯軸器 '+s.shaft+' 對 8 mm',qty,'Ø'+a.diameter+' × '+a.length+' mm');
     }
     if(a.hub)buy('法蘭座',1,'對角 '+a.pitch+' mm，照片推算，未量實物，加工前請量孔距');
   }

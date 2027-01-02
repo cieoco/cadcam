@@ -68,7 +68,7 @@
     "mech-build",
     "load-check"
    ],
-   "status": "pending"
+   "status": "done"
   }
  ]
 }

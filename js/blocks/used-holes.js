@@ -17,9 +17,9 @@ export function axleHoles(comps){
       rows.set(p.part,list);
     };
     for(const p of [a.near,a.far])add(p,22);
-    if(a.motor){
-      add(a.motor,7.2);
-      for(const [x,y] of axleMotors[a.motor.type].bolts)add(a.motor,3.2,x,y,a.motor.type==='jga25'?'M3_COUNTERSINK':'M3_CLEARANCE');
+    for(const seat of [a.motor,a.motor?.farSeat].filter(Boolean)){
+      add(seat,7.2);
+      for(const [x,y] of axleMotors[a.motor.type].bolts)add(seat,3.2,x,y,a.motor.type==='jga25'?'M3_COUNTERSINK':'M3_CLEARANCE');
     }
     const rider={part:c.id,u:0,v:0};
     add(rider,8.2);

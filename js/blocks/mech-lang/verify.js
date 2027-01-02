@@ -161,7 +161,8 @@ function fabrication(work,m) {
 function principle(m) {
   const ids = new Map(m.parts.map(p=>[p.id,p.name]));
   const parts = m.parts.map(p=>[p.name,p.kind,p.teeth,p.module??4]).sort();
-  const motors = m.motors.map(q=>[q.id,q.type,q.range,ids.get(q.on?.part),ids.get(q.drives)]).sort();
+  const motors = m.motors.map(q=>[q.id,q.type,q.range,ids.get(q.on?.part),ids.get(q.drives),
+    q.farOn && [ids.get(q.farOn.part),q.farOn.at]]).sort();
   const links = m.relations.map(r=>{
     const pair = [ids.get(r.a),ids.get(r.b)];
     if (['fixed','pivot','mesh'].includes(r.kind)) pair.sort();
